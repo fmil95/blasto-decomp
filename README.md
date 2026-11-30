@@ -35,11 +35,16 @@ So most C only needs writing once. Keep shared code in a common source tree. Use
 |--------|-----------|------------|
 | `scus` | 6 functions, `0x80014AB8`–`0x80015014` | **6 / 6, all matching.** Code and data are in [`src/boot/main.c`](src/boot/main.c). |
 | `bootup` | 6 functions, `0x80014AAC`–`0x80014F40` | **6 / 6, all matching.** Same file, built with `VERSION_BOOTUP`. |
+| `init2` | 87 functions, `0x80055C50`–`0x8005AC60` | **80 / 87 matching** on `master`. The objects are `init2/{main,card,gfx,dongle,ascii}.c` plus the shared `boot/main.c`. card, gfx, dongle and ascii are complete, with their data in C. |
 | others | still `asm` | — |
 
 `SCUS_944.12` and `BOOTUP.EXE` were built from one source file, [`src/boot/main.c`](src/boot/main.c). Their five helper functions are identical; only `main` differs. `BOOTUP`'s `main` just runs the executable named in the boot parameter block, and the file selects it with `#if defined(VERSION_SCUS)` / `VERSION_BOOTUP`.
 
-`SCUS_944.12`'s game code is that one object. It initialises the system, clears the boot parameter block at `0x80010000` ([`include/boot.h`](include/boot.h)) and fills it with defaults. It then loads `\FRONTEND.EXE;1` from the disc using a retrying CD loader, and runs it with `Exec`. Everything else in the executable is PsyQ library code, which stays as assembly.
+`SCUS_944.12`'s game code is that one object.
+
+`INIT2.EXE` is a dongle checker. It reads `[DONGLE]` records from a PC-side text file and writes or verifies a dongle save file on the memory card. It also has a file browser and a hex viewer. It links the boot loader (`boot/main.c`, `VERSION_INIT2`) for starting the next program.
+
+Branch `wip/init2-main-complete` has all of main's 32 functions in C, with its rodata, `.data` and `.sdata` in their original form. A single `case` of `func_80057664` is still 19 bytes off: the original sets up a call's arguments before storing `atoi()`'s result. On `master`, the 7 functions that depend on that conversion stay as asm. It initialises the system, clears the boot parameter block at `0x80010000` ([`include/boot.h`](include/boot.h)) and fills it with defaults. It then loads `\FRONTEND.EXE;1` from the disc using a retrying CD loader, and runs it with `Exec`. Everything else in the executable is PsyQ library code, which stays as assembly.
 
 ## Toolchain
 
@@ -150,6 +155,15 @@ PsyQ gcc 2.7.2 quirks found while matching SCUS:
 - **Merged error paths:** several identical `{ f(); return 0; }` blocks get merged into one by gcc. Writing a single `goto fail` label inside a loop instead changes the loop shape.
 - **Constants in registers:** a constant passed to several calls (`mode = CdlModeSpeed`) is a local variable when the original keeps it in an `$s` register.
 - **Count-down loops:** a counter compared with `-1` comes from `while (--n != -1)`.
+
+More from INIT2:
+
+- **`$gp` addressing:** ASPSX makes a small variable `$gp`-relative only in a file that *defines* it, either as a COMMON (no `extern`) or initialised. An `extern` declaration gives absolute `lui`/`lw` addressing. This shows which object owns each small variable.
+- **Small literals:** string literals of 8 bytes or less go to `.sdata`, not `.rodata`. Main's `.sdata` interleaves globals, literals (in function order) and `static` locals.
+- **Static tables in headers:** a `static` table in a header, such as `card.h`'s message strings, gives every file that includes it its own copy of the strings and the table.
+- **Unused locals:** the stack frame size reveals unused local buffers, which gcc 2.7 still reserves. Examples are `u8 unused[16]` in `main()` and a 0x2000-byte buffer in `func_800569BC`.
+- **Jump tables:** jump tables are `.align 3` relative to the object's section start. INIT2's sprite sheet TIM is a separate data object linked before main, so main's tables sit at addresses ≡ 4 (mod 8).
+- **Constants in loops:** `fill = 0xFF;` before a loop, `u8 code` results, `y0 + 2 + sel * 8` and similar each changed register allocation. The fix was always the natural C that compiles that way, never `register` or `volatile`.
 
 ### PsyQ libraries
 
