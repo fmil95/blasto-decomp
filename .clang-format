@@ -1,0 +1,26 @@
+# Project C style: Allman braces, 4-space indent.
+# Format with:  .venv/bin/python tools/format.py        (check: --check)
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 120
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+InsertBraces: true
+PointerAlignment: Right
+AlignConsecutiveMacros: Consecutive
+AlignTrailingComments: true
+SpaceAfterCStyleCast: false
+IndentCaseLabels: true
+IndentGotoLabels: false
+SortIncludes: Never
+IncludeBlocks: Preserve
+ReflowComments: false
+# INCLUDE_ASM(...) lines are statements, not function-like macros to wrap
+StatementMacros: [INCLUDE_ASM, INCLUDE_RODATA]

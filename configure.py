@@ -190,6 +190,10 @@ def write_ninja(targets: list[Target]) -> None:
       f"  specs = {' '.join(s for s, _, _ in specs)}\n"
       f"  what = all executables\n")
     w("build check: phony build/check\n")
+    # Style (Allman braces, see .clang-format). Not part of the default build.
+    w("rule format\n  command = $python tools/format.py $args\n  description = FORMAT\n  pool = console\n")
+    w("build format: format\n  args =\n")
+    w("build format-check: format\n  args = --check\n")
     w("default check\n")
 
     (ROOT / "build.ninja").write_text("".join(out))

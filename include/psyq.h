@@ -14,7 +14,8 @@ typedef unsigned long u_long;
 
 /* ---- libapi ------------------------------------------------------------ */
 
-struct EXEC {
+struct EXEC
+{
     u_long pc0;
     u_long gp0;
     u_long t_addr;
@@ -29,7 +30,8 @@ struct EXEC {
 };
 
 /* Header of a PS-X EXE file ("PS-X EXE" key, then the EXEC block). */
-struct XF_HDR {
+struct XF_HDR
+{
     char key[8];
     u_long text;
     u_long data;
@@ -66,14 +68,16 @@ int DrawSyncCallback(void (*func)(void));
 
 /* ---- libcd ------------------------------------------------------------- */
 
-typedef struct {
+typedef struct
+{
     u_char minute;
     u_char second;
     u_char sector;
     u_char track;
 } CdlLOC;
 
-typedef struct {
+typedef struct
+{
     CdlLOC pos;
     u_long size;
     char name[16];
@@ -81,13 +85,13 @@ typedef struct {
 
 typedef void (*CdlCB)(u_char, u_char *);
 
-#define CdlNop      0x01
-#define CdlSetloc   0x02
-#define CdlReadN    0x06
-#define CdlStop     0x08
-#define CdlPause    0x09
-#define CdlSetmode  0x0E
-#define CdlGetlocL  0x10
+#define CdlNop     0x01
+#define CdlSetloc  0x02
+#define CdlReadN   0x06
+#define CdlStop    0x08
+#define CdlPause   0x09
+#define CdlSetmode 0x0E
+#define CdlGetlocL 0x10
 
 #define CdlModeSpeed 0x80
 

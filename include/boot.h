@@ -8,9 +8,10 @@
  * executable to the next. SCUS_944.12 clears it, fills in the defaults and
  * the name of the next executable (FRONTEND), then loads and runs it.
  */
-typedef struct BootParams {
+typedef struct BootParams
+{
     /* 0x00 */ u8 unk0[0xC];
-    /* 0x0C */ char exeName[12];   /* next executable, without "\" and ".EXE;1" */
+    /* 0x0C */ char exeName[12]; /* next executable, without "\" and ".EXE;1" */
     /* 0x18 */ s32 unk18;
     /* 0x1C */ s32 unk1C;
     /* 0x20 */ s32 unk20;

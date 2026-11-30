@@ -9,7 +9,8 @@ options:
   compiler: PSYQ
 
   asm_path: asm/frontend
-  src_path: src/frontend
+  # shared sources: subsegment names are paths under src/ (e.g. boot/main)
+  src_path: src
   build_path: build/frontend
   asset_path: assets/frontend
 

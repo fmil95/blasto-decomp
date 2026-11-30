@@ -175,7 +175,8 @@ options:
   compiler: PSYQ
 
   asm_path: asm/{name}
-  src_path: src/{name}
+  # shared sources: subsegment names are paths under src/ (e.g. boot/main)
+  src_path: src
   build_path: build/{name}
   asset_path: assets/{name}
 

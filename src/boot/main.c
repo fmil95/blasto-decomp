@@ -1,6 +1,11 @@
 /*
- * SCUS_944.12: the boot executable. Initialises the hardware, fills in the
- * boot parameter block and chain-loads FRONTEND.EXE from the disc.
+ * Boot loader, shared by two executables built from this one source:
+ *
+ *   SCUS_944.12 (VERSION_SCUS)    first program on the disc: initialises the
+ *                                 hardware, fills in the boot parameter block
+ *                                 and chain-loads FRONTEND.EXE.
+ *   BOOTUP.EXE  (VERSION_BOOTUP)  runs whatever executable the previous
+ *                                 program stored in the boot parameter block.
  */
 
 #include "common.h"
@@ -8,32 +13,37 @@
 #include "boot.h"
 
 /* Copied into the boot parameters; meaning unknown. */
-u8 D_8001DAC4[12] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+u8 unk30Defaults[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
 
 /* Executable that receives a named target (see RunExecutable). */
 char bootupExeName[] = "BOOTUP";
 
 /* Uninitialised globals end up as COMMON symbols: psylink allocates them in
  * .sbss, interleaved with other objects' commons. */
-char D_8001F2C8[2];             /* pad buffers */
-struct XF_HDR *D_8001F2D0;      /* header of the executable being loaded */
+char padBuffers[2];       /* pad buffers */
+struct XF_HDR *exeHeader; /* header of the executable being loaded */
 
 void LoadExecutable(char *path);
 s32 ReadSectors(s32 size, u_long *dest, s32 mode, CdlLOC *pos);
 
 /* Called at every step of the boot sequence; empty in the release build. */
-void DebugHook(void) {
+void DebugHook(void)
+{
 }
 
 /* Load "\<name>.EXE;1" from the disc and run it. With a name, store it in
  * the boot parameters and go through BOOTUP instead. */
-void RunExecutable(char *name) {
+void RunExecutable(char *name)
+{
     char path[32];
 
-    if (name != NULL) {
+    if (name != NULL)
+    {
         strcpy(BOOT_PARAMS->exeName, name);
         name = bootupExeName;
-    } else {
+    }
+    else
+    {
         name = BOOT_PARAMS->exeName;
     }
     sprintf(path, "\\%s.EXE;1", name);
@@ -50,41 +60,48 @@ void RunExecutable(char *name) {
     CdFlush();
     StopPAD();
     StopCallback();
-    D_8001F2D0->exec.s_addr = 0x801FFFF0;
-    D_8001F2D0->exec.s_size = 0;
+    exeHeader->exec.s_addr = 0x801FFFF0;
+    exeHeader->exec.s_size = 0;
     FlushCache();
     EnterCriticalSection();
-    Exec(&D_8001F2D0->exec, 1, NULL);
+    Exec(&exeHeader->exec, 1, NULL);
 }
 
 /* Find an executable on the disc and load it at its text address. Retries
  * up to 100 times (re-initialising the CD every 16 tries), then gives up. */
-void LoadExecutable(char *path) {
+void LoadExecutable(char *path)
+{
     CdlFILE file;
     u_long header[0x800 / 4];
     s32 i;
     s32 mode = CdlModeSpeed;
 
     DebugHook();
-    for (i = 0; i < 100; i++) {
-        if ((i & 0xF) == 0xF) {
+    for (i = 0; i < 100; i++)
+    {
+        if ((i & 0xF) == 0xF)
+        {
             CdInit();
         }
-        if (CdSearchFile(&file, path) == NULL) {
+        if (CdSearchFile(&file, path) == NULL)
+        {
             DebugHook();
             CdControlB(CdlStop, NULL, NULL);
             CdReadyCallback(NULL);
             CdReadCallback(NULL);
             CdSyncCallback(NULL);
-        } else {
-            if (ReadSectors(0x800, header, mode, &file.pos) == 0) {
+        }
+        else
+        {
+            if (ReadSectors(0x800, header, mode, &file.pos) == 0)
+            {
                 DebugHook();
                 continue;
             }
-            D_8001F2D0 = (struct XF_HDR *)header;
+            exeHeader = (struct XF_HDR *)header;
             CdIntToPos(CdPosToInt(&file.pos) + 1, &file.pos);
-            if (ReadSectors(D_8001F2D0->exec.t_size, (u_long *)D_8001F2D0->exec.t_addr, mode,
-                              &file.pos) != 0) {
+            if (ReadSectors(exeHeader->exec.t_size, (u_long *)exeHeader->exec.t_addr, mode, &file.pos) != 0)
+            {
                 CdControlB(CdlPause, NULL, NULL);
                 return;
             }
@@ -99,7 +116,8 @@ void LoadExecutable(char *path) {
 
 /* Read `size` bytes (rounded up to whole sectors) starting at `pos`.
  * Returns 1 on success, 0 if the drive errors out or times out. */
-s32 ReadSectors(s32 size, u_long *dest, s32 mode, CdlLOC *pos) {
+s32 ReadSectors(s32 size, u_long *dest, s32 mode, CdlLOC *pos)
+{
     CdlLOC loc;
     u_char param[8];
     u_char result[8];
@@ -113,36 +131,44 @@ s32 ReadSectors(s32 size, u_long *dest, s32 mode, CdlLOC *pos) {
     DebugHook();
     CdControl(CdlNop, NULL, result);
     checked = 0;
-    if ((result[0] & 0xF0) && !CdControlB(CdlPause, NULL, NULL)) {
+    if ((result[0] & 0xF0) && !CdControlB(CdlPause, NULL, NULL))
+    {
         DebugHook();
         return 0;
     }
     loc = *pos;
     param[0] = mode;
-    if (!CdControl(CdlSetmode, param, NULL)) {
+    if (!CdControl(CdlSetmode, param, NULL))
+    {
         DebugHook();
         return 0;
     }
-    if (!CdControl(CdlReadN, (u_char *)&loc, NULL)) {
+    if (!CdControl(CdlReadN, (u_char *)&loc, NULL))
+    {
         DebugHook();
         return 0;
     }
     sectors = (size + 0x7FF) / 0x800;
-    while (--sectors != -1) {
-        while (CdReady(1, NULL) != 1) {
-            if (--timeout == 0) {
+    while (--sectors != -1)
+    {
+        while (CdReady(1, NULL) != 1)
+        {
+            if (--timeout == 0)
+            {
                 DebugHook();
                 return 0;
             }
         }
-        if (!checked) {
+        if (!checked)
+        {
             checked = 1;
             CdControl(CdlGetlocL, NULL, result);
             lba = CdPosToInt(&loc);
             cur.minute = result[0];
             cur.second = result[1];
             cur.sector = result[2];
-            if (lba != CdPosToInt(&cur)) {
+            if (lba != CdPosToInt(&cur))
+            {
                 DebugHook();
                 return 0;
             }
@@ -155,16 +181,19 @@ s32 ReadSectors(s32 size, u_long *dest, s32 mode, CdlLOC *pos) {
     return 1;
 }
 
-void InitSystem(void) {
+void InitSystem(void)
+{
     ResetCallback();
     CdInit();
     ResetGraph(3);
     CdSetDebug(0);
     SetGraphDebug(0);
-    InitPAD(D_8001F2C8, 1, D_8001F2C8 + 1, 1);
+    InitPAD(padBuffers, 1, padBuffers + 1, 1);
 }
 
-void main(void) {
+#if defined(VERSION_SCUS)
+void main(void)
+{
     InitSystem();
     memset(BOOT_PARAMS, 0, sizeof(BootParams));
     memcpy(BOOT_PARAMS->exeName, "FRONTEND", 9);
@@ -173,6 +202,15 @@ void main(void) {
     BOOT_PARAMS->unk20 = 127;
     BOOT_PARAMS->unk24 = 10;
     BOOT_PARAMS->unk28 = 1;
-    memcpy(BOOT_PARAMS->unk30, D_8001DAC4, 12);
+    memcpy(BOOT_PARAMS->unk30, unk30Defaults, 12);
     RunExecutable(NULL);
 }
+#elif defined(VERSION_BOOTUP)
+void main(void)
+{
+    InitSystem();
+    RunExecutable(NULL);
+}
+#else
+#error "boot/main.c is built for VERSION_SCUS or VERSION_BOOTUP"
+#endif
