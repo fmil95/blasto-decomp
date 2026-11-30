@@ -166,6 +166,7 @@ segments:
       - [0x32bac, .data, init2/dongle]
       - [0x32C04, .data, init2/ascii]
       - [0x32C54, data, data_libs]
+      - [0x35190, .sdata, init2/main]
       - [0x35208, .sdata, init2/card]
       - [0x35210, .sdata, init2/gfx]
       - [0x35228, .sdata, init2/dongle]

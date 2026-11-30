@@ -1,5 +1,6 @@
 __SN_ENTRY_POINT = 0x80066770; // type:func
 D_80066280 = 0x80066280; // type:s32 size:0x8 (PsyQ library version stamp in .text, not code)
+main = 0x80055C50; // type:func
 DebugHook = 0x8005A7FC; // type:func
 RunExecutable = 0x8005A804; // type:func
 LoadExecutable = 0x8005A8F8; // type:func

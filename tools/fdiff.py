@@ -4,6 +4,7 @@
     tools/fdiff.py scus func_80014D10     # by name (looked up in the .map)
     tools/fdiff.py scus 0x80014D10 0x1B0  # by address and size
     tools/fdiff.py scus main --loose      # ignore call targets and %hi parts
+    tools/fdiff.py scus main --shape      # opcodes and registers only (data moved)
 
 Prints the two disassemblies side by side and marks differing lines.
 Build first (`ninja`); the check failing is fine.
@@ -62,7 +63,7 @@ def lookup_original(target: str, name: str, map_path: Path) -> tuple[int, int] |
     return (addr, nxt - addr) if nxt else None
 
 
-def disasm(data: bytes, vram: int, addr: int, size: int, loose: bool = False) -> list[str]:
+def disasm(data: bytes, vram: int, addr: int, size: int, loose: bool = False, shape: bool = False) -> list[str]:
     off = addr - vram + HEADER
     out = []
     for i in range(0, size, 4):
@@ -77,13 +78,18 @@ def disasm(data: bytes, vram: int, addr: int, size: int, loose: bool = False) ->
             elif name == "lui" or (name in ("addiu", "ori", "lw", "sw", "lh", "sh", "lb", "sb", "lhu", "lbu")
                                    and ins.rs.name not in ("sp", "zero", "gp")):
                 text = re.sub(r"-?0x[0-9A-Fa-f]+", "<imm>", text) if name in ("lui",) else text
+        if shape:
+            # registers and opcodes only: every immediate / offset / target masked
+            text = re.sub(r"-?0x[0-9A-Fa-f]+|\b\d+\b", "N", text)
+            text = re.sub(r"\. \+ N \+ \(N << N\)|func_[0-9A-F]+", "L", text)
         out.append(text)
     return out
 
 
 def main() -> None:
     loose = "--loose" in sys.argv
-    argv = [a for a in sys.argv if a != "--loose"]
+    shape = "--shape" in sys.argv
+    argv = [a for a in sys.argv if a not in ("--loose", "--shape")]
     if len(argv) < 3:
         sys.exit(__doc__)
     target, what = argv[1], argv[2]
@@ -96,8 +102,8 @@ def main() -> None:
         addr, size = lookup_original(target, what, map_p) or (baddr, bsize)
     orig, built = orig_p.read_bytes(), built_p.read_bytes()
     vram, = struct.unpack_from("<I", orig, 0x18)
-    a = disasm(orig, vram, addr, size, loose)
-    b = disasm(built, vram, baddr, bsize, loose)
+    a = disasm(orig, vram, addr, size, loose, shape)
+    b = disasm(built, vram, baddr, bsize, loose, shape)
     ndiff = abs(len(a) - len(b))
     for i in range(max(len(a), len(b))):
         x = a[i] if i < len(a) else ""

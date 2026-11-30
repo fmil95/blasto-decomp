@@ -152,8 +152,9 @@ s32 func_80058D2C(void);
 s32 func_80058D7C(s32 port, s32 block, u8 *buf);
 s32 func_80058DD8(s32 port, s32 block, u8 *buf);
 
-/* ---- main.c (still asm) ----------------------------------------------- */
+/* ---- main.c ------------------------------------------------------------ */
 
 void func_800566F8(void);
+extern u8 D_8007D598[0x2000]; /* file being viewed */
 
 #endif /* INIT2_H */

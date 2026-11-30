@@ -116,6 +116,8 @@ int PCclose(int fd);
 /* ---- libetc ------------------------------------------------------------ */
 
 int VSync(int mode);
+void PadInit(int mode);
+u_long PadRead(int id);
 int VSyncCallback(void (*f)(void));
 int ResetCallback(void);
 int StopCallback(void);
