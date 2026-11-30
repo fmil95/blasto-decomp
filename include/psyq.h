@@ -124,7 +124,14 @@ int StopCallback(void);
 
 /* ---- libgpu ------------------------------------------------------------ */
 
-int FntPrint(const char *fmt, ...);
+/* FntPrint([id,] fmt, ...): the stream id is optional, so no prototype. */
+int FntPrint();
+void FntLoad(int tx, int ty);
+int FntOpen(int x, int y, int w, int h, int isbg, int n);
+u_long *FntFlush(int id);
+int KanjiFntOpen(int x, int y, int w, int h, int dx, int dy, int cx, int cy, int isbg, int n);
+int KanjiFntPrint();
+u_long *KanjiFntFlush(int id);
 
 typedef struct
 {
@@ -232,6 +239,9 @@ typedef struct
 #define setUVWH(p, _u0, _v0, _w, _h)                                                                                   \
     ((p)->u0 = (_u0), (p)->v0 = (_v0), (p)->u1 = (_u0) + (_w), (p)->v1 = (_v0), (p)->u2 = (_u0),                       \
      (p)->v2 = (_v0) + (_h), (p)->u3 = (_u0) + (_w), (p)->v3 = (_v0) + (_h))
+
+#define setRECT(r, _x, _y, _w, _h) ((r)->x = (_x), (r)->y = (_y), (r)->w = (_w), (r)->h = (_h))
+#define setSemiTrans(p, abe)       ((abe) ? ((p)->code |= 2) : ((p)->code &= ~2))
 
 int ResetGraph(int mode);
 int SetGraphDebug(int level);

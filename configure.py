@@ -155,7 +155,10 @@ def write_ninja(targets: list[Target]) -> None:
         for obj, src in objects_from_ld(t):
             objs.append(obj)
             if src.endswith(".c"):
-                w(f"build {obj}: cc {src} | tools/cc.sh {MASPSX}\n"
+                # INCLUDE_ASM pulls in .s files the C preprocessor never sees
+                rel = Path(src).relative_to("src").with_suffix("")
+                inc = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "asm" / t.name / "nonmatchings" / rel).glob("*.s"))
+                w(f"build {obj}: cc {src} | tools/cc.sh {MASPSX} {' '.join(inc)}\n"
                   f"  cc1 = tools/gcc-{t.gcc}/cc1\n"
                   f"  aspsx = {t.aspsx}\n"
                   f"  g = {t.g}\n"
