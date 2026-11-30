@@ -39,9 +39,55 @@ struct XF_HDR
     char title[60];
 };
 
+struct DIRENTRY
+{
+    char name[20];
+    long attr;
+    long size;
+    struct DIRENTRY *next;
+    long head;
+    char system[4];
+}; /* size 0x28 */
+
+#define SwCARD     0xF4000001
+#define HwCARD     0xF0000011
+#define EvSpIOE    0x0004
+#define EvSpERROR  0x8000
+#define EvSpTIMOUT 0x0100
+#define EvSpNEW    0x2000
+#define EvMdNOINTR 0x2000
+
+#define O_RDONLY 0x0001
+#define O_WRONLY 0x0002
+#define O_CREAT  0x0200
+
 long Exec(struct EXEC *exec, long argc, char **argv);
 void FlushCache(void);
 void EnterCriticalSection(void);
+void ExitCriticalSection(void);
+long OpenEvent(unsigned long desc, long spec, long mode, long (*func)(void));
+long CloseEvent(long event);
+long TestEvent(long event);
+long EnableEvent(long event);
+long DisableEvent(long event);
+void InitCARD(long pad_enable);
+long StartCARD(void);
+long StopCARD(void);
+void _bu_init(void);
+long _card_info(long chan);
+long _card_clear(long chan);
+long _card_load(long chan);
+long _card_read(long chan, long block, unsigned char *buf);
+long _card_write(long chan, long block, unsigned char *buf);
+void _new_card(void);
+long format(char *fs);
+struct DIRENTRY *firstfile(char *name, struct DIRENTRY *dir);
+struct DIRENTRY *nextfile(struct DIRENTRY *dir);
+long open(char *name, unsigned long mode);
+long close(long fd);
+long read(long fd, void *buf, long n);
+long write(long fd, void *buf, long n);
+long erase(char *name);
 void InitPAD(char *bufA, long lenA, char *bufB, long lenB);
 void StopPAD(void);
 
@@ -57,6 +103,7 @@ int strncmp(const char *a, const char *b, int n);
 int atoi(const char *s);
 void *memset(void *s, int c, unsigned int n);
 void *memcpy(void *dst, const void *src, unsigned int n);
+void bzero(void *p, int n);
 void exit(int status);
 
 /* ---- libsn (PC file server) ---------------------------------------------- */
@@ -74,6 +121,8 @@ int ResetCallback(void);
 int StopCallback(void);
 
 /* ---- libgpu ------------------------------------------------------------ */
+
+int FntPrint(const char *fmt, ...);
 
 typedef struct
 {
