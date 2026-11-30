@@ -1,0 +1,25 @@
+# Original game files (copyrighted, never commit)
+disks/**/*
+!disks/**/.gitkeep
+*.EXE
+*.exe
+SCUS_*
+
+# Generated
+/asm/
+/assets/
+/linker/
+/build/
+/build.ninja
+/.ninja_*
+include/include_asm.h
+include/macro.inc
+include/labels.inc
+include/gte_macros.inc
+*.pyc
+__pycache__/
+
+# Tools
+/.venv/
+/tools/gcc-*/
+/tools/psyq_signatures/
