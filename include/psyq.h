@@ -51,9 +51,20 @@ int printf(const char *fmt, ...);
 int sprintf(char *s, const char *fmt, ...);
 int strlen(const char *s);
 char *strcpy(char *dst, const char *src);
+char *strncpy(char *dst, const char *src, int n);
+int strcmp(const char *a, const char *b);
+int strncmp(const char *a, const char *b, int n);
+int atoi(const char *s);
 void *memset(void *s, int c, unsigned int n);
 void *memcpy(void *dst, const void *src, unsigned int n);
 void exit(int status);
+
+/* ---- libsn (PC file server) ---------------------------------------------- */
+
+int PCinit(void);
+int PCopen(char *name, int flags);
+int PCread(int fd, char *buf, int len);
+int PCclose(int fd);
 
 /* ---- libetc ------------------------------------------------------------ */
 

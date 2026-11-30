@@ -53,6 +53,7 @@ segments:
     bss_size: 0x4E788
     subsegments:
       - [0x800, rodata, rodata]
+      - [0x20e04, .rodata, init2/dongle]
       - [0x20EEC, .rodata, init2/ascii]
       - [0x20F34, .rodata, boot/main]   # "\\%s.EXE;1"
       - [0x20F40, rodata, rodata_libs]
@@ -160,8 +161,11 @@ segments:
       - [0x329cc, asm, psyq/libsn/snread]
       # psyq:end
       - [0x329E4, data, data]
+      - [0x32bac, .data, init2/dongle]
       - [0x32C04, .data, init2/ascii]
       - [0x32C54, data, data_libs]
+      - [0x35210, .sdata, init2/gfx]
+      - [0x35228, .sdata, init2/dongle]
       - [0x35234, .sdata, init2/ascii]
       - [0x3523C, .sdata, boot/main]    # "BOOTUP"
       - [0x35244, sdata, sdata]

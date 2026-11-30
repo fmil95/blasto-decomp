@@ -5,14 +5,15 @@
 
 #include "init2.h"
 
-/* Data still in the asm .data/.sdata (to migrate with the rest of the object). */
-extern RECT D_80069210; /* texture window set for the window background */
-extern RECT D_80069218; /* texture window reset */
-extern RECT D_80069220;
+RECT D_80069210 = {224, 192, 32, 32}; /* texture window for window backgrounds */
+RECT D_80069218 = {0, 0, 0, 0};       /* no texture window */
+
+DisplayBuffer *D_800692C4;
+u_short D_800692D0;
 
 void func_80058E34(void)
 {
-    RECT rect = D_80069220;
+    RECT rect = {0, 0, 1024, 512};
 
     ResetGraph(0);
     SetDefDrawEnv(&D_80082818[0].draw, 0, 0, 640, 240);

@@ -56,4 +56,84 @@ void func_80059B74(void);
 void func_80059BCC(void);
 void func_80059BF4(void);
 
+/* ---- dongle.c --------------------------------------------------------- */
+
+/* Text fields of a dongle (space padded). */
+typedef struct DongleInfo
+{
+    /* 0x00 */ char title[21];
+    /* 0x15 */ char company[21];
+    /* 0x2A */ char person[21];
+    /* 0x3F */ char date[9]; /* "DD/MM/YY" */
+} DongleInfo;                /* size 0x48 */
+
+/* A [DONGLE] record of the PC-side text file. */
+typedef struct DongleRecord
+{
+    /* 0x00 */ DongleInfo info;
+    /* 0x48 */ char key[2];
+} DongleRecord;
+
+/* The dongle as saved on the memory card (a standard save file block). */
+typedef struct DongleFile
+{
+    /* 0x000 */ char magic[2]; /* "SC" */
+    /* 0x002 */ u8 iconType;
+    /* 0x003 */ u8 blocks;
+    /* 0x004 */ u8 title[0x60]; /* Shift-JIS */
+    /* 0x064 */ char tag[0x64]; /* "DONGLE" */
+    /* 0x0C8 */ char name[0x64];
+    /* 0x12C */ char company[0x64];
+    /* 0x190 */ char person[0x64];
+    /* 0x1F4 */ char date[0x1E0C];
+} DongleFile; /* size 0x2000 */
+
+extern DongleInfo D_80066BBC; /* blank template */
+extern s32 D_80069228;        /* a dongle file was found on the card */
+extern DongleFile D_80080808;
+extern char D_800848F8[0xFA00]; /* dongle text file loaded over the PC link */
+
+s32 func_80059C18(s32 port, DongleInfo *info, s32 key);
+s32 func_80059D30(s32 port, DongleInfo *info, s32 key);
+s32 func_80059DC0(s32 port);
+void func_80059E94(DongleInfo *info, DongleFile *file, s32 key);
+s32 func_80059F28(DongleInfo *info, DongleFile *file, s32 key);
+s32 func_80059FC0(char *path);
+s32 func_8005A028(void);
+s32 func_8005A06C(DongleInfo *info, s32 *key, s32 n);
+s32 func_8005A0F8(DongleRecord *record, char *text, s32 n);
+
+/* ---- ascii.c ---------------------------------------------------------- */
+
+s32 func_8005A39C(u8 *text, u8 *out, s32 line);
+u_short func_8005A45C(u8 c);
+void func_8005A5D8(char *text, u8 *out);
+void func_8005A644(u8 *text, u8 *out);
+s32 func_8005A6C0(u8 *text);
+
+/* ---- card.c (still asm) ----------------------------------------------- */
+
+struct DIRENTRY
+{
+    char name[20];
+    long attr;
+    long size;
+    struct DIRENTRY *next;
+    long head;
+    char system[4];
+}; /* size 0x28 */
+
+extern struct DIRENTRY D_8007F598[];
+extern s32 D_800692CC; /* number of entries in D_8007F598 */
+
+s32 func_80058A64(s32 port, char *name);
+s32 func_80058AC4(s32 port, char *name);
+s32 func_80058AFC(s32 port, char *name, s32 blocks, void *data);
+s32 func_80058C44(s32 port, char *name, s32 blocks, void *data);
+s32 func_80058D2C(void);
+
+/* ---- main.c (still asm) ----------------------------------------------- */
+
+void func_800566F8(void);
+
 #endif /* INIT2_H */
