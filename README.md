@@ -73,6 +73,17 @@ Run `configure.py` again whenever you change `config/*.yaml` or `config/symbol_a
 
 Outputs are `build/<target>/<FILE>` plus a `.map` and an `.elf`.
 
+Every `ninja` run ends by comparing the built executables with the originals (`tools/check.py`):
+
+```
+Comparing build output with the original executables:
+  OK    SCUS_944.12   matches the original  (sha1 0ca5692932da0e10526a0dd7b45a711a84cf712a)
+  ...
+MATCH: all 6 executables match the originals byte-for-byte.
+```
+
+If something differs, the line says `FAIL`, shows the expected and built SHA-1, and gives the first differing file offset with its RAM address. The build then exits with an error.
+
 ## Layout
 
 ```

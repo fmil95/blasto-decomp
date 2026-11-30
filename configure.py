@@ -135,16 +135,19 @@ def write_ninja(targets: list[Target]) -> None:
       "  command = ${cross}objcopy -O binary --gap-fill 0x00 --pad-to $pad $in $out\n"
       "  description = OBJCOPY $out\n\n")
 
-    w("rule sha1\n"
-      "  command = sha1sum --quiet -c $in && touch $out\n"
-      "  description = CHECK $in\n\n")
+    # Never writes $out, so it runs on every `ninja` invocation and always
+    # reports the current state of the build.
+    w("rule check\n"
+      "  command = $python tools/check.py $specs\n"
+      "  description = CHECK $what\n"
+      "  pool = console\n\n")
 
     w("rule configure\n"
       "  command = $python configure.py --no-split $targets\n"
       "  generator = 1\n"
       "  description = CONFIGURE\n\n")
 
-    defaults = []
+    specs: list[tuple[str, str, str]] = []
     for t in targets:
         bdir = f"build/{t.name}"
         objs = []
@@ -172,14 +175,22 @@ def write_ninja(targets: list[Target]) -> None:
           f"  undef_syms = {usyms}\n"
           f"  undef_funcs = {ufuncs}\n")
         w(f"build {exe}: objcopy {elf}\n  pad = {t.file_size:#x}\n")
-        w(f"build {bdir}/ok: sha1 config/{t.name}.sha1 | {exe}\n")
-        w(f"build {t.name}: phony {bdir}/ok\n\n")
-        defaults.append(t.name)
+        spec = f"{t.exe}={exe}:config/{t.name}.sha1:disks/us/{t.exe}"
+        specs.append((spec, exe, t.name))
+        w(f"build {bdir}/check: check | {exe} config/{t.name}.sha1 tools/check.py\n"
+          f"  specs = {spec}\n"
+          f"  what = {t.exe}\n")
+        w(f"build {t.name}: phony {bdir}/check\n\n")
 
     deps = ["configure.py"] + [f"linker/{t.name}.ld" for t in targets]
     w(f"build build.ninja: configure | {' '.join(deps)}\n"
       f"  targets = {' '.join(t.name for t in targets)}\n\n")
-    w(f"default {' '.join(defaults)}\n")
+    w(f"build build/check: check | {' '.join(e for _, e, _ in specs)} "
+      f"{' '.join(f'config/{n}.sha1' for _, _, n in specs)} tools/check.py\n"
+      f"  specs = {' '.join(s for s, _, _ in specs)}\n"
+      f"  what = all executables\n")
+    w("build check: phony build/check\n")
+    w("default check\n")
 
     (ROOT / "build.ninja").write_text("".join(out))
 
