@@ -193,6 +193,9 @@ def write_ninja(targets: list[Target]) -> None:
       f"  specs = {' '.join(s for s, _, _ in specs)}\n"
       f"  what = all executables\n")
     w("build check: phony build/check\n")
+    # Decompilation progress of the game code (tools/progress.py).
+    w("rule progress\n  command = $python tools/progress.py $args\n  description = PROGRESS\n  pool = console\n")
+    w(f"build progress: progress | {' '.join(e for _, e, _ in specs)} tools/progress.py\n  args =\n")
     # Style (Allman braces, see .clang-format). Not part of the default build.
     w("rule format\n  command = $python tools/format.py $args\n  description = FORMAT\n  pool = console\n")
     w("build format: format\n  args =\n")

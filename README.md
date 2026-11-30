@@ -46,6 +46,24 @@ So most C only needs writing once. Keep shared code in a common source tree. Use
 
 Branch `wip/init2-main-complete` has all of main's 32 functions in C, with its rodata, `.data` and `.sdata` in their original form. A single `case` of `func_80057664` is still 19 bytes off: the original sets up a call's arguments before storing `atoi()`'s result. On `master`, the 7 functions that depend on that conversion stay as asm. It initialises the system, clears the boot parameter block at `0x80010000` ([`include/boot.h`](include/boot.h)) and fills it with defaults. It then loads `\FRONTEND.EXE;1` from the disc using a retrying CD loader, and runs it with `Exec`. Everything else in the executable is PsyQ library code, which stays as assembly.
 
+### Tracking progress
+
+```bash
+ninja progress                                  # per-target table
+.venv/bin/python tools/progress.py --files      # per source file
+.venv/bin/python tools/progress.py --json       # machine readable
+```
+
+The tool counts only **game code**: the `c`/`asm` subsegments that aren't `psyq/` libraries. A function counts as done when it compiles from C. Every function still in asm has a `.NON_MATCHING` symbol in the linker map, so nothing is guessed. Sizes come from the map of a build that matches the original. A target whose build doesn't match is shown as such and left out of the totals.
+
+### Saved work in progress
+
+| Branch | What | Open issue |
+|--------|------|------------|
+| `wip/init2-main-complete` | INIT2's whole main object in C, with its rodata, `.data` and `.sdata` in original form, which would take INIT2 to 87/87 | `func_80057664` case 10 (start key) is 19 bytes off. The original sets up `func_80059C18`'s arguments before storing `atoi()`'s result into `D_800691C0`: the store uses `$a2`, and `$a0 = 0` sits in the delay slot. Every C form tried, with gcc 2.7.2 and 2.8.1, stores first. |
+
+To pick it up again: `git checkout wip/init2-main-complete && .venv/bin/python configure.py init2 && ninja init2`. Then work on that `case` with `tools/fdiff.py init2 func_80057664`.
+
 ## Toolchain
 
 The executables were built with the PsyQ SDK, version 4.1. Their library code matches the 4.1 signatures best (103 KB matched in BLASTO.EXE, against 88 KB for 4.2), and every target's library block matches them with no gaps.
