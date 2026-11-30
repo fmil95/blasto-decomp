@@ -29,6 +29,15 @@ Comparing opcode sequences (ignoring addresses) shows how much code the executab
 
 So most C only needs writing once. Keep shared code in a common source tree. Use the `VERSION_<TARGET>` define (for example `VERSION_BABES`) for the few places where the executables differ.
 
+## Decompilation status
+
+| Target | Game code | Decompiled |
+|--------|-----------|------------|
+| `scus` | 6 functions, `0x80014AB8`–`0x80015014` | **6 / 6, all matching.** Code and data are in [`src/scus/main.c`](src/scus/main.c). |
+| others | still `asm` | — |
+
+`SCUS_944.12`'s game code is one object, `main.c`. It initialises the system, clears the boot parameter block at `0x80010000` ([`include/boot.h`](include/boot.h)) and fills it with defaults. It then loads `\FRONTEND.EXE;1` from the disc using a retrying CD loader, and runs it with `Exec`. Everything else in the executable is PsyQ library code, which stays as assembly.
+
 ## Toolchain
 
 The executables were built with the PsyQ SDK, version 4.1. Their library code matches the 4.1 signatures best (103 KB matched in BLASTO.EXE, against 88 KB for 4.2), and every target's library block matches them with no gaps.
@@ -106,11 +115,26 @@ tools/cc.sh                      the cpp | cc1 | maspsx | as pipeline
    - [0x12B8, c, main]        # → src/scus/main.c
    - [0x12C0, asm, text]
    ```
-   A function's `.rodata`, such as jump tables and string literals, must end up in the same file as the function. To do that, give the rodata its own subsegment named after the C file (`[0xNNNN, .rodata, main]`), placed in rodata order.
+   A function's data must end up in the same file as the function. That covers jump tables and string literals in `.rodata`, initialised arrays in `.data`, and small globals in `.sdata`. To do that, give each piece its own subsegment named after the C file, placed in section order: `[0xNNNN, .rodata, main]`, `[0xNNNN, .data, main]`, `[0xNNNN, .sdata, main]`. `config/scus.yaml` is a worked example.
 3. **Rerun `configure.py`.** splat writes `src/<target>/<file>.c` full of `INCLUDE_ASM(...)` stubs that point into `asm/<target>/nonmatchings/`. Replace them with C one function at a time, and keep `ninja` matching after each change.
 4. **Tune functions** with [decomp.me](https://decomp.me) (preset "PSYQ4.1"-ish: gcc 2.7.2 + `-O2 -G8`), [objdiff](https://github.com/encounter/objdiff), m2c and decomp-permuter.
 
-`src/scus/main.c` (`func_80014AB8`) is already a C file that goes through the full pipeline and matches. It's the reference example.
+Use `tools/fdiff.py` to compare one function with the original. It takes the original's address from the `func_XXXXXXXX` name or from `config/symbol_addrs`, and the built address from the map:
+
+```bash
+ninja; .venv/bin/python tools/fdiff.py scus ReadSectors           # exact diff
+.venv/bin/python tools/fdiff.py scus ReadSectors --loose           # ignore call targets and %hi parts
+```
+
+The `--loose` mode helps while an earlier function still has the wrong size, because every address after it shifts.
+
+PsyQ gcc 2.7.2 quirks found while matching SCUS:
+
+- **Commons:** uninitialised globals are COMMON symbols, and psylink allocates them in `.sbss`/`.bss`, interleaved across objects. Define them without `extern` (for example `struct XF_HDR *ptr;`). Then maspsx knows their size and emits `$gp`-relative accesses. `tools/cc.sh` passes `--use-comm-section` so they stay real COMMONs.
+- **Small arrays:** `la` of a small-data array (such as `char name[] = "BOOTUP";` in `.sdata`) stays `lui`/`addiu`. Only loads and stores become `$gp`-relative.
+- **Merged error paths:** several identical `{ f(); return 0; }` blocks get merged into one by gcc. Writing a single `goto fail` label inside a loop instead changes the loop shape.
+- **Constants in registers:** a constant passed to several calls (`mode = CdlModeSpeed`) is a local variable when the original keeps it in an `$s` register.
+- **Count-down loops:** a counter compared with `-1` comes from `while (--n != -1)`.
 
 ### PsyQ libraries
 
@@ -153,6 +177,7 @@ Then add `config/foo.sha1`, `config/symbol_addrs.foo.txt` (at least `__SN_ENTRY_
 
 ### Notes
 
+- `scus` uses `subalign: 4`. psylink aligns each object's sections to 4 bytes, which matters as soon as a C object's rodata (here 0x15 bytes) isn't a multiple of 4.
 - `include_asm_macro_style: maspsx_hack` is on. PsyQ gcc with `-G>0` moves functions after top-level `asm()`, which would break `INCLUDE_ASM` ordering.
 - `configure.py` pins each `*_bss` section right after its segment. GNU as gives `.bss` 16-byte alignment, but psylink packs bss directly after data.
 - Some words inside `.text` are data, not code, and are declared in `config/symbol_addrs.*.txt`:

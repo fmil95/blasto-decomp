@@ -1,4 +1,178 @@
-#include "common.h"
+/*
+ * SCUS_944.12: the boot executable. Initialises the hardware, fills in the
+ * boot parameter block and chain-loads FRONTEND.EXE from the disc.
+ */
 
-void func_80014AB8(void) {
+#include "common.h"
+#include "psyq.h"
+#include "boot.h"
+
+/* Copied into the boot parameters; meaning unknown. */
+u8 D_8001DAC4[12] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+
+/* Executable that receives a named target (see RunExecutable). */
+char bootupExeName[] = "BOOTUP";
+
+/* Uninitialised globals end up as COMMON symbols: psylink allocates them in
+ * .sbss, interleaved with other objects' commons. */
+char D_8001F2C8[2];             /* pad buffers */
+struct XF_HDR *D_8001F2D0;      /* header of the executable being loaded */
+
+void LoadExecutable(char *path);
+s32 ReadSectors(s32 size, u_long *dest, s32 mode, CdlLOC *pos);
+
+/* Called at every step of the boot sequence; empty in the release build. */
+void DebugHook(void) {
+}
+
+/* Load "\<name>.EXE;1" from the disc and run it. With a name, store it in
+ * the boot parameters and go through BOOTUP instead. */
+void RunExecutable(char *name) {
+    char path[32];
+
+    if (name != NULL) {
+        strcpy(BOOT_PARAMS->exeName, name);
+        name = bootupExeName;
+    } else {
+        name = BOOT_PARAMS->exeName;
+    }
+    sprintf(path, "\\%s.EXE;1", name);
+    DebugHook();
+    CdInit();
+    DebugHook();
+    LoadExecutable(path);
+    CdReadyCallback(NULL);
+    CdReadCallback(NULL);
+    CdSyncCallback(NULL);
+    VSyncCallback(NULL);
+    DrawSyncCallback(NULL);
+    ResetGraph(3);
+    CdFlush();
+    StopPAD();
+    StopCallback();
+    D_8001F2D0->exec.s_addr = 0x801FFFF0;
+    D_8001F2D0->exec.s_size = 0;
+    FlushCache();
+    EnterCriticalSection();
+    Exec(&D_8001F2D0->exec, 1, NULL);
+}
+
+/* Find an executable on the disc and load it at its text address. Retries
+ * up to 100 times (re-initialising the CD every 16 tries), then gives up. */
+void LoadExecutable(char *path) {
+    CdlFILE file;
+    u_long header[0x800 / 4];
+    s32 i;
+    s32 mode = CdlModeSpeed;
+
+    DebugHook();
+    for (i = 0; i < 100; i++) {
+        if ((i & 0xF) == 0xF) {
+            CdInit();
+        }
+        if (CdSearchFile(&file, path) == NULL) {
+            DebugHook();
+            CdControlB(CdlStop, NULL, NULL);
+            CdReadyCallback(NULL);
+            CdReadCallback(NULL);
+            CdSyncCallback(NULL);
+        } else {
+            if (ReadSectors(0x800, header, mode, &file.pos) == 0) {
+                DebugHook();
+                continue;
+            }
+            D_8001F2D0 = (struct XF_HDR *)header;
+            CdIntToPos(CdPosToInt(&file.pos) + 1, &file.pos);
+            if (ReadSectors(D_8001F2D0->exec.t_size, (u_long *)D_8001F2D0->exec.t_addr, mode,
+                              &file.pos) != 0) {
+                CdControlB(CdlPause, NULL, NULL);
+                return;
+            }
+            DebugHook();
+            CdControlB(CdlPause, NULL, NULL);
+        }
+        VSync(0);
+    }
+    DebugHook();
+    exit(1);
+}
+
+/* Read `size` bytes (rounded up to whole sectors) starting at `pos`.
+ * Returns 1 on success, 0 if the drive errors out or times out. */
+s32 ReadSectors(s32 size, u_long *dest, s32 mode, CdlLOC *pos) {
+    CdlLOC loc;
+    u_char param[8];
+    u_char result[8];
+    CdlLOC cur;
+    s32 sectors;
+    s32 timeout;
+    s32 lba;
+    u_char checked;
+
+    timeout = 0x800000;
+    DebugHook();
+    CdControl(CdlNop, NULL, result);
+    checked = 0;
+    if ((result[0] & 0xF0) && !CdControlB(CdlPause, NULL, NULL)) {
+        DebugHook();
+        return 0;
+    }
+    loc = *pos;
+    param[0] = mode;
+    if (!CdControl(CdlSetmode, param, NULL)) {
+        DebugHook();
+        return 0;
+    }
+    if (!CdControl(CdlReadN, (u_char *)&loc, NULL)) {
+        DebugHook();
+        return 0;
+    }
+    sectors = (size + 0x7FF) / 0x800;
+    while (--sectors != -1) {
+        while (CdReady(1, NULL) != 1) {
+            if (--timeout == 0) {
+                DebugHook();
+                return 0;
+            }
+        }
+        if (!checked) {
+            checked = 1;
+            CdControl(CdlGetlocL, NULL, result);
+            lba = CdPosToInt(&loc);
+            cur.minute = result[0];
+            cur.second = result[1];
+            cur.sector = result[2];
+            if (lba != CdPosToInt(&cur)) {
+                DebugHook();
+                return 0;
+            }
+        }
+        CdGetSector(dest, 0x800 / 4);
+        dest += 0x800 / 4;
+        timeout = 0x800000;
+    }
+    DebugHook();
+    return 1;
+}
+
+void InitSystem(void) {
+    ResetCallback();
+    CdInit();
+    ResetGraph(3);
+    CdSetDebug(0);
+    SetGraphDebug(0);
+    InitPAD(D_8001F2C8, 1, D_8001F2C8 + 1, 1);
+}
+
+void main(void) {
+    InitSystem();
+    memset(BOOT_PARAMS, 0, sizeof(BootParams));
+    memcpy(BOOT_PARAMS->exeName, "FRONTEND", 9);
+    BOOT_PARAMS->unk18 = 110;
+    BOOT_PARAMS->unk1C = 110;
+    BOOT_PARAMS->unk20 = 127;
+    BOOT_PARAMS->unk24 = 10;
+    BOOT_PARAMS->unk28 = 1;
+    memcpy(BOOT_PARAMS->unk30, D_8001DAC4, 12);
+    RunExecutable(NULL);
 }
