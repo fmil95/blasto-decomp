@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""First-pass decompilation of one function with m2c.
+
+    .venv/bin/python tools/decompile.py init2 func_80055E4C
+    .venv/bin/python tools/decompile.py init2 func_80055E4C --no-context
+
+Finds the function in asm/<target>/nonmatchings/, gives m2c the project
+headers (common.h, psyq.h, ...) as context, and prints the C. The output is
+a starting point: fix types, names and control flow until tools/fdiff.py
+reports a match, then format with `ninja format`.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+M2C = ROOT / "tools" / "m2c" / "m2c.py"
+CONTEXT_HEADERS = ["common.h", "psyq.h", "boot.h"]
+
+
+def find_asm(target: str, func: str) -> Path:
+    hits = list((ROOT / "asm" / target / "nonmatchings").rglob(f"{func}.s"))
+    if not hits:
+        sys.exit(f"{func}.s not found under asm/{target}/nonmatchings (is it still INCLUDE_ASM?)")
+    return hits[0]
+
+
+def context_file(extra: list[str]) -> Path:
+    src = "".join(f'#include "{h}"\n' for h in CONTEXT_HEADERS + extra)
+    out = subprocess.run(
+        ["mipsel-linux-gnu-cpp", "-P", "-undef", "-Iinclude", "-DM2CTX", "-D__GNUC__=2", "-D_LANGUAGE_C"],
+        input=src, capture_output=True, text=True, cwd=ROOT, check=True,
+    ).stdout
+    tmp = Path(tempfile.mkstemp(suffix=".ctx.c")[1])
+    tmp.write_text(out)
+    return tmp
+
+
+def main() -> None:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    flags = [a for a in sys.argv[1:] if a.startswith("--")]
+    if len(args) < 2:
+        sys.exit(__doc__)
+    target, func, *extra = args
+    asm = find_asm(target, func)
+    cmd = [sys.executable, str(M2C), "-t", "mips-gcc-c", "--pointer-style", "right"]
+    if "--no-context" not in flags:
+        cmd += ["--context", str(context_file(extra))]
+    cmd.append(str(asm))
+    sys.exit(subprocess.run(cmd, cwd=ROOT).returncode)
+
+
+if __name__ == "__main__":
+    main()

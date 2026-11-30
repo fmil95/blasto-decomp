@@ -1,3 +1,5 @@
 splat64[mips]==0.50.1
 spimdisasm==1.42.5
 clang-format==18.1.8
+pycparser
+graphviz

@@ -1,19 +1,23 @@
 /*
- * Boot loader, shared by two executables built from this one source:
+ * Boot loader, shared by three executables built from this one source:
  *
  *   SCUS_944.12 (VERSION_SCUS)    first program on the disc: initialises the
  *                                 hardware, fills in the boot parameter block
  *                                 and chain-loads FRONTEND.EXE.
  *   BOOTUP.EXE  (VERSION_BOOTUP)  runs whatever executable the previous
  *                                 program stored in the boot parameter block.
+ *   INIT2.EXE   (VERSION_INIT2)   links the loader functions only (no main(),
+ *                                 no defaults table) to start the next program.
  */
 
 #include "common.h"
 #include "psyq.h"
 #include "boot.h"
 
+#if defined(VERSION_SCUS) || defined(VERSION_BOOTUP)
 /* Copied into the boot parameters; meaning unknown. */
 u8 unk30Defaults[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+#endif
 
 /* Executable that receives a named target (see RunExecutable). */
 char bootupExeName[] = "BOOTUP";
@@ -211,6 +215,6 @@ void main(void)
     InitSystem();
     RunExecutable(NULL);
 }
-#else
-#error "boot/main.c is built for VERSION_SCUS or VERSION_BOOTUP"
+#elif !defined(VERSION_INIT2)
+#error "boot/main.c is built for VERSION_SCUS, VERSION_BOOTUP or VERSION_INIT2"
 #endif

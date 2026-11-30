@@ -47,7 +47,9 @@ void StopPAD(void);
 
 /* ---- libc -------------------------------------------------------------- */
 
+int printf(const char *fmt, ...);
 int sprintf(char *s, const char *fmt, ...);
+int strlen(const char *s);
 char *strcpy(char *dst, const char *src);
 void *memset(void *s, int c, unsigned int n);
 void *memcpy(void *dst, const void *src, unsigned int n);
@@ -62,9 +64,136 @@ int StopCallback(void);
 
 /* ---- libgpu ------------------------------------------------------------ */
 
+typedef struct
+{
+    short x, y;
+    short w, h;
+} RECT;
+
+typedef struct
+{
+    u_long tag;
+    u_long code[15];
+} DR_ENV; /* 0x40 */
+
+typedef struct
+{
+    RECT clip;
+    short ofs[2];
+    RECT tw;
+    u_short tpage;
+    u_char dtd;
+    u_char dfe;
+    u_char isbg;
+    u_char r0, g0, b0;
+    DR_ENV dr_env;
+} DRAWENV; /* 0x5C */
+
+typedef struct
+{
+    RECT disp;
+    RECT screen;
+    u_char isinter;
+    u_char isrgb24;
+    u_char pad0, pad1;
+} DISPENV; /* 0x14 */
+
+typedef struct
+{
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0;
+    short x1, y1;
+    short x2, y2;
+    short x3, y3;
+} POLY_F4; /* 0x18 */
+
+typedef struct
+{
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0;
+    u_char u0, v0;
+    u_short clut;
+    short x1, y1;
+    u_char u1, v1;
+    u_short tpage;
+    short x2, y2;
+    u_char u2, v2;
+    u_short pad1;
+    short x3, y3;
+    u_char u3, v3;
+    u_short pad2;
+} POLY_FT4; /* 0x28 */
+
+typedef struct
+{
+    u_long tag;
+    u_char r0, g0, b0, code;
+    short x0, y0;
+    u_char u0, v0;
+    u_short clut;
+    u_char r1, g1, b1, p1;
+    short x1, y1;
+    u_char u1, v1;
+    u_short tpage;
+    u_char r2, g2, b2, p2;
+    short x2, y2;
+    u_char u2, v2;
+    u_short pad2;
+    u_char r3, g3, b3, p3;
+    short x3, y3;
+    u_char u3, v3;
+    u_short pad3;
+} POLY_GT4; /* 0x34 */
+
+typedef struct
+{
+    u_long tag;
+    u_long code[2];
+} DR_TWIN; /* 0xC */
+
+/* Primitive helpers, equivalent to the libgpu macros of the same names. */
+#define setRGB0(p, r, g, b) ((p)->r0 = (r), (p)->g0 = (g), (p)->b0 = (b))
+#define setRGB1(p, r, g, b) ((p)->r1 = (r), (p)->g1 = (g), (p)->b1 = (b))
+#define setRGB2(p, r, g, b) ((p)->r2 = (r), (p)->g2 = (g), (p)->b2 = (b))
+#define setRGB3(p, r, g, b) ((p)->r3 = (r), (p)->g3 = (g), (p)->b3 = (b))
+#define setXY4(p, _x0, _y0, _x1, _y1, _x2, _y2, _x3, _y3)                                                              \
+    ((p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x1), (p)->y1 = (_y1), (p)->x2 = (_x2), (p)->y2 = (_y2),             \
+     (p)->x3 = (_x3), (p)->y3 = (_y3))
+#define setXYWH(p, _x0, _y0, _w, _h)                                                                                   \
+    ((p)->x0 = (_x0), (p)->y0 = (_y0), (p)->x1 = (_x0) + (_w), (p)->y1 = (_y0), (p)->x2 = (_x0),                       \
+     (p)->y2 = (_y0) + (_h), (p)->x3 = (_x0) + (_w), (p)->y3 = (_y0) + (_h))
+#define setUV4(p, _u0, _v0, _u1, _v1, _u2, _v2, _u3, _v3)                                                              \
+    ((p)->u0 = (_u0), (p)->v0 = (_v0), (p)->u1 = (_u1), (p)->v1 = (_v1), (p)->u2 = (_u2), (p)->v2 = (_v2),             \
+     (p)->u3 = (_u3), (p)->v3 = (_v3))
+#define setUVWH(p, _u0, _v0, _w, _h)                                                                                   \
+    ((p)->u0 = (_u0), (p)->v0 = (_v0), (p)->u1 = (_u0) + (_w), (p)->v1 = (_v0), (p)->u2 = (_u0),                       \
+     (p)->v2 = (_v0) + (_h), (p)->u3 = (_u0) + (_w), (p)->v3 = (_v0) + (_h))
+
 int ResetGraph(int mode);
 int SetGraphDebug(int level);
 int DrawSyncCallback(void (*func)(void));
+int DrawSync(int mode);
+void SetDispMask(int mask);
+DRAWENV *SetDefDrawEnv(DRAWENV *env, int x, int y, int w, int h);
+DISPENV *SetDefDispEnv(DISPENV *env, int x, int y, int w, int h);
+DRAWENV *PutDrawEnv(DRAWENV *env);
+DISPENV *PutDispEnv(DISPENV *env);
+u_short GetTPage(int tp, int abr, int x, int y);
+u_long *ClearOTag(u_long *ot, int n);
+u_long *ClearOTagR(u_long *ot, int n);
+void DrawOTag(u_long *p);
+void AddPrim(void *ot, void *p);
+void AddPrims(void *ot, void *p0, void *p1);
+void DrawPrim(void *p);
+void SetPolyF4(POLY_F4 *p);
+void SetPolyFT4(POLY_FT4 *p);
+void SetPolyGT4(POLY_GT4 *p);
+void SetSemiTrans(void *p, int abe);
+void SetShadeTex(void *p, int tge);
+void SetTexWindow(DR_TWIN *p, RECT *tw);
+int LoadImage(RECT *rect, u_long *p);
 
 /* ---- libcd ------------------------------------------------------------- */
 
