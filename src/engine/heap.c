@@ -15,6 +15,8 @@ typedef struct NamedId
 } NamedId; /* size 0x11 */
 
 extern NamedId D_8007950C[];
+extern s32 D_80083BDC;
+extern s32 D_8008374C;
 
 /* ---- .sdata ------------------------------------------------------------- */
 s32 D_80083488 = 0;
@@ -344,7 +346,6 @@ void func_8003D3A0(void *ptr)
     }
 }
 
-
 /* malloc: take `size` bytes from the free block highest in memory, or with
  * `fromLargest` from the largest one. */
 #ifdef NON_MATCHING
@@ -638,9 +639,202 @@ void func_8003DCB0(char *message)
     D_80083C04->unk122 = saved;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003DD48);
+/* Move the allocation `ptr` to a free block higher in memory (or slide it
+ * down into the free block right before it). Returns the new address, or
+ * NULL if it was not moved. */
+#ifdef NON_MATCHING
+/* Same code; the original increments D_800834A0 before reading the header
+ * and keeps `needed` in $v1, `best` in $a3 and `b` in $a1. */
+void *func_8003DD48(void *ptr)
+{
+    u32 saved[3];
+    u32 needed;
+    u32 *new;
+    s32 i;
+    u32 *p;
+    s32 adjacent;
+    s32 last;
+    s32 words;
+    u32 size;
+    u32 lastWord;
+    HeapBlock *best;
+    HeapBlock *b;
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003DFE8);
+    if (D_80083C04->frame < 20)
+    {
+        return NULL;
+    }
+    D_800834A0++;
+    size = ((u32 *)ptr)[-1];
+    size &= 0xFFFFFF;
+    size -= 4;
+    needed = (size + 7) & ~3;
+    best = NULL;
+    if (needed < 12)
+    {
+        needed = 12;
+    }
+    adjacent = 0;
+    for (b = D_80083C44; b != NULL; b = b->next)
+    {
+        if (best < b && (u8 *)ptr < (u8 *)b)
+        {
+            if (b->size >= needed)
+            {
+                best = b;
+                adjacent = 0;
+            }
+            else if (needed == (u8 *)b - (u8 *)ptr + 4)
+            {
+                best = b;
+                adjacent = 1;
+            }
+        }
+    }
+    if (best == NULL || (u8 *)best < (u8 *)ptr)
+    {
+        return NULL;
+    }
+    words = size >> 2;
+    if (!adjacent)
+    {
+        if (best->size - needed >= 12)
+        {
+            best->size -= needed;
+            new = (u32 *)((u8 *)best + best->size);
+        }
+        else
+        {
+            new = (u32 *)best;
+            needed = best->size;
+            if (((HeapBlock *)new)->next != NULL)
+            {
+                ((HeapBlock *)new)->next->prev = ((HeapBlock *)new)->prev;
+            }
+            if (((HeapBlock *)new)->prev != NULL)
+            {
+                ((HeapBlock *)new)->prev->next = ((HeapBlock *)new)->next;
+            }
+            else
+            {
+                D_80083C44 = ((HeapBlock *)new)->next;
+            }
+        }
+        *new ++ = needed | 0xAA000000;
+        func_8003D9C4(new, ptr, size);
+        func_8003DB38(ptr);
+        return new;
+    }
+    last = (u8 *)ptr - (u8 *)best;
+    last = (last + size + best->size) / 4 - 1;
+    p = ptr;
+    lastWord = p[last];
+    for (i = 0; i < 3; i++)
+    {
+        if (i >= words)
+        {
+            break;
+        }
+        saved[i] = p[i];
+    }
+    func_8003DB38(ptr);
+    new = func_8003DAC8(size, 0, 0);
+    p = new;
+    memmove(new, ptr, size);
+    if (last > 0 && last < words)
+    {
+        new[last] = lastWord;
+    }
+    for (i = 0; i < 3; i++)
+    {
+        if (i >= words)
+        {
+            break;
+        }
+        p[i] = saved[i];
+    }
+    return new;
+}
+#else
+INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003DD48);
+#endif
+
+/* Move the allocation that *a (and *b, *c, *d, which must point to the same
+ * one) refer to lower in the heap, and update the pointers. */
+s32 func_8003DFE8(void **a, void **b, void **c, void **d)
+{
+    void *ptr;
+    void *moved;
+
+    if (D_80083BDC >= 0 || D_8008374C != 0)
+    {
+        return 0;
+    }
+    ptr = *a;
+    if (b != NULL)
+    {
+        if (ptr == NULL)
+        {
+            ptr = *b;
+        }
+        else if (ptr != *b)
+        {
+            return 0;
+        }
+    }
+    if (c != NULL)
+    {
+        if (ptr == NULL)
+        {
+            ptr = *c;
+        }
+        else if (ptr != *c)
+        {
+            return 0;
+        }
+    }
+    if (d != NULL)
+    {
+        if (ptr == NULL)
+        {
+            ptr = *d;
+        }
+        else if (ptr != *d)
+        {
+            return 0;
+        }
+    }
+    if (ptr == NULL)
+    {
+        return 0;
+    }
+    if ((((u32 *)ptr)[-1] & 0xFF000000) != 0xAA000000)
+    {
+        return 0;
+    }
+    moved = func_8003DD48(ptr);
+    if (moved == NULL)
+    {
+        return 0;
+    }
+    if (a != NULL)
+    {
+        *a = moved;
+    }
+    if (b != NULL)
+    {
+        *b = moved;
+    }
+    if (c != NULL)
+    {
+        *c = moved;
+    }
+    if (d != NULL)
+    {
+        *d = moved;
+    }
+    return 1;
+}
 
 /* Index of the entry of D_8007950C with `id`, or -1. */
 s32 func_8003E140(s32 id)
