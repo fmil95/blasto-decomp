@@ -56,13 +56,29 @@ extern u8 D_80083474;
 extern u8 D_80083475;
 
 /* Still in the asm rodata. */
-extern char D_80034904[]; /* "LOADIN%d" */
-extern char D_800349F8[]; /* "frontend.c" */
-extern char D_80034A04[]; /* "LoadFrontEndArt" */
-extern char D_80034B40[]; /* "CALIBRATE CONTROLLER" */
-extern char D_80034B58[]; /* "THEN RELEASE CONTROLS AND PRESS X" */
-extern char D_80034B7C[]; /* "# TO GO BACK" */
-extern char D_800349DC[]; /* "LEVEL1\\TIM\\FRONTEND\\%s.TIM" */
+
+/* ---- .rodata: the strings still used from asm or from the asm .data (in
+ * address order, around the literals of the C functions) ------------------ */
+const char D_80034800[] = "NULBXXXXXXXXX";
+const char D_80034810[] = "NULAXXXXXXXXX";
+const char D_80034820[] = "JUMP/SWIM/JET";
+const char D_80034830[] = "BUTTON PRESS";
+const char D_80034840[] = "DODGE LEFT";
+const char D_8003484C[] = "CAMERA/SNIPER";
+const char D_8003485C[] = "DODGE RIGHT";
+const char D_80034868[] = "WALK/HOVER";
+const char D_80034874[] = "S_NEEDLE";
+const char D_80034880[] = "M_NEEDLE";
+const char D_8003488C[] = "S_BKNOB5";
+const char D_80034898[] = "S_BKNOB4";
+const char D_800348A4[] = "S_BKNOB3";
+const char D_800348B0[] = "S_BKNOB2";
+const char D_800348BC[] = "S_BKNOB1";
+const char D_800348C8[] = "S_OVERLY";
+const char D_800348D4[] = "V_VERBOS";
+const char D_800348E0[] = "V_OVERLY";
+const char D_800348EC[] = "C_EXITON";
+const char D_800348F8[] = "C_EXITOF";
 
 /* Small .bss of this object (COMMON). */
 u_long *D_800839F0; /* background image (TIM) */
@@ -95,7 +111,7 @@ void func_80036A08(void)
     char name[16];
     s32 image;
 
-    sprintf(name, D_80034904, (VSync(-1) & 7) + 1);
+    sprintf(name, "LOADIN%d", (VSync(-1) & 7) + 1);
     func_80036980(0x80, 0x5F, 0x40);
     image = func_80050D58(func_80052898(name, D_800833A8));
     if (image != 0)
@@ -230,6 +246,24 @@ void func_80036DF0(char *name)
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80036FD4);
 
+const char D_80034910[] = "BFNTCTRL";
+const char D_8003491C[] = "WARNING2";
+const char D_80034928[] = "BFNTLGSM";
+const char D_80034934[] = "BFNTSMSM";
+const char D_80034940[] = "BLST0466";
+const char D_8003494C[] = "S_SCREEN";
+const char D_80034958[] = "L_BLASTO";
+const char D_80034964[] = "M_SCREEN";
+const char D_80034970[] = "C_SCREEN";
+const char D_8003497C[] = "V_SCREEN";
+const char D_80034988[] = "M_SWITCH";
+const char D_80034994[] = "M_OVERLY";
+const char D_800349A0[] = "M_CARD2C";
+const char D_800349AC[] = "M_CARD2B";
+const char D_800349B8[] = "M_CARD2A";
+const char D_800349C4[] = "M_CARD1C";
+const char D_800349D0[] = "M_CARD1B";
+
 /* Wait until `frames` vblanks have passed since `start`. */
 void func_80037710(s32 start, s32 frames)
 {
@@ -329,13 +363,13 @@ void func_80037AB0(void)
     s32 base;
     void *file;
 
-    sprintf(first, D_800349DC, func_80037A34(D_800791AC));
+    sprintf(first, "LEVEL1\\TIM\\FRONTEND\\%s.TIM", func_80037A34(D_800791AC));
     func_8003D13C();
     size = 0;
     names = D_800791AC;
     while (*names != NULL)
     {
-        sprintf(path, D_800349DC, *names);
+        sprintf(path, "LEVEL1\\TIM\\FRONTEND\\%s.TIM", *names);
         names++;
         size += 4 + func_8005E220(path);
     }
@@ -349,7 +383,7 @@ void func_80037AB0(void)
     func_80050C20(NULL, 0);
     for (i = 0; D_800791AC[i] != NULL; i++)
     {
-        sprintf(path, D_800349DC, D_800791AC[i]);
+        sprintf(path, "LEVEL1\\TIM\\FRONTEND\\%s.TIM", D_800791AC[i]);
         D_801BBC60[i] = (s32)D_80083CA8 + func_8005E148(path) - base;
     }
     func_8003D13C();
@@ -412,7 +446,7 @@ void func_80037CA4(void)
         }
     }
     func_80036DF0(D_800833E4);
-    func_80051348(D_800349F8, 1750, D_80034A04);
+    func_80051348("frontend.c", 1750, "LoadFrontEndArt");
 }
 
 /* Set up the overlay (two 256x240 halves of the picture at x, y in VRAM,
@@ -483,7 +517,81 @@ void func_8003828C(s32 cue)
     }
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_800382FC);
+/* Show the active cheats and check the pad for cheat codes. */
+void func_800382FC(void)
+{
+    char active[16] = "---------------";
+    char text[0x50];
+    s32 i;
+    s32 count;
+    s32 pressed;
+    s32 j;
+
+    for (i = 0, count = 0; i < 16; i++)
+    {
+        if (D_80079214[i].flag == 0)
+        {
+            break;
+        }
+        if (BOOT_PARAMS->unkB8 & D_80079214[i].flag)
+        {
+            count++;
+            active[i] = D_80079214[i].letter;
+        }
+    }
+    active[i] = '\0';
+    if (count != 0)
+    {
+        sprintf(text, "CHEAT: %s\n", active);
+        func_80045C20(D_800798F4[4], 1, 0xC00, 0, 0, 1);
+        func_80046AA0(256, 150, text, 0);
+        func_80045C20(D_800798F4[4], 1, 0x1000, 1, 0, 1);
+    }
+    pressed = D_80083D00 & ~D_80083BC8 & 0xF000;
+    if (pressed != 0)
+    {
+        for (i = 0; i < 16; i++)
+        {
+            if (D_80079214[i].flag == 0)
+            {
+                return;
+            }
+            if (pressed & ~D_80079214[i].code[D_80079214[i].progress])
+            {
+                D_80079214[i].progress = 0;
+            }
+            else
+            {
+                D_80079214[i].progress++;
+            }
+            if (D_80079214[i].code[D_80079214[i].progress] == 0)
+            {
+                BOOT_PARAMS->unkB8 ^= D_80079214[i].flag;
+                func_8003D13C();
+                for (j = 0; j < 16; j++)
+                {
+                    D_80079214[j].progress = 0;
+                }
+                func_8003828C(i);
+                return;
+            }
+        }
+    }
+}
+
+const char D_80034A30[] = "CONTROLLER";
+const char D_80034A3C[] = "START GAME";
+const char D_80034A48[] = "VIEW BABES";
+const char D_80034A54[] = "DIVE-SWIM/JET";
+const char D_80034A64[] = "RISE-SWIM/JET";
+char *const D_80034A74[9] = {
+    D_80083428, D_80083430, D_80083438, D_80083440, D_80083448, D_80083450, D_80083458, D_80083460, D_80083468,
+};
+const char D_80034A98[] = "REST BOTH STICKS in CENTER";
+const char D_80034AB4[] = "MOVE BOTH STICKS TO MAXIMUM UP";
+const char D_80034AD4[] = "MOVE BOTH STICKS TO MAXIMUM DOWN";
+const char D_80034AF8[] = "MOVE BOTH STICKS TO MAXIMUM RIGHT";
+const char D_80034B1C[] = "MOVE BOTH STICKS TO MAXIMUM LEFT";
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80038578);
 
@@ -527,7 +635,7 @@ void func_8003BE34(Screen **current)
         D_800839E4 = 1;
     }
     *current = screen->links[2].next;
-    func_80045C20(D_800798F8, 1, 0x1000, 1, 0, 1);
+    func_80045C20(D_800798F4[4], 1, 0x1000, 1, 0, 1);
 }
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003BF38);
@@ -765,11 +873,11 @@ void func_8003CA7C(void)
     s32 i;
 
     func_80045C20(D_80079A94[4], 1, 0x1400, 1, 1, 1);
-    func_80046AA0(256, 64, D_80034B40, 0);
+    func_80046AA0(256, 64, "CALIBRATE CONTROLLER", 0);
     func_80046AA0(256, 168, D_800794F0[D_80083C80 & 0xFF], 0);
-    func_80046AA0(256, 184, D_80034B58, 0);
+    func_80046AA0(256, 184, "THEN RELEASE CONTROLS AND PRESS X", 0);
     func_80045C20(D_80079A94[4], 1, 0x1000, 1, 1, 1);
-    func_80046AA0(256, 208, D_80034B7C, 0);
+    func_80046AA0(256, 208, "# TO GO BACK", 0);
     if (D_801BB2D8[0][0] == D_801BB2D8[0][1] || !(D_80083C80 & 0x100))
     {
         D_801BB2D8[0][0] = -40;

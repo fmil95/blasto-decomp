@@ -7,6 +7,9 @@ options:
   base_path: ..
   platform: psx
   compiler: PSYQ
+  # The C objects define their own .rodata (the strings the asm still uses are
+  # named const arrays), so it is not split into the functions' .s files.
+  migrate_rodata_to_functions: False
 
   asm_path: asm/frontend
   # shared sources: subsegment names are paths under src/ (e.g. boot/main)
@@ -52,7 +55,9 @@ segments:
     vram: 0x80034800
     bss_size: 0x13C2F0
     subsegments:
-      - [0x800, rodata, rodata]
+      - [0x800, .rodata, frontend/main]
+      - [0xB8C, rodata, rodata_main]    # "" and the two jump tables of func_80038578
+      - [0xBBC, rodata, rodata]
       - [0x1b60, .rodata, boot/main]   # "\\%s.EXE;1"
       - [0x1b6c, rodata, rodata2]
       - [0x2980, c, frontend/main]      # front end: main loop and menus

@@ -158,7 +158,7 @@ void func_8003D9C4(void *dst, void *src, s32 size);
 
 /* Text styles (the byte at 4 is the font of the menu text). */
 extern u8 D_80079A94[];
-extern u8 D_800798F8;
+extern u8 D_800798F4[];
 extern void *D_80083C18;
 extern s32 D_80083C48;
 extern s8 D_80083CFC;
@@ -201,5 +201,19 @@ void func_80046AA0(s32 x, s32 y, char *text, s32 d);
 s32 func_80053888(s32 pad, s32 button);
 s32 func_8004D894();
 void func_8004936C(s32 a, s32 b, s32 c, s32 d);
+
+/* Cheats: a button sequence (code, 0-terminated) toggles flag in
+ * BootParams.unkB8; letter is shown while the cheat is on. */
+typedef struct Cheat
+{
+    /* 0x00 */ char letter;
+    /* 0x04 */ s32 flag;
+    /* 0x08 */ u16 code[16];
+    /* 0x28 */ s32 progress;
+} Cheat; /* size 0x2C */
+
+extern Cheat D_80079214[16];
+extern s32 D_80083D00; /* pad buttons held */
+extern s32 D_80083BC8; /* pad buttons held last frame */
 
 #endif /* FRONTEND_H */
