@@ -22,7 +22,9 @@ typedef struct BootParams
     /* 0x3C */ u8 unk3C[0x60 - 0x3C];
     /* 0x60 */ s32 unk60;
     /* 0x64 */ s32 unk64;
-    /* 0x68 */ u8 unk68[0xA8 - 0x68];
+    /* 0x68 */ s32 unk68[2][4]; /* analog calibration: per stick, min x, max x, min y, max y */
+    /* 0x88 */ s32 unk88[4];    /* analog centre: left x, y, right x, y */
+    /* 0x98 */ s32 unk98[4];
     /* 0xA8 */ s32 unkA8; /* the front end has started once */
     /* 0xAC */ s32 unkAC;
     /* 0xB0 */ s16 unkB0; /* run BABES.EXE instead of BLASTO.EXE */

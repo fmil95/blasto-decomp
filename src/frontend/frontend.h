@@ -156,7 +156,8 @@ s32 func_8005E148(char *name);
 void *func_80050C20(char *name, s32 size);
 void func_8003D9C4(void *dst, void *src, s32 size);
 
-extern u8 D_80079A98;
+/* Text styles (the byte at 4 is the font of the menu text). */
+extern u8 D_80079A94[];
 extern u8 D_800798F8;
 extern void *D_80083C18;
 extern s32 D_80083C48;
@@ -187,5 +188,18 @@ void func_80051348(char *file, s32 line, char *func);
 
 extern POLY_F4 D_80083E00[2];
 extern POLY_F4 D_80083E30[2];
+
+extern char *D_800794F0[]; /* calibration prompts, NULL-terminated */
+extern s32 D_801BB2D8[2][4];
+extern s32 D_801BACE0[4];
+/* Analog stick positions. */
+extern s32 D_80083CAC; /* left x */
+extern s32 D_80083CB0; /* left y */
+extern s32 D_80083CB4; /* right x */
+extern s32 D_80083CB8; /* right y */
+void func_80046AA0(s32 x, s32 y, char *text, s32 d);
+s32 func_80053888(s32 pad, s32 button);
+s32 func_8004D894();
+void func_8004936C(s32 a, s32 b, s32 c, s32 d);
 
 #endif /* FRONTEND_H */

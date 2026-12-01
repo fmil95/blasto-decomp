@@ -4,7 +4,8 @@
 
 #include "frontend.h"
 
-/* This object's .sdata, defined at the end of the file. */
+/* This object's .sdata, defined before the last function (it has to come
+ * after every function that uses it as a constant address). */
 extern void *D_80083340;
 extern char D_80083344[]; /* "ANALOG" */
 extern char D_8008334C[]; /* "EXIT" */
@@ -53,20 +54,22 @@ extern char D_80083468[]; /* "FINAL9" */
 extern s32 D_80083470;
 extern u8 D_80083474;
 extern u8 D_80083475;
-extern s16 D_80083478[4];
-extern s16 D_80083480[4];
 
 /* Still in the asm rodata. */
 extern char D_80034904[]; /* "LOADIN%d" */
 extern char D_800349F8[]; /* "frontend.c" */
 extern char D_80034A04[]; /* "LoadFrontEndArt" */
+extern char D_80034B40[]; /* "CALIBRATE CONTROLLER" */
+extern char D_80034B58[]; /* "THEN RELEASE CONTROLS AND PRESS X" */
+extern char D_80034B7C[]; /* "# TO GO BACK" */
 extern char D_800349DC[]; /* "LEVEL1\\TIM\\FRONTEND\\%s.TIM" */
 
 /* Small .bss of this object (COMMON). */
 u_long *D_800839F0; /* background image (TIM) */
 u8 D_800839F4;      /* draw the overlay instead of flipping the background */
 s32 D_80083C50;
-u8 D_800839E4; /* leave the front end */
+u8 D_800839E4;  /* leave the front end */
+s32 D_80083C80; /* calibration step (low byte), 0x100 once initialised */
 s32 *D_800839D4;
 s32 *D_800839D8;
 s32 *D_800839DC;
@@ -513,7 +516,7 @@ void func_8003BE34(Screen **current)
     Screen *screen = *current;
 
     D_800839F4 = 0;
-    func_80045C20(D_80079A98, 1, 0x1000, 0, 1, 3);
+    func_80045C20(D_80079A94[4], 1, 0x1000, 0, 1, 3);
     func_8003F744(-1, 0, -1);
     if (func_8003E198(0, 0, D_80083340) != 0)
     {
@@ -663,9 +666,42 @@ void func_8003C89C(void)
 {
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003C8A4);
+/* Draw a four-pointed star around `centre`: four Gouraud triangles, bright
+ * at the centre and a quarter as bright at the tips, `size` long each. */
+void func_8003C8A4(s32 r, s32 g, s32 b, s16 *centre, s16 *size)
+{
+    POLY_G3 *p;
+    s32 i;
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003CA7C);
+    for (i = 0; i < 4; i++)
+    {
+        p = (POLY_G3 *)D_80083C70;
+        setPolyG3((POLY_G3 *)D_80083C70);
+        D_80083C70 += sizeof(POLY_G3);
+        setRGB0(p, r, g, b);
+        setRGB1(p, r >> 2, g >> 2, b >> 2);
+        setRGB2(p, r >> 2, g >> 2, b >> 2);
+        if ((i & 1) == 0)
+        {
+            p->x0 = centre[0];
+            p->y0 = centre[1];
+            p->x1 = centre[0];
+            p->y1 = centre[1] + size[i];
+            p->x2 = centre[0] + size[(i + 1) % 4];
+            p->y2 = centre[1];
+        }
+        else
+        {
+            p->x0 = centre[0];
+            p->y0 = centre[1];
+            p->x1 = centre[0] + size[i];
+            p->y1 = centre[1];
+            p->x2 = centre[0];
+            p->y2 = centre[1] + size[(i + 1) % 4];
+        }
+        addPrim(D_80083C1C + 1, p);
+    }
+}
 
 /* ---- .sdata (in address order; the strings and some of the variables
  * become literals / static locals once the rest of the object is C) ------- */
@@ -717,5 +753,132 @@ char D_80083468[] = "FINAL9";
 s32 D_80083470 = 0;
 u8 D_80083474 = 0;
 u8 D_80083475 = 0;
-s16 D_80083478[4] = {-32, 64, 32, -64};
-s16 D_80083480[4] = {-2, 4, 2, -4};
+
+/* The analog calibration screen: shows both sticks and the range seen so
+ * far, and steps through the prompts (X: next, triangle: back). */
+void func_8003CA7C(void)
+{
+    DVECTOR pos;
+    s16 cross[4] = {-32, 64, 32, -64};
+    s16 range[4];
+    s16 dot[4] = {-2, 4, 2, -4};
+    s32 i;
+
+    func_80045C20(D_80079A94[4], 1, 0x1400, 1, 1, 1);
+    func_80046AA0(256, 64, D_80034B40, 0);
+    func_80046AA0(256, 168, D_800794F0[D_80083C80 & 0xFF], 0);
+    func_80046AA0(256, 184, D_80034B58, 0);
+    func_80045C20(D_80079A94[4], 1, 0x1000, 1, 1, 1);
+    func_80046AA0(256, 208, D_80034B7C, 0);
+    if (D_801BB2D8[0][0] == D_801BB2D8[0][1] || !(D_80083C80 & 0x100))
+    {
+        D_801BB2D8[0][0] = -40;
+        D_801BB2D8[0][1] = 40;
+        D_801BB2D8[0][2] = -40;
+        D_801BB2D8[0][3] = 40;
+        D_801BB2D8[1][0] = -40;
+        D_801BB2D8[1][1] = 40;
+        D_801BB2D8[1][2] = -40;
+        D_801BB2D8[1][3] = 40;
+        D_80083C80 |= 0x100;
+    }
+    pos.vx = (D_80083CAC >> 1) + 160;
+    pos.vy = (-D_80083CB0 >> 2) + 128;
+    func_8003C8A4(200, 200, 200, &pos.vx, dot);
+    pos.vx = (D_80083CB4 >> 1) + 352;
+    pos.vy = (-D_80083CB8 >> 2) + 128;
+    func_8003C8A4(200, 200, 200, &pos.vx, dot);
+    pos.vy = 128;
+    for (i = 0; i < 2; i++)
+    {
+        range[0] = -D_801BB2D8[i][2] >> 2;
+        range[1] = D_801BB2D8[i][1] >> 1;
+        range[2] = -D_801BB2D8[i][3] >> 2;
+        range[3] = D_801BB2D8[i][0] >> 1;
+        pos.vx = 160 + i * 192;
+        func_8003C8A4(0, 200, 0, &pos.vx, range);
+        func_8003C8A4(200, 0, 0, &pos.vx, cross);
+    }
+    switch ((D_80083C80 & 0xFF) - 1)
+    {
+        case 2:
+            if (D_80083CB0 < D_801BB2D8[0][2])
+            {
+                D_801BB2D8[0][2] = D_80083CB0;
+            }
+            if (D_80083CB8 < D_801BB2D8[1][2])
+            {
+                D_801BB2D8[1][2] = D_80083CB8;
+            }
+            break;
+        case 1:
+            if (D_80083CAC > D_801BB2D8[0][1])
+            {
+                D_801BB2D8[0][1] = D_80083CAC;
+            }
+            if (D_80083CB4 > D_801BB2D8[1][1])
+            {
+                D_801BB2D8[1][1] = D_80083CB4;
+            }
+            break;
+        case 3:
+            if (D_80083CB0 > D_801BB2D8[0][3])
+            {
+                D_801BB2D8[0][3] = D_80083CB0;
+            }
+            if (D_80083CB8 > D_801BB2D8[1][3])
+            {
+                D_801BB2D8[1][3] = D_80083CB8;
+            }
+            break;
+        case 0:
+            if (D_80083CAC < D_801BB2D8[0][0])
+            {
+                D_801BB2D8[0][0] = D_80083CAC;
+            }
+            if (D_80083CB4 < D_801BB2D8[1][0])
+            {
+                D_801BB2D8[1][0] = D_80083CB4;
+            }
+            break;
+    }
+    if (func_80053888(0, 0x40) != 0)
+    {
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        D_80083C80++;
+        if (D_800794F0[D_80083C80 & 0xFF] == NULL)
+        {
+            D_80083C80 = 0;
+            D_801BACE0[0] = D_80083CAC;
+            D_801BACE0[1] = D_80083CB0;
+            D_801BACE0[2] = D_80083CB4;
+            D_801BACE0[3] = D_80083CB8;
+            func_8003D9C4(BOOT_PARAMS->unk68[0], D_801BB2D8[0], 16);
+            func_8003D9C4(BOOT_PARAMS->unk68[1], D_801BB2D8[1], 16);
+            func_8003D9C4(BOOT_PARAMS->unk88, D_801BACE0, 16);
+            BOOT_PARAMS->unk98[0] = D_80083CAC;
+            BOOT_PARAMS->unk98[1] = D_80083CB0;
+            BOOT_PARAMS->unk98[2] = D_80083CB4;
+            BOOT_PARAMS->unk98[3] = D_80083CB8;
+        }
+    }
+    else if (func_80053888(0, 0x10) != 0)
+    {
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        if ((D_80083C80 & 0xFF) < 5)
+        {
+            D_801BB2D8[0][(D_80083C80 & 0xFF) - 1] = D_801BB2D8[1][(D_80083C80 & 0xFF) - 1] =
+                (D_80083C80 & 1) ? -40 : 40;
+        }
+        D_80083C80--;
+        if ((D_80083C80 & 0xFF) > 0)
+        {
+            D_801BB2D8[0][(D_80083C80 & 0xFF) - 1] = D_801BB2D8[1][(D_80083C80 & 0xFF) - 1] =
+                (D_80083C80 & 1) ? -40 : 40;
+        }
+        else
+        {
+            D_80083C80 = 0;
+        }
+    }
+}
