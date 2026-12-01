@@ -6,8 +6,8 @@
  *                                 and chain-loads FRONTEND.EXE.
  *   BOOTUP.EXE  (VERSION_BOOTUP)  runs whatever executable the previous
  *                                 program stored in the boot parameter block.
- *   INIT2.EXE   (VERSION_INIT2)   links the loader functions only (no main(),
- *                                 no defaults table) to start the next program.
+ *   INIT2.EXE   (VERSION_INIT2)   link the loader functions only (no main(),
+ *   FRONTEND.EXE (VERSION_FRONTEND) no defaults table) to start the next program.
  */
 
 #include "common.h"
@@ -215,6 +215,6 @@ void main(void)
     InitSystem();
     RunExecutable(NULL);
 }
-#elif !defined(VERSION_INIT2)
-#error "boot/main.c is built for VERSION_SCUS, VERSION_BOOTUP or VERSION_INIT2"
+#elif !defined(VERSION_INIT2) && !defined(VERSION_FRONTEND)
+#error "boot/main.c is built for VERSION_SCUS, VERSION_BOOTUP, VERSION_INIT2 or VERSION_FRONTEND"
 #endif
