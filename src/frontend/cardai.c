@@ -91,9 +91,28 @@ s16 func_80043AAC(CardDirEntry *entry, char *name, void *data, s32 size, s32 por
 /* After the 0x200-byte icon block of the save buffer. */
 typedef struct CardBlockHeader
 {
-    /* 0x0 */ s32 size;  /* bytes of save files */
-    /* 0x4 */ s32 count; /* save files */
-} CardBlockHeader;
+    /* 0x00 */ s32 size;  /* bytes of save files */
+    /* 0x04 */ s32 count; /* save files */
+    /* 0x08 */ s32 unk8;
+    /* 0x0C */ u8 unkC;
+    /* 0x0D */ u8 unkD;
+    /* 0x0E */ u8 unkE;
+    /* 0x0F */ u8 buttons[12];
+    /* 0x1B */ u8 unk1B;
+    /* 0x1C */ s16 unk1C;
+    /* 0x1E */ s16 unk1E;
+    /* 0x20 */ s16 unk20;
+    /* 0x22 */ s16 unk22;
+    /* 0x24 */ u8 unk24;
+    /* 0x25 */ u8 unk25;
+    /* 0x26 */ u8 unk26;
+    /* 0x27 */ u8 unk27;
+    /* 0x28 */ u32 magic; /* 0xBABEFACE */
+} CardBlockHeader;        /* size 0x2C */
+
+void func_80042914(CardFile *file);
+void func_80043CA4(u8 *icon, char *name);
+void func_80043EB0(char *title, u8 *dst);
 void func_8003FC88(u16 *src, char *dst, u8 *header);
 extern u8 D_801BED50[]; /* directory index of each save found */
 u8 func_80043D08(u16 *src, char *dst, u8 *header);
@@ -1445,7 +1464,146 @@ u8 func_80042420(s32 port)
     return changed;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042478);
+/* Write the save: add it to the card's Blasto file (or make a new one). */
+void func_80042478(s32 port, u8 *state, s16 *next)
+{
+    char name[0x20];
+    char title[0x68];
+    u8 *data;
+    u8 isNew;
+    CardDirEntry *entry;
+    u8 *old;
+    u8 *save;
+    CardBlockHeader *header;
+    CardFile *file;
+    u8 *buf;
+    s32 total;
+    u8 blocks;
+    s16 status;
+
+    D_80083C48 += 4 - (D_80083C48 & 3);
+    isNew = 0;
+    strcpy(name, D_800834A4);
+    for (entry = D_801BACF0; entry->unk18 != 0xAAAAA; entry++)
+    {
+        if (strcmp(entry->name, name) == 0)
+        {
+            break;
+        }
+    }
+    if (entry->unk18 == 0xAAAAA)
+    {
+        entry = NULL;
+        isNew = 1;
+        if (D_80083BB0[port != 0].unk1 <= 0)
+        {
+            *state = 7;
+            return;
+        }
+    }
+    if (entry != NULL)
+    {
+        old = func_8003DAC8(entry->unk18, 0, 1);
+        save = func_8003DAC8(D_80083C48 + 0x24 + entry->unk18, 0, 1);
+        if (func_800439A4(entry, old, entry->unk18, port) < 0)
+        {
+            *state = 1;
+            return;
+        }
+        header = (CardBlockHeader *)(old + 0x200);
+        func_8003D9C4(save, old, 0x200);
+        func_8003D9C4(save + 0x200, header, 0x2C);
+        header = (CardBlockHeader *)(save + 0x200);
+        func_80042914((CardFile *)(save + 0x22C));
+        buf = save;
+        data = save;
+        header->count = 1;
+        header->unkC = ((CardFile *)(save + 0x22C))->title;
+        header->unkD = ((CardFile *)(save + 0x22C))->title;
+        header->size = ((CardFile *)(save + 0x22C))->size + 0x2C;
+    }
+    else
+    {
+        old = func_8003DAC8(D_80083C48 + 0x250, 0, 1);
+        save = NULL;
+        header = (CardBlockHeader *)(old + 0x200);
+        header->size = 0x2C;
+        header->count = 0;
+        header->magic = 0xBABEFACE;
+        buf = old;
+        data = old;
+        header->unkC = D_80083D0C;
+        file = (CardFile *)((u8 *)header + header->size);
+        header->unkD = D_80083D0C;
+        header->unk26 = 0;
+        header->unk27 = 1;
+        header->unkE = 0;
+        func_80042914(file);
+        header->size += file->size;
+        header->count++;
+    }
+    header->unk8 = 9;
+    header->unk1C = BOOT_PARAMS->unk18;
+    header->unk1E = BOOT_PARAMS->unk1C;
+    header->unk20 = BOOT_PARAMS->unk20;
+    header->unk22 = BOOT_PARAMS->unk24;
+    header->unk24 = BOOT_PARAMS->unkB2;
+    header->unk25 = BOOT_PARAMS->unk2C;
+    header->unk27 = BOOT_PARAMS->unk28;
+    if (header->unk26 == 0)
+    {
+        header->unk26 = BOOT_PARAMS->unkB4;
+    }
+    if (header->unkE == 0)
+    {
+        header->unkE = BOOT_PARAMS->unkAC;
+    }
+    func_8003D9C4(header->buttons, BOOT_PARAMS->unk30, 12);
+    total = header->size + 0x200;
+    if (total & 0x7F)
+    {
+        total = ((total >> 7) + 1) << 7;
+    }
+    blocks = total / 0x2000 + ((total & 0x1FFF) ? 1 : 0);
+    if (blocks < 2)
+    {
+        blocks = 1;
+    }
+    if (isNew)
+    {
+        bzero(buf, 0x200);
+        buf[0] = 'S';
+        buf[1] = 'C';
+        buf[2] = 0x11;
+        buf[3] = blocks;
+        strcpy(title, (char *)func_80052898(D_8008351C, D_80083524));
+        func_80043CA4(buf, title);
+    }
+    strcpy(title, D_800834B0);
+    strcat(title, D_80083528);
+    strcat(title, D_8007950C[D_80083D0C].name);
+    func_80043EB0(title, buf + 4);
+    status = func_80043AAC(entry, name, data, total, port);
+    if (status >= 0)
+    {
+        *state = 17;
+        D_80083A78 = 1;
+    }
+    else if (status == -12)
+    {
+        *state = 7;
+        D_80083BA8 = 1;
+    }
+    else
+    {
+        *state = 1;
+    }
+    if (save != NULL)
+    {
+        func_8003DB38(save);
+    }
+    func_8003DB38(old);
+}
 
 /* Fill in the save file header and copy the data after it. */
 #ifdef NON_MATCHING
