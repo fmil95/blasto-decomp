@@ -3,6 +3,7 @@
  */
 
 #include "frontend.h"
+#include <ctype.h>
 
 s16 func_800435A0(s32 port);
 u8 func_80042420(s32 port);
@@ -52,7 +53,19 @@ typedef struct CardInfo
 {
     /* 0x0 */ s8 unk0;
     /* 0x1 */ s8 unk1;
+    /* 0x2 */ s8 unk2;
 } CardInfo;
+
+/* The save titles found on a card. */
+typedef struct CardTitle
+{
+    /* 0x00 */ char name[0x21];
+} CardTitle;
+
+extern CardTitle D_801BC3D8[];
+void func_80042AF4(void);
+u8 func_8003FA3C(s32 port, u8 state);
+u8 func_80043D08(u16 *src, char *dst, u8 *header);
 
 CardInfo *func_80043044(s32 port);
 s16 func_800439A4(CardDirEntry *entry, u8 *buf, s32 size, s32 port);
@@ -73,7 +86,7 @@ extern char *D_800834E4;
 extern char *D_800834E8;
 extern char *D_800834EC;
 extern char *D_800834F0;
-extern s32 D_800834F4;
+extern u8 D_800834F4;
 extern void *D_800834F8;
 extern u8 D_800834FC[4];
 extern char D_80083500[];
@@ -103,15 +116,57 @@ u8 D_80083A54;
 u8 D_80083A5C;
 u8 D_80083A60;
 s16 D_80083A78;
+void *D_80083A38;
 CardFile *D_80083A3C;
 u8 D_80083A7C;
 u8 D_80083BA8;
 void *D_80083C18;
 s32 D_80083C48;
+u8 D_80083C14;
 u8 D_80083C4C;
 u8 D_80083C54;
 s32 *D_80083CA0; /* the memory card pictures */
 s16 D_80083D0C;
+s8 D_80083BD4;
+
+/* .rodata defined after func_8003FC88 (whose literals come before it). */
+extern const char D_80034E14[];
+extern const char D_80034E28[];
+extern const char D_80034E3C[];
+extern const char D_80034E54[];
+extern const char D_80034E68[];
+extern const char D_80034E80[];
+extern const char D_80034E9C[];
+extern const char D_80034EBC[];
+extern const char D_80034ED4[];
+extern const char D_80034EEC[];
+extern const char D_80034F0C[];
+extern const char D_80034F20[];
+extern const char D_80034F48[];
+extern const char D_80034F54[];
+extern const char D_80034F68[];
+extern const char D_80034F80[];
+extern const char D_80034F90[];
+extern const char D_80034F9C[];
+extern const char D_80034FB0[];
+extern const char D_80034FC0[];
+extern const char D_80034FD0[];
+extern const char D_80034FE4[];
+extern const char D_80034FF8[];
+extern const char D_8003500C[];
+extern const char D_8003501C[];
+extern const char D_80035028[];
+extern const char D_80035040[];
+extern const char D_80035054[];
+extern const char D_80035068[];
+extern const char D_80035078[];
+extern const char D_80035088[];
+extern const char D_8003509C[];
+extern const char D_800350AC[];
+extern const char D_800350B8[];
+extern const char D_800350DC[];
+extern const char D_800350EC[];
+extern const char D_800350F8[];
 
 /* ---- .rodata (the strings, still all used from asm) ---------------------- */
 const char D_80034CF0[] = "BASCUS-94412-Blasto";
@@ -132,45 +187,6 @@ const char D_80034DB0[] = "cardai.c";
 const char D_80034DBC[] = "LoadMemCardFiles";
 const char D_80034DD0[] = "Accessing";
 const char D_80034DDC[] = "Memory Card Slot %d";
-const char D_80034DF0[] = "Japanese Game";
-const char D_80034E00[] = "Unknown Game Type";
-const char D_80034E14[] = "NO MEMORY CARD IN";
-const char D_80034E28[] = "MEMORY CARD SLOT %d";
-const char D_80034E3C[] = "Insert a Memory Card";
-const char D_80034E54[] = "Or Press # to Exit";
-const char D_80034E68[] = "Memory Card is Full.";
-const char D_80034E80[] = "Insert another memory card";
-const char D_80034E9C[] = "or delete other saved games.";
-const char D_80034EBC[] = "Press X For Delete Menu";
-const char D_80034ED4[] = "need %d block to save";
-const char D_80034EEC[] = "currently have %d blocks free";
-const char D_80034F0C[] = "Press X to delete";
-const char D_80034F20[] = "Press # to return to previous screen";
-const char D_80034F48[] = "Delete %s+";
-const char D_80034F54[] = "Press X to Delete";
-const char D_80034F68[] = "Are you sure you want";
-const char D_80034F80[] = "to delete %s+";
-const char D_80034F90[] = "Deleting";
-const char D_80034F9C[] = "No Games To Load";
-const char D_80034FB0[] = "Memory Card in";
-const char D_80034FC0[] = "is formatted";
-const char D_80034FD0[] = "Press X to Continue";
-const char D_80034FE4[] = "Can't Format Card";
-const char D_80034FF8[] = "Card might be bad";
-const char D_8003500C[] = "OverWrite %s";
-const char D_8003501C[] = "with %s+";
-const char D_80035028[] = "Press X to Overwrite";
-const char D_80035040[] = "Are you sure you";
-const char D_80035054[] = "want to overwrite+";
-const char D_80035068[] = "Save Completed";
-const char D_80035078[] = "Load Completed";
-const char D_80035088[] = "Press X to Start";
-const char D_8003509C[] = "Press X to load";
-const char D_800350AC[] = "Save %s+";
-const char D_800350B8[] = "(ONE MEMORY CARD BLOCK REQUIRED)";
-const char D_800350DC[] = "Press X to Save";
-const char D_800350EC[] = "Data In %s";
-const char D_800350F8[] = "is bad.  Cannot Load";
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003E198);
 
@@ -295,11 +311,114 @@ void func_8003F7E4(void)
     func_8003DB38(buf);
 }
 
+/* "Accessing memory card slot %d". */
+#ifdef NON_MATCHING
+/* Matches except that `port` and `state` swap $s1 and $s2. */
+void func_8003F918(s32 port, u8 *state, s16 *next)
+{
+    s16 x;
+    CardInfo *info;
+
+    func_80042AF4();
+    x = D_80083A70 - 20;
+    func_80045F54(x, D_80083A74 + D_80083A68 * 7, D_80034DD0);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 8, D_80034DDC, (port >> 4) + 1);
+    func_80042AF4();
+    func_80042AF4();
+    info = func_80043044(port);
+    D_80083A54 = 1;
+    if (info->unk0 == 1 || info->unk0 == -3)
+    {
+        if (info->unk2 != -4)
+        {
+            D_80083C14 = func_8003FA3C(port, *state);
+            if (*next == 9)
+            {
+                *state = 9;
+                *next = 0;
+                return;
+            }
+        }
+        *state = 3;
+    }
+    else
+    {
+        *state = 2;
+    }
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F918);
+#endif
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FA3C);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FC88);
+/* Turn a save title (16-bit characters) into a C string. */
+void func_8003FC88(u16 *src, char *dst, u8 *header)
+{
+    s16 i;
+
+    if (func_80043D08(src, dst, header) && (u8)*dst != 0xFF)
+    {
+        return;
+    }
+    if (isalnum(*(u8 *)src))
+    {
+        for (i = 0; i < 32; i++)
+        {
+            dst[i * 2] = src[i];
+            dst[i * 2 + 1] = src[i] >> 8;
+        }
+        dst[i] = 0;
+        return;
+    }
+    if (header[1] == 'I')
+    {
+        strcpy(dst, "Japanese Game");
+    }
+    else
+    {
+        strcpy(dst, "Unknown Game Type");
+    }
+    func_8003D13C();
+}
+
+const char D_80034E14[] = "NO MEMORY CARD IN";
+const char D_80034E28[] = "MEMORY CARD SLOT %d";
+const char D_80034E3C[] = "Insert a Memory Card";
+const char D_80034E54[] = "Or Press # to Exit";
+const char D_80034E68[] = "Memory Card is Full.";
+const char D_80034E80[] = "Insert another memory card";
+const char D_80034E9C[] = "or delete other saved games.";
+const char D_80034EBC[] = "Press X For Delete Menu";
+const char D_80034ED4[] = "need %d block to save";
+const char D_80034EEC[] = "currently have %d blocks free";
+const char D_80034F0C[] = "Press X to delete";
+const char D_80034F20[] = "Press # to return to previous screen";
+const char D_80034F48[] = "Delete %s+";
+const char D_80034F54[] = "Press X to Delete";
+const char D_80034F68[] = "Are you sure you want";
+const char D_80034F80[] = "to delete %s+";
+const char D_80034F90[] = "Deleting";
+const char D_80034F9C[] = "No Games To Load";
+const char D_80034FB0[] = "Memory Card in";
+const char D_80034FC0[] = "is formatted";
+const char D_80034FD0[] = "Press X to Continue";
+const char D_80034FE4[] = "Can't Format Card";
+const char D_80034FF8[] = "Card might be bad";
+const char D_8003500C[] = "OverWrite %s";
+const char D_8003501C[] = "with %s+";
+const char D_80035028[] = "Press X to Overwrite";
+const char D_80035040[] = "Are you sure you";
+const char D_80035054[] = "want to overwrite+";
+const char D_80035068[] = "Save Completed";
+const char D_80035078[] = "Load Completed";
+const char D_80035088[] = "Press X to Start";
+const char D_8003509C[] = "Press X to load";
+const char D_800350AC[] = "Save %s+";
+const char D_800350B8[] = "(ONE MEMORY CARD BLOCK REQUIRED)";
+const char D_800350DC[] = "Press X to Save";
+const char D_800350EC[] = "Data In %s";
+const char D_800350F8[] = "is bad.  Cannot Load";
 
 /* "No memory card in slot %d". */
 void func_8003FE10(s32 port, u8 *state, s16 *next)
@@ -414,7 +533,46 @@ void func_80040068(s32 port, u8 *state)
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040198);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040968);
+/* "Delete %s?". */
+void func_80040968(s32 port, u8 *state, s16 *next)
+{
+    if (func_80042420(port))
+    {
+        *state = 2;
+        return;
+    }
+    if (*next == 9)
+    {
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 4, D_80034F48, D_801BC3D8[D_80083BD4].name);
+    }
+    else
+    {
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 4, D_80034F48, D_80083A3C->name);
+    }
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_80034F54);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800834E0);
+    if (func_80053888(0, 0x40))
+    {
+        *state = 19;
+        return;
+    }
+    if (func_80053888(0, 0x10))
+    {
+        if (*next == 9)
+        {
+            *state = *next;
+        }
+        else if (D_80083A34 == 0)
+        {
+            *state = 14;
+        }
+        else if (D_80083A34 == 1)
+        {
+            *state = 15;
+        }
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040AEC);
 
@@ -461,7 +619,34 @@ void func_80040FE4(s32 port, u8 *state)
     }
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_800410A8);
+/* "Overwrite %s with %s?". */
+void func_800410A8(s32 port, u8 *state)
+{
+    if (func_80042420(port))
+    {
+        *state = 2;
+        return;
+    }
+    if (!D_800834F4)
+    {
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_8003500C, D_80083A3C->name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_8003501C, D_8007950C[D_80083D0C].name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_80035028);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 10, D_800834E4);
+    }
+    if (func_80053888(0, 0x40) || D_800834F4)
+    {
+        D_80083A4C = 0;
+        *state = 12;
+        return;
+    }
+    if (func_80053888(0, 0x10))
+    {
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        func_8003DB38(D_80083A38);
+        *state = 13;
+    }
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041210);
 
@@ -668,7 +853,7 @@ char *D_800834E4 = (char *)D_80034D6C;
 char *D_800834E8 = (char *)D_80034D7C;
 char *D_800834EC = (char *)D_80034D88;
 char *D_800834F0 = (char *)D_80034D98;
-s32 D_800834F4 = 0;
+u8 D_800834F4 = 0;
 void *D_800834F8 = NULL;
 u8 D_800834FC[4] = {1, 0, 0xFF, 0xFF};
 char D_80083500[] = "BLOCKS";
