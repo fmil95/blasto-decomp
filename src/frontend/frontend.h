@@ -220,8 +220,13 @@ extern Font D_80079A94; /* small font */
 /* An FMV (STR) to play. */
 typedef struct Movie
 {
-    /* 0x00 */ u8 unk0[0x14];
-} Movie;
+    /* 0x00 */ char *file;
+    /* 0x04 */ u8 unk4[0xE - 0x4];
+    /* 0x0E */ u8 unkE;
+    /* 0x0F */ u8 unkF[0x12 - 0xF];
+    /* 0x12 */ u8 unk12; /* play again on error */
+    /* 0x13 */ u8 unk13;
+} Movie; /* size 0x14 */
 
 extern Movie D_80079864[6];
 extern s32 D_800798DC[6]; /* their lengths */
