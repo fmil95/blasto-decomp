@@ -58,6 +58,8 @@ extern s16 D_80083480[4];
 
 /* Still in the asm rodata. */
 extern char D_80034904[]; /* "LOADIN%d" */
+extern char D_800349F8[]; /* "frontend.c" */
+extern char D_80034A04[]; /* "LoadFrontEndArt" */
 extern char D_800349DC[]; /* "LEVEL1\\TIM\\FRONTEND\\%s.TIM" */
 
 /* Small .bss of this object (COMMON). */
@@ -65,16 +67,17 @@ u_long *D_800839F0; /* background image (TIM) */
 u8 D_800839F4;      /* draw the overlay instead of flipping the background */
 s32 D_80083C50;
 u8 D_800839E4; /* leave the front end */
+s32 *D_800839D4;
+s32 *D_800839D8;
+s32 *D_800839DC;
+s32 *D_800839E0;
 void *D_80083CA8;
 
 /* Clear the screen to black (the colour arguments are unused). */
-#ifdef NON_MATCHING
-/* Matches except addressing: the original reaches D_801BEC68[1]'s colour and
- * D_801BEC68[0].isbg through a register holding &D_801BEC68[0].isbg. */
 void func_80036980(s32 r, s32 g, s32 b)
 {
-    setRGB0(&D_801BEC68[0], 0, 0, 0);
     D_801BEC68[0].isbg = (D_80083780 == 0);
+    setRGB0(&D_801BEC68[0], 0, 0, 0);
     setRGB0(&D_801BEC68[1], 0, 0, 0);
     PutDrawEnv(&D_801BEC68[0]);
     PutDispEnv(&D_801BED20[1]);
@@ -82,9 +85,6 @@ void func_80036980(s32 r, s32 g, s32 b)
     VSync(0);
     D_80083780 = 1;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80036980);
-#endif
 
 /* Show one of the eight loading screens (LOADIN1..8), picked at random. */
 void func_80036A08(void)
@@ -167,7 +167,63 @@ void main(void)
     VSync(0);
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80036DF0);
+/* Show the full-screen picture `name` (a TIM), fading out of the previous
+ * one once it has been up for two seconds; NULL just fades out the last
+ * one. Skipped once the front end has run before. */
+void func_80036DF0(char *name)
+{
+    void *image = NULL;
+    s32 loaded = 0;
+
+    if (BOOT_PARAMS->unkA8 == 0)
+    {
+        if (name == NULL)
+        {
+            func_80037710(D_800833C0, 120);
+            if (BOOT_PARAMS->unkA8 == 0)
+            {
+                while (!func_8003C2D8(7))
+                {
+                    func_8003C4C8();
+                }
+                func_8003C4C8();
+            }
+        }
+        else
+        {
+            image = func_8003DB5C(func_80052B18(func_80052898(name, D_800833A8)), 1);
+            func_80050F00(func_80052898(name, D_800833A8), image, 0, func_80052B18(func_80052898(name, D_800833A8)),
+                          &loaded, 0);
+            if (D_800833BC != 0)
+            {
+                func_80037710(D_800833C0, 120);
+                while (!func_8003C2D8(7))
+                {
+                    func_800515E4(0);
+                    func_8003C4C8();
+                }
+                func_8003C4C8();
+            }
+            while (loaded == 0)
+            {
+                func_800515E4(0);
+            }
+            func_800568B0((s32)image);
+            while (!func_8003C2D8(-7))
+            {
+                func_8003C4C8();
+            }
+            func_8003C4C8();
+            D_800833C0 = VSync(-1);
+            D_800833BC++;
+        }
+    }
+    if (image != NULL)
+    {
+        func_8003DB38(image);
+    }
+    func_80050D58(0);
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80036FD4);
 
@@ -312,9 +368,82 @@ s32 func_80037C14(char *name)
     return 0;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80037CA4);
+/* Load the front end's pictures and look up where each one ended up. */
+void func_80037CA4(void)
+{
+    TIM_IMAGE tim;
+    u8 unused[0x64];
+    u16 i;
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80037E74);
+    func_80037AB0();
+    func_800545EC(D_8008339C);
+    func_800545F8(&tim);
+    func_80037E74(tim.prect->x, tim.prect->y, tim.crect->x, tim.crect->y);
+    func_80036DF0(D_800833DC);
+    for (i = 0; i < 12; i++)
+    {
+        if ((D_800839D4[i] = func_80037C14(D_80078F8C[i].name)) == 0)
+        {
+            func_8003D13C();
+        }
+    }
+    for (i = 0; i < 13; i++)
+    {
+        if ((D_800839D8[i] = func_80037C14(D_80078FEC[i].name)) == 0)
+        {
+            func_8003D13C();
+        }
+    }
+    for (i = 0; i < 2; i++)
+    {
+        if ((D_800839DC[i] = func_80037C14(D_8007907C[i].name)) == 0)
+        {
+            func_8003D13C();
+        }
+    }
+    for (i = 0; i < 2; i++)
+    {
+        if ((D_800839E0[i] = func_80037C14(D_800790B4[i].name)) == 0)
+        {
+            func_8003D13C();
+        }
+    }
+    func_80036DF0(D_800833E4);
+    func_80051348(D_800349F8, 1750, D_80034A04);
+}
+
+/* Set up the overlay (two 256x240 halves of the picture at x, y in VRAM,
+ * with the CLUT at clutX, clutY) and the two translucent quads. */
+void func_80037E74(s16 x, s16 y, s16 clutX, s16 clutY)
+{
+    u8 unused[0x18];
+    POLY_FT4 *p;
+
+    p = &D_80083D30[0][0];
+    setPolyFT4(p);
+    setRGB0(p, 128, 128, 128);
+    setXY4(p, 0, 0, 255, 0, 0, 240, 255, 240);
+    setUV4(p, 0, 0, 255, 0, 0, 240, 255, 240);
+    p->tpage = getTPage(1, 0, x, y);
+    p->clut = getClut(clutX, clutY);
+    p = &D_80083D30[0][1];
+    setPolyFT4(p);
+    setRGB0(p, 128, 128, 128);
+    setXY4(p, 255, 0, 510, 0, 255, 240, 510, 240);
+    setUV4(p, 0, 0, 255, 0, 0, 240, 255, 240);
+    p->tpage = getTPage(1, 0, x + 128, y);
+    p->clut = getClut(clutX, clutY);
+    D_80083D30[1][0] = D_80083D30[0][0];
+    D_80083D30[1][1] = D_80083D30[0][1];
+    setPolyF4(&D_80083E00[0]);
+    setRGB0(&D_80083E00[0], 255, 255, 255);
+    setSemiTrans(&D_80083E00[0], 1);
+    D_80083E00[1] = D_80083E00[0];
+    setPolyF4(&D_80083E30[0]);
+    setRGB0(&D_80083E30[0], 128, 128, 128);
+    SetSemiTrans(&D_80083E30[0], 1);
+    D_80083E30[1] = D_80083E30[0];
+}
 
 /* Free the front end's allocations. */
 void func_80038210(void)
@@ -402,12 +531,9 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003BF38);
 
 /* Fade the screen by `step` (negative: towards black). Returns 1 once the
  * fade has reached black or white. */
-#ifdef NON_MATCHING
-/* Matches except register allocation: the original keeps &D_80083DD0[1].r0
- * in $s0 across SetDrawMode and derives &D_80083DD0[db] from it. */
-s32 func_8003C2D8(s8 step)
+u8 func_8003C2D8(s8 step)
 {
-    s32 done = 0;
+    u8 done = 0;
 
     if (step < 0)
     {
@@ -434,15 +560,14 @@ s32 func_8003C2D8(s8 step)
         D_80083DD0[0].g0 += step;
         D_80083DD0[0].b0 += step;
     }
-    setRGB0(&D_80083DD0[1], D_80083DD0[0].r0, D_80083DD0[0].g0, D_80083DD0[0].b0);
+    D_80083DD0[1].r0 = D_80083DD0[0].r0;
+    D_80083DD0[1].g0 = D_80083DD0[0].g0;
+    D_80083DD0[1].b0 = D_80083DD0[0].b0;
     SetDrawMode(&D_80083E60[D_80083744], 0, 0, GetTPage(2, 2, 0, 0), NULL);
     addPrim(D_80083C1C, &D_80083DD0[D_80083744]);
     addPrim(D_80083C1C, &D_80083E60[D_80083744]);
     return done;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003C2D8);
-#endif
 
 /* End of frame: draw (or flip to) the current buffer, then start the next. */
 void func_8003C4C8(void)

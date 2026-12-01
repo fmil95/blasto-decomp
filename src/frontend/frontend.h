@@ -97,7 +97,7 @@ extern s32 D_80083CE8;
 void RunExecutable(char *name);
 void func_80036FD4(void);
 void func_8003778C(Screen *screen);
-s32 func_8003C2D8(s8 step);
+u8 func_8003C2D8(s8 step);
 void func_8003C4C8(void);
 void func_8003D13C(void);
 void func_8003D144(void *heap, s32 size);
@@ -164,5 +164,28 @@ extern s8 D_80083CFC;
 void func_80045C20(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f);
 void func_8003F744(s32 a, s32 b, s32 c);
 s16 func_8003E198(s32 a, s32 b, void *c);
+
+s32 func_80052B18(s32 file);
+void func_80050F00(s32 file, void *dst, s32 offset, s32 size, s32 *done, s32 f);
+void func_800515E4(s32 a);
+
+/* A front end picture: its name in the TIM pack and a count (frames?). */
+typedef struct ArtEntry
+{
+    /* 0x0 */ char *name;
+    /* 0x4 */ s32 unk4;
+} ArtEntry;
+
+extern ArtEntry D_80078F8C[12];
+extern ArtEntry D_80078FEC[13];
+extern ArtEntry D_8007907C[2];
+extern ArtEntry D_800790B4[2];
+s32 func_800545EC(void *tim);
+TIM_IMAGE *func_800545F8(TIM_IMAGE *image);
+void func_80037E74(s16 x, s16 y, s16 clutX, s16 clutY);
+void func_80051348(char *file, s32 line, char *func);
+
+extern POLY_F4 D_80083E00[2];
+extern POLY_F4 D_80083E30[2];
 
 #endif /* FRONTEND_H */
