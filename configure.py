@@ -46,10 +46,7 @@ TARGETS = {
     # Loaded before the front end.
     "init2": Target("init2", "INIT2.EXE", 0x35800),
     # Front end / menus.
-    # main.c and cardai.c never use $s7 (functions that need eight saved
-    # registers take $fp instead), as if built with $s7 reserved.
-    "frontend": Target("frontend", "FRONTEND.EXE", 0x50000,
-                       file_cflags={"frontend/main": ["-ffixed-s7"], "frontend/cardai": ["-ffixed-s7"]}),
+    "frontend": Target("frontend", "FRONTEND.EXE", 0x50000),
     # Main game executable.
     "blasto": Target("blasto", "BLASTO.EXE", 0x9A000),
     # Variant of the game executable (same load address and size as BLASTO.EXE).
