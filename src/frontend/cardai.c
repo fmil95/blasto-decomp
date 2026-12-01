@@ -726,8 +726,6 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F918);
 
 /* Find the Blasto saves on the card in `port` and read their titles (all of
  * them with state 9, else just the first). Returns how many were found. */
-#ifdef NON_MATCHING
-/* Matches except that the original keeps `port` in $fp instead of $s7. */
 s16 func_8003FA3C(s32 port, u8 state)
 {
     u8 index = 0;
@@ -783,9 +781,6 @@ s16 func_8003FA3C(s32 port, u8 state)
     }
     return count;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FA3C);
-#endif
 
 /* Turn a save title (16-bit characters) into a C string. */
 void func_8003FC88(u16 *src, char *dst, u8 *header)

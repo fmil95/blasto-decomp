@@ -760,8 +760,6 @@ void func_8003BE34(Screen **current)
 }
 
 /* The ending: show FINAL1..9 in turn (a button skips the rest), then go back. */
-#ifdef NON_MATCHING
-/* Matches except that the original keeps `screen` in $fp instead of $s7. */
 void func_8003BF38(Screen **current)
 {
     char *names[9] = {
@@ -834,19 +832,12 @@ void func_8003BF38(Screen **current)
     }
     *current = screen->links[2].next;
     func_80050D58(0);
-    D_800839F0 = func_80050E10(func_80052898(D_80034940, D_800833A8));
-    D_8008339C = func_80050E10(func_80052898(D_8003494C, D_800833A8));
+    D_800839F0 = func_80050E10(func_80052898("BLST0466", D_800833A8));
+    D_8008339C = func_80050E10(func_80052898("S_SCREEN", D_800833A8));
     SetDrawMode(&D_80083E60[D_80083744 ^ 1], 0, 0, GetTPage(2, 2, 0, 0), NULL);
     addPrim(D_80083C1C, &D_80083DD0[D_80083744 ^ 1]);
     addPrim(D_80083C1C, &D_80083E60[D_80083744 ^ 1]);
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003BF38);
-/* The initialiser of its `names`. */
-char *const D_80034A74[9] = {
-    D_80083428, D_80083430, D_80083438, D_80083440, D_80083448, D_80083450, D_80083458, D_80083460, D_80083468,
-};
-#endif
 
 const char D_80034A98[] = "REST BOTH STICKS in CENTER";
 const char D_80034AB4[] = "MOVE BOTH STICKS TO MAXIMUM UP";

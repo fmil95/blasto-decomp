@@ -34,6 +34,8 @@ class Target:
     aspsx: str = "2.56" # ASPSX version emulated by maspsx
     g: int = 8          # -G value (small data threshold), see README
     cflags: list[str] = field(default_factory=lambda: ["-O2"])
+    # Extra flags for some source files (path under src/ without .c)
+    file_cflags: dict[str, list[str]] = field(default_factory=dict)
 
 
 TARGETS = {
@@ -44,7 +46,10 @@ TARGETS = {
     # Loaded before the front end.
     "init2": Target("init2", "INIT2.EXE", 0x35800),
     # Front end / menus.
-    "frontend": Target("frontend", "FRONTEND.EXE", 0x50000),
+    # main.c and cardai.c never use $s7 (functions that need eight saved
+    # registers take $fp instead), as if built with $s7 reserved.
+    "frontend": Target("frontend", "FRONTEND.EXE", 0x50000,
+                       file_cflags={"frontend/main": ["-ffixed-s7"], "frontend/cardai": ["-ffixed-s7"]}),
     # Main game executable.
     "blasto": Target("blasto", "BLASTO.EXE", 0x9A000),
     # Variant of the game executable (same load address and size as BLASTO.EXE).
@@ -189,7 +194,7 @@ def write_ninja(targets: list[Target]) -> None:
                   f"  aspsx = {t.aspsx}\n"
                   f"  g = {t.g}\n"
                   f"  version = {t.name.upper()}\n"
-                  f"  cflags = {' '.join(t.cflags)}\n")
+                  f"  cflags = {' '.join(t.cflags + t.file_cflags.get(str(rel), []))}\n")
             else:
                 w(f"build {obj}: as {src} | include/macro.inc include/labels.inc include/gte_macros.inc\n")
 

@@ -1,3 +1,0 @@
-/* Literals of C functions that functions still in asm refer to. */
-D_80034940 = 0x80034940; /* "BLST0466" (func_80036FD4) */
-D_8003494C = 0x8003494C; /* "S_SCREEN" (func_80036FD4) */
