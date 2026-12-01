@@ -72,6 +72,14 @@ void func_80042AF4(void);
 s16 func_8003FA3C(s32 port, u8 state);
 s16 func_8004380C(CardDirEntry *entry, s32 port, u8 *buf);
 void func_80043838(CardDirEntry *entry, s32 port);
+s16 func_80043AAC(CardDirEntry *entry, char *name, void *data, s32 size, s32 port);
+
+/* After the 0x200-byte icon block of the save buffer. */
+typedef struct CardBlockHeader
+{
+    /* 0x0 */ s32 size;  /* bytes of save files */
+    /* 0x4 */ s32 count; /* save files */
+} CardBlockHeader;
 void func_8003FC88(u16 *src, char *dst, u8 *header);
 extern u8 D_801BED50[]; /* directory index of each save found */
 u8 func_80043D08(u16 *src, char *dst, u8 *header);
@@ -731,7 +739,37 @@ void func_80040AEC(s32 port, u8 *state, s16 *next)
     }
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040D54);
+/* Remove the current save from the buffer and write the rest back. */
+s16 func_80040D54(CardDirEntry *entry, s32 port, s16 *next)
+{
+    CardBlockHeader *header = (CardBlockHeader *)((u8 *)D_80083A38 + 0x200);
+    CardFile *file = D_80083A3C;
+    s32 end = (s32)header + header->size;
+    s32 size = file->size;
+    s32 total;
+    s32 result;
+
+    if (header->count == 1 && *next == 2)
+    {
+        func_80043838(entry, port);
+        func_8003DB38(D_80083A38);
+        return 1;
+    }
+    if ((s32)file + size < end)
+    {
+        func_8003D9C4(file, (u8 *)D_80083A3C + D_80083A3C->size, end - ((s32)D_80083A3C + D_80083A3C->size));
+    }
+    header->size -= size;
+    total = header->size + 0x200;
+    header->count--;
+    if (total & 0x7F)
+    {
+        total = ((total >> 7) + 1) << 7;
+    }
+    result = func_80043AAC(entry, D_800834A4, D_80083A38, total, port);
+    func_8003DB38(D_80083A38);
+    return result;
+}
 
 void func_80040E68(s32 port, u8 *state)
 {
