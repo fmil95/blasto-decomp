@@ -8,6 +8,11 @@
 
 extern char *D_800797E8[2]; /* "bu00:", "bu10:" */
 
+s32 func_80050D58(s32 handle);
+s32 func_800545EC(void *tim);
+TIM_IMAGE *func_800545F8(TIM_IMAGE *image);
+u16 func_80043F2C(u8 c);
+
 /* ---- small .bss (COMMON) ------------------------------------------------ */
 /* Software card events (end of I/O, error, timeout, new card). */
 s32 D_80083A88;
@@ -218,9 +223,86 @@ CardSlot *func_80043044(s32 port)
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043044);
 #endif
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_800431F8);
+/* Check that the card in `port` is formatted: 1 ok, -4 not formatted,
+ * -2 no card, -5 error. */
+s16 func_800431F8(s32 port)
+{
+    u8 buf[0x80];
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043344);
+    func_80042F40();
+    _card_info(port);
+    switch (func_80042ECC())
+    {
+        case 1:
+            return -5;
+        case 2:
+            return -2;
+        case 0:
+        case 3:
+            func_80042FFC();
+            _card_clear(port);
+            if (func_80042F88() != 0)
+            {
+                return -5;
+            }
+            func_80042FFC();
+            _card_read(port, 0, buf);
+            switch (func_80042F88())
+            {
+                case 1:
+                    return -5;
+                case 2:
+                    return -2;
+                case 0:
+                case 3:
+                    if (buf[0] == 'M' && buf[1] == 'C')
+                    {
+                        return func_80043344(port);
+                    }
+                    return -4;
+            }
+            return -1;
+    }
+    return -1;
+}
+
+/* Load the card's directory: 1 ok, -3 new card, -2 no card, -5 error. */
+s16 func_80043344(s32 port)
+{
+    func_80042F40();
+    _card_info(port);
+    switch (func_80042ECC())
+    {
+        case 1:
+            return -5;
+        case 2:
+            return -2;
+        case 3:
+            func_80042FFC();
+            _card_clear(port);
+            if (func_80042F88() != 0)
+            {
+                return -5;
+            }
+            /* fallthrough */
+        case 0:
+            func_80042F40();
+            _card_load(port);
+            switch (func_80042ECC())
+            {
+                case 0:
+                    return 1;
+                case 1:
+                    return -5;
+                case 2:
+                    return -2;
+                case 3:
+                    return -3;
+            }
+            return -1;
+    }
+    return -1;
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_8004344C);
 
@@ -307,13 +389,37 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_800439A4);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043AAC);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043CA4);
+/* Copy the icon (16x16, 4-bit) and its CLUT from the TIM `name`. */
+void func_80043CA4(u8 *icon, char *name)
+{
+    TIM_IMAGE tim;
+
+    func_800545EC((void *)func_80050D58((s32)name));
+    func_800545F8(&tim);
+    func_8003D9C4(icon + 0x80, tim.paddr, 0x80);
+    func_8003D9C4(icon + 0x60, tim.caddr, 0x20);
+    func_80050D58(0);
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043D08);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043DE4);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043EB0);
+/* Convert an ASCII title to Shift-JIS. */
+void func_80043EB0(char *src, u8 *dst)
+{
+    char *end = src + strlen(src);
+    u16 c;
+
+    while (src < end)
+    {
+        c = func_80043F2C(*src++);
+        *dst++ = c >> 8;
+        *dst++ = c;
+    }
+    dst[0] = 0;
+    dst[1] = 0;
+}
 
 /* ---- .sdata ------------------------------------------------------------- */
 char D_8008353C[] = "*";

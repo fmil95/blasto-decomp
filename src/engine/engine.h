@@ -61,7 +61,7 @@ extern CardDirEntry D_801BACF0[]; /* the directory of the card being read */
 s16 func_80042ECC(void);
 CardSlot *func_80043044(s32 port);
 s16 func_800431F8(s32 port);
-void func_80043344(s32 port);
+s16 func_80043344(s32 port);
 s32 func_8004355C(s32 port);
 s16 func_800435A0(s32 port);
 s16 func_8004361C(s32 port);
