@@ -1,0 +1,42 @@
+name: Verify
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  check:
+    name: Check Match
+    if: github.repository == 'fmil95/blasto-decomp'
+    container:
+      image: ghcr.io/fmil95/blasto-decomp:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Copy Binaries
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mkdir -p disks/us
+          cp /game/* disks/us/
+
+      - name: Setup
+        run: SKIP_SIGNATURES=1 tools/setup.sh
+
+      - name: Build
+        run: |
+          .venv/bin/python configure.py
+          ninja
+
+      - name: Check Format
+        run: ninja format-check

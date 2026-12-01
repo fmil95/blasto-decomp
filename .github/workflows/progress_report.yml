@@ -1,0 +1,102 @@
+name: Publish Progress Report
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: progress-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+env:
+  SITE_URL: https://fmil95.github.io/blasto-decomp
+
+jobs:
+  update_progress:
+    name: Update Progress
+    if: github.repository == 'fmil95/blasto-decomp'
+    # Private image with the toolchain and the game's executables (tools/build_image.sh)
+    container:
+      image: ghcr.io/fmil95/blasto-decomp:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Copy Binaries
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mkdir -p disks/us
+          cp /game/* disks/us/
+
+      - name: Setup
+        run: SKIP_SIGNATURES=1 tools/setup.sh
+
+      - name: Build and Check Match
+        run: |
+          .venv/bin/python configure.py
+          ninja
+
+      - name: Check Format
+        run: ninja format-check
+
+      - name: Create Progress Report
+        run: .venv/bin/python tools/progress.py --report build/progress.json
+
+      - name: Fetch Published Progress
+        run: |
+          python3 - <<'EOF'
+          import os, urllib.request
+          for name in ("progress.json", "history.json"):
+              try:
+                  urllib.request.urlretrieve(os.environ["SITE_URL"] + "/" + name, "published_" + name)
+                  print("fetched", name)
+              except Exception as e:
+                  print("could not fetch", name, "-", e)
+          EOF
+
+      - name: Write Job Summary
+        run: python3 tools/progress_site.py summary build/progress.json --base published_progress.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish Progress Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: progress_report
+          path: ./build/progress.json
+
+      - name: Build Progress Site
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        run: python3 tools/progress_site.py site build/progress.json site --history published_history.json --commit "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
+
+      - name: Upload Progress Site
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+
+  deploy_progress:
+    name: Deploy Progress Site
+    needs: update_progress
+    if: github.repository == 'fmil95/blasto-decomp' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

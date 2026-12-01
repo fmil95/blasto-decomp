@@ -3,6 +3,8 @@
 
     .venv/bin/python tools/progress.py            # table for every target
     .venv/bin/python tools/progress.py --json     # machine readable
+    .venv/bin/python tools/progress.py --report build/progress.json
+                                                  # objdiff-style report for tools/progress_site.py
     .venv/bin/python tools/progress.py scus init2
 
 How it is measured:
@@ -106,7 +108,10 @@ def pct(a: int, b: int) -> str:
 
 
 def main() -> None:
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv = sys.argv[1:]
+    if "--report" in argv:
+        del argv[argv.index("--report") + 1]
+    args = [a for a in argv if not a.startswith("--")]
     targets = args or [p.stem for p in sorted((ROOT / "config").glob("*.yaml"))]
     order = ["scus", "bootup", "init2", "frontend", "blasto", "babes"]
     targets.sort(key=lambda t: order.index(t) if t in order else len(order))
@@ -114,6 +119,27 @@ def main() -> None:
 
     if "--json" in sys.argv:
         print(json.dumps([r.__dict__ for r in results], indent=1))
+        return
+
+    if "--report" in sys.argv:
+        out = Path(sys.argv[sys.argv.index("--report") + 1])
+        bad = [r.exe for r in results if not r.matching]
+        if bad:
+            sys.exit(f"progress: not writing a report, these builds don't match: {', '.join(bad)}")
+        def measures(rs: list[Result]) -> dict:
+            return {
+                "total_code": sum(r.bytes_total for r in rs),
+                "matched_code": sum(r.bytes_done for r in rs),
+                "total_functions": sum(r.funcs_total for r in rs),
+                "matched_functions": sum(r.funcs_done for r in rs),
+            }
+        report = {
+            "measures": measures(results),
+            "categories": [{"id": r.target, "name": r.exe, "measures": measures([r])} for r in results],
+        }
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(report, indent=1) + "\n")
+        print(f"progress: wrote {out}")
         return
 
     print(f"{'target':<10} {'file':<13} {'functions':>16} {'game code bytes':>24}")

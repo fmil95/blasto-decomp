@@ -20,7 +20,7 @@ for v in 2.7.2 2.8.1; do
 done
 
 # PsyQ library signatures (only needed to re-run tools/psyq_split.py)
-if [ ! -d tools/psyq_signatures ]; then
+if [ -z "${SKIP_SIGNATURES:-}" ] && [ ! -d tools/psyq_signatures ]; then
     mkdir -p tools/psyq_signatures
     curl -sSfL https://github.com/lab313ru/psx_psyq_signatures/archive/refs/heads/main.tar.gz \
         | tar xz -C tools/psyq_signatures --strip-components=1

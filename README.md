@@ -29,6 +29,27 @@ Comparing opcode sequences (ignoring addresses) shows how much code the executab
 
 So most C only needs writing once. Keep shared code in a common source tree. Use the `VERSION_<TARGET>` define (for example `VERSION_BABES`) for the few places where the executables differ.
 
+## Progress
+
+[![Build Status]][actions] [![Code Progress]][progress] [![Functions Progress]][progress]
+
+[Build Status]: https://github.com/fmil95/blasto-decomp/actions/workflows/progress_report.yml/badge.svg
+[actions]: https://github.com/fmil95/blasto-decomp/actions/workflows/progress_report.yml
+[Code Progress]: https://fmil95.github.io/blasto-decomp/badges/all_code.svg
+[Functions Progress]: https://fmil95.github.io/blasto-decomp/badges/all_functions.svg
+[progress]: https://fmil95.github.io/blasto-decomp/
+
+| Executable | Purpose | Status |
+|------------|---------|--------|
+| SCUS_944.12 | Boot loader (first program on the disc) | ![code](https://fmil95.github.io/blasto-decomp/badges/scus_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/scus_functions.svg) |
+| BOOTUP.EXE | Boot loader that runs the next program | ![code](https://fmil95.github.io/blasto-decomp/badges/bootup_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/bootup_functions.svg) |
+| INIT2.EXE | Dongle checker | ![code](https://fmil95.github.io/blasto-decomp/badges/init2_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/init2_functions.svg) |
+| FRONTEND.EXE | Front end / menus | ![code](https://fmil95.github.io/blasto-decomp/badges/frontend_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/frontend_functions.svg) |
+| BLASTO.EXE | Main game | ![code](https://fmil95.github.io/blasto-decomp/badges/blasto_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/blasto_functions.svg) |
+| BABES.EXE | Main game variant | ![code](https://fmil95.github.io/blasto-decomp/badges/babes_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/babes_functions.svg) |
+
+Only **game code** is counted, never the PsyQ libraries. The badges and the [progress page](https://fmil95.github.io/blasto-decomp/), which has a history chart, are rebuilt by CI on every push to `master`.
+
 ## Decompilation status
 
 | Target | Game code | Decompiled |
@@ -52,9 +73,27 @@ Branch `wip/init2-main-complete` has all of main's 32 functions in C, with its r
 ninja progress                                  # per-target table
 .venv/bin/python tools/progress.py --files      # per source file
 .venv/bin/python tools/progress.py --json       # machine readable
+.venv/bin/python tools/progress.py --report build/progress.json
+.venv/bin/python tools/progress_site.py site build/progress.json build/site   # badges + page, locally
 ```
 
 The tool counts only **game code**: the `c`/`asm` subsegments that aren't `psyq/` libraries. A function counts as done when it compiles from C. Every function still in asm has a `.NON_MATCHING` symbol in the linker map, so nothing is guessed. Sizes come from the map of a build that matches the original. A target whose build doesn't match is shown as such and left out of the totals.
+
+### Continuous integration
+
+Two workflows in `.github/workflows/` mirror the soul-re setup:
+
+- **`progress_report.yml`** runs on every push. It builds, checks that all six executables match, checks formatting, writes the progress report and adds a summary table (with deltas) to the run. On `master` it then publishes the badges, `progress.json`, `history.json` and the progress page to GitHub Pages.
+- **`verify.yml`** runs on pull requests: build, match check and format check.
+
+Both run inside `ghcr.io/fmil95/blasto-decomp:latest`, a **private** image with the toolchain and the six executables, because CI can't build without them. One-time setup:
+
+1. On a machine with the executables in `disks/us/`, run `tools/build_image.sh`.
+2. Run `docker login ghcr.io` with a token that has `write:packages`, then `docker push ghcr.io/fmil95/blasto-decomp:latest`.
+3. On GitHub, open Packages, then `blasto-decomp`, then Package settings. Keep the visibility **Private**, and under "Manage Actions access" add the `blasto-decomp` repository with read access.
+4. Go to repository Settings, then Pages, then Build and deployment, and set Source to **GitHub Actions**.
+
+Rebuild and push the image whenever `requirements.txt` changes.
 
 ### Saved work in progress
 

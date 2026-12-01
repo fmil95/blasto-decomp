@@ -23,3 +23,7 @@ __pycache__/
 /.venv/
 /tools/gcc-*/
 /tools/psyq_signatures/
+
+# AI
+
+/.claude

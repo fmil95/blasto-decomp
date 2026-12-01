@@ -1,0 +1,9 @@
+# Only disks/us/ and requirements.txt are needed to build the image.
+*
+!disks/us/SCUS_944.12
+!disks/us/BOOTUP.EXE
+!disks/us/INIT2.EXE
+!disks/us/FRONTEND.EXE
+!disks/us/BLASTO.EXE
+!disks/us/BABES.EXE
+!requirements.txt
