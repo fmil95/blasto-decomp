@@ -584,14 +584,6 @@ const char D_80034A3C[] = "START GAME";
 const char D_80034A48[] = "VIEW BABES";
 const char D_80034A54[] = "DIVE-SWIM/JET";
 const char D_80034A64[] = "RISE-SWIM/JET";
-char *const D_80034A74[9] = {
-    D_80083428, D_80083430, D_80083438, D_80083440, D_80083448, D_80083450, D_80083458, D_80083460, D_80083468,
-};
-const char D_80034A98[] = "REST BOTH STICKS in CENTER";
-const char D_80034AB4[] = "MOVE BOTH STICKS TO MAXIMUM UP";
-const char D_80034AD4[] = "MOVE BOTH STICKS TO MAXIMUM DOWN";
-const char D_80034AF8[] = "MOVE BOTH STICKS TO MAXIMUM RIGHT";
-const char D_80034B1C[] = "MOVE BOTH STICKS TO MAXIMUM LEFT";
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80038578);
 
@@ -638,7 +630,100 @@ void func_8003BE34(Screen **current)
     func_80045C20(D_800798F4[4], 1, 0x1000, 1, 0, 1);
 }
 
+/* The ending: show FINAL1..9 in turn (a button skips the rest), then go back. */
+#ifdef NON_MATCHING
+/* Matches except that the original keeps `screen` in $fp instead of $s7. */
+void func_8003BF38(Screen **current)
+{
+    char *names[9] = {
+        D_80083428, D_80083430, D_80083438, D_80083440, D_80083448, D_80083450, D_80083458, D_80083460, D_80083468,
+    };
+    Screen *screen = *current;
+    s16 i;
+    u8 skip;
+    s32 start;
+    s32 elapsed;
+
+    D_800839F4 = 1;
+    skip = 0;
+    if (D_8008339C != NULL)
+    {
+        func_8003DB38(D_8008339C);
+    }
+    func_8003DB38(D_800839F0);
+    for (i = 0; i < 9; i++)
+    {
+        D_800839F0 = (u_long *)func_80050D58(func_80052898(names[i], D_800833A8));
+        if (D_800839F0 == NULL)
+        {
+            continue;
+        }
+        while (!func_8003C2D8(-7))
+        {
+            func_8003C4C8();
+            if (func_80053888(0, 0x10) || func_80053888(0, 0x800))
+            {
+                skip = 1;
+                break;
+            }
+        }
+        start = VSync(-1);
+        while (!skip)
+        {
+            func_80053888(0, 0x40);
+            func_8003C4C8();
+            elapsed = VSync(-1) - start;
+            if (func_80053888(0, 0x40))
+            {
+                break;
+            }
+            if (func_80053888(0, 0x10) || func_80053888(0, 0x800))
+            {
+                skip = 1;
+                break;
+            }
+            if (elapsed >= 480)
+            {
+                break;
+            }
+        }
+        while (!func_8003C2D8(7))
+        {
+            func_8003C4C8();
+            if (func_80053888(0, 0x10) || func_80053888(0, 0x800))
+            {
+                skip = 1;
+            }
+        }
+        if (skip)
+        {
+            setRGB0(&D_80083DD0[0], 255, 255, 255);
+            setRGB0(&D_80083DD0[1], 255, 255, 255);
+            break;
+        }
+        func_8003C4C8();
+    }
+    *current = screen->links[2].next;
+    func_80050D58(0);
+    D_800839F0 = func_80050E10(func_80052898(D_80034940, D_800833A8));
+    D_8008339C = func_80050E10(func_80052898(D_8003494C, D_800833A8));
+    SetDrawMode(&D_80083E60[D_80083744 ^ 1], 0, 0, GetTPage(2, 2, 0, 0), NULL);
+    addPrim(D_80083C1C, &D_80083DD0[D_80083744 ^ 1]);
+    addPrim(D_80083C1C, &D_80083E60[D_80083744 ^ 1]);
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003BF38);
+/* The initialiser of its `names`. */
+char *const D_80034A74[9] = {
+    D_80083428, D_80083430, D_80083438, D_80083440, D_80083448, D_80083450, D_80083458, D_80083460, D_80083468,
+};
+#endif
+
+const char D_80034A98[] = "REST BOTH STICKS in CENTER";
+const char D_80034AB4[] = "MOVE BOTH STICKS TO MAXIMUM UP";
+const char D_80034AD4[] = "MOVE BOTH STICKS TO MAXIMUM DOWN";
+const char D_80034AF8[] = "MOVE BOTH STICKS TO MAXIMUM RIGHT";
+const char D_80034B1C[] = "MOVE BOTH STICKS TO MAXIMUM LEFT";
 
 /* Fade the screen by `step` (negative: towards black). Returns 1 once the
  * fade has reached black or white. */

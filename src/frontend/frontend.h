@@ -216,4 +216,6 @@ extern Cheat D_80079214[16];
 extern s32 D_80083D00; /* pad buttons held */
 extern s32 D_80083BC8; /* pad buttons held last frame */
 
+u_long *func_80050E10(s32 file);
+
 #endif /* FRONTEND_H */
