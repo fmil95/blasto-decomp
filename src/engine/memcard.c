@@ -7,6 +7,7 @@
 #include <kernel.h>
 
 extern char *D_800797E8[2]; /* "bu00:", "bu10:" */
+extern char D_8008353C[];   /* "*" */
 
 s32 func_80050D58(s32 handle);
 s32 func_800545EC(void *tim);
@@ -304,7 +305,38 @@ s16 func_80043344(s32 port)
     return -1;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_8004344C);
+/* Free blocks on the card in `port` (or an error code). */
+s16 func_8004344C(s32 port)
+{
+    struct DIRENTRY dir;
+    char path[8];
+    s32 used = 0;
+    s32 i = port != 0;
+
+    strcpy(path, D_800797E8[i]);
+    strcat(path, D_8008353C);
+    func_80042F40();
+    _card_info(port);
+    switch (func_80042ECC())
+    {
+        case 0:
+            if (firstfile(path, &dir))
+            {
+                do
+                {
+                    used += dir.size >> 13;
+                } while (nextfile(&dir));
+            }
+            return 15 - used;
+        case 1:
+            return -5;
+        case 2:
+            return -2;
+        case 3:
+            return -3;
+    }
+    return -5;
+}
 
 s32 func_8004355C(s32 port)
 {
@@ -360,7 +392,43 @@ void func_80043698(s32 port)
     func_80042F88();
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_800436D0);
+/* Read the directory of the card in `port` into `dir` (terminated by an
+ * entry with size 0xAAAAA). Returns the number of files. */
+s16 func_800436D0(CardDirEntry *dir, s32 port, s32 *freeBlocks)
+{
+    char path[8];
+    u8 count = 0;
+    s32 used = 0;
+    s32 i = port != 0;
+
+    strcpy(path, D_800797E8[i]);
+    strcat(path, D_8008353C);
+    func_80042F40();
+    _card_info(port);
+    switch (func_80042ECC())
+    {
+        case 0:
+            if (firstfile(path, (struct DIRENTRY *)dir))
+            {
+                do
+                {
+                    used += dir->unk18 >> 13;
+                    dir++;
+                    count++;
+                } while (nextfile((struct DIRENTRY *)dir));
+            }
+            dir->unk18 = 0xAAAAA;
+            *freeBlocks = 15 - used;
+            return count;
+        case 1:
+            return -5;
+        case 2:
+            return -2;
+        case 3:
+            return -3;
+    }
+    return -5;
+}
 
 /* Read the 0x200-byte header block of a save. */
 s16 func_8004380C(CardDirEntry *entry, s32 port, u8 *buf)
@@ -383,7 +451,42 @@ s32 func_80043838(CardDirEntry *entry, s32 port)
     return -5;
 }
 
+/* Wipe the card in `port`: mode 1 the header block, mode 2 every block. */
+#ifdef NON_MATCHING
+/* The original tests the mode with beqz, bltz and slti (== 0, < 0, < 3);
+ * this gives beqz and sltiu. */
+void func_800438A0(s32 port, u8 mode)
+{
+    u8 buf[0x80];
+    s16 i;
+
+    if (mode > 0 && mode < 3)
+    {
+        for (i = 0; i < 0x80; i++)
+        {
+            buf[i] = 0xFF;
+        }
+        func_80042FFC();
+        _card_clear(port);
+        if (func_80042F88() != 0)
+        {
+            return;
+        }
+        _card_write(port, 0, buf);
+        func_80042F88();
+        if (mode == 2)
+        {
+            for (i = 1; i < 0x400; i++)
+            {
+                _card_write(port, i, buf);
+                func_80042F88();
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_800438A0);
+#endif
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_800439A4);
 
