@@ -10,9 +10,23 @@ typedef struct DecEnv
 {
     /* 0x00 */ u_long *buf[2]; /* run-level buffers */
     /* 0x08 */ s8 index;
-    /* 0x09 */ u8 unk9[0x34 - 0x9];
+    /* 0x09 */ u8 unk9[0x12 - 0x9];
+    /* 0x12 */ RECT rect[2]; /* where the two frames go in VRAM */
+    /* 0x22 */ s8 rectIndex;
+    /* 0x23 */ u8 unk23;
+    /* 0x24 */ s16 x;
+    /* 0x26 */ s16 y;
+    /* 0x28 */ u8 unk28[0x30 - 0x28];
+    /* 0x30 */ u8 done;
+    /* 0x31 */ u8 unk31[0x34 - 0x31];
     /* 0x34 */ u_long *table;
 } DecEnv;
+
+extern DecEnv D_80083FC0;
+extern u_long *D_80083FEC; /* sector ring buffer */
+s32 func_800453E0(void);
+s32 func_80045580(s32 pos, CdlCB callback);
+void func_800455FC(u8 status);
 
 u_long *func_80045100(DecEnv *env, u8 b);
 s32 func_80044820(u8 a);
@@ -138,7 +152,25 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_80044820);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_80044BAC);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_80044D78);
+/* Set up MDEC and start streaming (five tries). */
+s32 func_80044D78(void (*decoded)(), u8 mode, void (*callback)())
+{
+    u8 tries = 5;
+
+    DecDCTReset(0);
+    DecDCToutCallback(decoded);
+    StSetRing(D_80083FEC, 32);
+    StSetStream(mode, D_80083558, -1, callback, NULL);
+    do
+    {
+        if (func_800453E0())
+        {
+            return 1;
+        }
+        VSync(0);
+    } while (--tries);
+    return 0;
+}
 
 /* VSync callback. */
 void func_80044E28(void)
@@ -165,7 +197,30 @@ void func_8004507C(DecEnv *env, u8 b)
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_80045100);
 
+/* Wait for the frame being decoded (if it takes too long, give up on it and
+ * swap the display rectangles). */
+#ifdef NON_MATCHING
+/* The original builds the 0x7FFFFF timeout with lui/addiu, i.e. from a
+ * symbol (D_7FFFFF, maybe a linker-defined size), not a C constant. */
+void func_8004533C(DecEnv *env)
+{
+    s32 timeout;
+
+    for (timeout = 0x7FFFFF; !env->done; timeout--)
+    {
+        if (timeout == 0)
+        {
+            env->rectIndex = env->rectIndex == 0;
+            env->x = env->rect[env->rectIndex].x;
+            env->y = env->rect[env->rectIndex].y;
+        }
+        func_800527D0();
+    }
+    env->done = 0;
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_8004533C);
+#endif
 
 /* Wait for the CD and start streaming. */
 #ifdef NON_MATCHING
@@ -188,11 +243,70 @@ s32 func_800453E0(void)
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_800453E0);
 #endif
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_80045434);
+/* Clear both frame rectangles. */
+void func_80045434(void)
+{
+    RECT rect;
 
+    rect = D_80083FC0.rect[0];
+    ClearImage(&rect, D_80083550, D_80083551, D_80083552);
+    DrawSync(0);
+    rect = D_80083FC0.rect[1];
+    ClearImage(&rect, D_80083550, D_80083551, D_80083552);
+    DrawSync(0);
+}
+
+/* Seek to `pos`, retrying until it works. */
+#ifdef NON_MATCHING
+/* Same logic; the original keeps -2 and 2 in saved registers and lays the
+ * result tests out as a compare tree. */
+s32 func_800454E0(s32 pos)
+{
+    u8 retry = 1;
+    s32 result;
+
+    D_80083541 = 0;
+    do
+    {
+        result = func_80045580(pos, (CdlCB)func_800455FC);
+        if (result == -2)
+        {
+            CdSyncCallback(NULL);
+        }
+        else if (result >= -1)
+        {
+            if (result != 2)
+            {
+                break;
+            }
+            retry = 0;
+        }
+    } while (retry);
+    return 1;
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_800454E0);
+#endif
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_80045580);
+/* Start seeking to sector `pos`; `callback` is called when done. */
+s32 func_80045580(s32 pos, CdlCB callback)
+{
+    CdlLOC loc;
+    u_char param[4];
+
+    CdIntToPos(pos, &loc);
+    param[0] = CdlModeSpeed;
+    if (!CdControl(CdlSetmode, param, 0))
+    {
+        return -5;
+    }
+    CdSyncCallback(callback);
+    if (CdControl(CdlSeekL, (u_char *)&loc, 0))
+    {
+        return 2;
+    }
+    return -2;
+}
 
 /* CdSync callback. */
 void func_800455FC(u8 status)
