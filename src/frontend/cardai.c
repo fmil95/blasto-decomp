@@ -70,6 +70,7 @@ extern DR_MODE D_80083F48[2];
 void func_80042478(s32 port, u8 *state, s16 *next);
 void func_8003EDD4(s16 *next);
 void func_8003E514(u8 *state);
+void func_8003EA54(void);
 u16 func_80045CDC(u8 font);
 void func_80059D54(Sprite *sprite);
 s32 func_80056170(char *name);
@@ -317,7 +318,142 @@ s16 func_8003E198(u8 saving, u8 b, void *c)
     return D_80083A78;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003E514);
+/* The card screen menu: move the cursor (up/down), toggle autosave, switch
+ * slots, start or leave. */
+void func_8003E514(u8 *state)
+{
+    if (D_80083A58 != D_80083A5C)
+    {
+        if (D_80083A58 != -1)
+        {
+            D_80083A30[D_80083A58]->flags |= SPRITE_HIDDEN;
+        }
+        D_80083A58 = D_80083A5C;
+        D_80083A30[D_80083A58]->flags &= ~SPRITE_HIDDEN;
+    }
+    if (D_80083A44)
+    {
+        D_80083A30[2]->flags |= SPRITE_HIDDEN;
+        D_80083A30[0]->flags |= SPRITE_HIDDEN;
+    }
+    else if (D_80083A48)
+    {
+        D_80083A30[2]->flags &= ~SPRITE_HIDDEN;
+        D_80083A30[0]->flags |= SPRITE_HIDDEN;
+    }
+    else if (D_80083A4C)
+    {
+        D_80083A30[2]->flags |= SPRITE_HIDDEN;
+        D_80083A30[0]->flags &= ~SPRITE_HIDDEN;
+    }
+    if (D_80083A54)
+    {
+        if (func_80053888(0, 0x1000))
+        {
+            func_8004936C(func_8004D894(), 0, -2, -2);
+            if (D_80083A44)
+            {
+                D_80083A44 = 0;
+                D_80083A4C = 1;
+                D_80083A5C = D_80083A58 - 1;
+            }
+            else if (D_80083A48)
+            {
+                D_80083A44 = 1;
+                D_80083A48 = 0;
+                D_80083A5C = D_80083A58 + 1;
+            }
+            else if (D_80083A4C)
+            {
+                D_80083A48 = 1;
+                D_80083A4C = 0;
+            }
+        }
+        else if (func_80053888(0, 0x4000))
+        {
+            func_8004936C(func_8004D894(), 0, -2, -2);
+            if (D_80083A44)
+            {
+                D_80083A44 = 0;
+                D_80083A48 = 1;
+                D_80083A5C = D_80083A58 - 1;
+            }
+            else if (D_80083A48)
+            {
+                D_80083A4C = 1;
+                D_80083A48 = 0;
+            }
+            else if (D_80083A4C)
+            {
+                D_80083A44 = 1;
+                D_80083A4C = 0;
+                D_80083A5C = D_80083A58 + 1;
+            }
+        }
+        else if (func_80053888(0, 0x40) && D_80083A48)
+        {
+            if (D_80083C4C || D_80083C54)
+            {
+                BOOT_PARAMS->unk2C ^= 1;
+                func_8004936C(func_8004D894(), 0, -2, -2);
+            }
+        }
+        else if (func_80053888(0, 0x40) && D_80083A44 && !D_80083A50)
+        {
+            if (!D_80083A60)
+            {
+                D_80083A50 = 1;
+                func_8004936C(func_8004D894(), 0, -2, -2);
+            }
+        }
+        else if (func_80053888(0, 0x40) && D_80083A4C)
+        {
+            *state = 13;
+            func_8004936C(func_8004D894(), 0, -2, -2);
+        }
+        else if (func_80053888(0, 0x10))
+        {
+            if (!D_80083A50)
+            {
+                *state = 13;
+                func_8004936C(func_8004D894(), 0, -2, -2);
+            }
+        }
+    }
+    if (D_80083A50)
+    {
+        D_80083A30[4]->flags &= ~SPRITE_HIDDEN;
+    }
+    else
+    {
+        D_80083A30[4]->flags |= SPRITE_HIDDEN;
+    }
+    if (BOOT_PARAMS->unk2C)
+    {
+        D_80083A30[5]->flags &= ~SPRITE_HIDDEN;
+    }
+    else
+    {
+        D_80083A30[5]->flags |= SPRITE_HIDDEN;
+    }
+    if (D_80083C4C || D_80083C54)
+    {
+        if (D_80083A7C)
+        {
+            func_8003EA54();
+        }
+    }
+    else
+    {
+        D_80083A30[3]->flags &= ~SPRITE_HIDDEN;
+        D_80083A30[6]->flags |= SPRITE_HIDDEN;
+        D_80083A30[7]->flags |= SPRITE_HIDDEN;
+        D_80083A30[8]->flags |= SPRITE_HIDDEN;
+        D_80083A30[9]->flags |= SPRITE_HIDDEN;
+        D_80083A30[10]->flags |= SPRITE_HIDDEN;
+        D_80083A7C = 0;
+    }
+}
 
 /* Animate the switch to the other card slot. */
 void func_8003EA54(void)
