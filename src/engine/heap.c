@@ -180,7 +180,161 @@ u32 func_8003D348(void)
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003D348);
 #endif
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003D3A0);
+/* free: put the block back on the free list, merging it with its neighbours. */
+void func_8003D3A0(void *ptr)
+{
+    HeapBlock *block = (HeapBlock *)((u32 *)ptr - 1);
+    HeapBlock *b;
+    HeapBlock *c;
+    u32 header;
+    u32 size;
+
+    D_800834A0--;
+    header = *(u32 *)block;
+    *(u32 *)block = 0;
+    if ((header & 0xFF000000) != 0xAA000000)
+    {
+        func_8003D13C();
+        return;
+    }
+    size = header & 0xFFFFFF;
+    if (D_80083C44 == NULL)
+    {
+        block->size = size;
+        block->next = NULL;
+        block->prev = NULL;
+        D_80083C44 = block;
+        return;
+    }
+    for (b = D_80083C44; b != NULL; b = b->next)
+    {
+        if (b->size + (u32)b == (u32)block)
+        {
+            b->size += size;
+            break;
+        }
+        if ((u8 *)b == (u8 *)block + size)
+        {
+            block->next = b->next;
+            block->prev = b->prev;
+            block->size = b->size + size;
+            b = block;
+            if (b->next != NULL)
+            {
+                b->next->prev = b;
+            }
+            if (b->prev != NULL)
+            {
+                b->prev->next = b;
+            }
+            else
+            {
+                D_80083C44 = b;
+            }
+            break;
+        }
+    }
+    if (b == NULL)
+    {
+        b = block;
+        b->size = size;
+        b->next = D_80083C44;
+        if (D_80083C44 != NULL)
+        {
+            D_80083C44->prev = b;
+        }
+        b->prev = NULL;
+        D_80083C44 = b;
+        b->size = size;
+        return;
+    }
+    for (c = D_80083C44; c != NULL; c = c->next)
+    {
+        if (c == b)
+        {
+            continue;
+        }
+        if ((u8 *)c + c->size == (u8 *)b)
+        {
+            c->size += b->size;
+            if (b->next != NULL)
+            {
+                b->next->prev = b->prev;
+            }
+            if (b->prev != NULL)
+            {
+                b->prev->next = b->next;
+            }
+            else
+            {
+                D_80083C44 = b->next;
+            }
+            break;
+        }
+        if ((u8 *)b + b->size == (u8 *)c)
+        {
+            b->size += c->size;
+            if (c->next != NULL)
+            {
+                c->next->prev = c->prev;
+            }
+            if (c->prev != NULL)
+            {
+                c->prev->next = c->next;
+            }
+            else
+            {
+                D_80083C44 = c->next;
+            }
+            break;
+        }
+    }
+    if (c == NULL)
+    {
+        return;
+    }
+    for (c = D_80083C44; c != NULL; c = c->next)
+    {
+        if (c == b)
+        {
+            continue;
+        }
+        if ((u8 *)c + c->size == (u8 *)b)
+        {
+            c->size += b->size;
+            if (b->next != NULL)
+            {
+                b->next->prev = b->prev;
+            }
+            if (b->prev != NULL)
+            {
+                b->prev->next = b->next;
+            }
+            else
+            {
+                D_80083C44 = b->next;
+            }
+            break;
+        }
+        if ((u8 *)b + b->size == (u8 *)c)
+        {
+            b->size += c->size;
+            if (c->next != NULL)
+            {
+                c->next->prev = c->prev;
+            }
+            if (c->prev != NULL)
+            {
+                c->prev->next = c->next;
+            }
+            else
+            {
+                D_80083C44 = c->next;
+            }
+            break;
+        }
+    }
+}
 
 const char D_80034BE8[] = "NewMalloc almost ran out of space allocating %d, largest block %d";
 const char D_80034C2C[] = "NewMalloc ran out of space trying %d, largest block %d, total free %d";
