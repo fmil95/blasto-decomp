@@ -69,7 +69,11 @@ extern POLY_F4 D_80083F18[2];
 extern DR_MODE D_80083F48[2];
 void func_80042478(s32 port, u8 *state, s16 *next);
 void func_80042AF4(void);
-u8 func_8003FA3C(s32 port, u8 state);
+s16 func_8003FA3C(s32 port, u8 state);
+s16 func_8004380C(CardDirEntry *entry, s32 port, u8 *buf);
+void func_80043838(CardDirEntry *entry, s32 port);
+void func_8003FC88(u16 *src, char *dst, u8 *header);
+extern u8 D_801BED50[]; /* directory index of each save found */
 u8 func_80043D08(u16 *src, char *dst, u8 *header);
 
 CardInfo *func_80043044(s32 port);
@@ -128,6 +132,7 @@ u8 D_80083BA8;
 void *D_80083C18;
 s32 D_80083C48;
 u8 D_80083C14;
+u8 *D_80083C98; /* save headers read from the card */
 u8 D_80083C4C;
 u8 D_80083C54;
 s32 *D_80083CA0; /* the memory card pictures */
@@ -392,7 +397,68 @@ void func_8003F918(s32 port, u8 *state, s16 *next)
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F918);
 #endif
 
+/* Find the Blasto saves on the card in `port` and read their titles (all of
+ * them with state 9, else just the first). Returns how many were found. */
+#ifdef NON_MATCHING
+/* Matches except that the original keeps `port` in $fp instead of $s7. */
+s16 func_8003FA3C(s32 port, u8 state)
+{
+    u8 index = 0;
+    CardDirEntry *entry = D_801BACF0;
+    CardTitle *title = D_801BC3D8;
+    s16 count = 0;
+    u8 *buf;
+    s16 len;
+
+    len = strlen(D_800834A4);
+    buf = D_80083C98;
+    if (state != 9)
+    {
+        for (; entry->unk18 != 0xAAAAA; entry++, index++)
+        {
+            if (strncmp(entry->name, D_800834A4, len) == 0)
+            {
+                D_801BED50[count++] = index;
+                break;
+            }
+        }
+        if (count > 0)
+        {
+            func_80042AF4();
+            func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_800834D0);
+            func_80042AF4();
+            func_80042AF4();
+            if (func_8004380C(entry, port, buf) >= 0)
+            {
+                func_8003FC88((u16 *)(buf + 4), title->name, (u8 *)entry);
+            }
+        }
+    }
+    else
+    {
+        for (; entry->unk18 != 0xAAAAA; entry++, index++)
+        {
+            func_80042AF4();
+            func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_800834D0);
+            func_80042AF4();
+            func_80042AF4();
+            if (func_8004380C(entry, port, buf) >= 0)
+            {
+                func_8003FC88((u16 *)(buf + 4), title->name, (u8 *)entry);
+                buf += 0x200;
+                title++;
+            }
+            if (strncmp(entry->name, D_800834A4, len) == 0)
+            {
+                D_801BED50[count++] = index;
+            }
+        }
+    }
+    return count;
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FA3C);
+#endif
 
 /* Turn a save title (16-bit characters) into a C string. */
 void func_8003FC88(u16 *src, char *dst, u8 *header)
@@ -616,7 +682,54 @@ void func_80040968(s32 port, u8 *state, s16 *next)
     }
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040AEC);
+/* "Are you sure you want to delete %s?", then delete. */
+void func_80040AEC(s32 port, u8 *state, s16 *next)
+{
+    CardDirEntry *entry;
+
+    if (func_80042420(port))
+    {
+        *state = 2;
+        return;
+    }
+    if (!D_800834F4)
+    {
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, D_80034F68);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_80034F80, D_801BC3D8[D_80083BD4].name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80034F54);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E4);
+    }
+    if (func_80053888(0, 0x40) || D_800834F4)
+    {
+        entry = &D_801BACF0[D_80083BD4];
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        func_80042AF4();
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_80034F90);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80083514, D_800834EC);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_80083514, D_800834F0);
+        func_80042AF4();
+        func_80042AF4();
+        func_80043838(entry, port);
+        *state = 1;
+        return;
+    }
+    if (func_80053888(0, 0x10))
+    {
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        if (*next == 9)
+        {
+            *state = *next;
+        }
+        else if (D_80083A34 == 0)
+        {
+            *state = 14;
+        }
+        else if (D_80083A34 == 1)
+        {
+            *state = 15;
+        }
+    }
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040D54);
 
