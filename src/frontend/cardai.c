@@ -1790,6 +1790,20 @@ u8 func_800429E8(void)
     return 0;
 }
 
+/* End of a card screen frame: draw the background and flip. */
+void func_80042AF4(void)
+{
+    addPrim(&D_80083C1C[6], &D_80083E78[D_80083744][1]);
+    addPrim(&D_80083C1C[6], &D_80083E78[D_80083744][0]);
+    func_8005814C();
+    func_800535D0(D_80087F18[D_80083744] + 0x800 - 1);
+    ClearOTagR(D_80087F18[D_80083744], 0x800);
+    D_80083C1C = D_80087F18[D_80083744];
+    D_80083BD0 = D_80083744;
+    func_80045B98();
+    D_80083C70 = (u8 *)0x80010100 + ((s32)D_24700 / 2) * D_80083744;
+}
+
 /* ---- .sdata (in address order) ------------------------------------------ */
 char *D_800834A4 = (char *)D_80034CF0; /* "BASCUS-94412-Blasto" */
 char D_800834A8[] = "Blasto";
