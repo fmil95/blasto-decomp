@@ -25,6 +25,15 @@ typedef struct GameState
 
 extern GameState *D_80083C04;
 
+/* A name and an id (D_8007950C: the save game titles). */
+typedef struct NamedId
+{
+    /* 0x00 */ char name[0x10];
+    /* 0x10 */ u8 id;
+} NamedId; /* size 0x11 */
+
+extern NamedId D_8007950C[];
+
 /* ---- heap.c ------------------------------------------------------------ */
 
 /* A free block of the heap; allocated blocks have a one-word header

@@ -7,14 +7,22 @@
 s16 func_800435A0(s32 port);
 u8 func_80042420(s32 port);
 
+/* A save file: this header, then the data. */
 typedef struct CardFile
 {
-    /* 0x00 */ u8 unk0[0x14];
+    /* 0x00 */ u32 magic; /* 0xDEADBEEF */
+    /* 0x04 */ char name[0x10];
     /* 0x14 */ s32 size;
     /* 0x18 */ s32 checksum;
     /* 0x1C */ u8 valid;
-} CardFile;
-void func_80045F54(s32 x, s32 y, char *text);
+    /* 0x1D */ u8 unk1D;
+    /* 0x1E */ s16 title;
+    /* 0x20 */ u8 unk20;
+    /* 0x21 */ u8 unk21[3];
+} CardFile; /* size 0x24 */
+
+s16 func_800422AC(u8 *data, CardFile *file);
+void func_80045F54(s32 x, s32 y, const char *format, ...);
 u8 func_8003F554(s8 step);
 
 extern ArtEntry D_80079750[9];
@@ -36,7 +44,7 @@ extern char *D_800834E8;
 extern char *D_800834EC;
 extern char *D_800834F0;
 extern s32 D_800834F4;
-extern s32 D_800834F8;
+extern void *D_800834F8;
 extern u8 D_800834FC[4];
 extern char D_80083500[];
 extern char D_80083508[];
@@ -56,7 +64,10 @@ s16 D_80083A68;
 s8 D_80083A6C; /* card check delay */
 s16 D_80083A70;
 s16 D_80083A74;
+u8 D_80083A50;
 u8 D_80083A54;
+s16 D_80083A78;
+CardFile *D_80083A3C;
 u8 D_80083A7C;
 u8 D_80083BA8;
 void *D_80083C18;
@@ -244,7 +255,19 @@ void func_80040E68(s32 port, u8 *state)
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040EC8);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040FE4);
+/* "Can't format card". */
+void func_80040FE4(s32 port, u8 *state)
+{
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, D_80034FE4);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_80034FF8);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800834E4);
+    if (func_80053888(0, 0x10))
+    {
+        *state = 13;
+        D_80083A50 = 0;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_800410A8);
 
@@ -254,12 +277,41 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041428);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041530);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041D3C);
+/* Take the loaded save file. */
+void func_80041D3C(s32 port, u8 *state)
+{
+    if (func_80042420(port))
+    {
+        *state = 2;
+        return;
+    }
+    func_8004936C(func_8004D894(), 0, -2, -2);
+    if (D_80083A3C != NULL)
+    {
+        D_80083C48 = D_80083A3C->size - 0x24;
+        D_80083C18 = func_8003DAC8(D_80083C48, 0, 1);
+        func_8003D9C4(D_80083C18, D_80083A3C + 1, D_80083C48);
+        BOOT_PARAMS->unkB0 = D_80083A3C->unk20;
+        if (!func_800422AC(D_80083C18, D_80083A3C))
+        {
+            *state = 16;
+            return;
+        }
+    }
+    D_80083A50 = 0;
+    *state = 17;
+    D_80083A78 = 1;
+    if (D_800834F8 != NULL)
+    {
+        func_8003DB38(D_800834F8);
+        D_800834F8 = NULL;
+    }
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041E34);
 
 /* Check a save file's checksum. */
-u8 func_800422AC(u8 *data, CardFile *file)
+s16 func_800422AC(u8 *data, CardFile *file)
 {
     s16 i;
     s32 sum = 0;
@@ -276,7 +328,28 @@ u8 func_800422AC(u8 *data, CardFile *file)
     return file->valid;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042320);
+/* "Data in %s is bad. Cannot load". */
+void func_80042320(s32 port, u8 *state)
+{
+    if (func_80042420(port))
+    {
+        *state = 2;
+        return;
+    }
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_800350EC, D_80083A3C->name);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800350F8);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E0);
+    if (func_80053888(0, 0x10))
+    {
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        *state = 14;
+        if (D_800834F8 != NULL)
+        {
+            func_8003DB38(D_800834F8);
+            D_800834F8 = NULL;
+        }
+    }
+}
 
 u8 func_80042420(s32 port)
 {
@@ -296,7 +369,31 @@ u8 func_80042420(s32 port)
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042478);
 
+/* Fill in the save file header and copy the data after it. */
+#ifdef NON_MATCHING
+/* The original tests the loop on entry (`i` copied from `sum`) and has an
+ * 0x20-byte frame; this folds the test and gets 0x28. */
+void func_80042914(CardFile *file)
+{
+    s32 sum = 0;
+    s32 i;
+
+    strcpy(file->name, D_8007950C[D_80083D0C].name);
+    file->size = D_80083C48 + 0x24;
+    for (i = 0; i < D_80083C48; i++)
+    {
+        sum += ((u8 *)D_80083C18)[i] + i;
+    }
+    file->valid = 0;
+    file->checksum = sum;
+    file->magic = 0xDEADBEEF;
+    file->title = D_80083D0C;
+    file->unk20 = BOOT_PARAMS->unkB0;
+    func_8003D9C4(file + 1, D_80083C18, D_80083C48);
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042914);
+#endif
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_800429E8);
 
@@ -317,7 +414,7 @@ char *D_800834E8 = (char *)D_80034D7C;
 char *D_800834EC = (char *)D_80034D88;
 char *D_800834F0 = (char *)D_80034D98;
 s32 D_800834F4 = 0;
-s32 D_800834F8 = 0;
+void *D_800834F8 = NULL;
 u8 D_800834FC[4] = {1, 0, 0xFF, 0xFF};
 char D_80083500[] = "BLOCKS";
 char D_80083508[] = "TITLE";

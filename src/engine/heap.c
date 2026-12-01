@@ -8,13 +8,6 @@
 extern u8 D_801BFC50[];                          /* end of the executable's .bss */
 void *func_8005EAD0(void *dst, s32 c, u32 size); /* memset */
 
-typedef struct NamedId
-{
-    /* 0x00 */ char name[0x10];
-    /* 0x10 */ u8 id;
-} NamedId; /* size 0x11 */
-
-extern NamedId D_8007950C[];
 extern s32 D_80083BDC;
 extern s32 D_8008374C;
 
