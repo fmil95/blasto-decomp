@@ -44,10 +44,19 @@ extern POLY_FT4 D_80083D30[2][2]; /* per buffer: drawn on top of everything */
 
 /* A screen of the front end: its update function is called every frame
  * with a pointer to the current screen, which it may replace. */
+struct Screen;
+
+/* Where a screen can switch to (the third entry is where "back" goes). */
+typedef struct ScreenLink
+{
+    /* 0x0 */ struct Screen *next;
+    /* 0x4 */ s32 unk4;
+} ScreenLink;
+
 typedef struct Screen
 {
     /* 0x0 */ s32 unk0;
-    /* 0x4 */ s32 unk4;
+    /* 0x4 */ ScreenLink *links;
     /* 0x8 */ void (*update)(struct Screen **current);
 } Screen;
 
@@ -121,5 +130,39 @@ s32 func_80052898(char *name, char *type);
 void func_80052DC0();
 s32 func_80052E04(void);
 void func_800568B0(s32 handle);
+
+/* Per-level table (0x50 bytes each). */
+typedef struct LevelInfo
+{
+    /* 0x00 */ u8 unk0[0xC];
+    /* 0x0C */ s16 unkC;
+    /* 0x0E */ s16 unkE;
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ u8 unk14[0x50 - 0x14];
+} LevelInfo;
+
+extern LevelInfo D_80079D08[];
+extern s32 D_8008363C; /* current level */
+extern s32 D_80083C0C;
+extern s16 D_800794E8[];
+void func_8003DB38(void *ptr);
+s32 func_8004EA98(s32 count, s32 *used, s32 c);
+void func_800493E0(s32 a, s32 b, s32 c, s32 d);
+void func_800497D8();
+
+s32 func_8005E220(char *name);
+s32 func_8005E148(char *name);
+void *func_80050C20(char *name, s32 size);
+void func_8003D9C4(void *dst, void *src, s32 size);
+
+extern u8 D_80079A98;
+extern u8 D_800798F8;
+extern void *D_80083C18;
+extern s32 D_80083C48;
+extern s8 D_80083CFC;
+void func_80045C20(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f);
+void func_8003F744(s32 a, s32 b, s32 c);
+s16 func_8003E198(s32 a, s32 b, void *c);
 
 #endif /* FRONTEND_H */

@@ -327,6 +327,8 @@ segments:
       - [0x44bf4, asm, psyq/libds/dscb]
       # psyq:end
       - [0x44C54, data, data]
+      - [0x4F340, .sdata, frontend/main]
+      - [0x4F488, sdata, sdata0]
       - [0x4f8e0, .sdata, boot/main]    # "BOOTUP"
       - [0x4f8e8, sdata, sdata]
       - { start: 0x4F960, type: bss, vram: 0x80083960, name: bss }

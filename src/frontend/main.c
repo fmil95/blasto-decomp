@@ -4,18 +4,68 @@
 
 #include "frontend.h"
 
-/* Still in the asm .sdata / rodata (until the whole object is C). */
-extern char D_80034904[]; /* "LOADIN%d" */
+/* This object's .sdata, defined at the end of the file. */
+extern void *D_80083340;
+extern char D_80083344[]; /* "ANALOG" */
+extern char D_8008334C[]; /* "EXIT" */
+extern char D_80083354[]; /* "CONFIG" */
+extern char D_8008335C[]; /* "DONE" */
+extern char D_80083364[]; /* "DEFAULT" */
+extern char D_8008336C[]; /* "SHOOT" */
+extern char D_80083374[]; /* "SPECIAL" */
+extern char D_8008337C[]; /* "S_GLASS" */
+extern char D_80083384[]; /* "S_DIAL" */
+extern char D_8008338C[]; /* "S_ARROW" */
+extern char D_80083394[]; /* "S_MONO" */
+extern void *D_8008339C;
+extern void *D_800833A0;
+extern void *D_800833A4;
 extern char D_800833A8[]; /* "TIM" */
-extern char D_800833C4[]; /* "SHELL" */
 extern char D_800833AC[]; /* "BABES" */
 extern char D_800833B4[]; /* "BLASTO" */
+extern s32 D_800833BC;
+extern s32 D_800833C0;
+extern char D_800833C4[]; /* "SHELL" */
+extern char D_800833CC[]; /* "M_MESS2" */
+extern char D_800833D4[]; /* "M_MESS1" */
+extern char D_800833DC[]; /* "L_SCEA" */
+extern char D_800833E4[]; /* "L_SISA" */
+extern u8 D_800833EB;
+extern u8 D_800833EC[4];
+extern char D_800833F0[]; /* "START" */
+extern char D_800833F8[]; /* "OPTIONS" */
+extern char D_80083400[]; /* "LOAD" */
+extern char D_80083408[]; /* "SOUND" */
+extern char D_80083410[]; /* "CREDITS" */
+extern char D_80083418[]; /* "%j%s" */
+extern char D_80083420[]; /* "%s" */
+extern u8 D_80083423;
+extern s32 D_80083424;
+extern char D_80083428[]; /* "FINAL1" */
+extern char D_80083430[]; /* "FINAL2" */
+extern char D_80083438[]; /* "FINAL3" */
+extern char D_80083440[]; /* "FINAL4" */
+extern char D_80083448[]; /* "FINAL5" */
+extern char D_80083450[]; /* "FINAL6" */
+extern char D_80083458[]; /* "FINAL7" */
+extern char D_80083460[]; /* "FINAL8" */
+extern char D_80083468[]; /* "FINAL9" */
+extern s32 D_80083470;
+extern u8 D_80083474;
+extern u8 D_80083475;
+extern s16 D_80083478[4];
+extern s16 D_80083480[4];
+
+/* Still in the asm rodata. */
+extern char D_80034904[]; /* "LOADIN%d" */
+extern char D_800349DC[]; /* "LEVEL1\\TIM\\FRONTEND\\%s.TIM" */
 
 /* Small .bss of this object (COMMON). */
 u_long *D_800839F0; /* background image (TIM) */
 u8 D_800839F4;      /* draw the overlay instead of flipping the background */
 s32 D_80083C50;
 u8 D_800839E4; /* leave the front end */
+void *D_80083CA8;
 
 /* Clear the screen to black (the colour arguments are unused). */
 #ifdef NON_MATCHING
@@ -208,7 +258,43 @@ char *func_80037A34(char **names)
     return first;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80037AB0);
+/* Load the front end's TIMs, which are packed in one file, and record where
+ * each one is in memory (D_801BBC60, in the order of D_800791AC). */
+void func_80037AB0(void)
+{
+    char path[0x80];
+    char first[0x80];
+    char **names;
+    s32 i;
+    s32 size;
+    s32 base;
+    void *file;
+
+    sprintf(first, D_800349DC, func_80037A34(D_800791AC));
+    func_8003D13C();
+    size = 0;
+    names = D_800791AC;
+    while (*names != NULL)
+    {
+        sprintf(path, D_800349DC, *names);
+        names++;
+        size += 4 + func_8005E220(path);
+    }
+    size += 0x2800;
+    base = func_8005E148(first);
+    func_8003D13C();
+    file = func_80050C20(first, size);
+    size += 0x2800;
+    D_80083CA8 = func_8003DB5C(size, 1);
+    func_8003D9C4(D_80083CA8, file, size);
+    func_80050C20(NULL, 0);
+    for (i = 0; D_800791AC[i] != NULL; i++)
+    {
+        sprintf(path, D_800349DC, D_800791AC[i]);
+        D_801BBC60[i] = (s32)D_80083CA8 + func_8005E148(path) - base;
+    }
+    func_8003D13C();
+}
 
 /* Value stored for `name`, 0 if it isn't in the table. */
 s32 func_80037C14(char *name)
@@ -230,7 +316,27 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80037CA4);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80037E74);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80038210);
+/* Free the front end's allocations. */
+void func_80038210(void)
+{
+    if (D_800833A4 != NULL)
+    {
+        func_8003DB38(D_800833A4);
+    }
+    if (D_800833A0 != NULL)
+    {
+        func_8003DB38(D_800833A0);
+    }
+    if (D_80083340 != NULL)
+    {
+        func_8003DB38(D_80083340);
+    }
+    if (D_8008339C != NULL)
+    {
+        func_8003DB38(D_8008339C);
+    }
+    func_8003DB38(D_80083CA8);
+}
 
 /* Play the menu sound for `cue`. */
 void func_8003828C(s32 cue)
@@ -271,7 +377,26 @@ void func_8003BDA4(s16 slot, s16 value)
     BUTTON_MAP[slot] = value;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003BE34);
+/* The quit screen: on confirmation, hand the saved data to the next
+ * executable and leave the front end. */
+void func_8003BE34(Screen **current)
+{
+    Screen *screen = *current;
+
+    D_800839F4 = 0;
+    func_80045C20(D_80079A98, 1, 0x1000, 0, 1, 3);
+    func_8003F744(-1, 0, -1);
+    if (func_8003E198(0, 0, D_80083340) != 0)
+    {
+        func_8003D9C4((void *)0x80010100, D_80083C18, D_80083C48);
+        BOOT_PARAMS->unk60 = 1;
+        BOOT_PARAMS->unk64 = D_80083CFC;
+        func_8003DB38(D_80083C18);
+        D_800839E4 = 1;
+    }
+    *current = screen->links[2].next;
+    func_80045C20(D_800798F8, 1, 0x1000, 1, 0, 1);
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003BF38);
 
@@ -360,7 +485,18 @@ void func_8003C73C(s32 a, s32 b, s32 c, ...)
 {
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003C74C);
+/* Play one of the five dialogue cues not played yet. */
+void func_8003C74C(void)
+{
+    s32 cue;
+
+    if (func_80052E04() == 0)
+    {
+        cue = func_8004EA98(5, &D_80083470, 0);
+        func_80049268('mdlg', D_800794E8[cue], 0x7F, 0, 0, 0);
+        D_80083470 |= 1 << cue;
+    }
+}
 
 s32 func_8003C7CC(void)
 {
@@ -372,9 +508,31 @@ s32 func_8003C7D4(void)
     return 0;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003C7DC);
+void func_8003C7DC(s32 arg)
+{
+    if (arg == -1)
+    {
+        D_80083474 = 0;
+    }
+    else if (D_80083474 == 0)
+    {
+        func_800493E0(D_80083C0C, D_80079D08[D_8008363C].unkC, -2, -2);
+        D_80083474 = 1;
+    }
+}
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003C850);
+void func_8003C850(s32 arg)
+{
+    if (arg == -1)
+    {
+        D_80083475 = 0;
+    }
+    else if (D_80083475 == 0)
+    {
+        func_800497D8();
+        D_80083475 = 1;
+    }
+}
 
 void func_8003C89C(void)
 {
@@ -383,3 +541,56 @@ void func_8003C89C(void)
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003C8A4);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003CA7C);
+
+/* ---- .sdata (in address order; the strings and some of the variables
+ * become literals / static locals once the rest of the object is C) ------- */
+void *D_80083340 = NULL;
+char D_80083344[] = "ANALOG";
+char D_8008334C[] = "EXIT";
+char D_80083354[] = "CONFIG";
+char D_8008335C[] = "DONE";
+char D_80083364[] = "DEFAULT";
+char D_8008336C[] = "SHOOT";
+char D_80083374[] = "SPECIAL";
+char D_8008337C[] = "S_GLASS";
+char D_80083384[] = "S_DIAL";
+char D_8008338C[] = "S_ARROW";
+char D_80083394[] = "S_MONO";
+void *D_8008339C = NULL;
+void *D_800833A0 = NULL;
+void *D_800833A4 = NULL;
+char D_800833A8[] = "TIM";
+char D_800833AC[] = "BABES";
+char D_800833B4[] = "BLASTO";
+s32 D_800833BC = 0;
+s32 D_800833C0 = 0;
+char D_800833C4[] = "SHELL";
+char D_800833CC[] = "M_MESS2";
+char D_800833D4[] = "M_MESS1";
+char D_800833DC[] = "L_SCEA";
+char D_800833E4[] = "L_SISA";
+u8 D_800833EB = 1;
+u8 D_800833EC[4] = {1};
+char D_800833F0[] = "START";
+char D_800833F8[] = "OPTIONS";
+char D_80083400[] = "LOAD";
+char D_80083408[] = "SOUND";
+char D_80083410[] = "CREDITS";
+char D_80083418[] = "%j%s";
+char D_80083420[] = "%s";
+u8 D_80083423 = 1;
+s32 D_80083424 = 1;
+char D_80083428[] = "FINAL1";
+char D_80083430[] = "FINAL2";
+char D_80083438[] = "FINAL3";
+char D_80083440[] = "FINAL4";
+char D_80083448[] = "FINAL5";
+char D_80083450[] = "FINAL6";
+char D_80083458[] = "FINAL7";
+char D_80083460[] = "FINAL8";
+char D_80083468[] = "FINAL9";
+s32 D_80083470 = 0;
+u8 D_80083474 = 0;
+u8 D_80083475 = 0;
+s16 D_80083478[4] = {-32, 64, 32, -64};
+s16 D_80083480[4] = {-2, 4, 2, -4};
