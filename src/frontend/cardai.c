@@ -140,7 +140,8 @@ u8 D_80083BA8;
 void *D_80083C18;
 s32 D_80083C48;
 u8 D_80083C14;
-u8 *D_80083C98; /* save headers read from the card */
+u8 *D_80083C98;      /* save headers read from the card */
+Sprite **D_80083A30; /* the memory card screen sprites */
 u8 D_80083C4C;
 u8 D_80083C54;
 s32 *D_80083CA0; /* the memory card pictures */
@@ -210,7 +211,78 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003E198);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003E514);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003EA54);
+/* Animate the switch to the other card slot. */
+void func_8003EA54(void)
+{
+    u8 running = 1;
+    u8 timer = 0;
+    u8 frame = 0;
+
+    if (D_800834C4 < 16)
+    {
+        D_80083A30[3]->flags |= SPRITE_HIDDEN;
+        D_80083A30[8]->flags |= SPRITE_HIDDEN;
+        D_80083A30[9]->flags |= SPRITE_HIDDEN;
+        D_80083A30[10]->flags |= SPRITE_HIDDEN;
+        frame = 1;
+        do
+        {
+            if (++timer >= 6)
+            {
+                timer = 0;
+                switch (frame)
+                {
+                    case 1:
+                        D_80083A30[6]->flags &= ~SPRITE_HIDDEN;
+                        frame++;
+                        break;
+                    case 2:
+                        D_80083A30[6]->flags |= SPRITE_HIDDEN;
+                        D_80083A30[7]->flags &= ~SPRITE_HIDDEN;
+                        running = 0;
+                        D_80083A7C = 0;
+                        break;
+                }
+            }
+            func_80042AF4();
+            func_800527D0();
+        } while (running);
+    }
+    else
+    {
+        D_80083A30[3]->flags |= SPRITE_HIDDEN;
+        D_80083A30[6]->flags |= SPRITE_HIDDEN;
+        D_80083A30[7]->flags |= SPRITE_HIDDEN;
+        timer = 15;
+        do
+        {
+            if (++timer >= 6)
+            {
+                timer = 0;
+                switch (frame)
+                {
+                    case 0:
+                        D_80083A30[8]->flags &= ~SPRITE_HIDDEN;
+                        frame++;
+                        break;
+                    case 1:
+                        D_80083A30[8]->flags |= SPRITE_HIDDEN;
+                        D_80083A30[9]->flags &= ~SPRITE_HIDDEN;
+                        frame++;
+                        break;
+                    case 2:
+                        D_80083A30[9]->flags |= SPRITE_HIDDEN;
+                        D_80083A30[10]->flags &= ~SPRITE_HIDDEN;
+                        running = 0;
+                        D_80083A7C = 0;
+                        break;
+                }
+            }
+            func_80042AF4();
+            func_800527D0();
+        } while (running);
+    }
+}
 
 /* Look up the memory card pictures. */
 void func_8003ED0C(void)

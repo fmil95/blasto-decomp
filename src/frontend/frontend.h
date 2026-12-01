@@ -247,4 +247,13 @@ void func_80038210(void);
 void func_8003C7DC(s32 arg);
 void func_8003C850(s32 arg);
 
+/* A sprite of the front end (func_80059C98). */
+typedef struct Sprite
+{
+    /* 0x00 */ u8 unk0[0x14];
+    /* 0x14 */ s32 flags; /* 0x10: hidden */
+} Sprite;
+
+#define SPRITE_HIDDEN 0x10
+
 #endif /* FRONTEND_H */
