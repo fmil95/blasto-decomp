@@ -29,15 +29,6 @@ u8 func_8003F554(s8 step);
 extern ArtEntry D_80079750[9];
 
 /* Memory card slot status (libcard). */
-typedef struct CardSlot
-{
-    /* 0x0 */ u8 unk0;
-    /* 0x1 */ s8 unk1; /* free blocks? */
-    /* 0x2 */ s8 status;
-    /* 0x3 */ u8 unk3;
-} CardSlot;
-
-extern CardSlot D_80083BB0[2];
 
 /* A directory entry of a memory card (libcard). */
 typedef struct CardDirEntry

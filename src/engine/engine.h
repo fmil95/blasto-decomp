@@ -35,6 +35,19 @@ typedef struct NamedId
 
 extern NamedId D_8007950C[];
 
+/* ---- memcard.c --------------------------------------------------------- */
+
+/* State of a memory card slot. */
+typedef struct CardSlot
+{
+    /* 0x0 */ u8 unk0;
+    /* 0x1 */ s8 unk1; /* free blocks? */
+    /* 0x2 */ s8 status;
+    /* 0x3 */ u8 unk3;
+} CardSlot;
+
+extern CardSlot D_80083BB0[2];
+
 /* ---- heap.c ------------------------------------------------------------ */
 
 /* A free block of the heap; allocated blocks have a one-word header
