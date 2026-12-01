@@ -132,8 +132,8 @@ void main(void)
     RECT rect;
 
     func_8005E904();
-    func_8003D144(D_8008BF18, 0x12E000);
-    D_80083C04 = func_8003DB5C(sizeof(FrontendState), 1);
+    func_8003D144((HeapBlock *)D_8008BF18, 0x12E000);
+    D_80083C04 = func_8003DB5C(sizeof(GameState), 1);
     D_80083C04->unk122 = 0;
     D_80083C04->unk260 = 999;
     BOOT_PARAMS->unkBC = 0;

@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "psyq.h"
+#include "../engine/engine.h"
 #include "boot.h"
 
 /* The button remapping table of the boot parameter block (BootParams.unk30). */
@@ -67,17 +68,6 @@ extern Screen D_80079164; /* main menu */
 extern POLY_F4 D_80083DD0[2];
 extern DR_MODE D_80083E60[2];
 
-typedef struct FrontendState
-{
-    /* 0x000 */ u8 unk0[0x122];
-    /* 0x122 */ s16 unk122;
-    /* 0x124 */ u8 unk124[0x260 - 0x124];
-    /* 0x260 */ s32 unk260;
-    /* 0x264 */ u8 unk264[0x4E8 - 0x264];
-} FrontendState; /* size 0x4E8 */
-
-extern FrontendState *D_80083C04;
-
 /* ---- elsewhere in FRONTEND (still asm) --------------------------------- */
 
 extern s32 D_80083780; /* the screen has been shown once */
@@ -100,9 +90,6 @@ void func_80036FD4(void);
 void func_8003778C(Screen *screen);
 u8 func_8003C2D8(s8 step);
 void func_8003C4C8(void);
-void func_8003D13C(void);
-void func_8003D144(void *heap, s32 size);
-void *func_8003DB5C(s32 size, s32 flags);
 void func_80042C48(void);
 void func_80045B98(void);
 void func_8004C184(void);
@@ -147,7 +134,6 @@ extern LevelInfo D_80079D08[];
 extern s32 D_8008363C; /* current level */
 extern s32 D_80083C0C;
 extern s16 D_800794E8[];
-void func_8003DB38(void *ptr);
 s32 func_8004EA98(s32 count, s32 *used, s32 c);
 void func_800493E0(s32 a, s32 b, s32 c, s32 d);
 void func_800497D8();
@@ -155,7 +141,6 @@ void func_800497D8();
 s32 func_8005E220(char *name);
 s32 func_8005E148(char *name);
 void *func_80050C20(char *name, s32 size);
-void func_8003D9C4(void *dst, void *src, s32 size);
 
 extern void *D_80083C18;
 extern s32 D_80083C48;
@@ -246,7 +231,6 @@ void func_80044088(Movie *movie, s32 frames);
 void func_80044038(s32 n, void (*callback)(s32));
 void func_80046CC0(void);
 s32 func_80044370(Movie *movie);
-void *func_8003DAC8(s32 size, s32 b, s32 c);
 void func_80045638(s32 a, s32 b);
 void func_800457C0(Font *font, char *name, s32 c);
 u8 func_80045AE4(Font *font);
