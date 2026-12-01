@@ -61,6 +61,7 @@ typedef struct Screen
 } Screen;
 
 extern Screen D_800791A0;
+extern Screen D_80079164; /* main menu */
 
 /* Full-screen fade: a flat quad per buffer and the blending mode for it. */
 extern POLY_F4 D_80083DD0[2];
@@ -156,9 +157,6 @@ s32 func_8005E148(char *name);
 void *func_80050C20(char *name, s32 size);
 void func_8003D9C4(void *dst, void *src, s32 size);
 
-/* Text styles (the byte at 4 is the font of the menu text). */
-extern u8 D_80079A94[];
-extern u8 D_800798F4[];
 extern void *D_80083C18;
 extern s32 D_80083C48;
 extern s8 D_80083CFC;
@@ -217,5 +215,52 @@ extern s32 D_80083D00; /* pad buttons held */
 extern s32 D_80083BC8; /* pad buttons held last frame */
 
 u_long *func_80050E10(s32 file);
+
+/* A loaded font. */
+typedef struct Font
+{
+    /* 0x000 */ s32 unk0;
+    /* 0x004 */ u8 id;
+    /* 0x005 */ u8 unk5;
+    /* 0x006 */ s16 unk6;
+    /* 0x008 */ s16 unk8;
+    /* 0x00A */ s16 unkA;
+    /* 0x00C */ u8 unkC[0x1A0 - 0xC];
+} Font; /* size 0x1A0 */
+
+extern Font D_800798F4; /* large font */
+extern Font D_80079A94; /* small font */
+
+/* An FMV (STR) to play. */
+typedef struct Movie
+{
+    /* 0x00 */ u8 unk0[0x14];
+} Movie;
+
+extern Movie D_80079864[6];
+extern s32 D_800798DC[6]; /* their lengths */
+
+void func_80044078(s32 w, s32 h);
+void func_80044060(s32 a, s32 b, s32 c, s32 d);
+void func_80044088(Movie *movie, s32 frames);
+void func_80044038(s32 n, void (*callback)(s32));
+void func_80046CC0(void);
+s32 func_80044370(Movie *movie);
+void *func_8003DAC8(s32 size, s32 b, s32 c);
+void func_80045638(s32 a, s32 b);
+void func_800457C0(Font *font, char *name, s32 c);
+u8 func_80045AE4(Font *font);
+void func_80045B40(u8 id);
+void func_80045A94(Font *font);
+void func_80045754(void);
+void func_8003F7E4(void);
+void func_8004D5FC(void);
+void func_8003ED0C(void);
+
+void func_800379AC(void);
+void func_80037CA4(void);
+void func_80038210(void);
+void func_8003C7DC(s32 arg);
+void func_8003C850(s32 arg);
 
 #endif /* FRONTEND_H */

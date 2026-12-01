@@ -84,8 +84,10 @@ const char D_800348F8[] = "C_EXITOF";
 u_long *D_800839F0; /* background image (TIM) */
 u8 D_800839F4;      /* draw the overlay instead of flipping the background */
 s32 D_80083C50;
-u8 D_800839E4;  /* leave the front end */
-s32 D_80083C80; /* calibration step (low byte), 0x100 once initialised */
+u8 D_800839E4; /* leave the front end */
+void *D_800839E8;
+u_long *D_800839EC; /* control panel picture */
+s32 D_80083C80;     /* calibration step (low byte), 0x100 once initialised */
 s32 *D_800839D4;
 s32 *D_800839D8;
 s32 *D_800839DC;
@@ -244,18 +246,145 @@ void func_80036DF0(char *name)
     func_80050D58(0);
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80036FD4);
+/* The front end: set up, play the intro (first run only), run the menus,
+ * then play the outro movies unless a game was chosen. */
+void func_80036FD4(void)
+{
+    s32 movie;
+    s32 played;
 
-const char D_80034910[] = "BFNTCTRL";
-const char D_8003491C[] = "WARNING2";
-const char D_80034928[] = "BFNTLGSM";
-const char D_80034934[] = "BFNTSMSM";
-const char D_80034940[] = "BLST0466";
-const char D_8003494C[] = "S_SCREEN";
-const char D_80034958[] = "L_BLASTO";
-const char D_80034964[] = "M_SCREEN";
-const char D_80034970[] = "C_SCREEN";
-const char D_8003497C[] = "V_SCREEN";
+    func_8003D13C();
+    D_800839E4 = 0;
+    D_800839F4 = 0;
+    ClearOTagR(D_80087F18[0], 0x800);
+    ClearOTagR(D_80087F18[1], 0x800);
+    func_800379AC();
+    if (BOOT_PARAMS->unkB4 >= 2)
+    {
+        if (BOOT_PARAMS->unkB4 == 2)
+        {
+            func_8003D13C();
+            movie = 4;
+        }
+        else
+        {
+            func_8003D13C();
+            movie = 5;
+        }
+        func_80044078(320, 240);
+        func_80044060(0, 0, 0, 0);
+        func_80044088(&D_80079864[movie], D_800798DC[movie]);
+        func_80044038(20, func_8003C850);
+        func_80046CC0();
+        func_80044370(&D_80079864[movie]);
+        func_8003D13C();
+    }
+    func_80037E74(0x300, 0x100, 0x300, 0x1F2);
+    setPolyF4(&D_80083DD0[0]);
+    setRGB0(&D_80083DD0[0], 255, 255, 255);
+    setXY4(&D_80083DD0[0], 0, 0, 512, 0, 0, 240, 512, 240);
+    setSemiTrans(&D_80083DD0[0], 1);
+    D_80083DD0[1] = D_80083DD0[0];
+    D_800839EC = func_80050E10(func_80052898("BFNTCTRL", D_800833A8));
+    func_80036DF0("WARNING2");
+    D_800839E8 = func_8003DAC8(0x9C, 0, 1);
+    D_800839D4 = func_8003DAC8(0x30, 0, 1);
+    D_800839D8 = func_8003DAC8(0x34, 0, 1);
+    D_800839DC = func_8003DAC8(8, 0, 1);
+    D_800839E0 = func_8003DAC8(8, 0, 1);
+    func_80045638(400, 1);
+    func_800457C0(&D_800798F4, "BFNTLGSM", 0);
+    func_800457C0(&D_80079A94, "BFNTSMSM", 0);
+    D_800798F4.id = func_80045AE4(&D_800798F4);
+    D_80079A94.id = func_80045AE4(&D_80079A94);
+    D_800839F0 = func_80050E10(func_80052898("BLST0466", D_800833A8));
+    func_80045C20(D_800798F4.id, 1, 0x1000, 1, 0, 1);
+    D_8008339C = func_80050E10(func_80052898("S_SCREEN", D_800833A8));
+    BOOT_PARAMS->unk60 = 0;
+    func_80046E48(BOOT_PARAMS->unk28);
+    D_8008361C = BOOT_PARAMS->unk24;
+    if (BOOT_PARAMS->unkA8 == 0)
+    {
+        func_8003F7E4();
+    }
+    func_80037CA4();
+    func_80036DF0("L_BLASTO");
+    func_8003D13C();
+    func_8004D5FC();
+    func_80036DF0(NULL);
+    if (BOOT_PARAMS->unkA8 == 0)
+    {
+        func_80044078(320, 240);
+        func_80044060(0, 0, 0, 0);
+        func_80044088(&D_80079864[0], D_800798DC[0]);
+        func_80046CC0();
+        func_80044038(105, func_8003C7DC);
+        func_80044370(&D_80079864[0]);
+    }
+    func_8003C7DC(0);
+    func_8003D13C();
+    func_8003ED0C();
+    func_8003D13C();
+    D_80083340 = func_80050E10(func_80052898("M_SCREEN", D_800833A8));
+    D_800833A0 = func_80050E10(func_80052898("C_SCREEN", D_800833A8));
+    D_800833A4 = func_80050E10(func_80052898("V_SCREEN", D_800833A8));
+    func_8003D13C();
+    if (BOOT_PARAMS->unkB4 >= 2)
+    {
+        func_8003778C(&D_800791A0);
+        BOOT_PARAMS->unkB4 = 1;
+    }
+    func_8003D13C();
+    func_8003778C(&D_80079164);
+    DrawSync(0);
+    ClearOTagR(D_80087F18[0], 0x800);
+    ClearOTagR(D_80087F18[1], 0x800);
+    func_80038210();
+    func_8003DB38(D_800839F0);
+    func_80045B40(D_800798F4.id);
+    func_80045A94(&D_800798F4);
+    func_80045B40(D_80079A94.id);
+    func_80045A94(&D_80079A94);
+    func_80045754();
+    func_8003DB38(D_800839E0);
+    func_8003DB38(D_800839DC);
+    func_8003DB38(D_800839D8);
+    func_8003DB38(D_800839D4);
+    func_8003DB38(D_800839E8);
+    func_8003DB38(D_800839EC);
+    if (BOOT_PARAMS->unk8 == 0 && BOOT_PARAMS->unk60 == 0 && BOOT_PARAMS->unkB0 == 0)
+    {
+        func_80044078(320, 240);
+        func_80044060(0, 0, 0, 0);
+        func_80044088(&D_80079864[1], D_800798DC[1]);
+        func_80044038(20, func_8003C850);
+        func_80046CC0();
+        played = func_80044370(&D_80079864[1]);
+    }
+    else
+    {
+        played = 0;
+    }
+    func_8003C850(0);
+    if (played != 0 && BOOT_PARAMS->unk8 == 0 && BOOT_PARAMS->unk60 == 0 && BOOT_PARAMS->unkB0 == 0)
+    {
+        func_80044078(320, 240);
+        func_80044060(0, 0, 0, 0);
+        func_80044088(&D_80079864[2], D_800798DC[2]);
+        func_80046CC0();
+        if (func_80044370(&D_80079864[2]) != 0)
+        {
+            func_80044078(320, 240);
+            func_80044060(0, 0, 0, 0);
+            func_80044088(&D_80079864[3], D_800798DC[3]);
+            func_80046CC0();
+            func_80044370(&D_80079864[3]);
+        }
+    }
+    BOOT_PARAMS->unkA8 = 1;
+    func_8003D13C();
+}
+
 const char D_80034988[] = "M_SWITCH";
 const char D_80034994[] = "M_OVERLY";
 const char D_800349A0[] = "M_CARD2C";
@@ -543,9 +672,9 @@ void func_800382FC(void)
     if (count != 0)
     {
         sprintf(text, "CHEAT: %s\n", active);
-        func_80045C20(D_800798F4[4], 1, 0xC00, 0, 0, 1);
+        func_80045C20(D_800798F4.id, 1, 0xC00, 0, 0, 1);
         func_80046AA0(256, 150, text, 0);
-        func_80045C20(D_800798F4[4], 1, 0x1000, 1, 0, 1);
+        func_80045C20(D_800798F4.id, 1, 0x1000, 1, 0, 1);
     }
     pressed = D_80083D00 & ~D_80083BC8 & 0xF000;
     if (pressed != 0)
@@ -616,7 +745,7 @@ void func_8003BE34(Screen **current)
     Screen *screen = *current;
 
     D_800839F4 = 0;
-    func_80045C20(D_80079A94[4], 1, 0x1000, 0, 1, 3);
+    func_80045C20(D_80079A94.id, 1, 0x1000, 0, 1, 3);
     func_8003F744(-1, 0, -1);
     if (func_8003E198(0, 0, D_80083340) != 0)
     {
@@ -627,7 +756,7 @@ void func_8003BE34(Screen **current)
         D_800839E4 = 1;
     }
     *current = screen->links[2].next;
-    func_80045C20(D_800798F4[4], 1, 0x1000, 1, 0, 1);
+    func_80045C20(D_800798F4.id, 1, 0x1000, 1, 0, 1);
 }
 
 /* The ending: show FINAL1..9 in turn (a button skips the rest), then go back. */
@@ -957,11 +1086,11 @@ void func_8003CA7C(void)
     s16 dot[4] = {-2, 4, 2, -4};
     s32 i;
 
-    func_80045C20(D_80079A94[4], 1, 0x1400, 1, 1, 1);
+    func_80045C20(D_80079A94.id, 1, 0x1400, 1, 1, 1);
     func_80046AA0(256, 64, "CALIBRATE CONTROLLER", 0);
     func_80046AA0(256, 168, D_800794F0[D_80083C80 & 0xFF], 0);
     func_80046AA0(256, 184, "THEN RELEASE CONTROLS AND PRESS X", 0);
-    func_80045C20(D_80079A94[4], 1, 0x1000, 1, 1, 1);
+    func_80045C20(D_80079A94.id, 1, 0x1000, 1, 1, 1);
     func_80046AA0(256, 208, "# TO GO BACK", 0);
     if (D_801BB2D8[0][0] == D_801BB2D8[0][1] || !(D_80083C80 & 0x100))
     {

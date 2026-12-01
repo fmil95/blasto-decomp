@@ -10,7 +10,9 @@
  */
 typedef struct BootParams
 {
-    /* 0x00 */ u8 unk0[0xC];
+    /* 0x00 */ s32 unk0;
+    /* 0x04 */ s32 unk4;
+    /* 0x08 */ s32 unk8;
     /* 0x0C */ char exeName[12]; /* next executable, without "\" and ".EXE;1" */
     /* 0x18 */ s32 unk18;
     /* 0x1C */ s32 unk1C;
