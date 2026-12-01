@@ -8,6 +8,14 @@
 extern u8 D_801BFC50[];                          /* end of the executable's .bss */
 void *func_8005EAD0(void *dst, s32 c, u32 size); /* memset */
 
+typedef struct NamedId
+{
+    /* 0x00 */ char name[0x10];
+    /* 0x10 */ u8 id;
+} NamedId; /* size 0x11 */
+
+extern NamedId D_8007950C[];
+
 /* ---- .sdata ------------------------------------------------------------- */
 s32 D_80083488 = 0;
 s32 D_8008348C = 0;
@@ -336,11 +344,143 @@ void func_8003D3A0(void *ptr)
     }
 }
 
+
+/* malloc: take `size` bytes from the free block highest in memory, or with
+ * `fromLargest` from the largest one. */
+#ifdef NON_MATCHING
+/* Matches except for the `top` branch: the original copies `top` to `b`
+ * ($a0) and works on that, where this works on `top` itself. */
+void *func_8003D6EC(u32 size, s32 fromLargest)
+{
+    char text[0x80];
+    u32 request;
+    HeapBlock *block = NULL;
+    HeapBlock *b;
+    u32 largestSize;
+    HeapBlock *largest;
+    u32 topAddr;
+    HeapBlock *top;
+
+    request = size;
+    size = (request + 7) & ~3;
+    D_800834A0++;
+    if (size < 12)
+    {
+        size = 12;
+    }
+    topAddr = 0;
+    largestSize = 0;
+    largest = NULL;
+    top = NULL;
+    for (b = D_80083C44; b != NULL; b = b->next)
+    {
+        if (b->size >= size && topAddr < (u32)b)
+        {
+            topAddr = (u32)b;
+            top = b;
+        }
+        if (largestSize < b->size && b->size >= size)
+        {
+            largestSize = b->size;
+            largest = b;
+        }
+    }
+    if (fromLargest)
+    {
+        if (largest != NULL)
+        {
+            block = largest;
+            if (block->size - size >= 12)
+            {
+                b = (HeapBlock *)((u8 *)block + size);
+                b->prev = block->prev;
+                b->next = block->next;
+                b->size = block->size - size;
+                if (b->next != NULL)
+                {
+                    b->next->prev = b;
+                }
+                if (b->prev != NULL)
+                {
+                    b->prev->next = b;
+                }
+                else
+                {
+                    D_80083C44 = b;
+                }
+            }
+            else
+            {
+                size = block->size;
+                /* (tests `b`, which is NULL here, instead of `block`) */
+                if (b->next != NULL)
+                {
+                    block->next->prev = block->prev;
+                }
+                if (b->prev != NULL)
+                {
+                    block->prev->next = block->next;
+                }
+                else
+                {
+                    D_80083C44 = block->next;
+                }
+            }
+        }
+    }
+    else if (top != NULL)
+    {
+        b = top;
+        block = b;
+        if (b->size - size >= 12)
+        {
+            b->size -= size;
+            block = (HeapBlock *)((u8 *)b + b->size);
+        }
+        else
+        {
+            size = b->size;
+            if (block->next != NULL)
+            {
+                block->next->prev = block->prev;
+            }
+            if (block->prev != NULL)
+            {
+                block->prev->next = block->next;
+            }
+            else
+            {
+                D_80083C44 = block->next;
+            }
+        }
+    }
+    if (block != NULL)
+    {
+        *(u32 *)block = size | 0xAA000000;
+        block = (HeapBlock *)((u32 *)block + 1);
+    }
+    else
+    {
+        if (func_8003D1A4())
+        {
+            sprintf(text, "NewMalloc almost ran out of space allocating %d, largest block %d", size, func_8003D308());
+            func_8003DCB0(text);
+            return func_8003D6EC(request, fromLargest);
+        }
+        sprintf(text, "NewMalloc ran out of space trying %d, largest block %d, total free %d", size, func_8003D308(),
+                func_8003D2DC());
+        func_8003DC40(text);
+        sprintf(text, "MALLOC Block %d %d available wanted %d\n", func_8003D308(), func_8003D2DC(), size);
+        func_8003DC40(text);
+    }
+    return block;
+}
+#else
 const char D_80034BE8[] = "NewMalloc almost ran out of space allocating %d, largest block %d";
 const char D_80034C2C[] = "NewMalloc ran out of space trying %d, largest block %d, total free %d";
 const char D_80034C74[] = "MALLOC Block %d %d available wanted %d\n";
-
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003D6EC);
+#endif
 
 /* memcpy, a word at a time when both pointers are aligned. */
 void func_8003D9C4(void *dst, void *src, s32 size)
@@ -502,4 +642,17 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003DD48);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003DFE8);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003E140);
+/* Index of the entry of D_8007950C with `id`, or -1. */
+s32 func_8003E140(s32 id)
+{
+    s32 i;
+
+    for (i = 0; D_8007950C[i].name[0] != 0; i++)
+    {
+        if (D_8007950C[i].id == id)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
