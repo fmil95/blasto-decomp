@@ -32,13 +32,84 @@ s32 func_8003C7CC(void);
 s32 func_8003C7D4(void);
 void func_8003C89C(void);
 
+/* Rendering: two ordering tables of 0x800 entries, the current one, and the
+ * primitive buffers (one per display buffer, from 0x80010100; their size
+ * D_24700 comes from the link). */
+extern s32 D_80083744; /* current display buffer (0 / 1) */
+extern u_long D_80087F18[2][0x800];
+extern u_long *D_80083C1C; /* current ordering table */
+extern u8 *D_80083C70;     /* next free primitive */
+extern char D_24700[];
+extern POLY_FT4 D_80083D30[2][2]; /* per buffer: drawn on top of everything */
+
+/* A screen of the front end: its update function is called every frame
+ * with a pointer to the current screen, which it may replace. */
+typedef struct Screen
+{
+    /* 0x0 */ s32 unk0;
+    /* 0x4 */ s32 unk4;
+    /* 0x8 */ void (*update)(struct Screen **current);
+} Screen;
+
+extern Screen D_800791A0;
+
+/* Full-screen fade: a flat quad per buffer and the blending mode for it. */
+extern POLY_F4 D_80083DD0[2];
+extern DR_MODE D_80083E60[2];
+
+typedef struct FrontendState
+{
+    /* 0x000 */ u8 unk0[0x122];
+    /* 0x122 */ s16 unk122;
+    /* 0x124 */ u8 unk124[0x260 - 0x124];
+    /* 0x260 */ s32 unk260;
+    /* 0x264 */ u8 unk264[0x4E8 - 0x264];
+} FrontendState; /* size 0x4E8 */
+
+extern FrontendState *D_80083C04;
+
 /* ---- elsewhere in FRONTEND (still asm) --------------------------------- */
 
 extern s32 D_80083780; /* the screen has been shown once */
 extern s32 D_8008377C;
 extern s32 D_8008361C;
 
+extern u8 D_8008BF18[]; /* heap */
+extern s32 D_80083784;
+extern s32 D_80083BDC;
+extern s32 D_800836B0;
+extern s32 D_800836B4;
+extern s32 D_80083768;
+extern s32 D_8008376C;
+extern s32 D_80083BD8;
+extern s32 D_80083C50;
+extern s32 D_80083CE8;
+
+void RunExecutable(char *name);
+void func_80036FD4(void);
+void func_8003778C(Screen *screen);
+s32 func_8003C2D8(s8 step);
+void func_8003C4C8(void);
 void func_8003D13C(void);
+void func_8003D144(void *heap, s32 size);
+void *func_8003DB5C(s32 size, s32 flags);
+void func_80042C48(void);
+void func_80045B98(void);
+void func_8004C184(void);
+void func_80051248(void);
+void func_800527D0(void);
+void func_8005325C(s32 w, s32 h);
+void func_800535D0(u_long *ot);
+void func_80053974(void);
+void func_80053FD8(void);
+s32 func_80054814(s32 size, s32 count);
+void func_80055B58(void);
+void func_80056E8C(void);
+void func_80056EB8(void);
+void func_8005814C();
+void func_8005DF50(void);
+void func_8005E64C(void);
+void func_8005E904(void);
 void func_80046E48(s32 mode);
 void func_80047E94(void);
 void func_800488E8(s32 channel, s16 volume);

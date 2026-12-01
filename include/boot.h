@@ -19,7 +19,15 @@ typedef struct BootParams
     /* 0x28 */ s32 unk28;
     /* 0x2C */ s32 unk2C;
     /* 0x30 */ u8 unk30[12];
-    /* 0x3C */ u8 unk3C[0xC0 - 0x3C];
+    /* 0x3C */ u8 unk3C[0xA8 - 0x3C];
+    /* 0xA8 */ s32 unkA8; /* the front end has started once */
+    /* 0xAC */ s32 unkAC;
+    /* 0xB0 */ s16 unkB0; /* run BABES.EXE instead of BLASTO.EXE */
+    /* 0xB2 */ s16 unkB2;
+    /* 0xB4 */ s16 unkB4;
+    /* 0xB6 */ s16 unkB6;
+    /* 0xB8 */ s32 unkB8;
+    /* 0xBC */ s32 unkBC;
 } BootParams; /* size 0xC0 */
 
 #define BOOT_PARAMS ((BootParams *)0x80010000)
