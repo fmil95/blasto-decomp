@@ -4,6 +4,68 @@
 
 #include "frontend.h"
 
+s16 func_800435A0(s32 port);
+u8 func_80042420(s32 port);
+
+typedef struct CardFile
+{
+    /* 0x00 */ u8 unk0[0x14];
+    /* 0x14 */ s32 size;
+    /* 0x18 */ s32 checksum;
+    /* 0x1C */ u8 valid;
+} CardFile;
+void func_80045F54(s32 x, s32 y, char *text);
+u8 func_8003F554(s8 step);
+
+extern ArtEntry D_80079750[9];
+
+/* This object's .sdata, defined at the end of the file. */
+extern char *D_800834A4;
+extern char D_800834A8[];
+extern char *D_800834B0;
+extern char D_800834B4[];
+extern char D_800834BC[];
+extern s32 D_800834C4;
+extern char D_800834C8[];
+extern char *D_800834D0;
+extern char D_800834D4[];
+extern char *D_800834DC;
+extern char *D_800834E0;
+extern char *D_800834E4;
+extern char *D_800834E8;
+extern char *D_800834EC;
+extern char *D_800834F0;
+extern s32 D_800834F4;
+extern s32 D_800834F8;
+extern u8 D_800834FC[4];
+extern char D_80083500[];
+extern char D_80083508[];
+extern char D_80083510[];
+extern char D_80083514[];
+extern u8 D_80083517;
+extern u8 D_80083518;
+extern u8 D_80083519;
+extern char D_8008351C[];
+extern char D_80083524[];
+extern char D_80083528[];
+extern char D_8008352C[];
+extern char D_80083534[];
+
+/* ---- small .bss (COMMON) ------------------------------------------------ */
+s16 D_80083A68;
+s8 D_80083A6C; /* card check delay */
+s16 D_80083A70;
+s16 D_80083A74;
+u8 D_80083A54;
+u8 D_80083A7C;
+u8 D_80083BA8;
+void *D_80083C18;
+s32 D_80083C48;
+u8 D_80083C4C;
+u8 D_80083C54;
+s32 *D_80083CA0; /* the memory card pictures */
+s16 D_80083D0C;
+
 /* ---- .rodata (the strings, still all used from asm) ---------------------- */
 const char D_80034CF0[] = "BASCUS-94412-Blasto";
 const char D_80034D04[] = "M_CARD2C";
@@ -69,19 +131,84 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003E514);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003EA54);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003ED0C);
+/* Look up the memory card pictures. */
+void func_8003ED0C(void)
+{
+    u8 unused[0x68];
+    u16 i;
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003EDB0);
+    D_80083CA0 = func_8003DAC8(0x24, 0, 1);
+    for (i = 0; i < 9; i++)
+    {
+        if ((D_80083CA0[i] = func_80037C14(D_80079750[i].name)) == 0)
+        {
+            func_8003D13C();
+        }
+    }
+    func_80051348((char *)D_80034DB0, 1271, (char *)D_80034DBC);
+}
+
+void func_8003EDB0(void)
+{
+    func_8003DB38(D_80083CA0);
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003EDD4);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F4C4);
+void func_8003F4C4(s32 port, u8 *state, s16 *next)
+{
+    if (D_800834FC[0])
+    {
+        if (func_8003F554(-7))
+        {
+            D_800834FC[0] = 0;
+            D_800834FC[1] = 1;
+            *state = 0;
+        }
+    }
+    else if (D_800834FC[1])
+    {
+        if (func_8003F554(7))
+        {
+            D_800834FC[0] = 1;
+            D_800834FC[1] = 0;
+            *next = 1;
+        }
+    }
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F554);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F744);
+void func_8003F744(s16 a, void *b, s32 c)
+{
+    D_80083D0C = a;
+    D_80083C18 = b;
+    D_80083C48 = c;
+    D_80083BA8 = 0;
+}
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F75C);
+void func_8003F75C(s32 port, u8 *done)
+{
+    s16 status;
+
+    D_80083C4C = 0;
+    D_80083C54 = 0;
+    D_80083A54 = 0;
+    status = func_800435A0(0);
+    if (status == 1 || status == -3)
+    {
+        D_80083C4C = 1;
+    }
+    if (D_80083C4C)
+    {
+        D_80083A7C = 1;
+        if (!D_80083C54)
+        {
+            D_800834C4 = 0;
+        }
+    }
+    *done = 1;
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F7E4);
 
@@ -105,7 +232,15 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040AEC);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040D54);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040E68);
+void func_80040E68(s32 port, u8 *state)
+{
+    if (func_80042420(port))
+    {
+        *state = 2;
+        return;
+    }
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, (char *)D_80034F9C);
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040EC8);
 
@@ -123,11 +258,41 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041D3C);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041E34);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_800422AC);
+/* Check a save file's checksum. */
+u8 func_800422AC(u8 *data, CardFile *file)
+{
+    s16 i;
+    s32 sum = 0;
+    s32 count = file->size - 0x24;
+
+    for (i = 0; i < count; i++)
+    {
+        sum += data[i] + i;
+    }
+    if (sum == file->checksum)
+    {
+        file->valid = 1;
+    }
+    return file->valid;
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042320);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042420);
+u8 func_80042420(s32 port)
+{
+    u8 changed = 0;
+
+    if (D_80083A6C < 0)
+    {
+        D_80083A6C = 20;
+        if (func_800435A0(port) < 0)
+        {
+            changed = 1;
+            BOOT_PARAMS->unk2C = 0;
+        }
+    }
+    return changed;
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042478);
 
@@ -153,7 +318,7 @@ char *D_800834EC = (char *)D_80034D88;
 char *D_800834F0 = (char *)D_80034D98;
 s32 D_800834F4 = 0;
 s32 D_800834F8 = 0;
-s32 D_800834FC = 0xFFFF0001;
+u8 D_800834FC[4] = {1, 0, 0xFF, 0xFF};
 char D_80083500[] = "BLOCKS";
 char D_80083508[] = "TITLE";
 char D_80083510[] = "%d";
