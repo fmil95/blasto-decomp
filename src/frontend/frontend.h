@@ -157,7 +157,8 @@ void func_800515E4(s32 a);
 typedef struct ArtEntry
 {
     /* 0x0 */ char *name;
-    /* 0x4 */ s32 unk4;
+    /* 0x4 */ s16 count; /* sprites cut from it */
+    /* 0x6 */ s16 unk6;
 } ArtEntry;
 
 extern ArtEntry D_80078F8C[12];
@@ -250,9 +251,47 @@ void func_8003C850(s32 arg);
 /* A sprite of the front end (func_80059C98). */
 typedef struct Sprite
 {
-    /* 0x00 */ u8 unk0[0x14];
-    /* 0x14 */ s32 flags; /* 0x10: hidden */
-} Sprite;
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 w;
+    /* 0x06 */ s16 h;
+    /* 0x08 */ u8 r;
+    /* 0x09 */ u8 g;
+    /* 0x0A */ u8 b;
+    /* 0x0B */ u8 unkB;
+    /* 0x0C */ s16 unkC;
+    /* 0x0E */ u8 unkE[0x14 - 0xE];
+    /* 0x14 */ s32 flags; /* 0x10: hidden, 0x20: animated */
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+    /* 0x1C */ s16 unk1C;
+    /* 0x1E */ s16 unk1E;
+    /* 0x20 */ u8 u0;
+    /* 0x21 */ u8 v0;
+    /* 0x22 */ u8 u1;
+    /* 0x23 */ u8 v1;
+    /* 0x24 */ char name[0x10];
+    /* 0x34 */ struct Sprite *next;
+} Sprite; /* size 0x38 */
+
+/* Where and how a sprite is cut from its picture and drawn. */
+typedef struct SpriteLayout
+{
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 w;
+    /* 0x06 */ s16 h;
+    /* 0x08 */ s16 unk8;
+    /* 0x0A */ s16 unkA;
+    /* 0x0C */ s16 unkC;
+    /* 0x0E */ s16 unkE;
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ u8 animated;
+    /* 0x13 */ u8 unk13;
+} SpriteLayout; /* size 0x14 */
+
+Sprite *func_80059C98(char *name);
+void func_800565B0(char *name, s32 image);
 
 #define SPRITE_HIDDEN 0x10
 

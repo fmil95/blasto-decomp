@@ -66,6 +66,10 @@ extern CardTitle D_801BC3D8[];
 
 /* Full-screen fade of the card screens (as in main.c). */
 extern POLY_F4 D_80083F18[2];
+extern POLY_F4 D_80083F60[2];
+extern POLY_F4 D_80083F90[2];
+extern POLY_FT4 D_80083E78[2][2]; /* the card screen background */
+extern SpriteLayout D_800795FC[];
 extern DR_MODE D_80083F48[2];
 void func_80042478(s32 port, u8 *state, s16 *next);
 void func_8003EDD4(s16 *next);
@@ -572,7 +576,110 @@ void func_8003EDB0(void)
     func_8003DB38(D_80083CA0);
 }
 
+/* Set up the card screen: quads, background and sprites. */
+#ifdef NON_MATCHING
+/* Same logic; register allocation and scheduling still differ in the
+ * background setup and the sprite loop (the original hoists the 0x10). */
+void func_8003EDD4(s16 *next)
+{
+    TIM_IMAGE tim;
+    u8 unused[0x1C];
+    POLY_FT4 *p;
+    u16 i;
+    u16 j;
+    s16 count;
+    Sprite *sprite;
+    SpriteLayout *layout;
+
+    setPolyF4(&D_80083F60[0]);
+    setRGB0(&D_80083F60[0], 255, 255, 255);
+    setSemiTrans(&D_80083F60[0], 1);
+    D_80083F60[1] = D_80083F60[0];
+    setPolyF4(&D_80083F90[0]);
+    setRGB0(&D_80083F90[0], 128, 128, 128);
+    setSemiTrans(&D_80083F90[0], 1);
+    D_80083F90[1] = D_80083F90[0];
+    setPolyF4(&D_80083F18[0]);
+    setRGB0(&D_80083F18[0], 255, 255, 255);
+    setXY4(&D_80083F18[0], 0, 0, 512, 0, 0, 240, 512, 240);
+    setSemiTrans(&D_80083F18[0], 1);
+    D_80083F18[1] = D_80083F18[0];
+    D_80083A70 = 80;
+    D_80083A74 = 30;
+    func_800545EC(D_80083A80);
+    func_800545F8(&tim);
+    p = &D_80083E78[0][0];
+    setPolyFT4(p);
+    setRGB0(p, 128, 128, 128);
+    setXY4(p, 0, 0, 255, 0, 0, 240, 255, 240);
+    setUV4(p, 0, 0, 255, 0, 0, 240, 255, 240);
+    p->tpage = getTPage(1, 0, tim.prect->x, tim.prect->y);
+    p->clut = getClut(tim.crect->x, tim.crect->y);
+    p = &D_80083E78[0][1];
+    setPolyFT4(p);
+    setRGB0(p, 128, 128, 128);
+    setXY4(p, 255, 0, 510, 0, 255, 240, 510, 240);
+    setUV4(p, 0, 0, 255, 0, 0, 240, 255, 240);
+    p->tpage = getTPage(1, 0, tim.prect->x + 128, tim.prect->y);
+    p->clut = getClut(tim.crect->x, tim.crect->y);
+    D_80083E78[1][0] = D_80083E78[0][0];
+    D_80083E78[1][1] = D_80083E78[0][1];
+    LoadClut(tim.caddr, tim.crect->x, tim.crect->y);
+    DrawSync(0);
+    LoadImage(tim.prect, tim.paddr);
+    DrawSync(0);
+    D_80083A40 = 0;
+    for (i = 0; i < 9; i++)
+    {
+        func_800565B0(D_80079750[i].name, D_80083CA0[i]);
+        sprite = func_80059C98(D_80079750[i].name);
+        count = D_80079750[i].count;
+        for (j = 0; j < count; j++)
+        {
+            D_80083A30[D_80083A40] = sprite;
+            layout = &D_800795FC[D_80083A40];
+            sprite->flags = 0;
+            if (D_80083A40 < 17 || (u16)(D_80083A40 - 6) < 5)
+            {
+                sprite->flags = SPRITE_HIDDEN;
+            }
+            sprite->x = layout->x;
+            sprite->y = layout->y;
+            sprite->w = layout->w;
+            sprite->h = layout->h;
+            sprite->unkC = layout->unk10;
+            if (layout->animated)
+            {
+                sprite->flags |= 0x30;
+                sprite->unk18 = layout->unk8;
+                sprite->unk1E = -1;
+                sprite->unk1C = 0;
+                sprite->unk1A = layout->unkA;
+                if (count != 1 && j + 1 < count)
+                {
+                    sprite = func_80059C98(D_80079750[i].name);
+                }
+            }
+            else if (count != 1)
+            {
+                sprite->u0 = layout->unk8;
+                sprite->v0 = layout->unkA;
+                sprite->u1 = layout->unkC;
+                sprite->v1 = layout->unkE;
+                if (j + 1 < count)
+                {
+                    sprite = func_80059C98(D_80079750[i].name);
+                }
+            }
+            D_80083A40++;
+        }
+    }
+    D_80083A30[3]->flags &= ~SPRITE_HIDDEN;
+    *next = 13;
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003EDD4);
+#endif
 
 void func_8003F4C4(s32 port, u8 *state, s16 *next)
 {

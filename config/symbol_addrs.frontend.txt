@@ -571,3 +571,4 @@ DsStartCallback = 0x80078C1C; // type:func
 DsDataCallback = 0x80078C30; // type:func
 // psyq:end
 _ctype_ = 0x8007AC34; // libc ctype table
+D_80083E78 = 0x80083E78; // size:0xA0 card screen background (POLY_FT4[2][2])
