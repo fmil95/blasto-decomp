@@ -147,7 +147,7 @@ extern s32 D_80083C48;
 extern s8 D_80083CFC;
 void func_80045C20(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f);
 void func_8003F744(s16 a, void *b, s32 c);
-s16 func_8003E198(s32 a, s32 b, void *c);
+s16 func_8003E198(u8 saving, u8 b, void *c);
 
 s32 func_80052B18(s32 file);
 void func_80050F00(s32 file, void *dst, s32 offset, s32 size, s32 *done, s32 f);

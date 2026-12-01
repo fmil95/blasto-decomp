@@ -68,6 +68,17 @@ extern CardTitle D_801BC3D8[];
 extern POLY_F4 D_80083F18[2];
 extern DR_MODE D_80083F48[2];
 void func_80042478(s32 port, u8 *state, s16 *next);
+void func_8003EDD4(s16 *next);
+void func_8003E514(u8 *state);
+u16 func_80045CDC(u8 font);
+void func_80059D54(Sprite *sprite);
+s32 func_80056170(char *name);
+void func_800566B0(s32 image);
+
+/* The memory card screen states. */
+extern void (*D_80079798[])(s32 port, u8 *state, s16 *next);
+extern s32 D_80083BD0;
+extern u8 D_8008357C;
 void func_80042AF4(void);
 s16 func_8003FA3C(s32 port, u8 state);
 s16 func_8004380C(CardDirEntry *entry, s32 port, u8 *buf);
@@ -120,6 +131,9 @@ extern char D_8008352C[];
 extern char D_80083534[];
 
 /* ---- small .bss (COMMON) ------------------------------------------------ */
+s16 D_80083A40; /* sprites in D_80083A30 */
+s8 D_80083A58;
+u8 D_80083A64;
 s16 D_80083A68;
 s8 D_80083A6C; /* card check delay */
 s16 D_80083A70;
@@ -146,6 +160,7 @@ u8 D_80083C4C;
 u8 D_80083C54;
 s32 *D_80083CA0; /* the memory card pictures */
 s16 D_80083D0C;
+void *D_80083A80;
 s8 D_80083BD4;
 
 /* .rodata defined after func_8003FC88 (whose literals come before it). */
@@ -207,7 +222,100 @@ const char D_80034DBC[] = "LoadMemCardFiles";
 const char D_80034DD0[] = "Accessing";
 const char D_80034DDC[] = "Memory Card Slot %d";
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003E198);
+/* The memory card screens (saving if `saving`, else loading). Returns
+ * D_80083A78 (1 once a game was loaded). */
+s16 func_8003E198(u8 saving, u8 b, void *c)
+{
+    u8 unused[8];
+    s16 next;
+    u8 state;
+    u8 loadedFont = 0;
+    u8 resized = 0;
+    u16 i;
+
+    next = 0;
+    state = 13;
+    D_80083A34 = saving;
+    D_80083A64 = b;
+    D_80083A80 = c;
+    D_800834F4 = BOOT_PARAMS->unk2C;
+    if (D_80083C04 != NULL)
+    {
+        D_80083C04->unk164 = 1;
+    }
+    DrawSync(0);
+    ClearOTagR(D_80087F18[D_80083744], 0x800);
+    D_80083C1C = D_80087F18[D_80083744];
+    D_80083BD0 = D_80083744;
+    D_80083C70 = (u8 *)0x80010100 + ((s32)D_24700 / 2) * D_80083744;
+    D_80083C98 = func_8003DAC8(0x1E00, 0, 1);
+    D_80083A30 = func_8003DAC8(0x44, 0, 1);
+    D_80083A6C = 20;
+    if (D_80079A94.unk0 == 0)
+    {
+        if (D_8008357C)
+        {
+            func_80045638(200, 1);
+            resized = 1;
+        }
+        func_800457C0(&D_80079A94, (char *)D_80034DA4, 0);
+        D_80079A94.id = func_80045AE4(&D_80079A94);
+        loadedFont = 1;
+        func_80045C20(D_80079A94.id, 1, 0x1000, 0, 1, 1);
+    }
+    D_80083A68 = func_80045CDC(D_80079A94.id);
+    func_8003EDD4(&next);
+    D_80083A4C = 1;
+    D_80083A54 = 1;
+    D_80083A58 = -1;
+    D_80083A5C = 15;
+    D_80083A44 = 0;
+    D_80083A48 = 0;
+    D_80083A50 = 0;
+    D_80083A7C = 0;
+    D_80083A78 = 0;
+    D_80083BD4 = 0;
+    D_80083C14 = 0;
+    D_80083BA8 = 0;
+    while (next != 1)
+    {
+        D_80083A6C--;
+        func_80053FD8();
+        D_80079798[state](D_800834C4, &state, &next);
+        func_8003E514(&state);
+        if (next != 1)
+        {
+            func_80042AF4();
+        }
+        func_800527D0();
+    }
+    if (D_80083C04 != NULL)
+    {
+        D_80083C04->unk164 = 0;
+    }
+    func_8003DB38(D_80083C98);
+    D_800834F4 = 0;
+    for (i = 0; i < D_80083A40; i++)
+    {
+        func_80059D54(D_80083A30[i]);
+    }
+    func_8005814C();
+    for (i = 0; i < 9; i++)
+    {
+        func_800566B0(func_80056170(D_80079750[i].name));
+    }
+    func_8003DB38(D_80083A30);
+    if (loadedFont)
+    {
+        func_80045B40(D_80079A94.id);
+        func_80045A94(&D_80079A94);
+    }
+    if (resized)
+    {
+        func_80045754();
+    }
+    return D_80083A78;
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003E514);
 

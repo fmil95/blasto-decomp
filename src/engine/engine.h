@@ -16,7 +16,8 @@ typedef struct GameState
     /* 0x060 */ s32 frame;
     /* 0x064 */ u8 unk64[0x122 - 0x64];
     /* 0x122 */ s16 unk122; /* set while a message is printed */
-    /* 0x124 */ u8 unk124[0x166 - 0x124];
+    /* 0x124 */ u8 unk124[0x164 - 0x124];
+    /* 0x164 */ s16 unk164; /* in the memory card screens */
     /* 0x166 */ s16 unk166; /* no messages */
     /* 0x168 */ u8 unk168[0x260 - 0x168];
     /* 0x260 */ s32 unk260;
