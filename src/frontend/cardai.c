@@ -63,6 +63,11 @@ typedef struct CardTitle
 } CardTitle;
 
 extern CardTitle D_801BC3D8[];
+
+/* Full-screen fade of the card screens (as in main.c). */
+extern POLY_F4 D_80083F18[2];
+extern DR_MODE D_80083F48[2];
+void func_80042478(s32 port, u8 *state, s16 *next);
 void func_80042AF4(void);
 u8 func_8003FA3C(s32 port, u8 state);
 u8 func_80043D08(u16 *src, char *dst, u8 *header);
@@ -240,7 +245,44 @@ void func_8003F4C4(s32 port, u8 *state, s16 *next)
     }
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F554);
+/* Fade the card screen by `step`; returns 1 once fully black or white. */
+u8 func_8003F554(s8 step)
+{
+    u8 done = 0;
+
+    if (step < 0)
+    {
+        if (D_80083F18[0].r0 + step < 0)
+        {
+            setRGB0(&D_80083F18[0], 0, 0, 0);
+            done = 1;
+        }
+        else
+        {
+            D_80083F18[0].r0 += step;
+            D_80083F18[0].g0 += step;
+            D_80083F18[0].b0 += step;
+        }
+    }
+    else if (D_80083F18[0].r0 + step >= 256)
+    {
+        setRGB0(&D_80083F18[0], 0xFF, 0xFF, 0xFF);
+        done = 1;
+    }
+    else
+    {
+        D_80083F18[0].r0 += step;
+        D_80083F18[0].g0 += step;
+        D_80083F18[0].b0 += step;
+    }
+    D_80083F18[1].r0 = D_80083F18[0].r0;
+    D_80083F18[1].g0 = D_80083F18[0].g0;
+    D_80083F18[1].b0 = D_80083F18[0].b0;
+    SetDrawMode(&D_80083F48[D_80083744], 0, 0, GetTPage(2, 2, 0, 0), NULL);
+    addPrim(D_80083C1C, &D_80083F18[D_80083744]);
+    addPrim(D_80083C1C, &D_80083F48[D_80083744]);
+    return done;
+}
 
 void func_8003F744(s16 a, void *b, s32 c)
 {
@@ -648,7 +690,42 @@ void func_800410A8(s32 port, u8 *state)
     }
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041210);
+/* "Are you sure you want to overwrite?", then save. */
+void func_80041210(s32 port, u8 *state, s16 *next)
+{
+    if (func_80042420(port))
+    {
+        *state = 2;
+        return;
+    }
+    if (!D_800834F4)
+    {
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, D_80035040);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_80035054);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80035028);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E4);
+    }
+    if (func_80053888(0, 0x40) || D_800834F4)
+    {
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        func_80042AF4();
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_800834DC);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80083514, D_800834EC);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_80083514, D_800834F0);
+        func_80042AF4();
+        func_80042AF4();
+        func_80042478(port, state, next);
+        func_8003DB38(D_80083A38);
+        *state = 17;
+        return;
+    }
+    if (func_80053888(0, 0x10))
+    {
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        func_8003DB38(D_80083A38);
+        *state = 13;
+    }
+}
 
 /* "Save completed" / "Load completed". */
 void func_80041428(s32 port, u8 *state)
