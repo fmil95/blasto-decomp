@@ -28,7 +28,8 @@ typedef struct BootParams
     /* 0x88 */ s32 unk88[4];    /* analog centre: left x, y, right x, y */
     /* 0x98 */ s32 unk98[4];
     /* 0xA8 */ s32 unkA8; /* the front end has started once */
-    /* 0xAC */ s32 unkAC;
+    /* 0xAC */ s16 unkAC;
+    /* 0xAE */ s16 unkAE;
     /* 0xB0 */ s16 unkB0; /* run BABES.EXE instead of BLASTO.EXE */
     /* 0xB2 */ s16 unkB2;
     /* 0xB4 */ s16 unkB4;

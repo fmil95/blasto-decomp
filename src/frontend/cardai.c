@@ -38,6 +38,25 @@ typedef struct CardSlot
 
 extern CardSlot D_80083BB0[2];
 
+/* A directory entry of a memory card (libcard). */
+typedef struct CardDirEntry
+{
+    /* 0x00 */ char name[0x18];
+    /* 0x18 */ s32 unk18; /* 0xAAAAA after the last entry */
+    /* 0x1C */ u8 unk1C[0x28 - 0x1C];
+} CardDirEntry;
+
+extern CardDirEntry D_801BACF0[];
+
+typedef struct CardInfo
+{
+    /* 0x0 */ s8 unk0;
+    /* 0x1 */ s8 unk1;
+} CardInfo;
+
+CardInfo *func_80043044(s32 port);
+s16 func_800439A4(CardDirEntry *entry, u8 *buf, s32 size, s32 port);
+
 /* This object's .sdata, defined at the end of the file. */
 extern char *D_800834A4;
 extern char D_800834A8[];
@@ -215,7 +234,7 @@ void func_8003F744(s16 a, void *b, s32 c)
     D_80083BA8 = 0;
 }
 
-void func_8003F75C(s32 port, u8 *done)
+void func_8003F75C(s32 port, u8 *done, s16 *next)
 {
     s16 status;
 
@@ -238,7 +257,43 @@ void func_8003F75C(s32 port, u8 *done)
     *done = 1;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F7E4);
+/* Read the options saved on the card (if there is a Blasto save). */
+void func_8003F7E4(void)
+{
+    u8 done;
+    s16 next;
+    s32 port;
+    s16 len;
+    CardDirEntry *entry;
+    u8 *buf;
+
+    func_8003F75C(D_800834C4, &done, &next);
+    port = D_800834C4;
+    if (func_80043044(port)->unk1 == -1)
+    {
+        return;
+    }
+    len = strlen(D_800834A4);
+    for (entry = D_801BACF0; entry->unk18 != 0xAAAAA; entry++)
+    {
+        if (strncmp(entry->name, D_800834A4, len) == 0)
+        {
+            break;
+        }
+    }
+    if (entry->unk18 == 0xAAAAA)
+    {
+        return;
+    }
+    buf = func_8003DAC8(0x280, 0, 1);
+    if (func_800439A4(entry, buf, 0x280, port) >= 0)
+    {
+        BOOT_PARAMS->unk2C = buf[0x225];
+        BOOT_PARAMS->unkB4 = buf[0x226];
+        BOOT_PARAMS->unkAC = buf[0x20E];
+    }
+    func_8003DB38(buf);
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F918);
 
@@ -246,7 +301,39 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FA3C);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FC88);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FE10);
+/* "No memory card in slot %d". */
+void func_8003FE10(s32 port, u8 *state, s16 *next)
+{
+    s16 x;
+    s16 status;
+
+    *next = 0;
+    if (D_80083A6C < 0)
+    {
+        D_80083A6C = 20;
+        status = func_800435A0(port);
+        if (status == 1 || status == -3)
+        {
+            D_80083A7C = 1;
+            *state = 0;
+            return;
+        }
+        if (port < 16)
+        {
+            D_80083C4C = 0;
+        }
+        else
+        {
+            D_80083C54 = 0;
+        }
+    }
+    x = D_80083A70 - 20;
+    func_80045F54(x, D_80083A74 + D_80083A68 * 5, D_80034E14);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 6, D_80034E28, (port >> 4) + 1);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 8, D_80034E3C);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 9, D_80034E54);
+    D_80083A60 = 1;
+}
 
 /* Check the card in `port` and pick the next state. */
 #ifdef NON_MATCHING
@@ -299,7 +386,31 @@ void func_8003FF54(s32 port, u8 *state)
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FF54);
 #endif
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040068);
+/* "Memory card is full". */
+void func_80040068(s32 port, u8 *state)
+{
+    if (func_80042420(port))
+    {
+        *state = 2;
+        return;
+    }
+    D_80083A54 = 0;
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 4, D_80034E68);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, D_80034E80);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_80034E9C);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80034EBC);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E4);
+    if (func_80053888(0, 0x40))
+    {
+        *state = 9;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (func_80053888(0, 0x10))
+    {
+        *state = 13;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040198);
 
@@ -319,7 +430,22 @@ void func_80040E68(s32 port, u8 *state)
     func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, (char *)D_80034F9C);
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040EC8);
+/* "Memory card in slot %d is formatted". */
+void func_80040EC8(s32 port, u8 *state)
+{
+    s16 x = D_80083A70 - 20;
+
+    func_80045F54(x, D_80083A74 + D_80083A68 * 5, D_80034FB0);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 6, D_80034DDC, (port >> 4) + 1);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 7, D_80034FC0);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 9, D_80034FD0);
+    if (func_80053888(0, 0x40))
+    {
+        *state = 1;
+        D_80083A50 = 0;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+}
 
 /* "Can't format card". */
 void func_80040FE4(s32 port, u8 *state)
