@@ -27,6 +27,17 @@ u8 func_8003F554(s8 step);
 
 extern ArtEntry D_80079750[9];
 
+/* Memory card slot status (libcard). */
+typedef struct CardSlot
+{
+    /* 0x0 */ u8 unk0;
+    /* 0x1 */ u8 unk1;
+    /* 0x2 */ s8 status;
+    /* 0x3 */ u8 unk3;
+} CardSlot;
+
+extern CardSlot D_80083BB0[2];
+
 /* This object's .sdata, defined at the end of the file. */
 extern char *D_800834A4;
 extern char D_800834A8[];
@@ -64,8 +75,14 @@ s16 D_80083A68;
 s8 D_80083A6C; /* card check delay */
 s16 D_80083A70;
 s16 D_80083A74;
+u8 D_80083A34; /* 1: saving, 0: loading */
+u8 D_80083A44;
+u8 D_80083A48;
+u8 D_80083A4C;
 u8 D_80083A50;
 u8 D_80083A54;
+u8 D_80083A5C;
+u8 D_80083A60;
 s16 D_80083A78;
 CardFile *D_80083A3C;
 u8 D_80083A7C;
@@ -231,7 +248,56 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FC88);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FE10);
 
+/* Check the card in `port` and pick the next state. */
+#ifdef NON_MATCHING
+/* The original loads &D_80083BB0 into a register and adds the slot offset;
+ * this folds the symbol into the load. */
+void func_8003FF54(s32 port, u8 *state)
+{
+    if (func_80042420(port))
+    {
+        *state = 2;
+        return;
+    }
+    D_80083A6C = 20;
+    switch (D_80083BB0[port != 0].status)
+    {
+        case 1:
+            if (D_80083A34 == 0)
+            {
+                D_80083A5C = 16;
+                D_80083A44 = 1;
+                D_80083A60 = 0;
+                D_80083A48 = 0;
+                D_80083A4C = 0;
+                *state = 14;
+            }
+            else if (D_80083A34 == 1)
+            {
+                *state = 15;
+            }
+            break;
+        case -4:
+            D_80083A60 = 1;
+            D_80083A4C = 1;
+            D_80083A54 = 1;
+            D_80083A5C = 15;
+            D_80083A44 = 0;
+            D_80083A50 = 0;
+            D_80083A48 = 0;
+            *state = 4;
+            break;
+        case -3:
+            *state = 1;
+            break;
+        case -2:
+            *state = 2;
+            break;
+    }
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FF54);
+#endif
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040068);
 
@@ -273,7 +339,32 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_800410A8);
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041210);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041428);
+/* "Save completed" / "Load completed". */
+void func_80041428(s32 port, u8 *state)
+{
+    s16 x = D_80083A70;
+
+    if (D_80083A34 == 1)
+    {
+        func_80045F54(x, D_80083A74 + D_80083A68 * 6, D_80035068);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800834E4);
+        if (func_80053888(0, 0x10))
+        {
+            *state = 13;
+            func_8004936C(func_8004D894(), 0, -2, -2);
+        }
+    }
+    else
+    {
+        func_80045F54(x, D_80083A74 + D_80083A68 * 6, D_80035078);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80035088);
+        if (func_80053888(0, 0x40))
+        {
+            *state = 13;
+            func_8004936C(func_8004D894(), 0, -2, -2);
+        }
+    }
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041530);
 
@@ -395,7 +486,45 @@ void func_80042914(CardFile *file)
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042914);
 #endif
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_800429E8);
+/* Switch between the two card slots with the pad. */
+u8 func_800429E8(void)
+{
+    if (D_80083A50)
+    {
+        return 0;
+    }
+    if (!D_80083C4C)
+    {
+        return 0;
+    }
+    if (!D_80083C54)
+    {
+        return 0;
+    }
+    if (func_80053888(0, 4) || func_80053888(0, 1))
+    {
+        if (D_800834C4 == 0)
+        {
+            return 0;
+        }
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        D_800834C4 = 0;
+        D_80083A7C = 1;
+        return 1;
+    }
+    if (func_80053888(0, 8) || func_80053888(0, 2))
+    {
+        if (D_800834C4 == 16)
+        {
+            return 0;
+        }
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        D_800834C4 = 16;
+        D_80083A7C = 1;
+        return 1;
+    }
+    return 0;
+}
 
 /* ---- .sdata (in address order) ------------------------------------------ */
 char *D_800834A4 = (char *)D_80034CF0; /* "BASCUS-94412-Blasto" */
