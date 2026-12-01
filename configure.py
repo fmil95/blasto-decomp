@@ -154,7 +154,7 @@ def write_ninja(targets: list[Target]) -> None:
 
     w("rule ld\n"
       "  command = ${cross}ld -EL -nostdlib --no-check-sections -Map $map"
-      " -T $ldscript -T $undef_syms -T $undef_funcs -o $out\n"
+      " -T $ldscript -T $undef_syms -T $undef_funcs $extra_syms -o $out\n"
       "  description = LD $out\n\n")
 
     w("rule objcopy\n"
@@ -198,7 +198,11 @@ def write_ninja(targets: list[Target]) -> None:
         ufuncs = f"linker/undefined_funcs_auto.{t.name}.txt"
         elf = f"{bdir}/{t.name}.elf"
         exe = f"{bdir}/{t.exe}"
-        w(f"build {elf} | {bdir}/{t.name}.map: ld {' '.join(objs)} | {ld} {usyms} {ufuncs}\n"
+        # Addresses asm or C refers to that no object defines (config/linker_syms.<t>.txt)
+        extra = f"config/linker_syms.{t.name}.txt"
+        has_extra = (ROOT / extra).is_file()
+        w(f"build {elf} | {bdir}/{t.name}.map: ld {' '.join(objs)} | {ld} {usyms} {ufuncs}{' ' + extra if has_extra else ''}\n"
+          f"  extra_syms = {'-T ' + extra if has_extra else ''}\n"
           f"  map = {bdir}/{t.name}.map\n"
           f"  ldscript = {ld}\n"
           f"  undef_syms = {usyms}\n"
