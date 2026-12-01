@@ -34,11 +34,12 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Copy Binaries
+      - name: Copy Binaries and SDK
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          mkdir -p disks/us
+          mkdir -p disks/us include/psyq/PSX
           cp /game/* disks/us/
+          cp -r /psyq/PSX/INCLUDE include/psyq/PSX/
 
       - name: Setup
         run: SKIP_SIGNATURES=1 tools/setup.sh

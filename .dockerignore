@@ -1,4 +1,4 @@
-# Only disks/us/ and requirements.txt are needed to build the image.
+# Only the executables, the SDK headers and requirements.txt go into the image.
 *
 !disks/us/SCUS_944.12
 !disks/us/BOOTUP.EXE
@@ -6,4 +6,5 @@
 !disks/us/FRONTEND.EXE
 !disks/us/BLASTO.EXE
 !disks/us/BABES.EXE
+!include/psyq/PSX/INCLUDE
 !requirements.txt

@@ -29,4 +29,8 @@ fi
 for tool in mipsel-linux-gnu-as mipsel-linux-gnu-ld mipsel-linux-gnu-objcopy mipsel-linux-gnu-cpp ninja; do
     command -v "$tool" >/dev/null || echo "missing: $tool (apt install binutils-mipsel-linux-gnu cpp-mipsel-linux-gnu ninja-build)"
 done
+if [ ! -f include/psyq/PSX/INCLUDE/LIBGPU.H ]; then
+    echo "missing: the PsyQ 4.1 SDK. Copy your own installation to include/psyq/"
+    echo "         (include/psyq/PSX/INCLUDE/LIBGPU.H must exist); it is required to build."
+fi
 echo "setup done"

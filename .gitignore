@@ -5,6 +5,9 @@ disks/**/*
 *.exe
 SCUS_*
 
+# PsyQ 4.1 SDK: user-provided, copyrighted (see README, Setup)
+/include/psyq/
+
 # Generated
 /asm/
 /assets/

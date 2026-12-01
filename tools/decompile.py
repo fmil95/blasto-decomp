@@ -32,7 +32,8 @@ def find_asm(target: str, func: str) -> Path:
 def context_file(extra: list[str]) -> Path:
     src = "".join(f'#include "{h}"\n' for h in CONTEXT_HEADERS + extra)
     out = subprocess.run(
-        ["mipsel-linux-gnu-cpp", "-P", "-undef", "-Iinclude", "-DM2CTX", "-D__GNUC__=2", "-D_LANGUAGE_C"],
+        ["mipsel-linux-gnu-cpp", "-P", "-undef", "-Wno-endif-labels", "-Iinclude", "-Ibuild/psyq/include", "-DM2CTX",
+         "-D__GNUC__=2", "-D_LANGUAGE_C", "-DLANGUAGE_C", "-D_MIPSEL", "-Dmips", "-D__mips__"],
         input=src, capture_output=True, text=True, cwd=ROOT, check=True,
     ).stdout
     tmp = Path(tempfile.mkstemp(suffix=".ctx.c")[1])

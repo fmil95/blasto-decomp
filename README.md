@@ -86,9 +86,9 @@ Two workflows in `.github/workflows/` mirror the soul-re setup:
 - **`progress_report.yml`** runs on every push. It builds, checks that all six executables match, checks formatting, writes the progress report and adds a summary table (with deltas) to the run. On `master` it then publishes the badges, `progress.json`, `history.json` and the progress page to GitHub Pages.
 - **`verify.yml`** runs on pull requests: build, match check and format check.
 
-Both run inside `ghcr.io/fmil95/blasto-decomp:latest`, a **private** image with the toolchain and the six executables, because CI can't build without them. One-time setup:
+Both run inside `ghcr.io/fmil95/blasto-decomp:latest`, a **private** image with the toolchain, the six executables and the PsyQ 4.1 headers, because CI can't build without them. One-time setup:
 
-1. On a machine with the executables in `disks/us/`, run `tools/build_image.sh`.
+1. On a machine with the executables in `disks/us/` and the SDK in `include/psyq/`, run `tools/build_image.sh`.
 2. Run `docker login ghcr.io` with a token that has `write:packages`, then `docker push ghcr.io/fmil95/blasto-decomp:latest`.
 3. On GitHub, open Packages, then `blasto-decomp`, then Package settings. Keep the visibility **Private**, and under "Manage Actions access" add the `blasto-decomp` repository with read access.
 4. Go to repository Settings, then Pages, then Build and deployment, and set Source to **GitHub Actions**.
@@ -134,6 +134,8 @@ tools/setup.sh
 ```
 
 Copy the six executables from your own disc into `disks/us/`.
+
+You also need **the PsyQ 4.1 SDK** (Sony's "Run-time Library Release 4.1", the one the game was built with). Copy your own installation to `include/psyq/`, so that `include/psyq/PSX/INCLUDE/LIBGPU.H` exists. Like the game files, it isn't part of the repository and is gitignored. `configure.py` won't run without it, and it generates the lower-case, LF copy of the headers the compiler uses (`build/psyq/include/`).
 
 ## Building
 
@@ -215,6 +217,7 @@ PsyQ gcc 2.7.2 quirks found while matching SCUS:
 
 More from INIT2:
 
+- **SDK prototypes:** the code is compiled against the real PsyQ 4.1 headers (`include/psyq.h` includes them), so argument types and macros (`setXYWH`, `setSemiTrans`, …) are the original ones. Where the original called something *without* a prototype in scope, the source declares it unprototyped. For example, `dongle.c` calls `PCopen` with two arguments, while `libsn.h` declares three.
 - **`$gp` addressing:** ASPSX makes a small variable `$gp`-relative only in a file that *defines* it, either as a COMMON (no `extern`) or initialised. An `extern` declaration gives absolute `lui`/`lw` addressing. This shows which object owns each small variable.
 - **Small literals:** string literals of 8 bytes or less go to `.sdata`, not `.rodata`. Main's `.sdata` interleaves globals, literals (in function order) and `static` locals.
 - **Static tables in headers:** a `static` table in a header, such as `card.h`'s message strings, gives every file that includes it its own copy of the strings and the table.
