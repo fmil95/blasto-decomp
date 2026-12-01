@@ -40,13 +40,40 @@ extern NamedId D_8007950C[];
 /* State of a memory card slot. */
 typedef struct CardSlot
 {
-    /* 0x0 */ u8 unk0;
+    /* 0x0 */ s8 unk0; /* func_800435A0 result */
     /* 0x1 */ s8 unk1; /* free blocks? */
     /* 0x2 */ s8 status;
     /* 0x3 */ u8 unk3;
 } CardSlot;
 
 extern CardSlot D_80083BB0[2];
+
+/* A directory entry of a memory card (libcard). */
+typedef struct CardDirEntry
+{
+    /* 0x00 */ char name[0x18];
+    /* 0x18 */ s32 unk18; /* 0xAAAAA after the last entry */
+    /* 0x1C */ u8 unk1C[0x28 - 0x1C];
+} CardDirEntry;
+
+extern CardDirEntry D_801BACF0[]; /* the directory of the card being read */
+
+s16 func_80042ECC(void);
+CardSlot *func_80043044(s32 port);
+s16 func_800431F8(s32 port);
+void func_80043344(s32 port);
+s32 func_8004355C(s32 port);
+s16 func_800435A0(s32 port);
+s16 func_8004361C(s32 port);
+void func_80043698(s32 port);
+s16 func_800436D0(CardDirEntry *dir, s32 port, s32 *count);
+s16 func_8004380C(CardDirEntry *entry, s32 port, u8 *buf);
+s32 func_80043838(CardDirEntry *entry, s32 port);
+s16 func_800439A4(CardDirEntry *entry, u8 *buf, s32 size, s32 port);
+s16 func_80043AAC(CardDirEntry *entry, char *name, void *data, s32 size, s32 port);
+void func_80043CA4(u8 *icon, char *name);
+u8 func_80043D08(u16 *src, char *dst, u8 *header);
+void func_80043EB0(char *title, u8 *dst);
 
 /* ---- heap.c ------------------------------------------------------------ */
 

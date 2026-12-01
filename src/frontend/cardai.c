@@ -5,7 +5,6 @@
 #include "frontend.h"
 #include <ctype.h>
 
-s16 func_800435A0(s32 port);
 u8 func_80042420(s32 port);
 
 /* A save file: this header, then the data. */
@@ -30,23 +29,6 @@ extern ArtEntry D_80079750[9];
 
 /* Memory card slot status (libcard). */
 
-/* A directory entry of a memory card (libcard). */
-typedef struct CardDirEntry
-{
-    /* 0x00 */ char name[0x18];
-    /* 0x18 */ s32 unk18; /* 0xAAAAA after the last entry */
-    /* 0x1C */ u8 unk1C[0x28 - 0x1C];
-} CardDirEntry;
-
-extern CardDirEntry D_801BACF0[];
-
-typedef struct CardInfo
-{
-    /* 0x0 */ s8 unk0;
-    /* 0x1 */ s8 unk1;
-    /* 0x2 */ s8 unk2;
-} CardInfo;
-
 /* The save titles found on a card. */
 typedef struct CardTitle
 {
@@ -66,8 +48,6 @@ void func_80042478(s32 port, u8 *state, s16 *next);
 void func_8003EDD4(s16 *next);
 void func_8003E514(u8 *state);
 void func_8003EA54(void);
-void func_80043698(s32 port);
-s16 func_8004361C(s32 port);
 u16 func_80045CDC(u8 font);
 void func_80059D54(Sprite *sprite);
 s32 func_80056170(char *name);
@@ -79,9 +59,6 @@ extern s32 D_80083BD0;
 extern u8 D_8008357C;
 void func_80042AF4(void);
 s16 func_8003FA3C(s32 port, u8 state);
-s16 func_8004380C(CardDirEntry *entry, s32 port, u8 *buf);
-void func_80043838(CardDirEntry *entry, s32 port);
-s16 func_80043AAC(CardDirEntry *entry, char *name, void *data, s32 size, s32 port);
 
 /* After the 0x200-byte icon block of the save buffer. */
 typedef struct CardBlockHeader
@@ -106,14 +83,8 @@ typedef struct CardBlockHeader
 } CardBlockHeader;        /* size 0x2C */
 
 void func_80042914(CardFile *file);
-void func_80043CA4(u8 *icon, char *name);
-void func_80043EB0(char *title, u8 *dst);
 void func_8003FC88(u16 *src, char *dst, u8 *header);
 extern u8 D_801BED50[]; /* directory index of each save found */
-u8 func_80043D08(u16 *src, char *dst, u8 *header);
-
-CardInfo *func_80043044(s32 port);
-s16 func_800439A4(CardDirEntry *entry, u8 *buf, s32 size, s32 port);
 
 /* This object's .sdata, defined at the end of the file. */
 extern char *D_800834A4;
@@ -808,7 +779,7 @@ void func_8003F7E4(void)
 void func_8003F918(s32 port, u8 *state, s16 *next)
 {
     s16 x;
-    CardInfo *info;
+    CardSlot *info;
 
     func_80042AF4();
     x = D_80083A70 - 20;
