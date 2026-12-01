@@ -13,6 +13,20 @@ s32 func_80050D58(s32 handle);
 s32 func_800545EC(void *tim);
 TIM_IMAGE *func_800545F8(TIM_IMAGE *image);
 u16 func_80043F2C(u8 c);
+u8 func_80043DE4(u32 c);
+
+/* Shift-JIS punctuation and the ASCII characters they stand for. */
+extern u16 D_800797FC[33];
+extern u8 D_80079840[33];
+
+/* Shift-JIS ranges for digits, upper and lower case letters. */
+typedef struct SjisRange
+{
+    /* 0x0 */ u16 sjis;
+    /* 0x2 */ u16 ascii;
+} SjisRange;
+
+extern SjisRange D_800797F0[3];
 
 /* ---- small .bss (COMMON) ------------------------------------------------ */
 /* Software card events (end of I/O, error, timeout, new card). */
@@ -488,7 +502,46 @@ void func_800438A0(s32 port, u8 mode)
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_800438A0);
 #endif
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_800439A4);
+/* Read `size` bytes of a save into `buf` (three tries). */
+s16 func_800439A4(CardDirEntry *entry, u8 *buf, s32 size, s32 port)
+{
+    char path[0x20];
+    u8 tries;
+    u8 max = 3;
+    s32 fd;
+    s16 result;
+    s32 i;
+
+    if (buf == NULL)
+    {
+        return -9;
+    }
+    i = port != 0;
+    strcpy(path, D_800797E8[i]);
+    strncat(path, entry->name, 20);
+    for (tries = 0; tries < max; tries++)
+    {
+        fd = open(path, 1);
+        if (fd < 0)
+        {
+            result = -6;
+            continue;
+        }
+        VSync(0);
+        if (read(fd, buf, size) != size)
+        {
+            close(fd);
+            result = -9;
+            continue;
+        }
+        if (close(fd) != -1)
+        {
+            return 1;
+        }
+        result = -7;
+    }
+    return result;
+}
 
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043AAC);
 
@@ -504,9 +557,75 @@ void func_80043CA4(u8 *icon, char *name)
     func_80050D58(0);
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043D08);
+/* Convert a Shift-JIS title to ASCII. Returns 0 if nothing printable. */
+u8 func_80043D08(u16 *src, char *dst, u8 *header)
+{
+    u8 ok = 0;
+    s16 i;
+    u8 c;
 
+    for (i = 0; i < 32; i++)
+    {
+        c = dst[i] = func_80043DE4(src[i]);
+        if (c == 0)
+        {
+            break;
+        }
+        if (!ok && c != 0xFF && c != 0)
+        {
+            ok++;
+        }
+    }
+    if (ok)
+    {
+        dst[i] = 0;
+    }
+    return ok;
+}
+
+/* One Shift-JIS character to ASCII (0xFF if unknown). */
+#ifdef NON_MATCHING
+/* Same logic; the original has an 8-byte frame and keeps the swapped value
+ * both as an int and as a u16. */
+u8 func_80043DE4(u32 c)
+{
+    u8 unused[8];
+    u8 result = 0xFF;
+    s32 x = ((c & 0xFF) << 8) | ((c >> 8) & 0xFF);
+    u16 sjis = x;
+    s32 i;
+
+    if ((sjis >> 8) == 0 || (x & 0xFF) == 0)
+    {
+        return 0;
+    }
+    if ((u16)(x - 0x8260) < 26)
+    {
+        result = x - 0x1F;
+    }
+    else if ((u16)(x - 0x8281) < 26)
+    {
+        result = x - 0x20;
+    }
+    else if ((u16)(x - 0x824F) < 10)
+    {
+        result = x - 0x1F;
+    }
+    else
+    {
+        for (i = 0; i < 33; i++)
+        {
+            if (D_800797FC[i] == sjis)
+            {
+                result = D_80079840[i];
+            }
+        }
+    }
+    return result;
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043DE4);
+#endif
 
 /* Convert an ASCII title to Shift-JIS. */
 void func_80043EB0(char *src, u8 *dst)
@@ -527,4 +646,52 @@ void func_80043EB0(char *src, u8 *dst)
 /* ---- .sdata ------------------------------------------------------------- */
 char D_8008353C[] = "*";
 
+/* One ASCII character to Shift-JIS (0 if it has none). */
+#ifdef NON_MATCHING
+/* Same logic; `range` and `group` swap registers and the final branch is
+ * laid out the other way round. */
+u16 func_80043F2C(u8 c)
+{
+    s32 range = 0;
+    u8 group = 0;
+
+    if ((u8)(c - 0x20) < 16)
+    {
+        group = 1;
+    }
+    else if ((u8)(c - 0x30) < 10)
+    {
+    }
+    else if ((u8)(c - 0x3A) < 7)
+    {
+        group = 11;
+    }
+    else if ((u8)(c - 0x41) < 26)
+    {
+        range = 1;
+    }
+    else if ((u8)(c - 0x5B) < 6)
+    {
+        group = 37;
+    }
+    else if ((u8)(c - 0x61) < 26)
+    {
+        range = 2;
+    }
+    else if ((u8)(c - 0x7B) < 4)
+    {
+        group = 63;
+    }
+    else
+    {
+        return 0;
+    }
+    if (group)
+    {
+        return D_800797FC[c - (group + 31)];
+    }
+    return D_800797F0[range].sjis + c - D_800797F0[range].ascii;
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043F2C);
+#endif
