@@ -891,17 +891,22 @@ void func_8003FE10(s32 port, u8 *state, s16 *next)
 
 /* Check the card in `port` and pick the next state. */
 #ifdef NON_MATCHING
-/* The original loads &D_80083BB0 into a register and adds the slot offset;
- * this folds the symbol into the load. */
+/* Matches except that the original loads the 15 for D_80083A5C into $v1
+ * before the stores of 1. */
 void func_8003FF54(s32 port, u8 *state)
 {
+    s16 i;
+    CardSlot *slot;
+
     if (func_80042420(port))
     {
         *state = 2;
         return;
     }
     D_80083A6C = 20;
-    switch (D_80083BB0[port != 0].status)
+    i = port != 0;
+    slot = &D_80083BB0[i];
+    switch (slot->status)
     {
         case 1:
             if (D_80083A34 == 0)
