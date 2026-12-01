@@ -32,7 +32,7 @@ extern ArtEntry D_80079750[9];
 typedef struct CardSlot
 {
     /* 0x0 */ u8 unk0;
-    /* 0x1 */ u8 unk1;
+    /* 0x1 */ s8 unk1; /* free blocks? */
     /* 0x2 */ s8 status;
     /* 0x3 */ u8 unk3;
 } CardSlot;
@@ -71,6 +71,8 @@ void func_80042478(s32 port, u8 *state, s16 *next);
 void func_8003EDD4(s16 *next);
 void func_8003E514(u8 *state);
 void func_8003EA54(void);
+void func_80043698(s32 port);
+s16 func_8004361C(s32 port);
 u16 func_80045CDC(u8 font);
 void func_80059D54(Sprite *sprite);
 s32 func_80056170(char *name);
@@ -156,6 +158,7 @@ void *D_80083C18;
 s32 D_80083C48;
 u8 D_80083C14;
 u8 *D_80083C98;      /* save headers read from the card */
+u8 *D_80083A2C;      /* the card's Blasto file */
 Sprite **D_80083A30; /* the memory card screen sprites */
 u8 D_80083C4C;
 u8 D_80083C54;
@@ -1254,7 +1257,136 @@ void func_80041D3C(s32 port, u8 *state)
     }
 }
 
+/* "Save %s?". */
+#ifdef NON_MATCHING
+/* Same code; the original stores `ok` first thing and computes the
+ * D_80083A3C value in the branch delay slot. */
+void func_80041E34(s32 port, u8 *state)
+{
+    u8 ok = 16;
+    s16 next;
+    s32 other;
+    s16 status;
+    CardDirEntry *entry;
+    CardSlot *slot;
+    CardBlockHeader *header;
+
+    if (D_80083A6C < 0)
+    {
+        D_80083A6C = 20;
+        status = func_800435A0(port);
+        if (status < 0)
+        {
+            *state = 2;
+            if (!D_80083519)
+            {
+                func_8003DB38(D_80083A2C);
+                D_80083519 = 1;
+            }
+            BOOT_PARAMS->unk2C = 0;
+            return;
+        }
+        if (status == -3)
+        {
+            func_80043698(port);
+            ok = 0;
+        }
+        other = port ^ 16;
+        if (func_8004361C(other) == -3)
+        {
+            func_80043698(other);
+            ok = 0;
+        }
+        if (!ok)
+        {
+            func_8003F75C(port, &ok, &next);
+            D_80083A54 = 1;
+        }
+    }
+    entry = &D_801BACF0[D_801BED50[0]];
+    status = port != 0;
+    slot = &D_80083BB0[status];
+    if (!D_80083C14)
+    {
+        if (slot->unk1 <= 0)
+        {
+            *state = 7;
+            D_80083BA8 = 1;
+            if (!D_80083519)
+            {
+                func_8003DB38(D_80083A2C);
+                D_80083519 = 1;
+            }
+            return;
+        }
+    }
+    else
+    {
+        if (D_80083519)
+        {
+            D_80083A2C = func_8003DAC8(entry->unk18, 0, 1);
+            func_80042AF4();
+            func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_800834D0);
+            func_80042AF4();
+            func_80042AF4();
+            if (func_800439A4(entry, D_80083A2C, entry->unk18, port) < 0)
+            {
+                *state = 1;
+                func_8003DB38(D_80083A2C);
+                return;
+            }
+            D_80083519 = 0;
+        }
+        header = (CardBlockHeader *)(D_80083A2C + 0x200);
+        if (header->count > 0)
+        {
+            *state = 11;
+            D_80083A3C = (CardFile *)((u8 *)header + 0x2C);
+            D_80083519 = 1;
+            D_80083A38 = D_80083A2C;
+            return;
+        }
+    }
+    if (!D_800834F4)
+    {
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_800350AC, D_8007950C[D_80083D0C].name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800350B8);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 10, D_800350DC);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 11, D_800834E0);
+    }
+    D_80083A54 = 0;
+    if (func_80053888(0, 0x40) || D_800834F4)
+    {
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        func_80042AF4();
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_800834DC);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80083514, D_800834EC);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_80083514, D_800834F0);
+        func_80042AF4();
+        *state = 10;
+        if (!D_80083519)
+        {
+            func_8003DB38(D_80083A2C);
+        }
+        D_80083519 = 1;
+        return;
+    }
+    func_80053888(0, 0x80);
+    if (func_80053888(0, 0x10))
+    {
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        *state = 13;
+        if (!D_80083519)
+        {
+            func_8003DB38(D_80083A2C);
+            D_80083519 = 1;
+        }
+        D_80083A54 = 1;
+    }
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041E34);
+#endif
 
 /* Check a save file's checksum. */
 s16 func_800422AC(u8 *data, CardFile *file)
