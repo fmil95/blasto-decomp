@@ -21,9 +21,9 @@ s32 D_800691A4 = 0; /* file list selection */
 s32 D_800691A8 = 0;
 s32 D_800691AC = 0;
 s32 D_800691B0 = 0;
-s32 D_800691B4 = 0;  /* hex view offset */
-s32 D_800691B8 = 0;  /* confirmed */
-u8 D_800691BC = '1'; /* dongle number being edited */
+s32 D_800691B4 = 0;       /* hex view offset */
+s32 D_800691B8 = 0;       /* confirmed */
+char D_800691BC[4] = "1"; /* dongle number being edited */
 s32 D_800691C0 = 0;
 s32 D_800691C4 = 0;
 s32 D_800691C8 = 0; /* number of [DONGLE] records */
@@ -32,13 +32,14 @@ char D_800691D0[] = "~c006";
 char D_800691D8[] = "%.2x";
 char D_800691E0[] = "%s ";
 char D_800691E4[] = "%s\n";
-char D_800691E8[] = "~c080%s";
-s32 D_800691F0 = 0;
-s32 D_800691F4 = 0x80; /* highlight brightness */
-s32 D_800691F8 = 8;    /* highlight brightness step */
-s32 D_800691FC = 0;    /* pad repeat delay */
-s32 D_80069200 = 0;    /* previously highlighted menu item */
-char D_80069204[] = "%d";
+
+/* The dongle being edited. */
+DongleInfo D_80066B54 = {
+    "TITLE NAME          ",
+    "COMPANY NAME        ",
+    "PERSONS NAME        ",
+    "10/10/96",
+};
 
 /* ---- small .bss (COMMON) ------------------------------------------------ */
 s32 D_80069268;
@@ -47,41 +48,19 @@ s32 D_80069270;
 s32 D_80069274;
 
 /* ---- still in the asm rodata / bss --------------------------------------- */
-extern char D_80054868[]; /* "DONGLE.NFO" */
-extern char D_800548A8[]; /* "~c555Offset ~c777%d~c555/~c777%d\n" */
-extern char D_800548CC[]; /* " ~c060%s\n" */
-extern char D_80054A1C[]; /* "Dongle Found\n" */
-extern char D_80054A2C[]; /* "~c666Key [%c]\n\n" */
-extern char D_80054A3C[]; /* " ~c555Name of Title     ~c080%s\n" */
-extern char D_80054A60[]; /* " ~c555Company Name      ~c080%s\n" */
-extern char D_80054A84[]; /* " ~c555Name of Person    ~c080%s\n" */
-extern char D_80054AA8[]; /* " ~c555Date              ~c080%s\n" */
-extern char D_80054ACC[]; /* "Dongle Not Found\n" */
-extern char D_800548D8[]; /* "~c080 %s\n" */
-extern char D_800548E4[]; /* "~c555Size         ~c080%d bytes\n" */
-extern char D_80054908[]; /* "~c555Head         ~c080%d\n" */
-extern char D_80054924[]; /* "~c555Attr (HEX)   ~c080%x\n\n" */
-extern char D_80054940[]; /* "~c555Magic        ~c080%c%c\n" */
-extern char D_80054960[]; /* "~c555Type (HEX)   ~c080%x\n" */
-extern char D_8005497C[]; /* "~c555Block Entry  ~c080%d\n" */
-extern char D_80054998[]; /* "~c555Title (ASCII)\n~c080%s\n" */
-extern char D_800549B4[]; /* "~pInvalid Kanji Text!!!\n" */
 extern Window D_80069A74; /* file details */
 extern Window D_80069B40;
-extern char D_80054874[]; /* "Dongle File Read OK\n" */
-extern char D_8005488C[]; /* "Error Reading Dongle File\n" */
 extern s32 D_800692C8;
 /* The 22 sprites cut from the sprite sheet: 0 background, 8 "no card",
  * 9 confirm, 10-12 main menu items, 13-18 make dongle, 19-20 file list,
  * 21 "dongle not found". */
 extern POLY_FT4 D_800692D8[22];
-extern RECT D_800669F4[22];   /* sprite positions on screen */
-extern RECT D_80066AA4[22];   /* sprite texture coordinates */
-extern u_long D_80034814[];   /* sprite sheet pixels (256x256, 4-bit) */
-extern DongleInfo D_80066B54; /* dongle being edited */
-extern char D_800549D0[];     /* "~c080%c%c~c444/~c080%c%c~c444/~c080%c%c" */
-extern char D_800549F8[];     /* "~c444Dongle ~c880%d~c444/~c660%d" */
-extern POLY_F4 D_80069648;    /* file list cursor */
+extern RECT D_800669F4[22]; /* sprite positions on screen */
+extern RECT D_80066AA4[22]; /* sprite texture coordinates */
+extern u_long D_80034814[]; /* sprite sheet pixels (256x256, 4-bit) */
+extern char D_800549D0[];   /* "~c080%c%c~c444/~c080%c%c~c444/~c080%c%c" */
+extern char D_800549F8[];   /* "~c444Dongle ~c880%d~c444/~c660%d" */
+extern POLY_F4 D_80069648;  /* file list cursor */
 extern POLY_F4 D_80069660;
 extern Window D_80069678[2];
 extern Window D_80069810;
@@ -124,6 +103,9 @@ s32 func_80058038(u8 *c);
 void func_8005808C(u8 *c);
 void func_800580AC(u8 *c);
 
+/* Lengths of the five make-dongle fields. */
+static const s32 fieldLen[5] = {20, 20, 20, 8, 1};
+
 void main(void)
 {
     u8 unused[16];
@@ -159,14 +141,14 @@ void main(void)
                     D_800691B0 = 0;
                     D_800692C8 = 0;
                     func_800566F8();
-                    if (func_80059FC0(D_80054868) != 0)
+                    if (func_80059FC0("DONGLE.NFO") != 0)
                     {
-                        printf(D_80054874);
+                        printf("Dongle File Read OK\n");
                         D_800691C8 = func_8005A028();
                     }
                     else
                     {
-                        printf(D_8005488C);
+                        printf("Error Reading Dongle File\n");
                     }
                     D_800691A4 = 0;
                 }
@@ -196,7 +178,42 @@ void main(void)
     }
 }
 
-INCLUDE_ASM("../asm/init2/nonmatchings/init2/main", func_80055E4C);
+extern DisplayBuffer *D_800692C4;
+extern POLY_FT4 D_80069440; /* icon of the error-in-card dialog */
+extern POLY_F4 D_80069660;  /* cursor box around the field being edited */
+extern POLY_FT4 D_80069468[];
+extern u8 D_800979D0[0x20000]; /* cardBuffer */
+
+/* Draw the current screen; every screen draws the background first. */
+void func_80055E4C(void)
+{
+    func_80055F20();
+    switch (D_80069194)
+    {
+        case 0:
+            func_80055F78();
+            break;
+        case 1:
+            func_80059B3C(&D_8006A1EC, 0xA);
+            AddPrim(&D_800692C4->ot[5], &D_80069440);
+            break;
+        case 2:
+            func_80055FCC();
+            break;
+        case 5:
+            func_800560AC();
+            break;
+        case 6:
+            func_8005615C();
+            break;
+        case 3:
+            func_80056184();
+            break;
+        case 4:
+            func_800561E4();
+            break;
+    }
+}
 
 void func_80055F20(void)
 {
@@ -271,7 +288,7 @@ void func_8005620C(s32 offset)
     ascii[16] = 0;
     FntLoad(640, 0);
     D_80069274 = FntOpen(57, 80, 525, 112, 2, 1024);
-    FntPrint(D_80069274, D_800548A8, offset, 0x2000);
+    FntPrint(D_80069274, "~c555Offset ~c777%d~c555/~c777%d\n", offset, 0x2000);
     for (line = 0; line < 13; line++)
     {
         FntPrint(D_80069274, D_800691D0);
@@ -286,7 +303,7 @@ void func_8005620C(s32 offset)
             }
             offset++;
         }
-        FntPrint(D_80069274, D_800548CC, ascii);
+        FntPrint(D_80069274, " ~c060%s\n", ascii);
     }
     FntFlush(D_80069274);
 }
@@ -306,25 +323,26 @@ void func_80056368(void)
     func_80059ACC(&D_80069B40, 30);
     for (i = 0; i < D_800692CC; i++)
     {
-        sprintf(line, D_800548D8, D_8007F598[i].name);
+        sprintf(line, "~c080 %s\n", D_8007F598[i].name);
         FntPrint(D_80069268, line);
     }
     if (D_800692CC > 0)
     {
-        FntPrint(D_8006926C, D_800548E4, D_8007F598[D_800691A4].size);
-        FntPrint(D_8006926C, D_80054908, D_8007F598[D_800691A4].head);
-        FntPrint(D_8006926C, D_80054924, D_8007F598[D_800691A4].attr);
-        FntPrint(D_8006926C, D_80054940, D_80095BD0[D_800691A4].magic[0], D_80095BD0[D_800691A4].magic[1]);
-        FntPrint(D_8006926C, D_80054960, D_80095BD0[D_800691A4].iconType);
-        FntPrint(D_8006926C, D_8005497C, D_80095BD0[D_800691A4].blocks);
-        FntPrint(D_8006926C, D_80054998, D_80095BD0[D_800691A4].data);
+        FntPrint(D_8006926C, "~c555Size         ~c080%d bytes\n", D_8007F598[D_800691A4].size);
+        FntPrint(D_8006926C, "~c555Head         ~c080%d\n", D_8007F598[D_800691A4].head);
+        FntPrint(D_8006926C, "~c555Attr (HEX)   ~c080%x\n\n", D_8007F598[D_800691A4].attr);
+        FntPrint(D_8006926C, "~c555Magic        ~c080%c%c\n", D_80095BD0[D_800691A4].magic[0],
+                 D_80095BD0[D_800691A4].magic[1]);
+        FntPrint(D_8006926C, "~c555Type (HEX)   ~c080%x\n", D_80095BD0[D_800691A4].iconType);
+        FntPrint(D_8006926C, "~c555Block Entry  ~c080%d\n", D_80095BD0[D_800691A4].blocks);
+        FntPrint(D_8006926C, "~c555Title (ASCII)\n~c080%s\n", D_80095BD0[D_800691A4].data);
         if (D_80095BD0[D_800691A4].data[0] == 0x82)
         {
             KanjiFntPrint(D_80069270, D_800691E4, D_80095BD0[D_800691A4].data);
         }
         else
         {
-            KanjiFntPrint(D_80069270, D_800549B4);
+            KanjiFntPrint(D_80069270, "~pInvalid Kanji Text!!!\n");
         }
     }
     KanjiFntFlush(D_80069270);
@@ -359,33 +377,106 @@ void func_800566F8(void)
     func_80059DC0(0);
 }
 
-INCLUDE_ASM("../asm/init2/nonmatchings/init2/main", func_8005678C);
+/* Make dongle screen: the four text fields, the key digits below. */
+void func_8005678C(void)
+{
+    s32 title;
+    s32 company;
+    s32 person;
+    s32 date;
+    s32 key;
+    s32 keyFont;
+
+    FntLoad(0x280, 0);
+    title = FntOpen(0x140, 0x55, 0xA0, 8, 2, 0x1E);
+    company = FntOpen(0x140, 0x69, 0xA0, 8, 2, 0x1E);
+    person = FntOpen(0x140, 0x7D, 0xA0, 8, 2, 0x1E);
+    date = FntOpen(0x140, 0x91, 0x40, 8, 2, 0x28);
+    key = FntOpen(0x140, 0xA5, 8, 8, 2, 5);
+    FntPrint(title, "~c080%s", D_80066B54.title);
+    FntPrint(company, "~c080%s", D_80066B54.company);
+    FntPrint(person, "~c080%s", D_80066B54.person);
+    FntPrint(date, "~c080%c%c~c444/~c080%c%c~c444/~c080%c%c", D_80066B54.date[0], D_80066B54.date[1],
+             D_80066B54.date[3], D_80066B54.date[4], D_80066B54.date[6], D_80066B54.date[7]);
+    FntPrint(key, "~c080%s", &D_800691BC);
+    FntFlush(title);
+    FntFlush(company);
+    FntFlush(person);
+    FntFlush(date);
+    FntFlush(key);
+    keyFont = FntOpen(0x10E, 0x41, 0x5A, 8, 2, 0x1E);
+    FntPrint(keyFont, "~c444Dongle ~c880%d~c444/~c660%d", D_800691C4, D_800691C8);
+    FntFlush(keyFont);
+    func_80056AE8();
+}
 
 /* Check dongle screen: show the dongle on the card if it matches. */
 void func_800569BC(void)
 {
-    DongleFile file;
     s32 font;
+    s32 loop;
+    s32 found = 0;
+    char buffer[8192];
 
     FntLoad(640, 0);
-    D_800691C0 = D_800691BC - '0';
+    D_800691C0 = D_800691BC[0] - '0';
     if (func_80059D30(0, &D_80066BBC, D_800691C0) == 0)
     {
-        printf(D_80054A1C);
+        printf("Dongle Found\n");
         font = FntOpen(155, 110, 330, 56, 2, 255);
-        FntPrint(font, D_80054A2C, D_800691BC);
-        FntPrint(font, D_80054A3C, D_80066BBC.title);
-        FntPrint(font, D_80054A60, D_80066BBC.company);
-        FntPrint(font, D_80054A84, D_80066BBC.person);
-        FntPrint(font, D_80054AA8, D_80066BBC.date);
+        FntPrint(font, "~c666Key [%c]\n\n", D_800691BC[0]);
+        FntPrint(font, " ~c555Name of Title     ~c080%s\n", D_80066BBC.title);
+        FntPrint(font, " ~c555Company Name      ~c080%s\n", D_80066BBC.company);
+        FntPrint(font, " ~c555Name of Person    ~c080%s\n", D_80066BBC.person);
+        FntPrint(font, " ~c555Date              ~c080%s\n", D_80066BBC.date);
         FntFlush(font);
-        return;
     }
-    printf(D_80054ACC);
-    DrawPrim(&D_800692D8[21]);
+    else
+    {
+        printf("Dongle Not Found\n");
+        DrawPrim(&D_800692D8[21]);
+    }
 }
 
-INCLUDE_ASM("../asm/init2/nonmatchings/init2/main", func_80056AE8);
+/* Blinking box around the field selected in the make dongle screen. */
+void func_80056AE8(void)
+{
+    static s32 delay = 0;
+    RECT rect;
+
+    rect.x = 320 + 8 * D_800691AC;
+    rect.w = 8;
+    rect.h = 8;
+    switch (D_800691A8)
+    {
+        case 0:
+            rect.y = 85;
+            break;
+        case 1:
+            rect.y = 85 + 20;
+            break;
+        case 2:
+            rect.y = 85 + 40;
+            break;
+        case 3:
+            rect.y = 85 + 60;
+            break;
+        case 4:
+            rect.y = 85 + 80;
+            break;
+    }
+    delay++;
+    setXYWH(&D_80069660, rect.x, rect.y, rect.w, rect.h);
+    if (delay % 25 * 2 < 25)
+    {
+        setRGB0(&D_80069660, 0x40, 0x40, 0x40);
+    }
+    else
+    {
+        setRGB0(&D_80069660, 0x90, 0x90, 0x90);
+    }
+    DrawPrim(&D_80069660);
+}
 
 /* Upload the sprite sheet and set up the sprites. */
 void func_80056C3C(void)
@@ -459,6 +550,9 @@ void func_80056E80(void)
     setXYWH(&D_800692D8[9], x, y, D_80066AA4[9].w, D_80066AA4[9].h);
 }
 
+static s32 D_800691F4 = 0x80; /* highlight brightness */
+static s32 D_800691F8 = 8;    /* highlight brightness step */
+
 /* Pulse the brightness of a highlighted item between 50 and 200. */
 void func_80057340(POLY_FT4 *p)
 {
@@ -479,14 +573,16 @@ void func_80057390(POLY_FT4 *p)
  * delay. */
 s32 func_800573A4(void)
 {
+    static s32 delay = 0;
     u_long pad;
     s32 key;
 
-    if (D_800691FC > 0)
+    if (delay > 0)
     {
-        if (++D_800691FC >= 5)
+        delay++;
+        if (delay > 4)
         {
-            D_800691FC = 0;
+            delay = 0;
         }
         return 99;
     }
@@ -554,12 +650,46 @@ s32 func_800573A4(void)
     }
     if (key != 99)
     {
-        D_800691FC = 1;
+        delay = 1;
     }
     return key;
 }
 
-INCLUDE_ASM("../asm/init2/nonmatchings/init2/main", func_800574BC);
+/* Hand a key to the current screen's handler, then un-highlight the menu
+ * item that was highlighted before. Returns 0. */
+s32 func_800574BC(s32 key)
+{
+    static s32 lastChoice = 0;
+
+    if (key == 99)
+    {
+        return 0;
+    }
+    switch (D_80069194)
+    {
+        case 1:
+            func_8005759C(key);
+            break;
+        case 2:
+            func_800575B4(key);
+            break;
+        case 3:
+            func_80057E30(key);
+            break;
+        case 5:
+            func_80057664(key);
+            break;
+        case 6:
+            func_80057DB4(key);
+            break;
+        case 4:
+            func_80057F34(key);
+            break;
+    }
+    func_80057390(&D_80069468[lastChoice]);
+    lastChoice = D_800691A0;
+    return 0;
+}
 
 void func_8005759C(s32 key)
 {
@@ -602,7 +732,209 @@ void func_800575B4(s32 key)
     }
 }
 
-INCLUDE_ASM("../asm/init2/nonmatchings/init2/main", func_80057664);
+/* Make dongle keys. Up/down change the field, left/right the character,
+ * L2/R2 the record, square/cross step a digit, L1/R1 six characters,
+ * circle writes the dongle, select goes back. */
+void func_80057664(s32 key)
+{
+    s32 i;
+
+    switch (key)
+    {
+        case 5:
+            D_80069194 = 2;
+            break;
+        case 1:
+            if (D_800691A8 > 0)
+            {
+                D_800691A8--;
+                if (D_800691AC > fieldLen[D_800691A8] - 1)
+                {
+                    D_800691AC = fieldLen[D_800691A8] - 1;
+                }
+            }
+            break;
+        case 2:
+            if (D_800691A8 < 4)
+            {
+                D_800691A8++;
+                if (D_800691AC > fieldLen[D_800691A8] - 1)
+                {
+                    D_800691AC = fieldLen[D_800691A8] - 1;
+                }
+                if (D_800691A8 == 3 && D_80066B54.date[D_800691AC] == '/')
+                {
+                    D_800691AC--;
+                }
+            }
+            break;
+        case 3:
+            if (D_800691AC > 0)
+            {
+                D_800691AC--;
+            }
+            if (D_800691A8 == 3 && D_80066B54.date[D_800691AC] == '/')
+            {
+                D_800691AC--;
+            }
+            break;
+        case 4:
+            if (D_800691AC < fieldLen[D_800691A8] - 1)
+            {
+                D_800691AC++;
+            }
+            if (D_800691A8 == 3 && D_80066B54.date[D_800691AC] == '/')
+            {
+                D_800691AC++;
+            }
+            break;
+        case 6:
+            switch (D_800691A8)
+            {
+                case 0:
+                    func_80057FE4(&D_80066B54.title[D_800691AC]);
+                    break;
+                case 1:
+                    func_80057FE4(&D_80066B54.company[D_800691AC]);
+                    break;
+                case 2:
+                    func_80057FE4(&D_80066B54.person[D_800691AC]);
+                    break;
+                case 3:
+                    func_8005808C(&D_80066B54.date[D_800691AC]);
+                    break;
+                case 4:
+                    func_8005808C(&D_800691BC[D_800691AC]);
+                    break;
+            }
+            break;
+        case 8:
+            switch (D_800691A8)
+            {
+                case 0:
+                    func_80058038(&D_80066B54.title[D_800691AC]);
+                    break;
+                case 1:
+                    func_80058038(&D_80066B54.company[D_800691AC]);
+                    break;
+                case 2:
+                    func_80058038(&D_80066B54.person[D_800691AC]);
+                    break;
+                case 3:
+                    func_800580AC(&D_80066B54.date[D_800691AC]);
+                    break;
+                case 4:
+                    func_800580AC(&D_800691BC[D_800691AC]);
+                    break;
+            }
+            break;
+        case 11:
+            switch (D_800691A8)
+            {
+                case 0:
+                    for (i = 0; i < 6; i++)
+                    {
+                        func_80057FE4(&D_80066B54.title[D_800691AC]);
+                    }
+                    break;
+                case 1:
+                    for (i = 0; i < 6; i++)
+                    {
+                        func_80057FE4(&D_80066B54.company[D_800691AC]);
+                    }
+                    break;
+                case 2:
+                    for (i = 0; i < 6; i++)
+                    {
+                        func_80057FE4(&D_80066B54.person[D_800691AC]);
+                    }
+                    break;
+                case 3:
+                    for (i = 0; i < 4; i++)
+                    {
+                        func_8005808C(&D_80066B54.date[D_800691AC]);
+                    }
+                    break;
+                case 4:
+                    for (i = 0; i < 4; i++)
+                    {
+                        func_8005808C(&D_800691BC[D_800691AC]);
+                    }
+                    break;
+            }
+            break;
+        case 13:
+            switch (D_800691A8)
+            {
+                case 0:
+                    for (i = 0; i < 6; i++)
+                    {
+                        func_80058038(&D_80066B54.title[D_800691AC]);
+                    }
+                    break;
+                case 1:
+                    for (i = 0; i < 6; i++)
+                    {
+                        func_80058038(&D_80066B54.company[D_800691AC]);
+                    }
+                    break;
+                case 2:
+                    for (i = 0; i < 6; i++)
+                    {
+                        func_80058038(&D_80066B54.person[D_800691AC]);
+                    }
+                    break;
+                case 3:
+                    for (i = 0; i < 4; i++)
+                    {
+                        func_800580AC(&D_80066B54.date[D_800691AC]);
+                    }
+                    break;
+                case 4:
+                    for (i = 0; i < 4; i++)
+                    {
+                        func_800580AC(&D_800691BC[D_800691AC]);
+                    }
+                    break;
+            }
+            break;
+        case 12:
+            D_800691C4--;
+            if (D_800691C4 > 0)
+            {
+                func_8005A06C(&D_80066B54, &D_800691C0, D_800691C4);
+                sprintf(&D_800691BC, "%d", D_800691C0);
+            }
+            else
+            {
+                D_800691C4 = 0;
+                strcpy(D_80066B54.title, "                    ");
+                strcpy(D_80066B54.person, "                    ");
+                strcpy(D_80066B54.company, "                    ");
+                strcpy(D_80066B54.date, "15/10/96");
+                D_800691C0 = 0;
+                sprintf(&D_800691BC, "%d", D_800691C0);
+            }
+            break;
+        case 14:
+            D_800691C4++;
+            if (func_8005A06C(&D_80066B54, &D_800691C0, D_800691C4) != 0)
+            {
+                sprintf(&D_800691BC, "%d", D_800691C0);
+            }
+            else
+            {
+                D_800691C4--;
+            }
+            break;
+        case 10:
+            D_800691C0 = atoi(&D_800691BC);
+            func_80059C18(0, &D_80066B54, D_800691C0);
+            func_800589D4(0, D_800979D0);
+            D_80069194 = 2;
+            break;
+    }
+}
 
 void func_80057DB4(s32 key)
 {
@@ -620,9 +952,95 @@ void func_80057DB4(s32 key)
     }
 }
 
-INCLUDE_ASM("../asm/init2/nonmatchings/init2/main", func_80057E30);
+/* File list keys: up/down move the selection, square deletes the file,
+ * circle opens it, triangle goes back. */
+void func_80057E30(s32 key)
+{
+    switch (key)
+    {
+        case 5:
+            D_80069194 = 2;
+            break;
+        case 1:
+            if (D_800691A4 > 0)
+            {
+                D_800691A4--;
+            }
+            break;
+        case 2:
+            if (D_800691A4 < D_800692CC - 1)
+            {
+                D_800691A4++;
+            }
+            break;
+        case 6:
+            if (D_800692CC > 0)
+            {
+                func_80058AC4(0, D_8007F598[D_800691A4].name);
+                func_800566F8();
+                if (D_800691A4 > 0)
+                {
+                    D_800691A4--;
+                }
+            }
+            break;
+        case 8:
+            func_80058C44(0, D_8007F598[D_800691A4].name, 1, D_8007D598);
+            D_80069194 = 4;
+            break;
+    }
+}
 
-INCLUDE_ASM("../asm/init2/nonmatchings/init2/main", func_80057F34);
+/* Hex view keys: up/down scroll by 128 bytes, left/right by 1024. */
+void func_80057F34(s32 key)
+{
+    switch (key)
+    {
+        case 5:
+            D_80069194 = 3;
+            break;
+        case 1:
+            if (D_800691B4 - 128 >= 0)
+            {
+                D_800691B4 -= 128;
+            }
+            else
+            {
+                D_800691B4 = 0;
+            }
+            break;
+        case 2:
+            if (D_800691B4 + 128 < 8192 - 1)
+            {
+                D_800691B4 += 128;
+            }
+            else
+            {
+                D_800691B4 = 8192 - 128 - 1;
+            }
+            break;
+        case 4:
+            if (D_800691B4 + 1024 < 8192 - 1)
+            {
+                D_800691B4 += 1024;
+            }
+            else
+            {
+                D_800691B4 = 8192 - 1024 - 1;
+            }
+            break;
+        case 3:
+            if (D_800691B4 - 1024 >= 0)
+            {
+                D_800691B4 -= 1024;
+            }
+            else
+            {
+                D_800691B4 = 0;
+            }
+            break;
+    }
+}
 
 /* Previous character of the editable set ' ', 'A'-'Z', '0'-'9'. */
 s32 func_80057FE4(u8 *c)
