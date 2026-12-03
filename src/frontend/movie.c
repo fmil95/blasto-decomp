@@ -24,7 +24,7 @@ typedef struct DecEnv
 
 extern DecEnv D_80083FC0;
 extern u_long *D_80083FEC; /* sector ring buffer */
-s32 func_800453E0(void);
+u8 func_800453E0(void);
 s32 func_80045580(s32 pos, CdlCB callback);
 void func_800455FC(u8 status);
 
@@ -50,7 +50,8 @@ const char D_800351A8[] = "\\LEVEL1\\MOVIES\\INT.STR;1";
 
 /* ---- .sdata ------------------------------------------------------------- */
 u8 D_80083540 = 1;
-s8 D_80083541 = 0; /* CD ready (-2: error) */
+/* Written from the CdSync callback (interrupt), so every wait re-reads it. */
+volatile s8 D_80083541 = 0; /* CD ready (-2: error) */
 s16 D_80083542 = 0;
 s16 D_80083544 = 0;
 s16 D_80083546 = 0;
@@ -223,12 +224,9 @@ INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_8004533C);
 #endif
 
 /* Wait for the CD and start streaming. */
-#ifdef NON_MATCHING
-/* The original reloads D_80083541 on every pass of the wait (it is set from
- * the CdSync callback, so it was probably declared volatile). */
-s32 func_800453E0(void)
+u8 func_800453E0(void)
 {
-    s32 ok = 1;
+    u8 ok = 1;
 
     while (!D_80083541)
     {
@@ -239,9 +237,6 @@ s32 func_800453E0(void)
     }
     return ok;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/movie", func_800453E0);
-#endif
 
 /* Clear both frame rectangles. */
 void func_80045434(void)
@@ -258,28 +253,27 @@ void func_80045434(void)
 
 /* Seek to `pos`, retrying until it works. */
 #ifdef NON_MATCHING
-/* Same logic; the original keeps -2 and 2 in saved registers and lays the
- * result tests out as a compare tree. */
+/* Same logic; the original keeps the loop flag in $s0 and copies it into $v0
+ * at the end of every branch before the single loop test. */
 s32 func_800454E0(s32 pos)
 {
-    u8 retry = 1;
+    s32 retry = 1;
     s32 result;
 
     D_80083541 = 0;
     do
     {
         result = func_80045580(pos, (CdlCB)func_800455FC);
-        if (result == -2)
+        if (result != -2)
+        {
+            if (result >= -1 && result == 2)
+            {
+                retry = 0;
+            }
+        }
+        else
         {
             CdSyncCallback(NULL);
-        }
-        else if (result >= -1)
-        {
-            if (result != 2)
-            {
-                break;
-            }
-            retry = 0;
         }
     } while (retry);
     return 1;
@@ -301,11 +295,11 @@ s32 func_80045580(s32 pos, CdlCB callback)
         return -5;
     }
     CdSyncCallback(callback);
-    if (CdControl(CdlSeekL, (u_char *)&loc, 0))
+    if (!CdControl(CdlSeekL, (u_char *)&loc, 0))
     {
-        return 2;
+        return -2;
     }
-    return -2;
+    return 2;
 }
 
 /* CdSync callback. */
