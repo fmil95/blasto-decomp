@@ -145,7 +145,7 @@ void *func_80050C20(char *name, s32 size);
 extern void *D_80083C18;
 extern s32 D_80083C48;
 extern s8 D_80083CFC;
-void func_80045C20(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f);
+void func_80045C20(s32 a, s16 b, s32 c, s16 d, s16 e, s32 f);
 void func_8003F744(s16 a, void *b, s32 c);
 s16 func_8003E198(u8 saving, u8 b, void *c);
 
@@ -207,12 +207,23 @@ typedef struct Font
 {
     /* 0x000 */ s32 unk0;
     /* 0x004 */ u8 id;
-    /* 0x005 */ u8 unk5;
+    /* 0x005 */ s8 unk5;
     /* 0x006 */ s16 unk6;
     /* 0x008 */ s16 unk8;
     /* 0x00A */ s16 unkA;
-    /* 0x00C */ u8 unkC[0x1A0 - 0xC];
-} Font; /* size 0x1A0 */
+    /* 0x00C */ u8 unkC;
+    /* 0x00D */ u8 unkD;
+    /* 0x00E */ s16 unkE;  /* character advance */
+    /* 0x010 */ s16 unk10; /* width of character 0 */
+    /* 0x012 */ s16 unk12; /* width of a space */
+    /* 0x014 */ s16 unk14;
+    /* 0x016 */ s16 unk16; /* character code of the first glyph */
+    /* 0x018 */ s16 unk18; /* number of glyphs */
+    /* 0x01A */ u16 unk1A; /* default colour */
+    /* 0x01C */ u16 unk1C;
+    /* 0x01E */ u16 unk1E;
+    /* 0x020 */ u8 unk20[0x1A0 - 0x20]; /* glyph table: {u, v, w, h}[n] */
+} Font;                                 /* size 0x1A0 */
 
 extern Font D_800798F4; /* large font */
 extern Font D_80079A94; /* small font */
@@ -239,8 +250,8 @@ void func_80046CC0(void);
 s32 func_80044370(Movie *movie);
 void func_80045638(s32 a, s32 b);
 void func_800457C0(Font *font, char *name, s32 c);
-u8 func_80045AE4(Font *font);
-void func_80045B40(u8 id);
+s16 func_80045AE4(Font *font);
+s32 func_80045B40(s16 id);
 void func_80045A94(Font *font);
 void func_80045754(void);
 void func_8003F7E4(void);
