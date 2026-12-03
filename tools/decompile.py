@@ -24,9 +24,20 @@ CONTEXT_HEADERS = ["common.h", "psyq.h", "boot.h"]
 
 def find_asm(target: str, func: str) -> Path:
     hits = list((ROOT / "asm" / target / "nonmatchings").rglob(f"{func}.s"))
-    if not hits:
-        sys.exit(f"{func}.s not found under asm/{target}/nonmatchings (is it still INCLUDE_ASM?)")
-    return hits[0]
+    if hits:
+        return hits[0]
+    # Not yet decompiled: cut the function out of the .s file splat produced
+    # (from its `nonmatching` line to the next one) into a temporary file.
+    for s in sorted((ROOT / "asm" / target).rglob("*.s")):
+        lines = s.read_text().splitlines(keepends=True)
+        start = next((i for i, l in enumerate(lines) if l.startswith(f"nonmatching {func},")), None)
+        if start is None:
+            continue
+        end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("nonmatching ")), len(lines))
+        out = Path(tempfile.mkstemp(suffix=".s", prefix=f"{func}_")[1])
+        out.write_text(".include \"macro.inc\"\n" + "".join(lines[start:end]))
+        return out
+    sys.exit(f"{func} not found under asm/{target} (neither in nonmatchings nor as a glabel)")
 
 
 def context_file(extra: list[str]) -> Path:
