@@ -20,7 +20,7 @@ u8 unk30Defaults[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
 #endif
 
 /* Executable that receives a named target (see RunExecutable). */
-char bootupExeName[] = "BOOTUP";
+char bootupExeName[8] = "BOOTUP";
 
 /* Uninitialised globals end up as COMMON symbols: psylink allocates them in
  * .sbss, interleaved with other objects' commons. */

@@ -1,3 +1,29 @@
 /* Literals of C functions that functions still in asm refer to. */
 D_80034940 = 0x80034940; /* "BLST0466" (func_80036FD4) */
 D_8003494C = 0x8003494C; /* "S_SCREEN" (func_80036FD4) */
+D_80035AB8 = 0x80035AB8; /* "Texture space unavailable for %s\n" (func_80056C0C) */
+D_80083420 = 0x80083420; /* "%s" literal of func_80038578 (func_80039864 uses D_80083420 + 3) */
+
+# Small data of audio.c / sound.c / cd.c / draw.c while they are still in asm: splat drops
+# their labels once the blob is split into C .sdata subsegments. Drop each line
+# when the owning C file defines the variable.
+D_800837A4 = 0x800837A4;
+D_800837B0 = 0x800837B0;
+D_800838C0 = 0x800838C0;
+D_800838B4 = 0x800838B4;
+D_80083824 = 0x80083824;
+D_8008386C = 0x8008386C;
+D_80083874 = 0x80083874;
+D_8008387C = 0x8008387C;
+D_80083884 = 0x80083884;
+D_80083894 = 0x80083894;
+D_80083898 = 0x80083898;
+D_800838B0 = 0x800838B0;
+D_800838C4 = 0x800838C4;
+D_800838C8 = 0x800838C8;
+D_800838CC = 0x800838CC;
+D_800838A0 = 0x800838A0;
+D_800838A8 = 0x800838A8;
+D_800838B8 = 0x800838B8;
+D_800838D0 = 0x800838D0;
+D_800838D8 = 0x800838D8;

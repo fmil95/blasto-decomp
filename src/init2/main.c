@@ -100,8 +100,8 @@ void func_80057E30(s32 key);
 void func_80057F34(s32 key);
 s32 func_80057FE4(u8 *c);
 s32 func_80058038(u8 *c);
-void func_8005808C(u8 *c);
-void func_800580AC(u8 *c);
+void func_8005808C(char *c);
+void func_800580AC(char *c);
 
 /* Lengths of the five make-dongle fields. */
 static const s32 fieldLen[5] = {20, 20, 20, 8, 1};
@@ -398,7 +398,7 @@ void func_8005678C(void)
     FntPrint(person, "~c080%s", D_80066B54.person);
     FntPrint(date, "~c080%c%c~c444/~c080%c%c~c444/~c080%c%c", D_80066B54.date[0], D_80066B54.date[1],
              D_80066B54.date[3], D_80066B54.date[4], D_80066B54.date[6], D_80066B54.date[7]);
-    FntPrint(key, "~c080%s", &D_800691BC);
+    FntPrint(key, "~c080%s", D_800691BC);
     FntFlush(title);
     FntFlush(company);
     FntFlush(person);
@@ -903,7 +903,7 @@ void func_80057664(s32 key)
             if (D_800691C4 > 0)
             {
                 func_8005A06C(&D_80066B54, &D_800691C0, D_800691C4);
-                sprintf(&D_800691BC, "%d", D_800691C0);
+                sprintf(D_800691BC, "%d", D_800691C0);
             }
             else
             {
@@ -913,14 +913,14 @@ void func_80057664(s32 key)
                 strcpy(D_80066B54.company, "                    ");
                 strcpy(D_80066B54.date, "15/10/96");
                 D_800691C0 = 0;
-                sprintf(&D_800691BC, "%d", D_800691C0);
+                sprintf(D_800691BC, "%d", D_800691C0);
             }
             break;
         case 14:
             D_800691C4++;
             if (func_8005A06C(&D_80066B54, &D_800691C0, D_800691C4) != 0)
             {
-                sprintf(&D_800691BC, "%d", D_800691C0);
+                sprintf(D_800691BC, "%d", D_800691C0);
             }
             else
             {
@@ -928,7 +928,7 @@ void func_80057664(s32 key)
             }
             break;
         case 10:
-            D_800691C0 = atoi(&D_800691BC);
+            D_800691C0 = atoi(D_800691BC);
             func_80059C18(0, &D_80066B54, D_800691C0);
             func_800589D4(0, D_800979D0);
             D_80069194 = 2;
@@ -944,10 +944,10 @@ void func_80057DB4(s32 key)
             D_80069194 = 2;
             break;
         case 3:
-            func_8005808C(&D_800691BC);
+            func_8005808C(D_800691BC);
             break;
         case 4:
-            func_800580AC(&D_800691BC);
+            func_800580AC(D_800691BC);
             break;
     }
 }
@@ -1078,7 +1078,7 @@ s32 func_80058038(u8 *c)
     return 0;
 }
 
-void func_8005808C(u8 *c)
+void func_8005808C(char *c)
 {
     if (*c > '0')
     {
@@ -1086,7 +1086,7 @@ void func_8005808C(u8 *c)
     }
 }
 
-void func_800580AC(u8 *c)
+void func_800580AC(char *c)
 {
     if (*c < '9')
     {

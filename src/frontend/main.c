@@ -4,6 +4,16 @@
 
 #include "frontend.h"
 
+/* The whole original frontend keeps the running script in $s7 (see draw.c),
+ * so this TU must not allocate it either. */
+typedef struct Script
+{
+    /* 0x00 */ u8 unk0[0x40];
+    /* 0x40 */ s32 result;
+} Script;
+
+register Script *script asm("s7");
+
 /* This object's .sdata, defined before the last function (it has to come
  * after every function that uses it as a constant address). */
 extern void *D_80083340;
@@ -32,16 +42,12 @@ extern char D_800833D4[]; /* "M_MESS1" */
 extern char D_800833DC[]; /* "L_SCEA" */
 extern char D_800833E4[]; /* "L_SISA" */
 extern u8 D_800833EB;
-extern u8 D_800833EC[4];
-extern char D_800833F0[]; /* "START" */
-extern char D_800833F8[]; /* "OPTIONS" */
-extern char D_80083400[]; /* "LOAD" */
-extern char D_80083408[]; /* "SOUND" */
-extern char D_80083410[]; /* "CREDITS" */
-extern char D_80083418[]; /* "%j%s" */
-extern char D_80083420[]; /* "%s" */
+/* The title menu: reload its sprites, which menu, and the selected entry. */
+extern u8 D_800833EC;
+extern u8 D_800833ED; /* 0: START/OPTIONS, 1: options, 2: START GAME/VIEW BABES */
+extern s8 D_800833EE;
 extern u8 D_80083423;
-extern s32 D_80083424;
+extern u8 D_80083424;
 extern char D_80083428[]; /* "FINAL1" */
 extern char D_80083430[]; /* "FINAL2" */
 extern char D_80083438[]; /* "FINAL3" */
@@ -55,10 +61,8 @@ extern s32 D_80083470;
 extern u8 D_80083474;
 extern u8 D_80083475;
 
-/* Still in the asm rodata. */
-
-/* ---- .rodata: the strings still used from asm or from the asm .data (in
- * address order, around the literals of the C functions) ------------------ */
+/* ---- .rodata: strings referenced from .data (in address order, around the
+ * literals of the C functions) -------------------------------------------- */
 const char D_80034800[] = "NULBXXXXXXXXX";
 const char D_80034810[] = "NULAXXXXXXXXX";
 const char D_80034820[] = "JUMP/SWIM/JET";
@@ -642,7 +646,7 @@ void func_8003828C(s32 cue)
         {
             func_80052DC0();
         }
-        func_80049268('mdlg', D_800794D4[cue], 0x7F, 0, 0, 0);
+        func_80049268(0x6D646C67 /* "mdlg" */, D_800794D4[cue], 0x7F, 0, 0, 0);
     }
 }
 
@@ -708,17 +712,1440 @@ void func_800382FC(void)
     }
 }
 
-const char D_80034A30[] = "CONTROLLER";
-const char D_80034A3C[] = "START GAME";
-const char D_80034A48[] = "VIEW BABES";
-const char D_80034A54[] = "DIVE-SWIM/JET";
-const char D_80034A64[] = "RISE-SWIM/JET";
+/* .sdata, in address order; the title menu's literals follow these. */
+void *D_80083340 = NULL;
+char D_80083344[] = "ANALOG";
+char D_8008334C[] = "EXIT";
+char D_80083354[] = "CONFIG";
+char D_8008335C[] = "DONE";
+char D_80083364[] = "DEFAULT";
+char D_8008336C[] = "SHOOT";
+char D_80083374[] = "SPECIAL";
+char D_8008337C[] = "S_GLASS";
+char D_80083384[] = "S_DIAL";
+char D_8008338C[] = "S_ARROW";
+char D_80083394[] = "S_MONO";
+void *D_8008339C = NULL;
+void *D_800833A0 = NULL;
+void *D_800833A4 = NULL;
+char D_800833A8[] = "TIM";
+char D_800833AC[] = "BABES";
+char D_800833B4[] = "BLASTO";
+s32 D_800833BC = 0;
+s32 D_800833C0 = 0;
+char D_800833C4[] = "SHELL";
+char D_800833CC[] = "M_MESS2";
+char D_800833D4[] = "M_MESS1";
+char D_800833DC[] = "L_SCEA";
+char D_800833E4[] = "L_SISA";
+u8 D_800833EB = 1;
+u8 D_800833EC = 1;
+u8 D_800833ED = 0;
+s8 D_800833EE = 0;
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80038578);
+/* Front-end title menu: START/OPTIONS, then LOAD/CREDITS/SOUND/CONTROLLER,
+ * or START GAME/VIEW BABES. */
+s16 D_80083960;     /* pulse of the selected entry (0..15) */
+s32 D_80083964;     /* idle frames (attract mode) */
+s16 D_80083968;     /* sprites made so far */
+Screen *D_8008396C; /* the screen to go to after the fade */
+u8 D_800839F8;      /* fading out */
+u8 D_800839FC;      /* fading in */
+u8 D_80083A00;
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_80039864);
+extern SpriteLayout D_8007908C[];
+s32 func_80045CDC(s32 font);
+s16 func_80045D2C(const char *text);
+void func_80045F54(s32 x, s32 y, const char *format, ...);
+void func_80059D54(Sprite *sprite);
+s32 func_80056170(char *name);
+void func_800566B0(s32 image);
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003ABC8);
+#define MENU_SPRITES ((Sprite **)D_800839E8)
+
+void func_80038578(Screen **current)
+{
+    Screen *screen;
+    s32 loaded;
+    u8 count;
+    s32 next;
+    s32 prev;
+    s16 i;
+    s16 j;
+    s16 k;
+    u16 n;
+    Sprite *sprite;
+    SpriteLayout *layout;
+    s16 y2;
+    s32 h;
+    char *load;
+    char *credits;
+    char *start;
+    char *options;
+    char *babes;
+    char *game;
+    char *sound;
+    char *controller;
+    s32 x;
+
+    loaded = 0;
+    count = 2;
+    next = 0;
+    prev = 0;
+    screen = *current;
+    start = "START";
+    options = "OPTIONS";
+    load = "LOAD";
+    sound = "SOUND";
+    credits = "CREDITS";
+    controller = "CONTROLLER";
+    game = "START GAME";
+    babes = "VIEW BABES";
+    if (D_800833EC != 0)
+    {
+        k = 0x25;
+        for (i = 0; i < 2; i++)
+        {
+            func_800565B0(D_800790B4[i].name, D_800839E0[i]);
+            j = 0;
+            sprite = func_80059C98(D_800790B4[i].name);
+            n = D_800790B4[i].count;
+            for (; j < (s16)n; j++, k++)
+            {
+                MENU_SPRITES[k] = sprite;
+                layout = &D_8007908C[D_80083968];
+                sprite->x = layout->x;
+                sprite->y = layout->y;
+                sprite->w = layout->w;
+                sprite->h = layout->h;
+                sprite->unkC = layout->unk10;
+                sprite->flags = 0x10;
+                if ((s16)n != 1)
+                {
+                    sprite->u0 = layout->unk8;
+                    sprite->v0 = layout->unkA;
+                    sprite->u1 = layout->unkC;
+                    sprite->v1 = layout->unkE;
+                    if (j + 1 < (s16)n)
+                    {
+                        sprite = func_80059C98(D_800790B4[i].name);
+                    }
+                }
+                D_80083968++;
+            }
+        }
+        loaded = 1;
+        D_800833EC = 0;
+        D_800833EB = 1;
+    }
+    if (D_800833EB != 0)
+    {
+        D_800839F4 = 1;
+        func_80045C20(-1, -1, 0x1000, 1, -1, -1);
+        D_80083964 = 0;
+        D_80083960 = 0;
+        if (!(u8)loaded)
+        {
+            D_800839FC = 1;
+        }
+        else
+        {
+            D_800833EB = 0;
+        }
+        if (D_800833ED == 1)
+        {
+            MENU_SPRITES[38]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[37]->flags &= ~SPRITE_HIDDEN;
+        }
+    }
+    if (D_80083964++ >= 0x835)
+    {
+        D_800839E4 = 1;
+        D_800833EC = 1;
+        BOOT_PARAMS->unk8 = 1;
+    }
+    if (D_80083D00 != 0)
+    {
+        D_80083964 = 0;
+    }
+    switch (D_800833ED)
+    {
+        case 1:
+            count = 5;
+            break;
+        case 0:
+        case 2:
+            count = 2;
+            break;
+    }
+    /* j is reused as the pulse brightness offset */
+    j = (D_80083960 < 8) ? D_80083960 - 4 : 12 - D_80083960;
+    h = func_80045CDC(D_800798F4.id);
+    switch (D_800833ED)
+    {
+        case 0:
+            next = 0x1000;
+            prev = 0x4000;
+            switch (D_800833EE)
+            {
+                case 0:
+                    func_80045C20(-1, -1, -1, 0, -1, -1);
+                    y2 = 0xDC - h;
+                    func_80045F54(0x100 - (func_80045D2C(start) >> 1), y2, "%j%s", j, start);
+                    func_80045C20(-1, -1, -1, 1, -1, -1);
+                    func_80045F54(0x100 - (func_80045D2C(options) >> 1), 0x14, "%s", options);
+                    func_80045C20(-1, -1, 0x1000, 1, -1, -1);
+                    break;
+                case 1:
+                    y2 = 0xDC - h;
+                    func_80045F54(0x100 - (func_80045D2C(start) >> 1), y2, "%s", start);
+                    func_80045C20(-1, -1, -1, 0, -1, -1);
+                    func_80045F54(0x100 - (func_80045D2C(options) >> 1), 0x14, "%j%s", j, options);
+                    func_80045C20(-1, -1, 0x1000, 1, -1, -1);
+                    break;
+            }
+            break;
+        case 1:
+            next = 0x2000;
+            prev = 0x8000;
+            switch (D_800833EE)
+            {
+                case 0:
+                {
+                    s16 y;
+
+                    MENU_SPRITES[38]->flags |= SPRITE_HIDDEN;
+                    MENU_SPRITES[37]->flags &= ~SPRITE_HIDDEN;
+                    func_80045C20(-1, -1, -1, 0, -1, -1);
+                    y = 0x78 - ((s16)h >> 1);
+                    func_80045F54(0x200 - func_80045D2C(load), y, "%j%s", j, load);
+                    func_80045C20(-1, -1, -1, 1, -1, -1);
+                    y2 = 0xDC - h;
+                    func_80045F54(0x100 - (func_80045D2C(credits) >> 1), y2, "%s", credits);
+                    func_80045F54(0, y, "%s", sound);
+                    func_80045F54(0x100 - (func_80045D2C(controller) >> 1), 0x14, "%s", controller);
+                    break;
+                }
+                case 2:
+                {
+                    s16 y;
+
+                    y = 0x78 - ((s16)h >> 1);
+                    func_80045F54(0x200 - func_80045D2C(load), y, "%s", load);
+                    y2 = 0xDC - h;
+                    func_80045F54(0x100 - (func_80045D2C(credits) >> 1), y2, "%s", credits);
+                    func_80045C20(-1, -1, -1, 0, -1, -1);
+                    func_80045F54(0, y, "%j%s", j, sound);
+                    func_80045C20(-1, -1, -1, 1, -1, -1);
+                    func_80045F54(0x100 - (func_80045D2C(controller) >> 1), 0x14, "%s", controller);
+                    break;
+                }
+                case 1:
+                {
+                    s16 y;
+
+                    y = 0x78 - ((s16)h >> 1);
+                    func_80045F54(0x200 - func_80045D2C(load), y, "%s", load);
+                    y2 = 0xDC - h;
+                    func_80045F54(0x100 - (func_80045D2C(credits) >> 1), y2, "%s", credits);
+                    func_80045F54(0, y, "%s", sound);
+                    func_80045C20(-1, -1, -1, 0, -1, -1);
+                    func_80045F54(0x100 - (func_80045D2C(controller) >> 1), 0x14, "%j%s", j, controller);
+                    func_80045C20(-1, -1, -1, 1, -1, -1);
+                    break;
+                }
+                case 3:
+                {
+                    s16 y;
+
+                    MENU_SPRITES[38]->flags |= SPRITE_HIDDEN;
+                    MENU_SPRITES[37]->flags &= ~SPRITE_HIDDEN;
+                    y = 0x78 - ((s16)h >> 1);
+                    func_80045F54(0x200 - func_80045D2C(load), y, "%s", load);
+                    func_80045C20(-1, -1, -1, 0, -1, -1);
+                    y2 = 0xDC - h;
+                    func_80045F54(0x100 - (func_80045D2C(credits) >> 1), y2, "%j%s", j, credits);
+                    func_80045C20(-1, -1, -1, 1, -1, -1);
+                    func_80045F54(0, y, "%s", sound);
+                    func_80045F54(0x100 - (func_80045D2C(controller) >> 1), 0x14, "%s", controller);
+                    break;
+                }
+                case 4:
+                {
+                    s16 y;
+
+                    sprite = MENU_SPRITES[37];
+                    sprite->flags |= SPRITE_HIDDEN;
+                    sprite = MENU_SPRITES[38];
+                    sprite->flags &= ~SPRITE_HIDDEN;
+                    y = 0x78 - ((s16)h >> 1);
+                    func_80045F54(0x200 - func_80045D2C(load), y, "%s", load);
+                    y2 = 0xDC - h;
+                    func_80045F54(0x100 - (func_80045D2C(credits) >> 1), y2, "%s", credits);
+                    func_80045F54(0, y, "%s", sound);
+                    func_80045F54(0x100 - (func_80045D2C(controller) >> 1), 0x14, "%s", controller);
+                    break;
+                }
+            }
+            break;
+        case 2:
+            next = 0x1000;
+            prev = 0x4000;
+            switch (D_800833EE)
+            {
+                case 0:
+                    y2 = 0xDC - h;
+                    x = 0x100 - (func_80045D2C(game) >> 1);
+                    func_80045C20(-1, -1, -1, 0, -1, -1);
+                    func_80045F54(x, y2, "%j%s", j, game);
+                    func_80045C20(-1, -1, -1, 1, -1, -1);
+                    func_80045F54(0x100 - (func_80045D2C(babes) >> 1), 0x14, "%s", babes);
+                    break;
+                case 1:
+                    y2 = 0xDC - h;
+                    func_80045F54(0x100 - (func_80045D2C(game) >> 1), y2, "%s", game);
+                    func_80045C20(-1, -1, -1, 0, -1, -1);
+                    func_80045F54(0x100 - (func_80045D2C(babes) >> 1), 0x14, "%j%s", j, babes);
+                    func_80045C20(-1, -1, -1, 1, -1, -1);
+                    break;
+            }
+            break;
+    }
+    D_80083960 = (D_80083960 + 1) & 0xF;
+    if (D_800839F8 != 0)
+    {
+        if (func_8003C2D8(7))
+        {
+            *current = D_8008396C;
+            MENU_SPRITES[38]->flags |= SPRITE_HIDDEN;
+            D_800833EB = 1;
+            D_800839F8 = 0;
+            MENU_SPRITES[37]->flags |= SPRITE_HIDDEN;
+        }
+        return;
+    }
+    if (D_800839FC != 0)
+    {
+        if (func_8003C2D8(-7))
+        {
+            D_800839FC = 0;
+            D_800833EB = 0;
+        }
+        return;
+    }
+    if (func_80053888(0, next))
+    {
+        if (++D_800833EE > count - 1)
+        {
+            D_800833EE = 0;
+        }
+        goto moved;
+    }
+    if (func_80053888(0, prev))
+    {
+        if (--D_800833EE < 0)
+        {
+            D_800833EE = count - 1;
+        }
+moved:
+        D_80083960 = 0;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (func_80053888(0, 0x40) || (func_80053888(0, 0x800) && D_800833ED == 0 && D_800833EE == 0))
+    {
+        switch (D_800833ED)
+        {
+            case 0:
+                switch (D_800833EE)
+                {
+                    case 0:
+                        func_8004936C(func_8004D894(), 1, -2, -2);
+                        if (BOOT_PARAMS->unkAC == 0)
+                        {
+                            for (i = 0; i < D_80083968; i++)
+                            {
+                                func_80059D54(MENU_SPRITES[i + 37]);
+                            }
+                            func_8005814C();
+                            for (i = 0; i < 2; i++)
+                            {
+                                func_800566B0(func_80056170(D_800790B4[i].name));
+                            }
+                            D_800839E4 = 1;
+                            D_800833EC = 1;
+                            D_800833ED = 0;
+                        }
+                        else
+                        {
+                            D_800833ED = 2;
+                        }
+                        return;
+                    case 1:
+                        func_8004936C(func_8004D894(), 1, -2, -2);
+                        D_800833ED = 1;
+                        MENU_SPRITES[38]->flags |= SPRITE_HIDDEN;
+                        D_800833EE = 3;
+                        MENU_SPRITES[37]->flags &= ~SPRITE_HIDDEN;
+                        return;
+                }
+                return;
+            case 1:
+                switch (D_800833EE)
+                {
+                    case 0:
+                        D_8008396C = screen->links[0].next;
+                        func_8004936C(func_8004D894(), 0, -2, -2);
+                        D_800839F8 = 1;
+                        setRGB0(&D_80083DD0[0], 0, 0, 0);
+                        setRGB0(&D_80083DD0[0], 0, 0, 0);
+                        return;
+                    case 2:
+                        D_8008396C = screen->links[1].next;
+                        func_8004936C(func_8004D894(), 0, -2, -2);
+                        D_80083A00 = 0;
+                        D_800839F8 = 1;
+                        setRGB0(&D_80083DD0[0], 0, 0, 0);
+                        setRGB0(&D_80083DD0[0], 0, 0, 0);
+                        return;
+                    case 1:
+                        D_8008396C = screen->links[4].next;
+                        func_8004936C(func_8004D894(), 0, -2, -2);
+                        D_800839F8 = 1;
+                        setRGB0(&D_80083DD0[0], 0, 0, 0);
+                        setRGB0(&D_80083DD0[0], 0, 0, 0);
+                        return;
+                    case 3:
+                        D_8008396C = screen->links[3].next;
+                        func_8004936C(func_8004D894(), 0, -2, -2);
+                        D_800839F8 = 1;
+                        setRGB0(&D_80083DD0[0], 0, 0, 0);
+                        setRGB0(&D_80083DD0[0], 0, 0, 0);
+                        return;
+                    case 4:
+                        D_800833ED = 0;
+                        D_800833EE = 0;
+                        func_8004936C(func_8004D894(), 0, -2, -2);
+                        MENU_SPRITES[38]->flags |= SPRITE_HIDDEN;
+                        MENU_SPRITES[37]->flags |= SPRITE_HIDDEN;
+                        return;
+                }
+                return;
+            case 2:
+                switch (D_800833EE)
+                {
+                    case 0:
+                        BOOT_PARAMS->unkB0 = 0;
+                        func_8004936C(func_8004D894(), 0, -2, -2);
+                        break;
+                    case 1:
+                        BOOT_PARAMS->unkB0 = 1;
+                        func_8004936C(func_8004D894(), 0, -2, -2);
+                        break;
+                }
+                for (i = 0; i < D_80083968; i++)
+                {
+                    func_80059D54(MENU_SPRITES[i + 37]);
+                }
+                func_8005814C();
+                for (i = 0; i < 2; i++)
+                {
+                    func_800566B0(func_80056170(D_800790B4[i].name));
+                }
+                D_800833EC = 1;
+                D_800833ED = 0;
+                D_800839E4 = 1;
+                return;
+        }
+        return;
+    }
+    else if (func_80053888(0, 0x10) && (u32)(D_800833ED - 1) < 2)
+    {
+        D_800833ED = 0;
+        D_800833EE = 0;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+        MENU_SPRITES[38]->flags |= SPRITE_HIDDEN;
+        MENU_SPRITES[37]->flags |= SPRITE_HIDDEN;
+    }
+    if (BOOT_PARAMS->unkB4 != 0)
+    {
+        func_800382FC();
+    }
+}
+
+/* The sound / controller options screen (music and effects dials, vibration
+ * and the button layout). */
+u8 D_80083970;  /* music volume selected */
+u8 D_80083974;  /* switch screen selected */
+u8 D_80083978;  /* vibration selected */
+u8 D_8008397C;  /* effects volume selected */
+u8 D_80083980;  /* exit selected */
+u8 D_80083984;  /* flash the highlight */
+s16 D_80083988; /* frames left of the highlight */
+s16 D_8008398C; /* sprites made so far */
+s8 D_80083990;  /* highlighted sprite */
+s8 D_80083994;  /* sprite to highlight */
+s8 D_80083998;  /* effects dial position */
+s8 D_8008399C;  /* music dial position */
+s16 D_800839A0; /* music volume */
+s16 D_800839A4; /* effects volume */
+
+extern SpriteLayout D_80078CD0[];
+void func_8004F4CC(void);
+void func_80050898(s32 a, s32 b);
+void func_8003C74C(void);
+
+void func_80039864(Screen **current)
+{
+    TIM_IMAGE tim;
+    Screen *screen;
+    s32 *images;
+    ArtEntry *art;
+    Sprite *sprite;
+    s16 idx;
+    SpriteLayout *layout;
+    s32 n;
+    u16 i;
+    u16 j;
+    s16 count;
+    u8 pos;
+
+    screen = *current;
+    if (D_80083423 != 0)
+    {
+        if (D_80083A00 == 0)
+        {
+            D_800839A0 = BOOT_PARAMS->unk18;
+            D_800839A4 = BOOT_PARAMS->unk1C;
+        }
+        else
+        {
+            D_800839A0 = BOOT_PARAMS->unk20;
+            D_800839A4 = (BOOT_PARAMS->unk24 << 7) / 10;
+        }
+        if (D_800839A0 == 0x7F)
+        {
+            D_800839A0 = 0x80;
+        }
+        if (D_800839A4 == 0x7F)
+        {
+            D_800839A4 = 0x80;
+        }
+        func_80045C20(-1, -1, 0x800, 0, -1, -1);
+        func_800545EC(D_80083A00 == 0 ? D_8008339C : D_800833A4);
+        func_800545F8(&tim);
+        LoadClut(tim.caddr, tim.crect->x, tim.crect->y);
+        DrawSync(0);
+        LoadImage(tim.prect, tim.paddr);
+        DrawSync(0);
+        D_80083970 = 0;
+        D_8008397C = 1;
+        D_80083978 = 0;
+        D_80083980 = 0;
+        D_80083974 = 0;
+        D_80083984 = 0;
+        D_80083990 = -1;
+        D_80083994 = -1;
+        D_8008398C = 0;
+        D_80083998 = -1;
+        D_8008399C = -1;
+        D_80083423 = 0;
+        D_800839F4 = 0;
+        D_800839FC = 1;
+        if (D_80083A00 == 0)
+        {
+            n = 12;
+            art = D_80078F8C;
+            images = D_800839D4;
+        }
+        else
+        {
+            art = D_80078FEC;
+            images = D_800839D8;
+            n = 13;
+        }
+        for (i = 0; i < n; i++)
+        {
+            func_800565B0(art[i].name, images[i]);
+            sprite = func_80059C98(art[i].name);
+            count = art[i].count;
+            for (j = 0; j < count; j++)
+            {
+                idx = D_8008398C;
+                MENU_SPRITES[idx] = sprite;
+                layout = &D_80078CD0[idx];
+                if (idx < 11)
+                {
+                    sprite->flags |= SPRITE_HIDDEN;
+                }
+                else if (idx >= 11 && idx <= 12)
+                {
+                    sprite->flags |= SPRITE_HIDDEN;
+                }
+                else if (idx >= 29 && idx <= 32)
+                {
+                    sprite->flags |= 2;
+                }
+                else if (idx >= 23 && idx <= 24)
+                {
+                    sprite->unk10 = 8;
+                    sprite->unk12 = 0x38;
+                    sprite->flags |= 0x40;
+                }
+                sprite->x = layout->x;
+                sprite->y = layout->y;
+                sprite->w = layout->w;
+                sprite->h = layout->h;
+                sprite->unkC = layout->unk10;
+                if (D_80083A00 == 1 && i == 0 && j == 0)
+                {
+                    sprite->x = 0x58;
+                    sprite->y = 0x5A;
+                    sprite->w = 0x80;
+                }
+                if (layout->animated)
+                {
+                    sprite->flags |= 0x30;
+                    sprite->unk18 = layout->unk8;
+                    sprite->unk1A = layout->unkA;
+                    sprite->unk1C = 0;
+                    sprite->unk1E = -1;
+                    if (count == 1)
+                    {
+                        goto next;
+                    }
+                }
+                else
+                {
+                    if (count == 1)
+                    {
+                        goto next;
+                    }
+                    sprite->u0 = layout->unk8;
+                    sprite->v0 = layout->unkA;
+                    sprite->u1 = layout->unkC;
+                    sprite->v1 = layout->unkE;
+                    if (D_80083A00 == 1 && i == 0 && j == 0)
+                    {
+                        sprite->u1 = 0x80;
+                    }
+                }
+                if (j + 1 < count)
+                {
+                    sprite = func_80059C98(art[i].name);
+                }
+next:
+                D_8008398C++;
+            }
+        }
+    }
+    D_80083988--;
+    if (D_80083970 != 0)
+    {
+        MENU_SPRITES[0]->flags &= ~SPRITE_HIDDEN;
+        if (D_80083A00 == 0)
+        {
+            MENU_SPRITES[8]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[7]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[1]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[10]->flags |= SPRITE_HIDDEN;
+        }
+        else
+        {
+            MENU_SPRITES[33]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[34]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[6]->flags |= SPRITE_HIDDEN;
+        }
+        MENU_SPRITES[11]->flags |= SPRITE_HIDDEN;
+        MENU_SPRITES[12]->flags &= ~SPRITE_HIDDEN;
+    }
+    else if (D_8008397C != 0)
+    {
+        MENU_SPRITES[0]->flags |= SPRITE_HIDDEN;
+        if (D_80083A00 == 0)
+        {
+            MENU_SPRITES[1]->flags &= ~SPRITE_HIDDEN;
+            MENU_SPRITES[10]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[8]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[7]->flags |= SPRITE_HIDDEN;
+        }
+        else
+        {
+            MENU_SPRITES[33]->flags &= ~SPRITE_HIDDEN;
+            MENU_SPRITES[34]->flags &= ~SPRITE_HIDDEN;
+            MENU_SPRITES[6]->flags |= SPRITE_HIDDEN;
+        }
+        MENU_SPRITES[11]->flags |= SPRITE_HIDDEN;
+        MENU_SPRITES[12]->flags &= ~SPRITE_HIDDEN;
+    }
+    else if (D_80083980 != 0)
+    {
+        MENU_SPRITES[0]->flags |= SPRITE_HIDDEN;
+        if (D_80083A00 == 0)
+        {
+            MENU_SPRITES[1]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[10]->flags &= ~SPRITE_HIDDEN;
+            MENU_SPRITES[8]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[7]->flags |= SPRITE_HIDDEN;
+        }
+        else
+        {
+            MENU_SPRITES[33]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[34]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[6]->flags &= ~SPRITE_HIDDEN;
+        }
+        MENU_SPRITES[1]->flags |= SPRITE_HIDDEN;
+        MENU_SPRITES[11]->flags |= SPRITE_HIDDEN;
+        MENU_SPRITES[12]->flags &= ~SPRITE_HIDDEN;
+    }
+    else if (D_80083978 != 0)
+    {
+        MENU_SPRITES[0]->flags |= SPRITE_HIDDEN;
+        if (D_80083A00 == 0)
+        {
+            MENU_SPRITES[1]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[10]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[1]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[11]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[12]->flags &= ~SPRITE_HIDDEN;
+            if (BOOT_PARAMS->unk28 != 0)
+            {
+                MENU_SPRITES[7]->flags &= ~SPRITE_HIDDEN;
+                MENU_SPRITES[8]->flags |= SPRITE_HIDDEN;
+            }
+            else
+            {
+                MENU_SPRITES[8]->flags &= ~SPRITE_HIDDEN;
+                MENU_SPRITES[7]->flags |= SPRITE_HIDDEN;
+            }
+        }
+    }
+    else if (D_80083974 != 0)
+    {
+        MENU_SPRITES[0]->flags |= SPRITE_HIDDEN;
+        if (D_80083A00 == 0)
+        {
+            MENU_SPRITES[1]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[10]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[8]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[7]->flags |= SPRITE_HIDDEN;
+        }
+        else
+        {
+            MENU_SPRITES[33]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[34]->flags |= SPRITE_HIDDEN;
+            MENU_SPRITES[6]->flags |= SPRITE_HIDDEN;
+        }
+        MENU_SPRITES[12]->flags |= SPRITE_HIDDEN;
+        MENU_SPRITES[11]->flags &= ~SPRITE_HIDDEN;
+    }
+    if (D_80083A00 == 0)
+    {
+        if (BOOT_PARAMS->unk28 != 0)
+        {
+            MENU_SPRITES[9]->flags |= SPRITE_HIDDEN;
+        }
+        else
+        {
+            MENU_SPRITES[9]->flags &= ~SPRITE_HIDDEN;
+        }
+    }
+    pos = D_800839A0 / 8;
+    if (D_8008399C != pos)
+    {
+        if (D_8008399C != -1)
+        {
+            MENU_SPRITES[13 + (u8)((D_8008399C >> 2) * 2)]->flags |= SPRITE_HIDDEN;
+        }
+        D_8008399C = pos;
+        sprite = MENU_SPRITES[13 + (pos >> 2) * 2];
+        sprite->unk1C = pos % 4;
+        sprite->flags &= ~SPRITE_HIDDEN;
+        MENU_SPRITES[23]->unkE = pos * 128 - 0x400;
+    }
+    pos = D_800839A4 / 8;
+    if (D_80083998 != pos)
+    {
+        if (D_80083998 != -1)
+        {
+            MENU_SPRITES[13 + (u8)((D_80083998 >> 1) | 1)]->flags |= SPRITE_HIDDEN;
+        }
+        D_80083998 = pos;
+        sprite = MENU_SPRITES[13 + ((pos >> 1) | 1)];
+        sprite->unk1C = pos % 4;
+        sprite->flags &= ~SPRITE_HIDDEN;
+        MENU_SPRITES[24]->unkE = pos * 128 - 0x400;
+    }
+    if (D_800839FC != 0)
+    {
+        if (func_8003C2D8(-7))
+        {
+            D_800839FC = 0;
+        }
+        func_80050898(7, 1);
+        return;
+    }
+    if (D_800839F8 != 0)
+    {
+        func_80050898(7, 0);
+        if (func_8003C2D8(7))
+        {
+            if (D_80083974 != 0)
+            {
+                *current = screen->links[0].next;
+            }
+            else
+            {
+                *current = screen->links[2].next;
+            }
+            D_80083423 = 1;
+            D_800839F8 = 0;
+            for (i = 0; i < D_8008398C; i++)
+            {
+                func_80059D54(MENU_SPRITES[i]);
+            }
+            func_8005814C();
+            if (D_800839A0 == 0x80)
+            {
+                D_800839A0 = 0x7F;
+            }
+            if (D_800839A4 == 0x80)
+            {
+                D_800839A4 = 0x7F;
+            }
+            if (D_80083A00 == 0)
+            {
+                n = 12;
+                BOOT_PARAMS->unk18 = D_800839A0;
+                BOOT_PARAMS->unk1C = D_800839A4;
+                art = D_80078F8C;
+            }
+            else
+            {
+                n = 13;
+                BOOT_PARAMS->unk20 = D_800839A0;
+                art = D_80078FEC;
+                BOOT_PARAMS->unk24 = D_800839A4 * 10 / 128;
+            }
+            for (i = 0; i < n; i++)
+            {
+                func_800566B0(func_80056170(art[i].name));
+            }
+            if (D_80083974 != 0)
+            {
+                if (D_80083A00 == 0)
+                {
+                    D_80083A00 = 1;
+                }
+                else
+                {
+                    D_80083A00 = 0;
+                }
+            }
+        }
+        return;
+    }
+    if (D_80083984 != 0)
+    {
+        if (D_80083988 < 0)
+        {
+            Sprite *old = MENU_SPRITES[D_80083990];
+
+            D_80083984 = 0;
+            D_80083990 = -1;
+            D_80083994 = -1;
+            old->flags |= SPRITE_HIDDEN;
+        }
+        else if (D_80083990 != D_80083994)
+        {
+            if (D_80083990 != -1)
+            {
+                MENU_SPRITES[D_80083990]->flags |= SPRITE_HIDDEN;
+            }
+            D_80083990 = D_80083994;
+            MENU_SPRITES[D_80083990]->flags &= ~SPRITE_HIDDEN;
+        }
+    }
+    if (func_80053888(0, 0x1000))
+    {
+        if (D_8008397C != 0)
+        {
+            D_8008397C = 0;
+            D_80083974 = 1;
+        }
+        else if (D_80083974 != 0)
+        {
+            D_80083974 = 0;
+            D_80083970 = 1;
+        }
+        else if (D_80083970 != 0)
+        {
+            if (D_80083A00 == 0)
+            {
+                D_80083978 = 1;
+            }
+            else
+            {
+                D_80083980 = 1;
+            }
+            D_80083970 = 0;
+        }
+        else if (D_80083980 != 0)
+        {
+            D_8008397C = 1;
+            D_80083980 = 0;
+        }
+        else if (D_80083978 != 0)
+        {
+            D_80083980 = 1;
+            D_80083978 = 0;
+        }
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (func_80053888(0, 0x4000))
+    {
+        if (D_8008397C != 0)
+        {
+            D_8008397C = 0;
+            D_80083980 = 1;
+        }
+        else if (D_80083974 != 0)
+        {
+            D_80083974 = 0;
+            D_8008397C = 1;
+        }
+        else if (D_80083970 != 0)
+        {
+            D_80083974 = 1;
+            D_80083970 = 0;
+        }
+        else if (D_80083980 != 0)
+        {
+            if (D_80083A00 == 0)
+            {
+                D_80083978 = 1;
+            }
+            else
+            {
+                D_80083970 = 1;
+            }
+            D_80083980 = 0;
+        }
+        else if (D_80083978 != 0)
+        {
+            D_80083970 = 1;
+            D_80083978 = 0;
+        }
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (D_80083D00 & 0x2000)
+    {
+        if (D_80083970 != 0)
+        {
+            if (D_800839A0 != 0x80)
+            {
+                D_80083994 = 3;
+            }
+            D_800839A0 += 8;
+            if (D_800839A0 > 0x80)
+            {
+                D_800839A0 = 0x80;
+            }
+            else
+            {
+                func_8004936C(func_8004D894(), 0, -2, -2);
+                if (D_80083A00 == 0)
+                {
+                    func_800488E8(1, D_800839A0);
+                }
+                else
+                {
+                    func_800488E8(2, D_800839A0);
+                    func_8003C74C();
+                }
+            }
+        }
+        else if (D_8008397C != 0)
+        {
+            if (D_800839A4 != 0x80)
+            {
+                D_80083994 = 5;
+            }
+            D_800839A4 += 8;
+            if (D_800839A4 > 0x80)
+            {
+                D_800839A4 = 0x80;
+            }
+            else
+            {
+                if (D_80083A00 == 0)
+                {
+                    func_800488E8(0, D_800839A4);
+                    func_8004F4CC();
+                }
+                func_8004936C(func_8004D894(), 0, -2, -2);
+            }
+        }
+    }
+    else if (D_80083D00 & 0x8000)
+    {
+        if (D_80083970 != 0)
+        {
+            if (D_800839A0 != 0)
+            {
+                D_80083994 = 2;
+            }
+            D_800839A0 -= 8;
+            if (D_800839A0 < 0)
+            {
+                D_800839A0 = 0;
+            }
+            else
+            {
+                func_8004936C(func_8004D894(), 0, -2, -2);
+                if (D_80083A00 == 0)
+                {
+                    func_800488E8(1, D_800839A0);
+                }
+                else
+                {
+                    func_800488E8(2, D_800839A0);
+                    func_8003C74C();
+                }
+            }
+        }
+        else if (D_8008397C != 0)
+        {
+            if (D_800839A4 != 0)
+            {
+                D_80083994 = 4;
+            }
+            D_800839A4 -= 8;
+            if (D_800839A4 < 0)
+            {
+                D_800839A4 = 0;
+            }
+            else
+            {
+                if (D_80083A00 == 0)
+                {
+                    func_800488E8(0, D_800839A4);
+                    func_8004F4CC();
+                }
+                func_8004936C(func_8004D894(), 0, -2, -2);
+            }
+        }
+    }
+    else if (func_80053888(0, 0x40) && (D_8008397C != 0 || D_80083970 != 0))
+    {
+        if (D_8008397C != 0 && D_80083A00 == 0)
+        {
+            func_8004F4CC();
+        }
+        else if (D_80083970 != 0 && D_80083A00 != 0)
+        {
+            func_8003C74C();
+        }
+    }
+    else if ((func_80053888(0, 0x40) && D_80083980 != 0) || func_80053888(0, 0x800) || func_80053888(0, 0x10))
+    {
+        D_800839F8 = 1;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (func_80053888(0, 0x40) && D_80083974 != 0)
+    {
+        D_800839F8 = 1;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (func_80053888(0, 0x40) && D_80083978 != 0)
+    {
+        BOOT_PARAMS->unk28 ^= 1;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    if (D_80083994 != D_80083990)
+    {
+        D_80083988 = 5;
+        D_80083984 = 1;
+    }
+}
+
+/* Controller configuration screen: remap the buttons, then CONFIG / EXIT /
+ * ANALOG (calibration). */
+s8 D_800839A8;  /* selected button slot (0..11) */
+s8 D_800839AC;  /* action picked for that slot */
+s8 D_800839B0;  /* selected entry of the first page */
+u8 D_800839B4;  /* remapping page */
+s16 D_800839B8; /* sprites made so far */
+s16 D_800839BC; /* small font state, restored on exit */
+s16 D_800839C0;
+s16 D_800839C4;
+u16 D_800839C8;
+s8 D_800839CC;
+s32 D_800839D0;
+
+typedef struct TextPos
+{
+    s16 x;
+    s16 y;
+} TextPos;
+
+extern char *D_80078C60[8]; /* action names */
+extern char *D_80078C80;    /* the two editable action names */
+extern char *D_80078C84;
+extern char *D_80078C90[3]; /* "CONFIG", "EXIT", "ANALOG" */
+extern TextPos D_80078C9C[];
+extern SpriteLayout D_80079054[];
+void func_80045BB4(s32 r, s32 g, s32 b);
+void func_8003CA7C(void);
+
+void func_8003ABC8(Screen **current)
+{
+    TIM_IMAGE tim;
+    RECT rect;
+    Screen *screen;
+    Sprite *sprite;
+    SpriteLayout *layout;
+    POLY_FT3 *ft3;
+    POLY_G4 *g4;
+    s16 i;
+    s16 j;
+    s16 k;
+    s16 count;
+    s16 w;
+    u16 x;
+    u16 y;
+    s32 h;
+    s32 idx;
+
+    screen = *current;
+    if (D_80083424 != 0)
+    {
+        Font *font;
+
+        do
+        {
+            func_80045C20(D_80079A94.id, 1, 0xE00, 1, 1, 3);
+        } while (0);
+        k = 35;
+        /* save the small font state */
+        font = &D_80079A94;
+        D_800839BC = font->unk6;
+        D_800839C0 = font->unk8;
+        D_800839C4 = font->unkA;
+        D_800839C8 = *(u16 *)&font->unkC;
+        D_800839CC = font->unk5;
+        D_800839D0 = D_80079A94.unk0;
+        func_800545EC(D_800833A0);
+        func_800545F8(&tim);
+        LoadClut(tim.caddr, tim.crect->x, tim.crect->y);
+        DrawSync(0);
+        LoadImage(tim.prect, tim.paddr);
+        DrawSync(0);
+        D_800839FC = 1;
+        D_80083424 = 0;
+        D_800839F4 = 0;
+        D_800839A8 = 7;
+        D_800839B4 = 0;
+        D_800839B0 = 0;
+        D_800839B8 = 0;
+        D_800839AC = BUTTON_MAP[7];
+        for (i = 0; i < 2; i++)
+        {
+            func_800565B0(D_8007907C[i].name, D_800839DC[i]);
+            sprite = func_80059C98(D_8007907C[i].name);
+            count = D_8007907C[i].count;
+            for (j = 0; j < count; j++)
+            {
+                MENU_SPRITES[k] = sprite;
+                layout = &D_80079054[D_800839B8];
+                sprite->x = layout->x;
+                sprite->y = layout->y;
+                sprite->w = layout->w;
+                sprite->h = layout->h;
+                sprite->unkC = layout->unk10;
+                sprite->flags = 0;
+                if (k == 36)
+                {
+                    sprite->flags = SPRITE_HIDDEN;
+                }
+                if (count != 1)
+                {
+                    sprite->u0 = layout->unk8;
+                    sprite->v0 = layout->unkA;
+                    sprite->u1 = layout->unkC;
+                    sprite->v1 = layout->unkE;
+                    if (j + 1 < count)
+                    {
+                        sprite = func_80059C98(D_8007907C[i].name);
+                    }
+                }
+                D_800839B8++;
+                k++;
+            }
+        }
+    }
+    func_80045C20(D_80079A94.id, 1, 0xE00, 1, 1, 3);
+    h = func_80045CDC(D_80079A94.id);
+    if (D_800839B4 == 0)
+    {
+        w = func_80045D2C(D_80078C90[D_800839B0]);
+        rect.x = D_80078C9C[D_800839B0 + 10].x - w / 2;
+        rect.y = D_80078C9C[D_800839B0 + 10].y - h;
+        rect.w = w;
+        rect.h = h;
+    }
+    else
+    {
+        w = func_80045D2C(D_80078C60[D_800839AC]);
+        rect.x = D_80078C9C[D_800839A8].x - w / 2;
+        rect.y = D_80078C9C[D_800839A8].y - h;
+        rect.w = w;
+        rect.h = h;
+    }
+    if (D_800839B0 == 1 && D_800839B4 == 0)
+    {
+        MENU_SPRITES[35]->flags |= SPRITE_HIDDEN;
+        MENU_SPRITES[36]->flags &= ~SPRITE_HIDDEN;
+    }
+    else
+    {
+        if (D_80083C80 == 0)
+        {
+            setXYWH(&D_80083E00[D_80083744], rect.x - 2, rect.y - 1, rect.w + 4, rect.h + 2);
+            SetDrawMode(&D_80083E60[D_80083744], 0, 0, GetTPage(2, 3, 0, 0), NULL);
+            addPrim(&D_80083C1C[5], &D_80083E00[D_80083744]);
+            setXYWH(&D_80083E30[D_80083744], rect.x - 4, rect.y - 2, rect.w + 8, rect.h + 4);
+            addPrim(&D_80083C1C[5], &D_80083E30[D_80083744]);
+            addPrim(&D_80083C1C[5], &D_80083E60[D_80083744]);
+        }
+        MENU_SPRITES[36]->flags |= SPRITE_HIDDEN;
+        if (D_800839B4 == 0)
+        {
+            MENU_SPRITES[35]->flags &= ~SPRITE_HIDDEN;
+        }
+        else
+        {
+            MENU_SPRITES[35]->flags |= SPRITE_HIDDEN;
+        }
+    }
+    func_80045BB4(100, 200, 200);
+    for (i = 0; i < 10; i++)
+    {
+        x = D_80078C9C[i].x;
+        y = D_80078C9C[i].y - h;
+        if (i != D_800839A8)
+        {
+            func_80046AA0((s16)x, (s16)y, D_80078C60[BUTTON_MAP[i]], 0);
+        }
+        else
+        {
+            func_80046AA0((s16)x, (s16)y, D_80078C60[D_800839AC], 0);
+        }
+    }
+    for (i = 10; i < 12; i++)
+    {
+        j = i;
+        x = D_80078C9C[i].x;
+        y = D_80078C9C[i].y - h;
+        if (D_800839B4 == 0)
+        {
+            j = i + 2;
+            i = 12;
+        }
+        func_80046AA0((s16)x, (s16)y, D_80078C60[j], 0);
+    }
+    if (D_800839B4 == 0)
+    {
+        i--;
+        j += 2;
+        func_80046AA0(D_80078C9C[i].x, (s16)(D_80078C9C[i].y - h), D_80078C60[j], 0);
+    }
+    if (BOOT_PARAMS->unkB2 == 0)
+    {
+        strcpy(D_80078C80, "DIVE-SWIM/JET");
+        strcpy(D_80078C84, "RISE-SWIM/JET");
+    }
+    else
+    {
+        strcpy(D_80078C80, "RISE-SWIM/JET");
+        strcpy(D_80078C84, "DIVE-SWIM/JET");
+    }
+    func_80045BB4(-1, -1, -1);
+
+    if (D_800839FC != 0)
+    {
+        if (func_8003C2D8(-7))
+        {
+            D_800839FC = 0;
+        }
+    }
+    else if (D_800839F8 != 0)
+    {
+        if (func_8003C2D8(7))
+        {
+            *current = screen->links[2].next;
+            D_80083424 = 1;
+            D_800839F8 = 0;
+            for (i = 0; i < D_800839B8; i++)
+            {
+                func_80059D54(MENU_SPRITES[35 + i]);
+            }
+            func_8005814C();
+            for (i = 0; i < 2; i++)
+            {
+                func_800566B0(func_80056170(D_8007907C[i].name));
+            }
+            func_80045C20(D_800798F4.id, 1, 0x1000, 1, 0, 1);
+            D_80079A94.unk6 = D_800839BC;
+            D_80079A94.unk8 = D_800839C0;
+            D_80079A94.unkA = D_800839C4;
+            *(u16 *)&D_80079A94.unkC = D_800839C8;
+            D_80079A94.unk5 = D_800839CC;
+            D_80079A94.unk0 = D_800839D0;
+        }
+    }
+    else if (D_80083C80 != 0)
+    {
+        ft3 = (POLY_FT3 *)D_80083C70;
+        setlen(ft3, 7);
+        ((POLY_FT3 *)D_80083C70)->code = 0x24;
+        D_80083C70 += sizeof(POLY_FT3);
+        SetSemiTrans(ft3, 1);
+        setXY3(ft3, -10, -10, -10, -10, -10, -10);
+        ft3->tpage = GetTPage(2, 2, 0, 0);
+        addPrim(&D_80083C1C[2], ft3);
+
+        g4 = (POLY_G4 *)D_80083C70;
+        setlen(g4, 8);
+        ((POLY_G4 *)D_80083C70)->code = 0x38;
+        D_80083C70 += sizeof(POLY_G4);
+        SetSemiTrans(g4, 1);
+        setXY4(g4, 0, 0, 0x200, 0, 0, 0xF0, 0x200, 0xF0);
+        setRGB0(g4, 0xBE, 0xBE, 0xBE);
+        setRGB1(g4, 0xBE, 0xBE, 0xBE);
+        setRGB2(g4, 0xBE, 0xBE, 0xBE);
+        setRGB3(g4, 0xBE, 0xBE, 0xBE);
+        addPrim(&D_80083C1C[2], g4);
+
+        ft3 = (POLY_FT3 *)D_80083C70;
+        setlen(ft3, 7);
+        ((POLY_FT3 *)D_80083C70)->code = 0x24;
+        D_80083C70 += sizeof(POLY_FT3);
+        SetSemiTrans(ft3, 1);
+        setXY3(ft3, -10, -10, -10, -10, -10, -10);
+        ft3->tpage = GetTPage(0, 2, 0, 0);
+        addPrim(&D_80083C1C[2], ft3);
+        func_8003CA7C();
+    }
+    else if (func_80053888(0, 0x4000))
+    {
+        if (D_800839B4 != 0)
+        {
+            if (D_800839AC != BUTTON_MAP[D_800839A8])
+            {
+                func_8003BDA4(D_800839A8, D_800839AC);
+            }
+            if (++D_800839A8 >= 12)
+            {
+                D_800839A8 = 0;
+            }
+            D_800839AC = BUTTON_MAP[D_800839A8];
+        }
+        else if (++D_800839B0 >= 3)
+        {
+            D_800839B0 = 0;
+        }
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (func_80053888(0, 0x1000))
+    {
+        if (D_800839B4 != 0)
+        {
+            if (D_800839AC != BUTTON_MAP[D_800839A8])
+            {
+                func_8003BDA4(D_800839A8, D_800839AC);
+            }
+            if (--D_800839A8 < 0)
+            {
+                D_800839A8 = 11;
+            }
+            D_800839AC = BUTTON_MAP[D_800839A8];
+        }
+        else if (--D_800839B0 < 0)
+        {
+            D_800839B0 = 2;
+        }
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (func_80053888(0, 0x2000) && D_800839B4 != 0)
+    {
+        if (D_800839A8 < 8)
+        {
+            if (--D_800839AC < 0)
+            {
+                D_800839AC = 7;
+            }
+        }
+        else if (D_800839A8 < 10)
+        {
+            BOOT_PARAMS->unkB2 ^= 1;
+        }
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (func_80053888(0, 0x8000) && D_800839B4 != 0)
+    {
+        if (D_800839A8 < 8)
+        {
+            if (++D_800839AC >= 8)
+            {
+                D_800839AC = 0;
+            }
+        }
+        else if (D_800839A8 < 10)
+        {
+            BOOT_PARAMS->unkB2 ^= 1;
+        }
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+    else if (func_80053888(0, 0x40) && D_800839A8 == 10 && D_800839B4 != 0)
+    {
+        for (i = 0; i < 10; i++)
+        {
+            BUTTON_MAP[i] = i;
+        }
+        BOOT_PARAMS->unkB2 = 0;
+        func_8004936C(func_8004D894(), 1, -2, -2);
+    }
+    else if (func_80053888(0, 0x40) && D_800839A8 == 11 && D_800839B4 != 0)
+    {
+        D_800839B4 = 0;
+        func_8004936C(func_8004D894(), 1, -2, -2);
+    }
+    else if (func_80053888(0, 0x40) && D_800839B4 == 0)
+    {
+        if (D_800839B0 == 1)
+        {
+            D_800839F8 = 1;
+        }
+        else if (D_800839B0 == 0)
+        {
+            D_800839B4 = 1;
+        }
+        else if (D_800839B0 == 2)
+        {
+            D_80083C80 = 1;
+        }
+        func_8004936C(func_8004D894(), 1, -2, -2);
+    }
+    else if (func_80053888(0, 0x800) || func_80053888(0, 0x10))
+    {
+        if (D_800839B4 != 0 && D_800839A8 != 10 && D_800839A8 != 11 && D_800839AC != BUTTON_MAP[D_800839A8])
+        {
+            func_8003BDA4(D_800839A8, D_800839AC);
+        }
+        D_800839F8 = 1;
+        func_8004936C(func_8004D894(), 1, -2, -2);
+    }
+}
 
 /* Assign `value` to `slot` of the remapping table, swapping it with the
  * slot that had it. */
@@ -760,9 +2187,6 @@ void func_8003BE34(Screen **current)
 }
 
 /* The ending: show FINAL1..9 in turn (a button skips the rest), then go back. */
-#ifdef NON_MATCHING
-/* Matches except that the original uses $fp where this uses $s7 (it never
- * uses $s7, as if built with -ffixed-s7). */
 void func_8003BF38(Screen **current)
 {
     char *names[9] = {
@@ -841,13 +2265,6 @@ void func_8003BF38(Screen **current)
     addPrim(D_80083C1C, &D_80083DD0[D_80083744 ^ 1]);
     addPrim(D_80083C1C, &D_80083E60[D_80083744 ^ 1]);
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/main", func_8003BF38);
-/* The initialiser of its `names`. */
-char *const D_80034A74[9] = {
-    D_80083428, D_80083430, D_80083438, D_80083440, D_80083448, D_80083450, D_80083458, D_80083460, D_80083468,
-};
-#endif
 
 const char D_80034A98[] = "REST BOTH STICKS in CENTER";
 const char D_80034AB4[] = "MOVE BOTH STICKS TO MAXIMUM UP";
@@ -944,7 +2361,7 @@ void func_8003C74C(void)
     if (func_80052E04() == 0)
     {
         cue = func_8004EA98(5, &D_80083470, 0);
-        func_80049268('mdlg', D_800794E8[cue], 0x7F, 0, 0, 0);
+        func_80049268(0x6D646C67 /* "mdlg" */, D_800794E8[cue], 0x7F, 0, 0, 0);
         D_80083470 |= 1 << cue;
     }
 }
@@ -1026,44 +2443,9 @@ void func_8003C8A4(s32 r, s32 g, s32 b, s16 *centre, s16 *size)
     }
 }
 
-/* ---- .sdata (in address order; the strings and some of the variables
- * become literals / static locals once the rest of the object is C) ------- */
-void *D_80083340 = NULL;
-char D_80083344[] = "ANALOG";
-char D_8008334C[] = "EXIT";
-char D_80083354[] = "CONFIG";
-char D_8008335C[] = "DONE";
-char D_80083364[] = "DEFAULT";
-char D_8008336C[] = "SHOOT";
-char D_80083374[] = "SPECIAL";
-char D_8008337C[] = "S_GLASS";
-char D_80083384[] = "S_DIAL";
-char D_8008338C[] = "S_ARROW";
-char D_80083394[] = "S_MONO";
-void *D_8008339C = NULL;
-void *D_800833A0 = NULL;
-void *D_800833A4 = NULL;
-char D_800833A8[] = "TIM";
-char D_800833AC[] = "BABES";
-char D_800833B4[] = "BLASTO";
-s32 D_800833BC = 0;
-s32 D_800833C0 = 0;
-char D_800833C4[] = "SHELL";
-char D_800833CC[] = "M_MESS2";
-char D_800833D4[] = "M_MESS1";
-char D_800833DC[] = "L_SCEA";
-char D_800833E4[] = "L_SISA";
-u8 D_800833EB = 1;
-u8 D_800833EC[4] = {1};
-char D_800833F0[] = "START";
-char D_800833F8[] = "OPTIONS";
-char D_80083400[] = "LOAD";
-char D_80083408[] = "SOUND";
-char D_80083410[] = "CREDITS";
-char D_80083418[] = "%j%s";
-char D_80083420[] = "%s";
+/* .sdata, continued after the title menu's literals. */
 u8 D_80083423 = 1;
-s32 D_80083424 = 1;
+u8 D_80083424 = 1;
 char D_80083428[] = "FINAL1";
 char D_80083430[] = "FINAL2";
 char D_80083438[] = "FINAL3";

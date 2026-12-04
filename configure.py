@@ -46,7 +46,8 @@ TARGETS = {
     # Loaded before the front end.
     "init2": Target("init2", "INIT2.EXE", 0x35800),
     # Front end / menus.
-    "frontend": Target("frontend", "FRONTEND.EXE", 0x50000),
+    "frontend": Target("frontend", "FRONTEND.EXE", 0x50000,
+                       file_cflags={"frontend/texload": ["-fno-expensive-optimizations"]}),
     # Main game executable.
     "blasto": Target("blasto", "BLASTO.EXE", 0x9A000),
     # Variant of the game executable (same load address and size as BLASTO.EXE).

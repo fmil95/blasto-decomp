@@ -5,6 +5,16 @@
 #include "frontend.h"
 #include <ctype.h>
 
+/* The whole original frontend keeps the running script in $s7 (see draw.c),
+ * so this TU must not allocate it either. */
+typedef struct Script
+{
+    /* 0x00 */ u8 unk0[0x40];
+    /* 0x40 */ s32 result;
+} Script;
+
+register Script *script asm("s7");
+
 u8 func_80042420(s32 port);
 
 /* A save file: this header, then the data. */
@@ -44,6 +54,8 @@ extern POLY_F4 D_80083F90[2];
 extern POLY_FT4 D_80083E78[2][2]; /* the card screen background */
 extern SpriteLayout D_800795FC[];
 extern DR_MODE D_80083F48[2];
+s16 func_80045D2C(char *text);
+void func_80045BB4(s32 r, s32 g, s32 b);
 void func_80042478(s32 port, u8 *state, s16 *next);
 void func_8003EDD4(s16 *next);
 void func_8003E514(u8 *state);
@@ -104,7 +116,8 @@ extern char *D_800834EC;
 extern char *D_800834F0;
 extern u8 D_800834F4;
 extern void *D_800834F8;
-extern u8 D_800834FC[4];
+extern u8 D_800834FC[2];
+extern s16 D_800834FE; /* selected save, -1: none */
 extern char D_80083500[];
 extern char D_80083508[];
 extern char D_80083510[];
@@ -151,6 +164,16 @@ s32 *D_80083CA0; /* the memory card pictures */
 s16 D_80083D0C;
 void *D_80083A80;
 s8 D_80083BD4;
+u8 *D_80083A1C; /* the card's Blasto file (load screen) */
+u8 D_80083A20;
+u8 D_80083A24;
+u8 D_80083A28;
+s8 D_80083CFC;
+CardSlot *D_80083A08;
+u8 D_80083A0C;
+u8 D_80083A10;
+u8 D_80083A14;
+u8 D_80083A18;
 
 /* .rodata defined after func_8003FC88 (whose literals come before it). */
 extern const char D_80034E14[];
@@ -191,7 +214,7 @@ extern const char D_800350DC[];
 extern const char D_800350EC[];
 extern const char D_800350F8[];
 
-/* ---- .rodata (the strings, still all used from asm) ---------------------- */
+/* ---- .rodata ------------------------------------------------------------ */
 const char D_80034CF0[] = "BASCUS-94412-Blasto";
 const char D_80034D04[] = "M_CARD2C";
 const char D_80034D10[] = "M_CARD2B";
@@ -539,14 +562,11 @@ void func_8003EDB0(void)
 }
 
 /* Set up the card screen: quads, background and sprites. */
-#ifdef NON_MATCHING
-/* Same logic; register allocation and scheduling still differ in the
- * background setup and the sprite loop (the original hoists the 0x10). */
 void func_8003EDD4(s16 *next)
 {
     TIM_IMAGE tim;
-    u8 unused[0x1C];
     POLY_FT4 *p;
+    u16 clut;
     u16 i;
     u16 j;
     s16 count;
@@ -576,14 +596,14 @@ void func_8003EDD4(s16 *next)
     setXY4(p, 0, 0, 255, 0, 0, 240, 255, 240);
     setUV4(p, 0, 0, 255, 0, 0, 240, 255, 240);
     p->tpage = getTPage(1, 0, tim.prect->x, tim.prect->y);
-    p->clut = getClut(tim.crect->x, tim.crect->y);
+    p->clut = clut = getClut(tim.crect->x, tim.crect->y);
     p = &D_80083E78[0][1];
     setPolyFT4(p);
     setRGB0(p, 128, 128, 128);
     setXY4(p, 255, 0, 510, 0, 255, 240, 510, 240);
     setUV4(p, 0, 0, 255, 0, 0, 240, 255, 240);
     p->tpage = getTPage(1, 0, tim.prect->x + 128, tim.prect->y);
-    p->clut = getClut(tim.crect->x, tim.crect->y);
+    p->clut = clut;
     D_80083E78[1][0] = D_80083E78[0][0];
     D_80083E78[1][1] = D_80083E78[0][1];
     LoadClut(tim.caddr, tim.crect->x, tim.crect->y);
@@ -601,7 +621,11 @@ void func_8003EDD4(s16 *next)
             D_80083A30[D_80083A40] = sprite;
             layout = &D_800795FC[D_80083A40];
             sprite->flags = 0;
-            if (D_80083A40 < 17 || (u16)(D_80083A40 - 6) < 5)
+            if (D_80083A40 < 17)
+            {
+                sprite->flags = SPRITE_HIDDEN;
+            }
+            else if ((u16)(D_80083A40 - 6) < 5)
             {
                 sprite->flags = SPRITE_HIDDEN;
             }
@@ -614,9 +638,9 @@ void func_8003EDD4(s16 *next)
             {
                 sprite->flags |= 0x30;
                 sprite->unk18 = layout->unk8;
+                sprite->unk1A = layout->unkA;
                 sprite->unk1E = -1;
                 sprite->unk1C = 0;
-                sprite->unk1A = layout->unkA;
                 if (count != 1 && j + 1 < count)
                 {
                     sprite = func_80059C98(D_80079750[i].name);
@@ -639,9 +663,6 @@ void func_8003EDD4(s16 *next)
     D_80083A30[3]->flags &= ~SPRITE_HIDDEN;
     *next = 13;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003EDD4);
-#endif
 
 void func_8003F4C4(s32 port, u8 *state, s16 *next)
 {
@@ -774,11 +795,12 @@ void func_8003F7E4(void)
 }
 
 /* "Accessing memory card slot %d". */
-#ifdef NON_MATCHING
-/* Matches except that `port` and `state` swap $s1 and $s2. */
-void func_8003F918(s32 port, u8 *state, s16 *next)
+void func_8003F918(s32 port_, u8 *state_, s16 *next_)
 {
     s16 x;
+    s32 port = port_;
+    u8 *state = state_;
+    s16 *next = next_;
     CardSlot *info;
 
     func_80042AF4();
@@ -789,34 +811,26 @@ void func_8003F918(s32 port, u8 *state, s16 *next)
     func_80042AF4();
     info = func_80043044(port);
     D_80083A54 = 1;
-    if (info->unk0 == 1 || info->unk0 == -3)
-    {
-        if (info->unk2 != -4)
-        {
-            D_80083C14 = func_8003FA3C(port, *state);
-            if (*next == 9)
-            {
-                *state = 9;
-                *next = 0;
-                return;
-            }
-        }
-        *state = 3;
-    }
-    else
+    if (info->unk0 != 1 && info->unk0 != -3)
     {
         *state = 2;
+        return;
     }
+    if (info->status != -4)
+    {
+        D_80083C14 = func_8003FA3C(port, *state);
+        if (*next == 9)
+        {
+            *state = 9;
+            *next = 0;
+            return;
+        }
+    }
+    *state = 3;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003F918);
-#endif
 
 /* Find the Blasto saves on the card in `port` and read their titles (all of
  * them with state 9, else just the first). Returns how many were found. */
-#ifdef NON_MATCHING
-/* Matches except that the original uses $fp where this uses $s7 (it never
- * uses $s7, as if built with -ffixed-s7). */
 s16 func_8003FA3C(s32 port, u8 state)
 {
     u8 index = 0;
@@ -872,9 +886,6 @@ s16 func_8003FA3C(s32 port, u8 state)
     }
     return count;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FA3C);
-#endif
 
 /* Turn a save title (16-bit characters) into a C string. */
 void func_8003FC88(u16 *src, char *dst, u8 *header)
@@ -979,9 +990,6 @@ void func_8003FE10(s32 port, u8 *state, s16 *next)
 }
 
 /* Check the card in `port` and pick the next state. */
-#ifdef NON_MATCHING
-/* Matches except that the original loads the 15 for D_80083A5C into $v1
- * before the stores of 1. */
 void func_8003FF54(s32 port, u8 *state)
 {
     s16 i;
@@ -1015,8 +1023,8 @@ void func_8003FF54(s32 port, u8 *state)
         case -4:
             D_80083A60 = 1;
             D_80083A4C = 1;
-            D_80083A54 = 1;
             D_80083A5C = 15;
+            D_80083A54 = 1;
             D_80083A44 = 0;
             D_80083A50 = 0;
             D_80083A48 = 0;
@@ -1030,9 +1038,6 @@ void func_8003FF54(s32 port, u8 *state)
             break;
     }
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_8003FF54);
-#endif
 
 /* "Memory card is full". */
 void func_80040068(s32 port, u8 *state)
@@ -1060,7 +1065,149 @@ void func_80040068(s32 port, u8 *state)
     }
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80040198);
+/* Memory card menu: draw the save list, move the cursor and handle the pad. */
+void func_80040198(s32 port, u8 *state, s16 *next)
+{
+    u8 less;
+    u8 more;
+    s16 w;
+    s16 i;
+
+    less = 0;
+    more = 0;
+    if (func_80042420(port))
+    {
+        *state = 2;
+        D_800834FE = -1;
+        return;
+    }
+    if (D_800834FE == -1)
+    {
+        func_8003FA3C(port, *state);
+        D_800834FE = 0;
+        if (port == 0)
+        {
+            D_80083A0C = 0;
+        }
+        else
+        {
+            D_80083A0C = 1;
+        }
+        D_80083A08 = &D_80083BB0[D_80083A0C];
+        D_80083A10 = D_80083A08->unk3;
+        D_80083A54 = 0;
+        D_80083A14 = 0;
+        if (D_80083A10 >= 5)
+        {
+            D_80083A18 = 5;
+        }
+        else
+        {
+            D_80083A18 = D_80083A10;
+        }
+    }
+    if (D_80083A10 == 0)
+    {
+        *state = 1;
+        D_800834FE = -1;
+        *next = 0;
+        return;
+    }
+    if (D_80083A10 >= 6)
+    {
+        less = D_80083A14 != 0;
+        more = D_80083A18 < D_80083A10;
+    }
+    func_80045BB4(100, 200, 200);
+    func_80045F54(D_80083A70 - 64, D_80083A74, D_80083500);
+    w = func_80045D2C(D_80083500) + 20;
+    func_80045F54(D_80083A70 + w - 64, D_80083A74, D_80083508);
+    func_80045BB4(-1, -1, -1);
+    for (i = D_80083A14; i < D_80083A18; i++)
+    {
+        D_80083A0C = i - D_80083A14;
+        func_80045F54(D_80083A70 + ((w - 20) >> 1) - 64, D_80083A74 + D_80083A68 * (D_80083A0C + 2), D_80083510,
+                      D_80083C98[i * 0x200 + 3]);
+        if (D_800834FE == i)
+        {
+            s16 tw = func_80045D2C(D_801BC3D8[i].name);
+
+            setXYWH(&D_80083F60[D_80083744], D_80083A70 + w - 66, D_80083A74 + D_80083A68 * (D_80083A0C + 2) - 1,
+                    tw + 4, D_80079A94.unk10 + 2);
+            addPrim(D_80083C1C + 5, &D_80083F60[D_80083744]);
+            setXYWH(&D_80083F90[D_80083744], D_80083A70 + w - 68, D_80083A74 + D_80083A68 * (D_80083A0C + 2) - 2,
+                    tw + 8, D_80079A94.unk10 + 4);
+            addPrim(D_80083C1C + 5, &D_80083F90[D_80083744]);
+            SetDrawMode(&D_80083F48[D_80083744], 0, 0, GetTPage(2, 3, 0, 0), NULL);
+            addPrim(D_80083C1C + 2, &D_80083F48[D_80083744]);
+        }
+        func_80045F54(D_80083A70 + w - 64, D_80083A74 + D_80083A68 * (D_80083A0C + 2), D_80083514, D_801BC3D8[i].name);
+    }
+    func_80045BB4(200, 50, 50);
+    if (more)
+    {
+        func_80045F54(D_80083A70 + w - 64, D_80083A74 + D_80083A68 * (D_80083A0C + 3), D_800834E8);
+    }
+    if (less)
+    {
+        func_80045F54(D_80083A70 + w - 64, D_80083A74 + D_80083A68, D_800834E8);
+    }
+    func_80045BB4(100, 200, 200);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * (D_80083A0C + 5), D_80034ED4, 1);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * (D_80083A0C + 6), D_80034EEC, D_80083A08->unk1);
+    if (D_800834FE >= 0)
+    {
+        func_80046AA0(256, D_80083A74 + D_80083A68 * (D_80083A0C + 8), (char *)D_80034F0C, 0);
+    }
+    func_80046AA0(256, D_80083A74 + D_80083A68 * (D_80083A0C + 9), (char *)D_80034F20, 0);
+    func_80045BB4(-1, -1, -1);
+    if (func_80053888(0, 0x1000))
+    {
+        if (D_800834FE == D_80083A14 && D_800834FE != 0)
+        {
+            D_800834FE--;
+            D_80083A14--;
+            D_80083A18--;
+        }
+        else if (--D_800834FE < 0)
+        {
+            D_800834FE = 0;
+            return;
+        }
+    }
+    else if (func_80053888(0, 0x4000))
+    {
+        if (D_800834FE == D_80083A18 - 1 && D_80083A18 != D_80083A10)
+        {
+            D_800834FE++;
+            D_80083A18++;
+            D_80083A14++;
+        }
+        else if (++D_800834FE >= D_80083A10)
+        {
+            D_800834FE = D_80083A10 - 1;
+            return;
+        }
+    }
+    else if (func_80053888(0, 0x10))
+    {
+        *state = 1;
+        D_800834FE = -1;
+        *next = 0;
+    }
+    else if (func_80053888(0, 0x40))
+    {
+        D_80083BD4 = D_800834FE;
+        *state = 8;
+        *next = 9;
+        D_800834FE = -1;
+    }
+    else
+    {
+        return;
+    }
+    func_8004936C(func_8004D894(), 0, -2, -2);
+}
 
 /* "Delete %s?". */
 void func_80040968(s32 port, u8 *state, s16 *next)
@@ -1318,7 +1465,199 @@ void func_80041428(s32 port, u8 *state)
     }
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041530);
+/* Confirm/delete screen of a card slot. */
+void func_80041530(s32 port, u8 *state, s16 *next)
+{
+    char name[0x18];
+    u8 done;
+    s16 skip;
+    CardFile *file;
+    u8 locked;
+    s16 status;
+    CardDirEntry *entry;
+    u8 count;
+    u8 sel;
+    u8 i;
+    s32 y;
+    s16 w;
+
+    file = NULL;
+    locked = 0;
+    done = 16;
+    if (D_80083A6C < 0)
+    {
+        D_80083A6C = 20;
+        status = func_800435A0(port);
+        if (status < 0)
+        {
+            *state = 2;
+            if (!D_80083517)
+            {
+                func_8003DB38(D_80083A1C);
+                D_80083517 = 1;
+            }
+            D_80083518 = 1;
+            BOOT_PARAMS->unk2C = 0;
+            return;
+        }
+        if (status == -3)
+        {
+            func_80043698(port);
+            done = 0;
+        }
+        if (func_8004361C(port ^ 16) == -3)
+        {
+            func_80043698(port ^ 16);
+            done = 0;
+        }
+        if (!done)
+        {
+            func_8003F75C(port, &done, &skip);
+            D_80083A54 = 1;
+        }
+    }
+    entry = &D_801BACF0[D_801BED50[0]];
+    if (!D_80083C14)
+    {
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_80034F9C);
+        if (D_80083518)
+        {
+            locked = 1;
+            D_80083A20 = 0;
+            D_80083A60 = 1;
+            D_80083A54 = 1;
+            D_80083A5C = 15;
+            D_80083A4C = 1;
+            D_80083A48 = 0;
+            D_80083A44 = 0;
+            D_80083518 = 0;
+            D_80083A50 = 0;
+        }
+    }
+    else
+    {
+        if (D_80083517)
+        {
+            D_80083A1C = func_8003DAC8(entry->unk18, 0, 1);
+            func_80042AF4();
+            func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_800834D0);
+            func_80042AF4();
+            func_80042AF4();
+            if (func_800439A4(entry, D_80083A1C, entry->unk18, port) < 0)
+            {
+                *state = 1;
+                func_8003DB38(D_80083A1C);
+                D_80083518 = 1;
+                return;
+            }
+            D_80083517 = 0;
+            D_80083A20 = 0;
+            D_80083A24 = 0;
+            count = D_80083A1C[0x20D];
+            count++;
+            if (count >= 10)
+            {
+                D_80083A28 = 10;
+            }
+            else
+            {
+                D_80083A28 = count;
+            }
+        }
+        locked = 0;
+        file = (CardFile *)(D_80083A1C + 0x22C);
+        count = D_80083A1C[0x20D];
+        count++;
+        sel = D_80083A1C[0x20C];
+        D_80083A20 = sel;
+        for (i = 0; i < count; i++)
+        {
+            strcpy(name, D_8007950C[i].name);
+            D_80083A20 = sel;
+            if (i == sel)
+            {
+                y = D_80083A74 + 7 + D_80083A68 * 4;
+                if (D_80083A50)
+                {
+                    if (i == (s8)sel)
+                    {
+                        w = func_80045D2C(name);
+                        func_80045F54(D_80083A70, y, D_80083514, name);
+                        setXYWH(&D_80083F60[D_80083744], D_80083A70 - 2, y - 1, w + 4, D_80079A94.unk10 + 2);
+                        addPrim(D_80083C1C + 2, &D_80083F60[D_80083744]);
+                        setXYWH(&D_80083F90[D_80083744], D_80083A70 - 4, y - 2, w + 8, D_80079A94.unk10 + 4);
+                        addPrim(D_80083C1C + 5, &D_80083F90[D_80083744]);
+                        SetDrawMode(&D_80083F48[D_80083744], 0, 0, GetTPage(2, 3, 0, 0), NULL);
+                        addPrim(D_80083C1C + 2, &D_80083F48[D_80083744]);
+                    }
+                    else
+                    {
+                        func_80045F54(D_80083A70, y, D_80083514, name);
+                    }
+                }
+                else
+                {
+                    func_80045C20(-1, -1, -1, 1, 0, -1);
+                    func_80045F54(D_80083A70, y, D_80083514, name);
+                    func_80045C20(-1, -1, -1, 0, 1, -1);
+                }
+            }
+        }
+        if (!D_80083A50)
+        {
+            func_80045C20(-1, -1, -1, 1, 0, -1);
+        }
+        func_80045C20(-1, -1, -1, 0, 1, -1);
+        if (D_80083A50)
+        {
+            func_80045C20(-1, -1, -1, 1, 0, -1);
+            func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_8003509C);
+            func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E0);
+            func_80045C20(-1, -1, -1, 0, 1, -1);
+        }
+    }
+    if (D_80083A50)
+    {
+        D_80083A54 = 0;
+        if (func_80053888(0, 0x40) && !locked)
+        {
+            func_8004936C(func_8004D894(), 0, -2, -2);
+            D_80083A3C = file;
+            D_80083CFC = D_80083A20;
+            *state = 18;
+            D_800834F8 = NULL;
+            if (!D_80083517)
+            {
+                D_80083517 = 1;
+                D_800834F8 = D_80083A1C;
+            }
+            D_80083518 = 1;
+            return;
+        }
+        if (func_80053888(0, 0x10))
+        {
+            func_8004936C(func_8004D894(), 0, -2, -2);
+            D_80083A5C = 15;
+            D_80083A50 = 0;
+            D_80083A4C = 1;
+            D_80083A44 = 0;
+            D_80083A48 = 0;
+            D_80083518 = 1;
+            D_80083A54 = 1;
+            func_80053FD8();
+        }
+    }
+    else if ((func_80053888(0, 0x40) && D_80083A4C) || (func_80053888(0, 0x10) && !D_80083A50))
+    {
+        if (!D_80083517)
+        {
+            func_8003DB38(D_80083A1C);
+            D_80083517 = 1;
+        }
+        D_80083518 = 1;
+        func_8004936C(func_8004D894(), 0, -2, -2);
+    }
+}
 
 /* Take the loaded save file. */
 void func_80041D3C(s32 port, u8 *state)
@@ -1352,18 +1691,18 @@ void func_80041D3C(s32 port, u8 *state)
 }
 
 /* "Save %s?". */
-#ifdef NON_MATCHING
-/* Same code; the original stores `ok` first thing and computes the
- * D_80083A3C value in the branch delay slot. */
-void func_80041E34(s32 port, u8 *state)
+void func_80041E34(s32 port_, u8 *state_, s16 *next)
 {
-    u8 ok = 16;
-    s16 next;
-    s32 other;
+    u8 done = 16;
+    s32 port = port_;
+    u8 *state = state_;
+    s16 skip;
     s16 status;
     CardDirEntry *entry;
     CardSlot *slot;
     CardBlockHeader *header;
+    CardFile *file;
+    s32 i;
 
     if (D_80083A6C < 0)
     {
@@ -1383,23 +1722,22 @@ void func_80041E34(s32 port, u8 *state)
         if (status == -3)
         {
             func_80043698(port);
-            ok = 0;
+            done = 0;
         }
-        other = port ^ 16;
-        if (func_8004361C(other) == -3)
+        if (func_8004361C(port ^ 16) == -3)
         {
-            func_80043698(other);
-            ok = 0;
+            func_80043698(port ^ 16);
+            done = 0;
         }
-        if (!ok)
+        if (!done)
         {
-            func_8003F75C(port, &ok, &next);
+            func_8003F75C(port, &done, &skip);
             D_80083A54 = 1;
         }
     }
     entry = &D_801BACF0[D_801BED50[0]];
-    status = port != 0;
-    slot = &D_80083BB0[status];
+    i = port != 0;
+    slot = &D_80083BB0[i];
     if (!D_80083C14)
     {
         if (slot->unk1 <= 0)
@@ -1432,10 +1770,11 @@ void func_80041E34(s32 port, u8 *state)
             D_80083519 = 0;
         }
         header = (CardBlockHeader *)(D_80083A2C + 0x200);
+        file = (CardFile *)(header + 1);
         if (header->count > 0)
         {
             *state = 11;
-            D_80083A3C = (CardFile *)((u8 *)header + 0x2C);
+            D_80083A3C = file;
             D_80083519 = 1;
             D_80083A38 = D_80083A2C;
             return;
@@ -1478,9 +1817,6 @@ void func_80041E34(s32 port, u8 *state)
         D_80083A54 = 1;
     }
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80041E34);
-#endif
 
 /* Check a save file's checksum. */
 s16 func_800422AC(u8 *data, CardFile *file)
@@ -1540,9 +1876,6 @@ u8 func_80042420(s32 port)
 }
 
 /* Write the save: add it to the card's Blasto file (or make a new one). */
-#ifdef NON_MATCHING
-/* Matches except that the original uses $fp where this uses $s7 (it never
- * uses $s7, as if built with -ffixed-s7). */
 void func_80042478(s32 port, u8 *state, s16 *next)
 {
     char name[0x20];
@@ -1682,19 +2015,15 @@ void func_80042478(s32 port, u8 *state, s16 *next)
     }
     func_8003DB38(old);
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042478);
-#endif
+
+extern u16 D_800100B0[];
 
 /* Fill in the save file header and copy the data after it. */
-#ifdef NON_MATCHING
-/* The original tests the loop on entry (`i` copied from `sum`) and has an
- * 0x20-byte frame; this folds the test and gets 0x28. */
 void func_80042914(CardFile *file)
 {
-    s32 sum = 0;
-    s32 i;
+    s32 sum, i;
 
+    sum = i = 0;
     strcpy(file->name, D_8007950C[D_80083D0C].name);
     file->size = D_80083C48 + 0x24;
     for (i = 0; i < D_80083C48; i++)
@@ -1705,12 +2034,9 @@ void func_80042914(CardFile *file)
     file->checksum = sum;
     file->magic = 0xDEADBEEF;
     file->title = D_80083D0C;
-    file->unk20 = BOOT_PARAMS->unkB0;
+    file->unk20 = D_800100B0[0];
     func_8003D9C4(file + 1, D_80083C18, D_80083C48);
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/cardai", func_80042914);
-#endif
 
 /* Switch between the two card slots with the pad. */
 u8 func_800429E8(void)
@@ -1784,7 +2110,8 @@ char *D_800834EC = (char *)D_80034D88;
 char *D_800834F0 = (char *)D_80034D98;
 u8 D_800834F4 = 0;
 void *D_800834F8 = NULL;
-u8 D_800834FC[4] = {1, 0, 0xFF, 0xFF};
+u8 D_800834FC[2] = {1, 0};
+s16 D_800834FE = -1;
 char D_80083500[] = "BLOCKS";
 char D_80083508[] = "TITLE";
 char D_80083510[] = "%d";
