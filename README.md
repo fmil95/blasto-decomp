@@ -59,3 +59,11 @@ MATCH: all 6 executables match the originals byte-for-byte.
 ```
 
 If something differs, the line says `FAIL`, shows the expected and built SHA-1, and gives the first differing file offset with its RAM address. The build then exits with an error.
+
+## Contact
+
+<img src="https://i.imgur.com/TDIwKMA.png"/> 
+
+For more discussion, join my Discord server which has a dedicated **#blasto-decomp** channel to talk exclusively about this project:
+
+[![Join the Discord](https://dcbadge.limes.pink/api/server/https://discord.gg/NBFRhENhhj)](https://discord.gg/NBFRhENhhj)
