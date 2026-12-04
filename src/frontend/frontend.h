@@ -68,7 +68,7 @@ extern Screen D_80079164; /* main menu */
 extern POLY_F4 D_80083DD0[2];
 extern DR_MODE D_80083E60[2];
 
-/* ---- elsewhere in FRONTEND (still asm) --------------------------------- */
+/* ---- elsewhere in FRONTEND ---------------------------------------------- */
 
 extern s32 D_80083780; /* the screen has been shown once */
 extern s32 D_8008377C;
@@ -110,14 +110,14 @@ void func_8005E904(void);
 void func_80046E48(s32 mode);
 void func_80047E94(void);
 void func_800488E8(s32 channel, s16 volume);
-void func_80049268(s32 id, s32 sound, s32 volume, s32 a, s32 b, s32 c);
+s32 func_80049268(s32 id, s16 sound, s16 volume, s16 a, s16 b, s32 c);
 void func_8004C5A0(char *name);
 void func_8004CB9C(char *name);
 s32 func_80050D58(s32 handle);
 s32 func_80052898(char *name, char *type);
 void func_80052DC0();
 s32 func_80052E04(void);
-void func_800568B0(s32 handle);
+void *func_800568B0(s32 handle);
 
 /* Per-level table (0x50 bytes each). */
 typedef struct LevelInfo
@@ -184,7 +184,7 @@ extern s32 D_80083CB8; /* right y */
 void func_80046AA0(s32 x, s32 y, char *text, s32 d);
 s32 func_80053888(s32 pad, s32 button);
 s32 func_8004D894();
-void func_8004936C(s32 a, s32 b, s32 c, s32 d);
+s16 func_8004936C(s32 a, s32 b, s32 c, s32 d);
 
 /* Cheats: a button sequence (code, 0-terminated) toggles flag in
  * BootParams.unkB8; letter is shown while the cheat is on. */
@@ -231,10 +231,15 @@ extern Font D_80079A94; /* small font */
 /* An FMV (STR) to play. */
 typedef struct Movie
 {
-    /* 0x00 */ char *file;
-    /* 0x04 */ u8 unk4[0xE - 0x4];
-    /* 0x0E */ u8 unkE;
-    /* 0x0F */ u8 unkF[0x12 - 0xF];
+    /* 0x00 */ s32 pos;     /* CD position, filled in from the file name */
+    /* 0x04 */ s32 sectors; /* file size in sectors */
+    /* 0x08 */ u16 frames;
+    /* 0x0A */ u16 x;
+    /* 0x0C */ u16 y;
+    /* 0x0E */ u8 unkE; /* 24-bit mode */
+    /* 0x0F */ u8 unkF;
+    /* 0x10 */ u8 unk10;
+    /* 0x11 */ u8 unk11;
     /* 0x12 */ u8 unk12; /* play again on error */
     /* 0x13 */ u8 unk13;
 } Movie; /* size 0x14 */
@@ -276,7 +281,9 @@ typedef struct Sprite
     /* 0x0A */ u8 b;
     /* 0x0B */ u8 unkB;
     /* 0x0C */ s16 unkC;
-    /* 0x0E */ u8 unkE[0x14 - 0xE];
+    /* 0x0E */ s16 unkE;
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ s16 unk12;
     /* 0x14 */ s32 flags; /* 0x10: hidden, 0x20: animated */
     /* 0x18 */ s16 unk18;
     /* 0x1A */ s16 unk1A;
@@ -307,7 +314,7 @@ typedef struct SpriteLayout
 } SpriteLayout; /* size 0x14 */
 
 Sprite *func_80059C98(char *name);
-void func_800565B0(char *name, s32 image);
+void *func_800565B0(char *name, s32 image);
 
 #define SPRITE_HIDDEN 0x10
 

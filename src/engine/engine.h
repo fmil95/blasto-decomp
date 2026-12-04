@@ -12,14 +12,18 @@
 /* The game state. */
 typedef struct GameState
 {
-    /* 0x000 */ u8 unk0[0x60];
+    /* 0x000 */ u8 unk0[0x54];
+    /* 0x054 */ s32 unk54;
+    /* 0x058 */ u8 unk58[0x60 - 0x58];
     /* 0x060 */ s32 frame;
     /* 0x064 */ u8 unk64[0x122 - 0x64];
     /* 0x122 */ s16 unk122; /* set while a message is printed */
     /* 0x124 */ u8 unk124[0x164 - 0x124];
     /* 0x164 */ s16 unk164; /* in the memory card screens */
     /* 0x166 */ s16 unk166; /* no messages */
-    /* 0x168 */ u8 unk168[0x260 - 0x168];
+    /* 0x168 */ u8 unk168[0x23C - 0x168];
+    /* 0x23C */ s32 unk23C;
+    /* 0x240 */ u8 unk240[0x260 - 0x240];
     /* 0x260 */ s32 unk260;
     /* 0x264 */ u8 unk264[0x4E8 - 0x264];
 } GameState; /* size 0x4E8 */

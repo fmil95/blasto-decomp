@@ -155,16 +155,14 @@ u32 func_8003D308(void)
 }
 
 /* Size of the second largest free block. */
-#ifdef NON_MATCHING
-/* Matches except that the original sets `largest` with a copy of `second`
- * ($a1) instead of $zero. */
 u32 func_8003D348(void)
 {
     HeapBlock *b;
     u32 second;
     u32 largest;
 
-    largest = second = 0;
+    second = (u8)D_800834A0 >> 8; /* always 0 */
+    largest = second;
     for (b = D_80083C44; b != NULL; b = b->next)
     {
         if (b->size >= largest)
@@ -179,9 +177,6 @@ u32 func_8003D348(void)
     }
     return second;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003D348);
-#endif
 
 /* free: put the block back on the free list, merging it with its neighbours. */
 void func_8003D3A0(void *ptr)
@@ -341,9 +336,6 @@ void func_8003D3A0(void *ptr)
 
 /* malloc: take `size` bytes from the free block highest in memory, or with
  * `fromLargest` from the largest one. */
-#ifdef NON_MATCHING
-/* Matches except for the `top` branch: the original copies `top` to `b`
- * ($a0) and works on that, where this works on `top` itself. */
 void *func_8003D6EC(u32 size, s32 fromLargest)
 {
     char text[0x80];
@@ -425,7 +417,6 @@ void *func_8003D6EC(u32 size, s32 fromLargest)
     else if (top != NULL)
     {
         b = top;
-        block = b;
         if (b->size - size >= 12)
         {
             b->size -= size;
@@ -433,6 +424,7 @@ void *func_8003D6EC(u32 size, s32 fromLargest)
         }
         else
         {
+            block = b;
             size = b->size;
             if (block->next != NULL)
             {
@@ -469,12 +461,6 @@ void *func_8003D6EC(u32 size, s32 fromLargest)
     }
     return block;
 }
-#else
-const char D_80034BE8[] = "NewMalloc almost ran out of space allocating %d, largest block %d";
-const char D_80034C2C[] = "NewMalloc ran out of space trying %d, largest block %d, total free %d";
-const char D_80034C74[] = "MALLOC Block %d %d available wanted %d\n";
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003D6EC);
-#endif
 
 /* memcpy, a word at a time when both pointers are aligned. */
 void func_8003D9C4(void *dst, void *src, s32 size)
@@ -635,9 +621,6 @@ void func_8003DCB0(char *message)
 /* Move the allocation `ptr` to a free block higher in memory (or slide it
  * down into the free block right before it). Returns the new address, or
  * NULL if it was not moved. */
-#ifdef NON_MATCHING
-/* Same code; the original increments D_800834A0 before reading the header
- * and keeps `needed` in $v1, `best` in $a3 and `b` in $a1. */
 void *func_8003DD48(void *ptr)
 {
     u32 saved[3];
@@ -658,15 +641,15 @@ void *func_8003DD48(void *ptr)
         return NULL;
     }
     D_800834A0++;
-    size = ((u32 *)ptr)[-1];
+    size = *((u32 *)ptr - 1);
     size &= 0xFFFFFF;
     size -= 4;
     needed = (size + 7) & ~3;
-    best = NULL;
     if (needed < 12)
     {
         needed = 12;
     }
+    best = NULL;
     adjacent = 0;
     for (b = D_80083C44; b != NULL; b = b->next)
     {
@@ -718,6 +701,8 @@ void *func_8003DD48(void *ptr)
         func_8003DB38(ptr);
         return new;
     }
+    /* Sliding down: the copy can overwrite the block's last word and the
+     * first three words (the free-list links), so save them. */
     last = (u8 *)ptr - (u8 *)best;
     last = (last + size + best->size) / 4 - 1;
     p = ptr;
@@ -733,7 +718,7 @@ void *func_8003DD48(void *ptr)
     func_8003DB38(ptr);
     new = func_8003DAC8(size, 0, 0);
     p = new;
-    memmove(new, ptr, size);
+    memmove((u8 *)new, ptr, size);
     if (last > 0 && last < words)
     {
         new[last] = lastWord;
@@ -748,9 +733,6 @@ void *func_8003DD48(void *ptr)
     }
     return new;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/heap", func_8003DD48);
-#endif
 
 /* Move the allocation that *a (and *b, *c, *d, which must point to the same
  * one) refer to lower in the heap, and update the pointers. */

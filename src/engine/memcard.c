@@ -6,27 +6,33 @@
 #include "engine.h"
 #include <kernel.h>
 
+/* The whole original frontend keeps the running script in $s7 (see draw.c),
+ * so this TU must not allocate it either. */
+typedef struct Script
+{
+    /* 0x00 */ u8 unk0[0x40];
+    /* 0x40 */ s32 result;
+} Script;
+
+register Script *script asm("s7");
+
 extern char *D_800797E8[2]; /* "bu00:", "bu10:" */
 extern char D_8008353C[];   /* "*" */
 
 s32 func_80050D58(s32 handle);
 s32 func_800545EC(void *tim);
 TIM_IMAGE *func_800545F8(TIM_IMAGE *image);
-u16 func_80043F2C(u8 c);
+s32 func_80043F2C(u8 c);
 u8 func_80043DE4(u32 c);
 
 /* Shift-JIS punctuation and the ASCII characters they stand for. */
 extern u16 D_800797FC[33];
 extern u8 D_80079840[33];
 
-/* Shift-JIS ranges for digits, upper and lower case letters. */
-typedef struct SjisRange
-{
-    /* 0x0 */ u16 sjis;
-    /* 0x2 */ u16 ascii;
-} SjisRange;
-
-extern SjisRange D_800797F0[3];
+/* Shift-JIS ranges for digits, upper and lower case letters: pairs of
+ * (first Shift-JIS code, first ASCII character). */
+extern u16 D_800797F0[];
+extern u16 D_800797F2[];
 
 /* ---- small .bss (COMMON) ------------------------------------------------ */
 /* Software card events (end of I/O, error, timeout, new card). */
@@ -161,9 +167,6 @@ void func_80042FFC(void)
 
 /* Check the card in `port`: whether there is one, whether it is formatted,
  * and how many blocks are free. */
-#ifdef NON_MATCHING
-/* Same logic; the original shares more of the case tails and keeps -1 in
- * $s3 for the whole function. */
 CardSlot *func_80043044(s32 port)
 {
     s32 count;
@@ -186,7 +189,9 @@ CardSlot *func_80043044(s32 port)
         {
             case -2:
                 slot->unk0 = 0;
-                /* fallthrough */
+                slot->status = result;
+                slot->unk1 = -1;
+                break;
             case -4:
                 slot->status = result;
                 slot->unk1 = -1;
@@ -200,26 +205,28 @@ CardSlot *func_80043044(s32 port)
                     if (result >= 0)
                     {
                         retry = 0;
-                        slot->unk3 = result;
                         slot->unk1 = count;
+                        slot->unk3 = result;
                     }
                     else
                     {
                         switch (result)
                         {
-                            case -3:
-                                func_80043344(port);
-                                break;
                             case -2:
                                 retry = 0;
                                 slot->unk0 = 0;
-                                /* fallthrough */
+                                slot->status = result;
+                                slot->unk1 = -1;
+                                break;
                             case -5:
                                 retry = 0;
                                 slot->status = result;
                                 slot->unk1 = -1;
                                 break;
-                            case -1:
+                            case -3:
+                                func_80043344(port);
+                                break;
+                            default:
                                 retry = 0;
                                 break;
                         }
@@ -227,16 +234,15 @@ CardSlot *func_80043044(s32 port)
                 } while (retry);
                 break;
         }
-        return slot;
     }
-    slot->status = -2;
-    slot->unk0 = result;
-    slot->unk1 = -1;
+    else
+    {
+        slot->status = -2;
+        slot->unk0 = result;
+        slot->unk1 = -1;
+    }
     return slot;
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043044);
-#endif
 
 /* Check that the card in `port` is formatted: 1 ok, -4 not formatted,
  * -2 no card, -5 error. */
@@ -466,41 +472,39 @@ s32 func_80043838(CardDirEntry *entry, s32 port)
 }
 
 /* Wipe the card in `port`: mode 1 the header block, mode 2 every block. */
-#ifdef NON_MATCHING
-/* The original tests the mode with beqz, bltz and slti (== 0, < 0, < 3);
- * this gives beqz and sltiu. */
 void func_800438A0(s32 port, u8 mode)
 {
     u8 buf[0x80];
     s16 i;
 
-    if (mode > 0 && mode < 3)
+    switch (mode)
     {
-        for (i = 0; i < 0x80; i++)
-        {
-            buf[i] = 0xFF;
-        }
-        func_80042FFC();
-        _card_clear(port);
-        if (func_80042F88() != 0)
-        {
-            return;
-        }
-        _card_write(port, 0, buf);
-        func_80042F88();
-        if (mode == 2)
-        {
-            for (i = 1; i < 0x400; i++)
+        case 0:
+            break;
+        case 1:
+        case 2:
+            for (i = 0; i < 0x80; i++)
             {
-                _card_write(port, i, buf);
-                func_80042F88();
+                buf[i] = 0xFF;
             }
-        }
+            func_80042FFC();
+            _card_clear(port);
+            if (func_80042F88() != 0)
+            {
+                return;
+            }
+            _card_write(port, 0, buf);
+            func_80042F88();
+            if (mode == 2)
+            {
+                for (i = 1; i < 0x400; i++)
+                {
+                    _card_write(port, i, buf);
+                    func_80042F88();
+                }
+            }
     }
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_800438A0);
-#endif
 
 /* Read `size` bytes of a save into `buf` (three tries). */
 s16 func_800439A4(CardDirEntry *entry, u8 *buf, s32 size, s32 port)
@@ -543,7 +547,75 @@ s16 func_800439A4(CardDirEntry *entry, u8 *buf, s32 size, s32 port)
     return result;
 }
 
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043AAC);
+/* Write `size` bytes of `data` (a save with its header) to the file `name`,
+ * creating it if `entry` is NULL or too small (three tries). */
+s16 func_80043AAC(CardDirEntry *entry, char *name, void *data, s32 size, s32 port)
+{
+    char path[0x20];
+    s16 result = 0;
+    u8 *header = data;
+    s32 i = port != 0;
+    u8 tries = 3;
+    u8 create;
+    s32 fd;
+
+    strcpy(path, D_800797E8[i]);
+    strncat(path, name, 20);
+    create = entry == NULL;
+    while (tries--)
+    {
+        if ((!create && entry->unk18 < header[3] << 13) || result < 0)
+        {
+            if (D_80083BB0[i].unk1 < header[3] - (entry->unk18 >> 13))
+            {
+                return -12;
+            }
+            create = 1;
+            if ((s16)func_80043838((CardDirEntry *)name, port) < 0)
+            {
+                return -8;
+            }
+        }
+        if (create)
+        {
+            if (D_80083BB0[i].unk1 < header[3])
+            {
+                return -12;
+            }
+            fd = open(path, (header[3] << 16) | 0x200);
+            if (fd < 0)
+            {
+                result = -10;
+                func_8003D13C();
+                continue;
+            }
+            close(fd);
+        }
+        fd = open(path, 2);
+        if (fd >= 0)
+        {
+            VSync(0);
+            if (write(fd, data, size) == size)
+            {
+                if (close(fd) == fd)
+                {
+                    return 1;
+                }
+                result = -7;
+            }
+            else
+            {
+                result = -8;
+                close(fd);
+            }
+        }
+        else
+        {
+            result = -6;
+        }
+    }
+    return result;
+}
 
 /* Copy the icon (16x16, 4-bit) and its CLUT from the TIM `name`. */
 void func_80043CA4(u8 *icon, char *name)
@@ -584,48 +656,65 @@ u8 func_80043D08(u16 *src, char *dst, u8 *header)
 }
 
 /* One Shift-JIS character to ASCII (0xFF if unknown). */
-#ifdef NON_MATCHING
-/* Same logic; the original has an 8-byte frame and keeps the swapped value
- * both as an int and as a u16. */
 u8 func_80043DE4(u32 c)
 {
-    u8 unused[8];
+    u8 pad[8];
     u8 result = 0xFF;
-    s32 x = ((c & 0xFF) << 8) | ((c >> 8) & 0xFF);
-    u16 sjis = x;
     s32 i;
+    u16 s;
+    u8 x;
+    u32 hi;
+    u32 lo;
 
-    if ((sjis >> 8) == 0 || (x & 0xFF) == 0)
+    hi = c >> 8;
+    lo = c & 0xFF;
+    hi &= 0xFF;
+    lo <<= 8;
+    do
     {
-        return 0;
+        s = lo | hi;
+        if ((s >> 8) == 0)
+        {
+            goto ret0;
+        }
+    } while (0);
+    if ((u8)s == 0)
+    {
+ret0:
+        return (c & 0xFF00) >> 16; /* always 0 */
     }
-    if ((u16)(x - 0x8260) < 26)
+    x = s;
+    if ((u16)(s - 0x8260) < 26)
     {
         result = x - 0x1F;
     }
-    else if ((u16)(x - 0x8281) < 26)
+    else if ((u16)(s - 0x8281) < 26)
     {
         result = x - 0x20;
     }
-    else if ((u16)(x - 0x824F) < 10)
-    {
-        result = x - 0x1F;
-    }
     else
     {
-        for (i = 0; i < 33; i++)
+        i = 0;
+        if ((u16)(s - 0x824F) < 10)
         {
-            if (D_800797FC[i] == sjis)
+            result = x - 0x1F;
+        }
+        else
+        {
+            for (; i < 33; i++)
             {
-                result = D_80079840[i];
+                if (D_800797FC[i] == s)
+                {
+                    result = D_80079840[i];
+                }
             }
         }
     }
-    return result;
+    do
+    {
+        return result;
+    } while (0);
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043DE4);
-#endif
 
 /* Convert an ASCII title to Shift-JIS. */
 void func_80043EB0(char *src, u8 *dst)
@@ -647,13 +736,12 @@ void func_80043EB0(char *src, u8 *dst)
 char D_8008353C[] = "*";
 
 /* One ASCII character to Shift-JIS (0 if it has none). */
-#ifdef NON_MATCHING
-/* Same logic; `range` and `group` swap registers and the final branch is
- * laid out the other way round. */
-u16 func_80043F2C(u8 c)
+s32 func_80043F2C(u8 c)
 {
     s32 range = 0;
     u8 group = 0;
+    s32 off;
+    s32 ch;
 
     if ((u8)(c - 0x20) < 16)
     {
@@ -686,12 +774,11 @@ u16 func_80043F2C(u8 c)
     {
         return 0;
     }
-    if (group)
+    if (group == 0)
     {
-        return D_800797FC[c - (group + 31)];
+        return D_800797F0[range * 2] + c - D_800797F2[range * 2];
     }
-    return D_800797F0[range].sjis + c - D_800797F0[range].ascii;
+    ch = c;
+    off = group + 31;
+    return D_800797FC[ch - off];
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/engine/memcard", func_80043F2C);
-#endif
