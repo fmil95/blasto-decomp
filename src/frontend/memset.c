@@ -1,6 +1,6 @@
 #include "memset.h"
 
-void *func_8005EAD0(void *dst, s32 c, u32 size) 
+void *func_8005EAD0(void *dst, s32 c, u32 size)
 {
     asm("
         andi       $a1, $a1, 0xFF       
