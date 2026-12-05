@@ -2,89 +2,15 @@
  * texture.c: textures and VRAM.
  */
 
-#include "frontend.h"
-
-typedef struct Script
-{
-    /* 0x00 */ u8 unk0[0x40];
-    /* 0x40 */ s32 result;
-} Script;
-
-register Script *script asm("s7");
-
-typedef struct ScriptArg
-{
-    /* 0x00 */ s32 type;
-    /* 0x04 */ void *ptr;
-    /* 0x08 */ s32 value;
-    /* 0x0C */ u8 unkC[0x1C - 0xC];
-} ScriptArg; /* size 0x1C */
-
-#define ARGS ((ScriptArg *)0x1F800000)
-
-struct TexEntry;
-
-typedef struct TexInfo
-{
-    s32 w0;
-    s32 w1;
-    s32 w2;
-} TexInfo;
-
-typedef struct TexBits
-{
-    u32 pad0 : 16;
-    u32 w : 10;
-    u32 pad1 : 6;
-    u32 h : 10;
-    u32 pad2 : 22;
-} TexBits;
-
-/* Callees in this file and elsewhere. */
-void func_80054944(s32 a, s32 b);
-void *func_8005EAD0(void *dst, s32 c, u32 size);
-s32 func_80056170(s32 a0);
-void func_800566B0(s32 a0);
-s32 func_800548D4(s32 a);
-void func_80054CB4(void);
-void func_80054D3C(void);
-void func_80055CDC();
-void func_8003D13C(void);
-s32 func_80056E5C(s32 a0, s32 a1);
-void func_80054A88(s32 a, s32 b);
-s32 func_80054564(u32 *p, u32 *out);
-s32 func_80054BC8(s32 a, s32 b, s32 c, s32 d);
-void func_8004A3B8(s32 a, s16 b, s16 c, s16 d, s16 e);
-void func_80054B6C(s32 a);
-s32 func_800553A0(s32 a, char *b);
-void func_8003DC40(char *message);
-s32 func_8004B1CC(s32 a, s16 b, s16 c);
-void func_8004B054(s32 a, s16 b, s16 c, s16 d, s16 e);
-s32 func_800567B0(s32 a);
-void func_8003DB38(void *a);
-s32 func_8004A540(s32 a, s16 b, s16 c);
-void func_80052688(char *name, void *cb, s32 arg, s32 unused, s32 file, s32 line, s32 pad, s32 buf, s32 a8);
-s32 func_800556C0(s32 a0, s32 a1, struct TexEntry *a2);
-void func_8004DF4C(s32 a, s32 b, s32 c, s32 d);
-void func_8004DFC0(s32 *a, s32 b, s32 c, s32 d);
-void func_80055544(s16 lvl, s16 idx, u8 bits);
-void func_80054654(s32 pkt, s32 a1, s32 flags);
-void func_80056880(s32 a0, s32 *a1);
-void func_8004B370(s32 a, s16 b);
-void func_8004DDAC(s32 a, s32 b, s32 c, s32 d);
-
-/* Data defined elsewhere. */
-extern u8 D_801BB308[];
-extern void *D_800836E0;
-extern u8 D_8007A594[];
-extern char D_800837A4[];
-extern u8 D_801BB5B0[];
-extern s32 D_80083BD0;
-extern MATRIX D_80087EF8;
-extern MATRIX D_801BC1A0;
-extern u8 *D_801BB498[];
-extern DR_MODE D_80084568[];
-extern DR_MODE D_80084580[];
+#include "texture.h"
+#include <ctype.h>
+#include "../engine/heap.h"
+#include "../engine/script.h"
+#include "audio.h"
+#include "display.h"
+#include "sound.h"
+#include "soundsys.h"
+#include "texload.h"
 
 /* Small data placed by the bss blob (or another file); tentative definitions
  * keep the %gp_rel accesses here. */
@@ -758,26 +684,6 @@ void func_80055544(s16 lvl, s16 idx, u8 bits)
     }
 }
 const char D_80035A7C[] = "Out of VRAM allocating texture %d %d";
-/* VRAM texture slot (see func_800556C0 / func_800568B0). */
-typedef struct TexEntry
-{
-    /* 0x00 */ u32 w : 8;
-    /* 0x01 */ u32 h : 8;
-    /* 0x02 */ u32 x : 10;
-    u32 pad0 : 6;
-    /* 0x04 */ u32 y : 10;
-    u32 bpp : 4;
-    u32 pad1 : 2;
-    /* 0x06 */ u32 idx : 8;
-    /* 0x07 */ u32 u : 8;
-    /* 0x08 */ u32 v : 8;
-    /* 0x09 */ u32 clut : 12;
-    u32 level : 4;
-    /* 0x0B */ u32 bits : 8;
-} TexEntry;
-
-extern TexEntry D_80084598;
-
 /* Reserves a w x h slot in the VRAM quadtree; returns 0 when VRAM is full. */
 s32 func_800556C0(s32 w, s32 h, TexEntry *entry)
 {
@@ -1345,8 +1251,8 @@ void *func_800565B0(char *name, s32 image)
         tim = ((TexInfo * (*)(s32)) func_800568B0)(image);
         if (tim == 0)
         {
-            ((TexBits *)(node + 0x1C))->h = 0;
-            ((TexBits *)(node + 0x1C))->w = 0;
+            ((TexEntry *)(node + 0x1C))->y = 0;
+            ((TexEntry *)(node + 0x1C))->x = 0;
             sprintf(buf, "Texture space unavailable for %s\n", (char *)(node + 8));
             func_8003DCB0(buf);
         }
@@ -1426,7 +1332,7 @@ s32 func_800567B0(s32 name)
             return 0;
         }
         r = (s32)func_800565B0((char *)name, 0);
-        func_80052688(path, func_80056880, r, 1, (s32)D_800837A4, 0x915, 1, 0, 0);
+        func_80052688(path, (void (*)(s32, s32))func_80056880, r, 1, (s32)D_800837A4, 0x915, 1, 0, 0);
     }
     return r;
 }

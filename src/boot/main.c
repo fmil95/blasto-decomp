@@ -199,7 +199,7 @@ void InitSystem(void)
 void main(void)
 {
     InitSystem();
-    memset(BOOT_PARAMS, 0, sizeof(BootParams));
+    memset((u8 *)BOOT_PARAMS, 0, sizeof(BootParams));
     memcpy(BOOT_PARAMS->exeName, "FRONTEND", 9);
     BOOT_PARAMS->unk18 = 110;
     BOOT_PARAMS->unk1C = 110;

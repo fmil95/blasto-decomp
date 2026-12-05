@@ -3,13 +3,8 @@
  * fatal error handlers. Shared by FRONTEND.EXE and the game.
  */
 
-#include "engine.h"
-
-extern u8 D_801BFC50[];                          /* end of the executable's .bss */
-void *func_8005EAD0(void *dst, s32 c, u32 size); /* memset */
-
-extern s32 D_80083BDC;
-extern s32 D_8008374C;
+#include "heap.h"
+#include "../frontend/pad.h"
 
 /* ---- .sdata ------------------------------------------------------------- */
 s32 D_80083488 = 0;

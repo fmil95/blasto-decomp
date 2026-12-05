@@ -2,36 +2,11 @@
  * texload.c: texture loading.
  */
 
-#include "frontend.h"
-
-typedef struct TexInfo
-{
-    s32 w0;
-    s32 w1;
-    s32 w2;
-} TexInfo;
-
-typedef struct TexBits
-{
-    u32 pad0 : 16;
-    u32 w : 10;
-    u32 pad1 : 6;
-    u32 h : 10;
-    u32 pad2 : 22;
-} TexBits;
-
-/* Callees in this file and elsewhere. */
-void func_8003D13C(void);
-void func_8003DB38(void *a);
-void func_8003DCB0(char *msg);
-void func_800566B0(s32 a0);
-void *func_800568B0(s32 handle);
-s32 func_80056E5C(s32 a0, s32 a1);
-void func_8005E8F4();
-
-/* Data defined elsewhere. */
-extern char D_80035AB8[]; /* "Texture space unavailable for %s\n" (texture.c) */
-extern char D_80083C88[];
+#include "texload.h"
+#include "gp.h"
+#include "../engine/heap.h"
+#include "pad.h"
+#include "texture.h"
 
 /* Small data placed by the bss blob (or another file); tentative definitions
  * keep the %gp_rel accesses here. */
@@ -61,8 +36,8 @@ next:
         tim = ((TexInfo * (*)(s32)) func_800568B0)(*(s32 *)(node + 0x30) + *(s32 *)(node + 0x2C));
         if (tim == NULL)
         {
-            ((TexBits *)(node + 0x1C))->h = 0;
-            ((TexBits *)(node + 0x1C))->w = 0;
+            ((TexEntry *)(node + 0x1C))->y = 0;
+            ((TexEntry *)(node + 0x1C))->x = 0;
             sprintf(D_80083C88, D_80035AB8, node + 8);
             func_8003DCB0(D_80083C88);
         }
@@ -92,7 +67,7 @@ next:
         goto next;
     }
 }
-char *func_80056D38(s32 a0)
+TexInfo *func_80056D38(s32 a0)
 {
     s32 s0;
 
@@ -104,7 +79,7 @@ char *func_80056D38(s32 a0)
             {
                 return 0;
             }
-            return (char *)(s0 + 0x1C);
+            return (TexInfo *)(s0 + 0x1C);
         }
     }
     func_8003D13C();

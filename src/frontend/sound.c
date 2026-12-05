@@ -2,129 +2,25 @@
  * sound.c: sound effect playback on the SPU voices, XA streaming setup.
  */
 
-#include "frontend.h"
+#include "sound.h"
+#include "gp.h"
+#include <ctype.h>
+#include "../engine/heap.h"
+#include "../engine/script.h"
+#include "cd.h"
+#include "lfs.h"
+#include "seqmark.h"
+#include "texture.h"
 
-s32 func_8004F7A4(s16 access, s16 seq, s16 data);
-extern u8 D_80083B30[];
 s32 D_80083BD8;
-void func_8003D9C4(void *dst, void *src, s32 size);
-void func_8003DB38(void *ptr);
-s32 func_80050AB4(char *name, s32 b, s32 c, s32 d);
-s32 func_80052948(void);
-void func_800515E4(s32 a);
-s32 func_800548D4(s32 a);
-void func_80054944(s32 a, s32 b);
-extern void *D_80083C08;
-extern char D_80084438[];
-extern char D_80035A28[];
-typedef struct SndSlot
-{
-    s32 a, b, c, d, e, f;
-} SndSlot;
-extern SndSlot D_801BAF70[];
-/* Channel-mute rule sets (16 of 0x34 bytes; D_800840FA is the same data from .ch on). */
-typedef struct SndRules
-{
-    /* 0x00 */ u8 count;
-    /* 0x01 */ u8 sel;
-    /* 0x02 */ u8 ch[16];
-    /* 0x12 */ u8 lo[16];
-    /* 0x22 */ u8 hi[16];
-    /* 0x32 */ u8 unk32;
-    /* 0x33 */ u8 unk33;
-} SndRules;
-extern SndRules D_800840F8[];
-typedef struct SndBank
-{
-    u8 x[16];
-    u8 y[16];
-    u8 z[20];
-} SndBank;
-extern SndBank D_800840FA[];
-extern s32 D_8007A3D0[32];
-extern char D_80083700[];
+
 /* Tentative (common) definitions: the original accesses these gp-relative. */
 s32 D_80083710;
 GameState *D_80083C04;
 s32 D_80083718;
 s32 D_80083714;
-extern char D_80035A1C[];
-extern char D_800836F8[];
-extern char D_800359F8[];
-extern char D_80083708[];
-extern char D_800359D0[];
-extern char D_800359E0[];
-extern char D_800359EC[];
-void func_80051070(s32 a, s32 b, s32 c);
-s32 func_80050A4C(s32 *entry);
-void func_800511F0(s32 *entry);
-void func_800523A8(u_char status, u_char *result);
-void func_80052428(u_char status, u_char *result);
-void func_80051D14(u_char status, u_char *result);
-void func_800524EC();
-void func_80052090(void);
-s32 func_80052AC0(void);
-s32 func_80052B74(void);
-s32 func_80052E10(void);
-void func_80052C24(void);
-void func_80051390(void);
-extern u8 D_801BA4E0[]; /* one-sector read buffer */
-
-/* An open file (see func_80050AB4). */
-typedef struct CdEntry
-{
-    /* 0x00 */ char name[0x40];
-    /* 0x40 */ CdlFILE file;
-    /* 0x58 */ s32 pos;
-    /* 0x5C */ s32 start;
-} CdEntry;
-
-/* A queued CD read request (list head in D_800836E0). */
-typedef struct CdReq
-{
-    /* 0x00 */ s32 unk0;
-    /* 0x04 */ s32 unk4;
-    /* 0x08 */ u8 *entry;
-    /* 0x0C */ s32 offset;
-    /* 0x10 */ s32 size;
-    /* 0x14 */ void (*cb2)(s32, s32);
-    /* 0x18 */ s32 unk18;
-    /* 0x1C */ void (*cb)(s32, s32);
-    /* 0x20 */ s32 unk20;
-    /* 0x24 */ s32 unk24;
-    /* 0x28 */ s32 busy;
-    /* 0x2C */ s32 unk2C;
-    /* 0x30 */ s32 unk30;
-    /* 0x34 */ struct CdReq *next;
-    /* 0x38 */ s32 unk38;
-    /* 0x3C */ s32 unk3C;
-    /* 0x40 */ s32 unk40;
-    /* 0x44 */ s32 unk44;
-} CdReq;
 
 #define CD_HEAD ((CdReq *)D_800836E0)
-s32 func_80051A90();
-void func_80050EEC(s32 a, s32 *b);
-void func_8003DC40(char *message);
-void func_8005E8F4(); /* reloads $gp (used in CD callbacks) */
-void *func_8005E05C(char *a);
-void *func_80051268(char *name);
-extern char toupper(char);
-extern s32 D_801BAF74[];
-extern s32 D_801BAF78[];
-extern s32 D_801BAF7C[];
-extern s32 D_801BAF80[];
-extern s32 D_801BAF84[];
-void func_80052940(s32 *a);
-
-/* The script being executed; kept in $s7 by the dispatcher. */
-typedef struct Script
-{
-    /* 0x00 */ u8 unk0[0x40];
-    /* 0x40 */ s32 result;
-} Script;
-
-register Script *script asm("s7");
 
 /* Small data owned by this file, in address order. */
 char D_80083664[8] = "sound.c";
@@ -241,7 +137,7 @@ void *func_80050A58(void)
 {
     u8 *p = (u8 *)func_800548D4(D_80083BD8);
 
-    func_8003D9C4(p, D_80083C08, 0x60);
+    func_8003D9C4(p, (void *)D_80083C08, 0x60);
     func_8003D9C4(p + 0x40, (u8 *)D_80083C08 + 0x40, 0x18);
     return p;
 }
@@ -273,7 +169,7 @@ s32 func_80050AB4(char *name, s32 b, s32 c, s32 d)
     if (strncmp(name, D_800359D0, 12) != 0 && strcmp(name, D_800359E0) != 0 && strcmp(name, D_800359EC) != 0)
     {
         strcpy(buf, name);
-        f = func_8005E05C(buf);
+        f = (u8 *)func_8005E05C(buf);
         if (f == 0)
         {
             return 0;
@@ -423,7 +319,8 @@ void func_80050F00(s32 name, void *b, s32 c, s32 d, s32 *done, s32 f)
         *done = -1;
         return;
     }
-    func_80051A90(entry, c, d, (s32)func_80050EEC, 0, (s32)done, (s32)b, 0, f, (s32)D_80083700, 0x1AE, 1, 0);
+    func_80051A90(entry, c, d, (void (*)(s32, s32))func_80050EEC, 0, (s32)done, (s32)b, 0, f, (s32)D_80083700, 0x1AE, 1,
+                  0);
     func_800515E4(0);
 }
 void func_80050FEC(s32 a, s32 *entry)
@@ -462,7 +359,7 @@ void func_80051070(s32 entry, s32 b, s32 c)
     p = (s32 *)func_800548D4(D_800836B4);
     p[0] = b;
     p[1] = c;
-    func_80051A90(entry, -1, c, (s32)func_80051038, 0, (s32)p, h, 0, 0, (s32)D_80083700, 0x1E8, 0, 1);
+    func_80051A90(entry, -1, c, func_80051038, 0, (s32)p, h, 0, 0, (s32)D_80083700, 0x1E8, 0, 1);
     while (D_800836E0 != 0)
     {
         func_800515E4(0);
@@ -706,7 +603,7 @@ void func_800515E4(s32 a)
             }
             break;
         case 2:
-            func_800524EC(CD_HEAD->entry, CD_HEAD->offset, 1);
+            ((void (*)(u8 *, s32, s32))func_800524EC)(CD_HEAD->entry, CD_HEAD->offset, 1);
             return;
         case 4:
             if (CdSync(1, res) == CdlComplete)

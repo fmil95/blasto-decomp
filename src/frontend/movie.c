@@ -2,74 +2,14 @@
  * Movie (STR) playback.
  */
 
-#include "frontend.h"
+#include "movie.h"
 #include <libpress.h>
-
-/* The whole original frontend keeps the running script in $s7 (see draw.c),
- * so this TU must not allocate it either. */
-typedef struct Script
-{
-    /* 0x00 */ u8 unk0[0x40];
-    /* 0x40 */ s32 result;
-} Script;
-
-register Script *script asm("s7");
-
-/* MDEC decoding state. */
-typedef struct DecEnv
-{
-    /* 0x00 */ u_long *buf[2]; /* run-level buffers */
-    /* 0x08 */ s8 index;
-    /* 0x09 */ u8 unk9[0xC - 0x9];
-    /* 0x0C */ u_long *unkC; /* sector decode block */
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ RECT rect[2]; /* where the two frames go in VRAM */
-    /* 0x22 */ s8 rectIndex;
-    /* 0x23 */ u8 unk23;
-    /* 0x24 */ s16 x;
-    /* 0x26 */ s16 y;
-    /* 0x28 */ s16 unk28;
-    /* 0x2A */ s16 unk2A;
-    /* 0x2C */ u_long *unk2C; /* 64K scratch */
-    /* 0x30 */ volatile u8 done;
-    /* 0x31 */ u8 unk31[0x34 - 0x31];
-    /* 0x34 */ u_long *table;
-} DecEnv;
-
-extern DecEnv D_80083FC0;
-extern u_long *D_80083FC4; /* run-level decode buffer 1 */
-extern u_long *D_80083FCC; /* run-level decode buffer 2 */
-extern u_long *D_80083FF4; /* frame header block */
-extern u8 D_80083FE2;      /* the decoded frame index */
-extern s8 D_80083FC8;      /* which run-level buffer feeds DecDCTin */
-extern u8 D_800835AC;      /* stream stalled (retry needed) */
-extern s16 D_8008378C;     /* frames left */
-extern s32 D_80083790;     /* quant pending */
-extern s32 D_80083784;     /* decode error count */
-extern s16 D_80083FD0;     /* block height */
-extern s16 D_80083FE8;     /* slice height */
-extern s16 D_80083FEA;     /* frame height in slices */
-extern u_long *D_80083FEC; /* sector ring buffer */
-extern u8 D_80083FF1;
-extern RECT D_80083FE4; /* rect of the next decoded slice */
-extern s32 D_801BB4E8;
-extern RECT D_80083AAC;
-u8 func_800453E0(void);
-s32 func_80045580(s32 pos, CdlCB callback);
-void func_800455FC(u8 status);
-
-u_long *func_80045100(DecEnv *env, u8 b);
-void func_80044E40(void);
-void func_80044E28(void);
-s32 func_80044820(u8 a);
-void func_80044720(void);
-void func_80045434(void);
-s16 func_80044BAC(u8 a);
-s32 func_80044D78(void (*decoded)(), u8 mode, void (*callback)());
-void func_8004507C(DecEnv *env, u8 b);
-s32 func_800444AC(DecEnv *env, u8 a1, u8 a2);
-void func_800445BC(DecEnv *env, u16 dx, u16 dy, u8 mode);
-s32 func_800454E0(s32 pos);
+#include "../engine/heap.h"
+#include "../engine/script.h"
+#include "display.h"
+#include "pad.h"
+#include "sound.h"
+#include "soundsys.h"
 
 /* ---- small .bss (COMMON) ------------------------------------------------ */
 u8 D_80083AC4; /* frames dropped */
@@ -445,9 +385,6 @@ void func_80044720(void)
 /* Restart the MDEC stream with the func_80044E40 decoding callback, then run
  * the movie main loop (decode packets, feed the MDEC, pause handling, one
  * frame, DISPENV update). */
-extern DISPENV D_800840B0[2]; /* the movie display environments */
-void func_80046D20(s32 vol);
-void func_8004533C(DecEnv *env);
 
 s32 func_80044820(u8 arg)
 {
@@ -574,7 +511,7 @@ s16 func_80044BAC(u8 mode)
 }
 
 /* Set up MDEC and start streaming (five tries). */
-s32 func_80044D78(void (*decoded)(), u8 mode, void (*callback)())
+s32 func_80044D78(void (*decoded)(void), u8 mode, void (*callback)(void))
 {
     u8 tries = 5;
 

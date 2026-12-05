@@ -2,194 +2,17 @@
  * soundsys.c: sound banks (VAB), sequences and sound channel playback.
  */
 
-#include "frontend.h"
+#include "soundsys.h"
+#include <abs.h>
+#include "../engine/heap.h"
+#include "audio.h"
+#include "cd.h"
+#include "seqmark.h"
+#include "sound.h"
 
-struct SndChan *func_8004BF14(s16 a, s32 b, s16 c);
-s32 func_8004B60C(s16 id);
-struct SndChan *func_8004C040(struct SndChan *a);
-struct VabWork *func_80046F40(struct VabWork *vab, s32 body, s32 size);
-void SsSetSerialAttr(s32 a, s32 b, s32 c);
-void SsSetSerialVol(s32 a, s32 b, s32 c);
-s16 SsVabTransBodyPartly(s32 a, s32 b, s16 vab);
-s16 SsVabTransCompleted(s32 a);
-s32 func_8004B654(void);
-s32 func_80051304(s32 a);
-extern struct VabWork *D_801BC390[];
-extern struct SeqEntry *D_801BBC18[];
-/* A VAB transfer (func_80046EB8). */
-typedef struct Tone
-{
-    /* 0x00 */ u16 flags; /* low 5 bits: type */
-    /* 0x02 */ u8 slot;   /* D_801BC390 index */
-    /* 0x03 */ u8 unk3;
-    /* 0x04 */ s8 unk4;
-    /* 0x05 */ u8 unk5;
-    /* 0x06 */ u8 unk6;
-    /* 0x07 */ u8 unk7;
-    /* 0x08 */ u8 unk8;
-    /* 0x09 */ u8 vol;
-    /* 0x0A */ s16 pan;
-    /* 0x0C */ u8 defVol;
-    /* 0x0D */ u8 unkD;
-    /* 0x0E */ s16 defPan;
-    /* 0x10 */ s8 unk10;
-    /* 0x11 */ u8 unk11;
-    /* 0x12 */ u8 unk12;
-    /* 0x13 */ u8 unk13;
-    /* 0x14 */ s32 voices; /* bit mask */
-} Tone;                    /* size 0x18 */
-/* VAB program attributes (libsnd ProgAtr). */
-typedef struct VabProg
-{
-    /* 0x00 */ u8 tones;
-    /* 0x01 */ u8 mvol;
-    /* 0x02 */ u8 prior;
-    /* 0x03 */ u8 mode;
-    /* 0x04 */ u8 mpan;
-    /* 0x05 */ u8 pad5[0x3];
-    /* 0x08 */ s32 vags; /* index of the program's block of 16 tones */
-    /* 0x0C */ u8 padC[0x4];
-} VabProg; /* size 0x10 */
-/* VAB tone attributes (libsnd VagAtr). */
-typedef struct VabVag
-{
-    /* 0x00 */ u8 prior;
-    /* 0x01 */ u8 mode;
-    /* 0x02 */ u8 vol;
-    /* 0x03 */ u8 pan;
-    /* 0x04 */ u8 pad4[0x1C];
-} VabVag; /* size 0x20 */
-/* A loaded sound bank: a VAB header with some fields reused. */
-typedef struct VabWork
-{
-    /* 0x00 */ s32 unk0;
-    /* 0x04 */ Tone *tones;
-    /* 0x08 */ s32 vabId;
-    /* 0x0C */ u8 count;
-    /* 0x0D */ u8 padD[0xB];
-    /* 0x18 */ u8 mvol;
-    /* 0x19 */ u8 pan;
-    /* 0x1A */ u8 pad1A[0x6];
-    /* 0x20 */ VabProg progs[128];
-    /* 0x820 */ VabVag vags[1];
-} VabWork;
-/* An open sequence (func_800473F8). */
-typedef struct SeqEntry
-{
-    /* 0x00 */ s32 unk0;
-    /* 0x04 */ u8 unk4[0x8];
-    /* 0x0C */ s32 unkC;
-    /* 0x10 */ u8 unk10[0x74];
-    /* 0x84 */ s32 unk84;    /* base of the track data */
-    /* 0x88 */ s32 unk88[1]; /* offset of each bank of 15 tracks */
-} SeqEntry;
-/* A sound entry (D_801BBC48). */
-typedef struct SfxEntry
-{
-    /* 0x00 */ s32 unk0;
-    /* 0x04 */ s16 unk4; /* 0: SEQ, else SEP */
-    /* 0x06 */ s16 unk6; /* number of sequences */
-    /* 0x08 */ s32 unk8; /* VAB id */
-    /* 0x0C */ s16 unkC; /* access number */
-    /* 0x0E */ u8 unkE[0x2];
-    /* 0x10 */ u32 data[1];
-} SfxEntry;
-/* A playing sound channel, linked through `next` (D_800835C4). */
-typedef struct SndChan
-{
-    /* 0x00 */ s16 unk0;
-    /* 0x02 */ s16 unk2;
-    /* 0x04 */ s32 unk4;
-    /* 0x08 */ s16 unk8;
-    /* 0x0A */ s16 unkA;
-    /* 0x0C */ s16 unkC;
-    /* 0x0E */ s16 unkE;
-    /* 0x10 */ s16 unk10;
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ s16 unk14; /* stop when done */
-    /* 0x16 */ u8 unk16[0x2];
-    /* 0x18 */ struct SndChan *next;
-} SndChan; /* size 0x1C */
-extern s16 D_80083B00[];
-extern SfxEntry *D_801BBC48[];
-void SsUtSetReverbDepth(s16 l, s16 r);
-void SsSetStereo(void);
-void SsSetMono(void);
-void func_8004B22C(VabWork *vab, s16 id);
-VabWork *func_8004B4C0(s32 id);
-s16 func_8004A434(VabWork *vab, s16 a, s16 b);
-void func_8004B7C8(VabWork *vab, s16 a, s16 b, s16 c, s16 d, s16 *l, s16 *r);
-s16 func_8004BA64(s32 mask, s16 n);
-s16 func_8004B0D0(VabWork *vab, s16 a, s16 b);
-void func_800709B4(void);
-void SsUtSetReverbType(s16 type);
-void SpuClearReverbWorkArea(s16 mode);
-void func_80047984(void);
-void func_80052C24(void);
-void SsEnd(void);
-void SsQuit(void);
-s16 SsVabOpenHeadSticky(VabWork *vab, s16 vabId, u32 addr);
-s16 SsVabTransBody(s32 body, s16 vabId);
-extern u32 D_80079C34[]; /* SPU address of each VAB slot */
-void func_8004B3AC(void);
-void func_8004B3DC(void);
-s32 func_800512F8(s32 data, s16 track, s32 arg2);
-void func_80052BB4(void);
-void func_80052C80(s32 data, s16 track, s32 prev, s32 arg3);
-void func_800498B0(void);
-s16 SsIsEos(s16 access, s16 seq);
-void SsSepPause(s16 access, s16 seq);
-void SsSepReplay(s16 access, s16 seq);
-extern u8 D_801BC180[]; /* paused SEP numbers */
-void SsInit(void);
-void SsSetTableSize(char *table, s16 seqs, s16 seps);
-void SsSetTickMode(s32 mode);
-void SsStart(void);
-void SsSeqClose(s16 seq);
-void SsSepClose(s16 sep);
-void SsSetMVol(s16 l, s16 r);
-void func_8005091C(void);
-extern char D_801BC6C8[]; /* SEQ/SEP attribute table */
-void func_80050950(void);
-void SsSepSetVol(s16 access, s16 seq, s16 l, s16 r);
-void func_80050940(s32 a, s16 b);
-void func_8004BAB4(s16 vol, s16 angle, s16 *l, s16 *r, s16 channel);
-void func_800495DC(s32 mute);
-SndChan *func_8004BFD8(void);
-int abs(int x);
-s16 SsSeqOpen(u32 *data, s16 vabId);
-s16 SsSepOpen(u32 *data, s16 vabId, s16 count);
-void SsSetMarkCallback(s16 access, s16 seq, void (*proc)());
-void func_8004F7A4(s32 a, s32 b, s32 c);
-struct SndChan *func_8004BDB8(s16 a, s32 b, s16 c);
-s32 SsVoKeyOff(s32 vabPro, s32 pitch);
-void SsSeqStop(s16 seq);
-void func_8004C09C(VabWork *vab, s16 id);
-void SsVabClose(s16 vabId);
-void SsUtSetDetVVol(s16 voice, s16 l, s16 r);
-extern char D_800835E8[]; /* "audio.c" */
 /* Fatal error from the sound code; it also passes the file, function and line. */
 #define SOUND_ERROR(msg, func, line)                                                                                   \
     ((void (*)(const char *, const char *, const char *, s32))func_8003DC40)(msg, D_800835E8, func, line)
-void SsSepStop(s16 access, s16 seq);
-void SsUtReverbOn(void);
-s32 func_80048FD0(struct SeqEntry *seq, s16 track, s16 vol, s16 pan, s16 next, s32 arg5);
-s16 func_80048AE4(VabWork *vab, s16 a, s16 b, s16 c);
-void func_80049DB4(VabWork *vab, s16 a, s16 b, s16 c, s16 d);
-void func_8004A710(VabWork *vab, s16 a, s16 b, s16 c, s16 d);
-void func_8004ABEC(VabWork *vab, s16 a, s16 b, s16 c, s16 d);
-struct SeqEntry *func_8004B68C(s32 id);
-void func_8004B6CC(Tone *tone, s16 a, s16 b);
-s16 func_8004BD48(s16 flags, s16 a, s16 b);
-s32 func_80052E1C(void);
-void SsSeqSetCrescendo(s16 access, s16 vol, s16 time);
-void SsSepSetCrescendo(s16 access, s16 seq, s16 vol, s16 time);
-s16 SsUtChangePitch(s16 voice, s16 vabId, s16 prog, s16 oldNote, s16 oldFine, s16 newNote, s16 newFine);
-s32 SsVoKeyOn(s32 vabPro, s32 pitch, u16 volL, u16 volR);
-void SsSeqSetVol(s16 access, s16 l, s16 r);
-void SsSeqPlay(s16 access, char mode, s16 times);
-void SsSepPlay(s16 access, s16 seq, char mode, s16 times);
-extern SndChan D_801BD388[8]; /* pool of channels */
 /* Error messages, with the name of the reporting function. */
 const char D_80035418[] = "PlaySoundVolPan called with an invalid sound id!";
 const char D_8003544C[] = "PlaySoundVolPan";
@@ -343,9 +166,9 @@ s16 func_80046E8C(void)
     return D_80083594;
 }
 
-void func_80046E98(s32 a, s32 b)
+VabWork *func_80046E98(s32 a, s32 b)
 {
-    func_80046F40((struct VabWork *)a, b, 0);
+    return func_80046F40((struct VabWork *)a, b, 0);
 }
 
 /* Transfers a VAB body; remembers the progress in D_800835BC/D_800835C0. */
@@ -496,7 +319,7 @@ void *func_80047248(void *arg0)
         if (slot != -1)
         {
             D_801BBC18[slot] = arg0;
-            *(s32 *)((u8 *)arg0 + 0x84) = func_80051304((s32)((u8 *)arg0 + 4));
+            *(s32 *)((u8 *)arg0 + 0x84) = func_80051304((char *)((u8 *)arg0 + 4));
             return arg0;
         }
     }
@@ -547,10 +370,6 @@ void func_800473F8(SeqEntry *arg0)
 {
     arg0->unkC &= 0x7FFFFFFF;
 }
-
-void func_8004B408(s16 type, s16 depth);
-VabWork *func_8004B508(s32 id);
-SfxEntry *func_8004B588(s32 id);
 
 /* The word at VabWork 0x0C: low byte is the tone count, bit 31 marks the bank's tones as resolved. */
 #define VAB_FLAGS(vab) (*(s32 *)&(vab)->count)
@@ -1238,7 +1057,7 @@ s32 func_80048FD0(SeqEntry *seq, s16 track, s16 vol, s16 pan, s16 next, s32 arg5
     {
         data = seq->unk84;
     }
-    if (D_800835D8 != 0 && func_800512F8(data, track, arg5) != 0)
+    if (D_800835D8 != 0 && ((s32(*)(s32, s16, s32))func_800512F8)(data, track, arg5) != 0)
     {
         D_800835DC = vol;
         D_800835DE = pan;
@@ -2138,7 +1957,7 @@ void func_8004B22C(VabWork *vab, s16 id)
             {
                 SsVoKeyOff((tone->slot << 8) | tone->unk5, (tone->unk11 << 8) | tone->unk8);
                 tone->unk10 = -1;
-                func_8004C09C(vab, id);
+                func_8004C09C((s32)vab, id);
             }
             break;
         case 2:

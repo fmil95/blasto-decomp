@@ -2,134 +2,20 @@
  * cardai.c: the memory card screens (load, save, delete, format).
  */
 
-#include "frontend.h"
+#include "cardai.h"
 #include <ctype.h>
-
-/* The whole original frontend keeps the running script in $s7 (see draw.c),
- * so this TU must not allocate it either. */
-typedef struct Script
-{
-    /* 0x00 */ u8 unk0[0x40];
-    /* 0x40 */ s32 result;
-} Script;
-
-register Script *script asm("s7");
-
-u8 func_80042420(s32 port);
-
-/* A save file: this header, then the data. */
-typedef struct CardFile
-{
-    /* 0x00 */ u32 magic; /* 0xDEADBEEF */
-    /* 0x04 */ char name[0x10];
-    /* 0x14 */ s32 size;
-    /* 0x18 */ s32 checksum;
-    /* 0x1C */ u8 valid;
-    /* 0x1D */ u8 unk1D;
-    /* 0x1E */ s16 title;
-    /* 0x20 */ u8 unk20;
-    /* 0x21 */ u8 unk21[3];
-} CardFile; /* size 0x24 */
-
-s16 func_800422AC(u8 *data, CardFile *file);
-void func_80045F54(s32 x, s32 y, const char *format, ...);
-u8 func_8003F554(s8 step);
-
-extern ArtEntry D_80079750[9];
-
-/* Memory card slot status (libcard). */
-
-/* The save titles found on a card. */
-typedef struct CardTitle
-{
-    /* 0x00 */ char name[0x21];
-} CardTitle;
-
-extern CardTitle D_801BC3D8[];
-
-/* Full-screen fade of the card screens (as in main.c). */
-extern POLY_F4 D_80083F18[2];
-extern POLY_F4 D_80083F60[2];
-extern POLY_F4 D_80083F90[2];
-extern POLY_FT4 D_80083E78[2][2]; /* the card screen background */
-extern SpriteLayout D_800795FC[];
-extern DR_MODE D_80083F48[2];
-s16 func_80045D2C(char *text);
-void func_80045BB4(s32 r, s32 g, s32 b);
-void func_80042478(s32 port, u8 *state, s16 *next);
-void func_8003EDD4(s16 *next);
-void func_8003E514(u8 *state);
-void func_8003EA54(void);
-u16 func_80045CDC(u8 font);
-void func_80059D54(Sprite *sprite);
-s32 func_80056170(char *name);
-void func_800566B0(s32 image);
-
-/* The memory card screen states. */
-extern void (*D_80079798[])(s32 port, u8 *state, s16 *next);
-extern s32 D_80083BD0;
-extern u8 D_8008357C;
-void func_80042AF4(void);
-s16 func_8003FA3C(s32 port, u8 state);
-
-/* After the 0x200-byte icon block of the save buffer. */
-typedef struct CardBlockHeader
-{
-    /* 0x00 */ s32 size;  /* bytes of save files */
-    /* 0x04 */ s32 count; /* save files */
-    /* 0x08 */ s32 unk8;
-    /* 0x0C */ u8 unkC;
-    /* 0x0D */ u8 unkD;
-    /* 0x0E */ u8 unkE;
-    /* 0x0F */ u8 buttons[12];
-    /* 0x1B */ u8 unk1B;
-    /* 0x1C */ s16 unk1C;
-    /* 0x1E */ s16 unk1E;
-    /* 0x20 */ s16 unk20;
-    /* 0x22 */ s16 unk22;
-    /* 0x24 */ u8 unk24;
-    /* 0x25 */ u8 unk25;
-    /* 0x26 */ u8 unk26;
-    /* 0x27 */ u8 unk27;
-    /* 0x28 */ u32 magic; /* 0xBABEFACE */
-} CardBlockHeader;        /* size 0x2C */
-
-void func_80042914(CardFile *file);
-void func_8003FC88(u16 *src, char *dst, u8 *header);
-extern u8 D_801BED50[]; /* directory index of each save found */
-
-/* This object's .sdata, defined at the end of the file. */
-extern char *D_800834A4;
-extern char D_800834A8[];
-extern char *D_800834B0;
-extern char D_800834B4[];
-extern char D_800834BC[];
-extern s32 D_800834C4;
-extern char D_800834C8[];
-extern char *D_800834D0;
-extern char D_800834D4[];
-extern char *D_800834DC;
-extern char *D_800834E0;
-extern char *D_800834E4;
-extern char *D_800834E8;
-extern char *D_800834EC;
-extern char *D_800834F0;
-extern u8 D_800834F4;
-extern void *D_800834F8;
-extern u8 D_800834FC[2];
-extern s16 D_800834FE; /* selected save, -1: none */
-extern char D_80083500[];
-extern char D_80083508[];
-extern char D_80083510[];
-extern char D_80083514[];
-extern u8 D_80083517;
-extern u8 D_80083518;
-extern u8 D_80083519;
-extern char D_8008351C[];
-extern char D_80083524[];
-extern char D_80083528[];
-extern char D_8008352C[];
-extern char D_80083534[];
+#include "../engine/heap.h"
+#include "../engine/memcard.h"
+#include "../engine/script.h"
+#include "audio.h"
+#include "display.h"
+#include "draw.h"
+#include "main.h"
+#include "pad.h"
+#include "sound.h"
+#include "soundsys.h"
+#include "text.h"
+#include "texture.h"
 
 /* ---- small .bss (COMMON) ------------------------------------------------ */
 s16 D_80083A40; /* sprites in D_80083A30 */
@@ -174,45 +60,6 @@ u8 D_80083A0C;
 u8 D_80083A10;
 u8 D_80083A14;
 u8 D_80083A18;
-
-/* .rodata defined after func_8003FC88 (whose literals come before it). */
-extern const char D_80034E14[];
-extern const char D_80034E28[];
-extern const char D_80034E3C[];
-extern const char D_80034E54[];
-extern const char D_80034E68[];
-extern const char D_80034E80[];
-extern const char D_80034E9C[];
-extern const char D_80034EBC[];
-extern const char D_80034ED4[];
-extern const char D_80034EEC[];
-extern const char D_80034F0C[];
-extern const char D_80034F20[];
-extern const char D_80034F48[];
-extern const char D_80034F54[];
-extern const char D_80034F68[];
-extern const char D_80034F80[];
-extern const char D_80034F90[];
-extern const char D_80034F9C[];
-extern const char D_80034FB0[];
-extern const char D_80034FC0[];
-extern const char D_80034FD0[];
-extern const char D_80034FE4[];
-extern const char D_80034FF8[];
-extern const char D_8003500C[];
-extern const char D_8003501C[];
-extern const char D_80035028[];
-extern const char D_80035040[];
-extern const char D_80035054[];
-extern const char D_80035068[];
-extern const char D_80035078[];
-extern const char D_80035088[];
-extern const char D_8003509C[];
-extern const char D_800350AC[];
-extern const char D_800350B8[];
-extern const char D_800350DC[];
-extern const char D_800350EC[];
-extern const char D_800350F8[];
 
 /* ---- .rodata ------------------------------------------------------------ */
 const char D_80034CF0[] = "BASCUS-94412-Blasto";
@@ -309,12 +156,12 @@ s16 func_8003E198(u8 saving, u8 b, void *c)
     D_800834F4 = 0;
     for (i = 0; i < D_80083A40; i++)
     {
-        func_80059D54(D_80083A30[i]);
+        func_80059D54((s32)D_80083A30[i]);
     }
     func_8005814C();
     for (i = 0; i < 9; i++)
     {
-        func_800566B0(func_80056170(D_80079750[i].name));
+        func_800566B0(func_80056170((s32)D_80079750[i].name));
     }
     func_8003DB38(D_80083A30);
     if (loadedFont)
@@ -805,8 +652,8 @@ void func_8003F918(s32 port_, u8 *state_, s16 *next_)
 
     func_80042AF4();
     x = D_80083A70 - 20;
-    func_80045F54(x, D_80083A74 + D_80083A68 * 7, D_80034DD0);
-    func_80045F54(x, D_80083A74 + D_80083A68 * 8, D_80034DDC, (port >> 4) + 1);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 7, (char *)D_80034DD0);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 8, (char *)D_80034DDC, (port >> 4) + 1);
     func_80042AF4();
     func_80042AF4();
     info = func_80043044(port);
@@ -917,6 +764,7 @@ void func_8003FC88(u16 *src, char *dst, u8 *header)
     func_8003D13C();
 }
 
+/* .rodata after func_8003FC88 (whose literals come before it). */
 const char D_80034E14[] = "NO MEMORY CARD IN";
 const char D_80034E28[] = "MEMORY CARD SLOT %d";
 const char D_80034E3C[] = "Insert a Memory Card";
@@ -982,10 +830,10 @@ void func_8003FE10(s32 port, u8 *state, s16 *next)
         }
     }
     x = D_80083A70 - 20;
-    func_80045F54(x, D_80083A74 + D_80083A68 * 5, D_80034E14);
-    func_80045F54(x, D_80083A74 + D_80083A68 * 6, D_80034E28, (port >> 4) + 1);
-    func_80045F54(x, D_80083A74 + D_80083A68 * 8, D_80034E3C);
-    func_80045F54(x, D_80083A74 + D_80083A68 * 9, D_80034E54);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 5, (char *)D_80034E14);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 6, (char *)D_80034E28, (port >> 4) + 1);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 8, (char *)D_80034E3C);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 9, (char *)D_80034E54);
     D_80083A60 = 1;
 }
 
@@ -1048,10 +896,10 @@ void func_80040068(s32 port, u8 *state)
         return;
     }
     D_80083A54 = 0;
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 4, D_80034E68);
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, D_80034E80);
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_80034E9C);
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80034EBC);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 4, (char *)D_80034E68);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, (char *)D_80034E80);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, (char *)D_80034E9C);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, (char *)D_80034EBC);
     func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E4);
     if (func_80053888(0, 0x40))
     {
@@ -1153,8 +1001,8 @@ void func_80040198(s32 port, u8 *state, s16 *next)
         func_80045F54(D_80083A70 + w - 64, D_80083A74 + D_80083A68, D_800834E8);
     }
     func_80045BB4(100, 200, 200);
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * (D_80083A0C + 5), D_80034ED4, 1);
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * (D_80083A0C + 6), D_80034EEC, D_80083A08->unk1);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * (D_80083A0C + 5), (char *)D_80034ED4, 1);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * (D_80083A0C + 6), (char *)D_80034EEC, D_80083A08->unk1);
     if (D_800834FE >= 0)
     {
         func_80046AA0(256, D_80083A74 + D_80083A68 * (D_80083A0C + 8), (char *)D_80034F0C, 0);
@@ -1219,13 +1067,13 @@ void func_80040968(s32 port, u8 *state, s16 *next)
     }
     if (*next == 9)
     {
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 4, D_80034F48, D_801BC3D8[D_80083BD4].name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 4, (char *)D_80034F48, D_801BC3D8[D_80083BD4].name);
     }
     else
     {
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 4, D_80034F48, D_80083A3C->name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 4, (char *)D_80034F48, D_80083A3C->name);
     }
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_80034F54);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, (char *)D_80034F54);
     func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800834E0);
     if (func_80053888(0, 0x40))
     {
@@ -1262,9 +1110,9 @@ void func_80040AEC(s32 port, u8 *state, s16 *next)
     }
     if (!D_800834F4)
     {
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, D_80034F68);
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_80034F80, D_801BC3D8[D_80083BD4].name);
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80034F54);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, (char *)D_80034F68);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, (char *)D_80034F80, D_801BC3D8[D_80083BD4].name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, (char *)D_80034F54);
         func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E4);
     }
     if (func_80053888(0, 0x40) || D_800834F4)
@@ -1272,7 +1120,7 @@ void func_80040AEC(s32 port, u8 *state, s16 *next)
         entry = &D_801BACF0[D_80083BD4];
         func_8004936C(func_8004D894(), 0, -2, -2);
         func_80042AF4();
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_80034F90);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, (char *)D_80034F90);
         func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80083514, D_800834EC);
         func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_80083514, D_800834F0);
         func_80042AF4();
@@ -1346,10 +1194,10 @@ void func_80040EC8(s32 port, u8 *state)
 {
     s16 x = D_80083A70 - 20;
 
-    func_80045F54(x, D_80083A74 + D_80083A68 * 5, D_80034FB0);
-    func_80045F54(x, D_80083A74 + D_80083A68 * 6, D_80034DDC, (port >> 4) + 1);
-    func_80045F54(x, D_80083A74 + D_80083A68 * 7, D_80034FC0);
-    func_80045F54(x, D_80083A74 + D_80083A68 * 9, D_80034FD0);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 5, (char *)D_80034FB0);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 6, (char *)D_80034DDC, (port >> 4) + 1);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 7, (char *)D_80034FC0);
+    func_80045F54(x, D_80083A74 + D_80083A68 * 9, (char *)D_80034FD0);
     if (func_80053888(0, 0x40))
     {
         *state = 1;
@@ -1361,8 +1209,8 @@ void func_80040EC8(s32 port, u8 *state)
 /* "Can't format card". */
 void func_80040FE4(s32 port, u8 *state)
 {
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, D_80034FE4);
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_80034FF8);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, (char *)D_80034FE4);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, (char *)D_80034FF8);
     func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800834E4);
     if (func_80053888(0, 0x10))
     {
@@ -1382,9 +1230,9 @@ void func_800410A8(s32 port, u8 *state)
     }
     if (!D_800834F4)
     {
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_8003500C, D_80083A3C->name);
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_8003501C, D_8007950C[D_80083D0C].name);
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_80035028);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, (char *)D_8003500C, D_80083A3C->name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, (char *)D_8003501C, D_8007950C[D_80083D0C].name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, (char *)D_80035028);
         func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 10, D_800834E4);
     }
     if (func_80053888(0, 0x40) || D_800834F4)
@@ -1411,9 +1259,9 @@ void func_80041210(s32 port, u8 *state, s16 *next)
     }
     if (!D_800834F4)
     {
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, D_80035040);
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_80035054);
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80035028);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 5, (char *)D_80035040);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, (char *)D_80035054);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, (char *)D_80035028);
         func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E4);
     }
     if (func_80053888(0, 0x40) || D_800834F4)
@@ -1445,7 +1293,7 @@ void func_80041428(s32 port, u8 *state)
 
     if (D_80083A34 == 1)
     {
-        func_80045F54(x, D_80083A74 + D_80083A68 * 6, D_80035068);
+        func_80045F54(x, D_80083A74 + D_80083A68 * 6, (char *)D_80035068);
         func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800834E4);
         if (func_80053888(0, 0x10))
         {
@@ -1455,8 +1303,8 @@ void func_80041428(s32 port, u8 *state)
     }
     else
     {
-        func_80045F54(x, D_80083A74 + D_80083A68 * 6, D_80035078);
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_80035088);
+        func_80045F54(x, D_80083A74 + D_80083A68 * 6, (char *)D_80035078);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, (char *)D_80035088);
         if (func_80053888(0, 0x40))
         {
             *state = 13;
@@ -1519,7 +1367,7 @@ void func_80041530(s32 port, u8 *state, s16 *next)
     entry = &D_801BACF0[D_801BED50[0]];
     if (!D_80083C14)
     {
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, D_80034F9C);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 7, (char *)D_80034F9C);
         if (D_80083518)
         {
             locked = 1;
@@ -1611,7 +1459,7 @@ void func_80041530(s32 port, u8 *state, s16 *next)
         if (D_80083A50)
         {
             func_80045C20(-1, -1, -1, 1, 0, -1);
-            func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_8003509C);
+            func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, (char *)D_8003509C);
             func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E0);
             func_80045C20(-1, -1, -1, 0, 1, -1);
         }
@@ -1782,9 +1630,9 @@ void func_80041E34(s32 port_, u8 *state_, s16 *next)
     }
     if (!D_800834F4)
     {
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_800350AC, D_8007950C[D_80083D0C].name);
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800350B8);
-        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 10, D_800350DC);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, (char *)D_800350AC, D_8007950C[D_80083D0C].name);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, (char *)D_800350B8);
+        func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 10, (char *)D_800350DC);
         func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 11, D_800834E0);
     }
     D_80083A54 = 0;
@@ -1844,8 +1692,8 @@ void func_80042320(s32 port, u8 *state)
         *state = 2;
         return;
     }
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, D_800350EC, D_80083A3C->name);
-    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, D_800350F8);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 6, (char *)D_800350EC, D_80083A3C->name);
+    func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 8, (char *)D_800350F8);
     func_80045F54(D_80083A70, D_80083A74 + D_80083A68 * 9, D_800834E0);
     if (func_80053888(0, 0x10))
     {
@@ -2015,8 +1863,6 @@ void func_80042478(s32 port, u8 *state, s16 *next)
     }
     func_8003DB38(old);
 }
-
-extern u16 D_800100B0[];
 
 /* Fill in the save file header and copy the data after it. */
 void func_80042914(CardFile *file)

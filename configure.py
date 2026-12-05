@@ -47,7 +47,8 @@ TARGETS = {
     "init2": Target("init2", "INIT2.EXE", 0x35800),
     # Front end / menus.
     "frontend": Target("frontend", "FRONTEND.EXE", 0x50000,
-                       file_cflags={"frontend/texload": ["-fno-expensive-optimizations"]}),
+                       file_cflags={"frontend/texload": ["-fno-expensive-optimizations"],
+                                    "frontend/gp": ["-fno-delayed-branch"]}),
     # Main game executable.
     "blasto": Target("blasto", "BLASTO.EXE", 0x9A000),
     # Variant of the game executable (same load address and size as BLASTO.EXE).

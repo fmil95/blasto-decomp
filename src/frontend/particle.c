@@ -1,0 +1,431 @@
+/*
+ * particle.c: particle effects.
+ */
+
+#include "particle.h"
+#include <rand.h>
+#include "../engine/heap.h"
+#include "../engine/script.h"
+#include "display.h"
+#include "math.h"
+#include "pad.h"
+#include "texload.h"
+#include "texture.h"
+
+#define SPRITE_IS_4BIT(s) (((s)->info & 0x3C00) == 0x1000)
+#define SPRITE_W(s, x)    ((x) = (s)->w, SPRITE_IS_4BIT(s) ? (x) * 2 : (x))
+
+#define PLAYER (*(Player **)D_80083C04->unk58)
+
+/* Flags of the particle type being drawn, kept in the scratchpad. */
+#define PFLAGS (*(s32 *)0x1F800000)
+
+/* Sprite names of the particle types. */
+char D_800838E8[] = "FEATHR";
+char D_800838F0[] = "TINY";
+char D_800838F8[] = "FISH";
+char D_80083900[] = "SHEIK";
+char D_80083908[] = "EYEBOSS";
+char D_80083910[] = "JELLY";
+char D_80083918[] = "EYEBOT";
+char D_80083920[] = "ASPLAT";
+char D_80083928[] = "TRWHITE";
+char D_80083930[] = "SMOKE";
+char D_80083938[] = "BUBBLE";
+
+/* Bit n set: emitter n + 1 in use. */
+u32 D_80083940 = 0;
+
+/* Frees emitter `slot` (bit index) and its sprite. */
+void func_8005C124(s32 slot, Emitter *e, ParticleDef *def)
+{
+    D_80083940 &= ~(1 << slot);
+    func_800566B0(func_80056170((s32)def->sprite));
+    func_8003DB38(e->particles);
+}
+
+/* Frees every emitter. */
+void func_8005C17C(void)
+{
+    s32 i;
+
+    for (i = 0; i < 32; i++)
+    {
+        if ((1 << i) & D_80083940)
+        {
+            func_8003DB38(D_801BB690[i].particles);
+        }
+    }
+    D_80083940 = 0;
+}
+
+/* Moves colour component c towards 0 (d > 0) or up to 255 (d < 0) by d. */
+#define FADE(c, d)                                                                                                     \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        s32 v = c;                                                                                                     \
+        s16 r;                                                                                                         \
+        if ((d) > 0)                                                                                                   \
+        {                                                                                                              \
+            if ((d) >= v)                                                                                              \
+                r = 0;                                                                                                 \
+            else                                                                                                       \
+                r = v - (d);                                                                                           \
+        }                                                                                                              \
+        else if ((d) < v - 0xFF)                                                                                       \
+            r = v;                                                                                                     \
+        else                                                                                                           \
+            r = v - (d);                                                                                               \
+        c = r;                                                                                                         \
+    } while (0)
+
+/* Fades a particle's colour by d and copies it into its primitive. */
+void func_8005C1F4(Particle *p, POLY_FT4 *prim, s32 d)
+{
+    FADE(p->r, d);
+    FADE(p->g, d);
+    FADE(p->b, d);
+    prim->r0 = p->r;
+    prim->g0 = p->g;
+    prim->b0 = p->b;
+}
+
+/* Binds the emitter's sprite; retries for a while before giving up. */
+s32 func_8005C2B4(s32 slot, Emitter *e, ParticleDef *def)
+{
+    TexInfo *s;
+    s32 u;
+    s32 w;
+    s32 v;
+    s32 cols;
+    s32 rows;
+    s32 h;
+    s32 i;
+    s32 c;
+    Particle *p;
+
+    s = func_80056D38((s32)def->sprite);
+    if (s != NULL)
+    {
+        e->sprite = s;
+        c = s->x & 0x3F;
+        if (SPRITE_IS_4BIT(s))
+        {
+            u = c * 4;
+        }
+        else
+        {
+            u = c * 2;
+        }
+        v = s->info & 0xFF;
+        e->tpage = GetTPage(!SPRITE_IS_4BIT(s), 1, s->x & 0x3C0, s->info & 0x100);
+        e->clut = GetClut((s->clut.bits.id & 0xF00) ? ((s->clut.bits.id >> 8) << 6) + 0x2C0 : 0x300, ((u8 *)s)[9]);
+        rows = def->frames & 0xFF;
+        cols = def->frames >> 8;
+        w = e->w = (cols >= 2) ? SPRITE_W(s, c) / cols : SPRITE_W(s, c);
+        h = e->h = (rows >= 2) ? s->h / rows : s->h;
+        p = e->particles;
+        for (i = 0; i < e->count; p++, i++)
+        {
+            p->u = (cols >= 2) ? u + (rand() % cols) * w : u;
+            p->v = (rows >= 2) ? v + (rand() % rows) * h : v;
+        }
+        e->retries = 0;
+        e->flags &= ~0x800;
+        return 1;
+    }
+    e->flags |= 0x800;
+    if (e->retries++ >= 0x3D)
+    {
+        func_8005C124(slot, e, def);
+    }
+    return 0;
+}
+
+/* a scaled by (1 + b * 40 / 4096), clamped to 0..255. */
+s32 func_8005C624(s32 a, s32 b)
+{
+    s32 v = ((a * b * 40) >> 12) + a;
+
+    if (v >= 0)
+    {
+        if (v < 0x100)
+        {
+            a = v;
+        }
+        else
+        {
+            a = 0xFF;
+        }
+    }
+    else
+    {
+        a = 0;
+    }
+    return a;
+}
+
+#define JITTER(n) (rand() % ((n) * 2 + 1) - (n))
+
+/* Starts a particle effect of the given type; returns its handle or 0. */
+s32 func_8005C668(s32 type, VECTOR *pos, s32 count, s32 spread)
+{
+    ParticleDef *def;
+    Emitter *e;
+    Particle *p;
+    s32 i;
+    s32 j;
+    s32 life;
+    s32 life2;
+    s32 c;
+    s32 r;
+    s32 n;
+    s32 flags;
+
+    def = &D_8007A8D0[type];
+    if (count > 32)
+    {
+        count = 32;
+    }
+    for (i = 0; i < 32; i++)
+    {
+        if (!((D_80083940 >> i) & 1))
+        {
+            e = &D_801BB690[i];
+            e->type = type;
+            e->pos.vx = pos->vx;
+            e->pos.vy = pos->vy;
+            e->pos.vz = pos->vz;
+            e->unk2A = 12000;
+            e->flags = 0x800;
+            if (PLAYER->unk27C <= PLAYER->unk1F8)
+            {
+                e->flags = 0x1800;
+            }
+            flags = def->flags;
+            if ((flags & 0x200) && PLAYER->unk27C <= PLAYER->unk1F8)
+            {
+                return 0;
+            }
+            if ((flags & 0x100) && PLAYER->unk27C > PLAYER->unk1F8)
+            {
+                return 0;
+            }
+            if (def->sprite == NULL)
+            {
+                return 0;
+            }
+            e->particles = func_8003DAC8(count * sizeof(Particle), 0, 1);
+            if (e->particles == NULL)
+            {
+                return 0;
+            }
+            func_800567B0((s32)def->sprite);
+            e->retries = 0;
+            e->count = count;
+            e->unk28 = def->unk0;
+            p = e->particles;
+            if (!(def->flags & 0x80))
+            {
+                e->flags |= 0x20;
+            }
+            life = 0;
+            if (spread != 0)
+            {
+                life = (def->life * spread * 40) >> 12;
+            }
+            life2 = 0;
+            if (spread != 0)
+            {
+                if (def->life2 != 0)
+                {
+                    life2 = (def->life2 * spread * 40) >> 12;
+                }
+                else
+                {
+                    life2 = life;
+                }
+            }
+            for (j = 0; j < count; p++, j++)
+            {
+                p->unk10 = def->unk7 ? JITTER(def->unk7) : 0;
+                p->unk12 = def->unk8 ? JITTER(def->unk8) : 0;
+                p->unk22 = def->unk2 ? JITTER(def->unk2) : 0;
+                r = 0;
+                if (def->unk3 != 0)
+                {
+                    if (def->flags & 0x800)
+                    {
+                        r = -def->unk3 - rand() % ((def->unk3 >> 1) + 1);
+                    }
+                    else if (def->flags & 0x400)
+                    {
+                        r = -(rand() % def->unk3);
+                    }
+                    else
+                    {
+                        r = JITTER(def->unk3);
+                    }
+                }
+                p->unk24 = r;
+                p->size2 = p->size = def->size ? (def->size >> 1) + ((rand() % def->size) >> 1) : 0;
+                p->unk2A = def->unkD ? rand() % def->unkD : 0;
+                c = 0;
+                if (def->colorJitter != 0)
+                {
+                    c = JITTER(def->colorJitter);
+                }
+                p->r = func_8005C624(def->r, c);
+                p->g = func_8005C624(def->g, c);
+                p->b = func_8005C624(def->b, c);
+                r = rand();
+                p->life = (life == 0) ? r % def->life + 1 : r % life + 1;
+                if (def->life2 != 0)
+                {
+                    r = rand();
+                    n = (life2 == 0) ? r % def->life2 + 1 : r % life2 + 1;
+                }
+                else
+                {
+                    n = p->life;
+                }
+                p->life2 = n;
+                if (def->flags & 4)
+                {
+                    func_8005EAD0(p, 0, 8);
+                    p->unk8 = rand() % 64 - 32;
+                    p->unkA = 0;
+                    p->unkC = rand() % 64 - 32;
+                }
+            }
+            D_80083940 |= 1 << i;
+            return (s16)(i + 1);
+        }
+    }
+    return 0;
+}
+
+/* Moves emitter `id`. */
+void func_8005CE48(s32 id, VECTOR *pos)
+{
+    if (D_80083940 & (1 << (id - 1)))
+    {
+        D_801BB664[id].pos = *pos;
+    }
+}
+
+void func_8005CEC4(s32 id, s32 value)
+{
+    if (D_80083940 & (1 << (id - 1)))
+    {
+        D_801BB664[id].unk28 = value;
+    }
+}
+
+/* Recolours every particle of emitter `id`. */
+void func_8005CF08(s32 id, s32 r, s32 g, s32 b)
+{
+    Emitter *e;
+    ParticleDef *def;
+    Particle *p;
+    s32 i;
+    s32 c;
+
+    if (D_80083940 & (1 << (id - 1)))
+    {
+        e = &D_801BB664[id];
+        def = &D_8007A8D0[e->type];
+        p = e->particles;
+        for (i = 0; i < e->count; p++, i++)
+        {
+            c = 0;
+            if (def->colorJitter != 0)
+            {
+                c = JITTER(def->colorJitter);
+            }
+            p->r = func_8005C624(r, c);
+            p->g = func_8005C624(g, c);
+            p->b = func_8005C624(b, c);
+        }
+    }
+}
+
+/* Allocates and sets up the textured quad of a particle. */
+POLY_FT4 *func_8005D07C(ParticleDef *t, Emitter *e, Particle *p, s32 semi)
+{
+    POLY_FT4 *prim;
+
+    prim = (POLY_FT4 *)D_80083C70;
+    setlen(prim, 9);
+    ((POLY_FT4 *)D_80083C70)->code = 0x2C;
+    D_80083C70 += sizeof(POLY_FT4);
+    if ((PFLAGS & 0x20) || semi)
+    {
+        func_8005C1F4(p, prim, t->unk12);
+    }
+    else
+    {
+        prim->r0 = p->r;
+        prim->g0 = p->g;
+        prim->b0 = p->b;
+    }
+    if ((PFLAGS & 1) || semi)
+    {
+        SetSemiTrans(prim, 1);
+    }
+    prim->clut = e->clut;
+    prim->tpage = e->tpage;
+    prim->u0 = p->u;
+    prim->v0 = p->v;
+    func_8005B7FC(prim, e->w, e->h);
+    return prim;
+}
+
+INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/particle", func_8005D1B8);
+
+/* Script commands. */
+s32 func_8005DDD8(void)
+{
+    VECTOR v;
+
+    v.vx = *(s32 *)0x1F800024;
+    v.vy = *(s32 *)0x1F800040;
+    v.vz = *(s32 *)0x1F80005C;
+    script->result = (s16)func_8005C668(*(s32 *)0x1F800008, &v, *(s32 *)0x1F800078, *(s32 *)0x1F800094);
+    return 2;
+}
+
+s32 func_8005DE40(void)
+{
+    func_8005CF08(*(s32 *)0x1F800008, *(s32 *)0x1F800024, *(s32 *)0x1F800040, *(s32 *)0x1F80005C);
+    return 2;
+}
+
+s32 func_8005DE80(void)
+{
+    D_801BB664[*(s32 *)0x1F800008].unk2A = *(s32 *)0x1F800024;
+    return 2;
+}
+
+s32 func_8005DEBC(void)
+{
+    VECTOR v;
+
+    v.vx = *(s32 *)0x1F800024;
+    v.vy = *(s32 *)0x1F800040;
+    v.vz = *(s32 *)0x1F80005C;
+    func_8005CE48(*(s32 *)0x1F800008, &v);
+    return 2;
+}
+
+s32 func_8005DF08(void)
+{
+    func_8005CEC4(*(s32 *)0x1F800008, *(s32 *)0x1F800024);
+    return 2;
+}
+
+s32 func_8005DF38(void)
+{
+    script->result = D_80083D00;
+    return 2;
+}

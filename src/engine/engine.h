@@ -16,7 +16,14 @@ typedef struct GameState
     /* 0x054 */ s32 unk54;
     /* 0x058 */ u8 unk58[0x60 - 0x58];
     /* 0x060 */ s32 frame;
-    /* 0x064 */ u8 unk64[0x122 - 0x64];
+    /* 0x064 */ u8 unk64[0x70 - 0x64];
+    /* 0x070 */ s32 stickX; /* analog sticks */
+    /* 0x074 */ s32 stickY;
+    /* 0x078 */ s32 stick2X;
+    /* 0x07C */ s32 stick2Y;
+    /* 0x080 */ u8 unk80[0x90 - 0x80];
+    /* 0x090 */ s32 unk90;
+    /* 0x094 */ u8 unk94[0x122 - 0x94];
     /* 0x122 */ s16 unk122; /* set while a message is printed */
     /* 0x124 */ u8 unk124[0x164 - 0x124];
     /* 0x164 */ s16 unk164; /* in the memory card screens */
@@ -25,10 +32,22 @@ typedef struct GameState
     /* 0x23C */ s32 unk23C;
     /* 0x240 */ u8 unk240[0x260 - 0x240];
     /* 0x260 */ s32 unk260;
-    /* 0x264 */ u8 unk264[0x4E8 - 0x264];
+    /* 0x264 */ u8 unk264[0x2B4 - 0x264];
+    /* 0x2B4 */ s32 pad;    /* buttons held */
+    /* 0x2B8 */ s32 padOld; /* buttons held last frame */
+    /* 0x2BC */ s32 unk2BC;
+    /* 0x2C0 */ u8 unk2C0[0x328 - 0x2C0];
+    /* 0x328 */ s32 unk328;
+    /* 0x32C */ u8 unk32C[0x4E8 - 0x32C];
 } GameState; /* size 0x4E8 */
 
 extern GameState *D_80083C04;
+
+/* GameState fields past the declared part of the struct. */
+#define GS(type, off) (*(type *)((u8 *)D_80083C04 + (off)))
+
+#define CAM(i)  (((s32 *)D_80083C04)[5 + (i)]) /* camera position */
+#define CAM_YAW (((s16 *)D_80083C04)[0x1F])    /* camera rotation around y */
 
 /* A name and an id (D_8007950C: the save game titles). */
 typedef struct NamedId
@@ -38,80 +57,5 @@ typedef struct NamedId
 } NamedId; /* size 0x11 */
 
 extern NamedId D_8007950C[];
-
-/* ---- memcard.c --------------------------------------------------------- */
-
-/* State of a memory card slot. */
-typedef struct CardSlot
-{
-    /* 0x0 */ s8 unk0; /* func_800435A0 result */
-    /* 0x1 */ s8 unk1; /* free blocks? */
-    /* 0x2 */ s8 status;
-    /* 0x3 */ u8 unk3;
-} CardSlot;
-
-extern CardSlot D_80083BB0[2];
-
-/* A directory entry of a memory card (libcard). */
-typedef struct CardDirEntry
-{
-    /* 0x00 */ char name[0x18];
-    /* 0x18 */ s32 unk18; /* 0xAAAAA after the last entry */
-    /* 0x1C */ u8 unk1C[0x28 - 0x1C];
-} CardDirEntry;
-
-extern CardDirEntry D_801BACF0[]; /* the directory of the card being read */
-
-s16 func_80042ECC(void);
-CardSlot *func_80043044(s32 port);
-s16 func_800431F8(s32 port);
-s16 func_80043344(s32 port);
-s32 func_8004355C(s32 port);
-s16 func_800435A0(s32 port);
-s16 func_8004361C(s32 port);
-void func_80043698(s32 port);
-s16 func_8004344C(s32 port);
-s16 func_800436D0(CardDirEntry *dir, s32 port, s32 *freeBlocks);
-void func_800438A0(s32 port, u8 mode);
-s16 func_8004380C(CardDirEntry *entry, s32 port, u8 *buf);
-s32 func_80043838(CardDirEntry *entry, s32 port);
-s16 func_800439A4(CardDirEntry *entry, u8 *buf, s32 size, s32 port);
-s16 func_80043AAC(CardDirEntry *entry, char *name, void *data, s32 size, s32 port);
-void func_80043CA4(u8 *icon, char *name);
-u8 func_80043D08(u16 *src, char *dst, u8 *header);
-void func_80043EB0(char *title, u8 *dst);
-
-/* ---- heap.c ------------------------------------------------------------ */
-
-/* A free block of the heap; allocated blocks have a one-word header
- * (0xAA << 24 | size) in front of them. */
-typedef struct HeapBlock
-{
-    /* 0x0 */ struct HeapBlock *next;
-    /* 0x4 */ struct HeapBlock *prev;
-    /* 0x8 */ u32 size;
-} HeapBlock;
-
-void func_8003D10C(char *message);
-void func_8003D12C(void);
-void func_8003D134(void);
-void func_8003D13C(void);
-void func_8003D144(HeapBlock *heap, u32 size);
-void func_8003D19C(void);
-s32 func_8003D1A4(void);
-u32 func_8003D2DC(void);
-u32 func_8003D308(void);
-u32 func_8003D348(void);
-void func_8003D3A0(void *ptr);
-void *func_8003D6EC(u32 size, s32 b);
-void func_8003D9C4(void *dst, void *src, s32 size);
-void func_8003DAC0(void);
-void *func_8003DAC8(u32 size, s32 b, s32 clear);
-void func_8003DB38(void *ptr);
-void *func_8003DB5C(u32 count, u32 size);
-void *func_8003DB88(void *ptr, u32 size);
-void func_8003DC40(char *message);
-void func_8003DCB0(char *message);
-void *func_8003DD48(void *ptr);
 
 #endif /* ENGINE_H */

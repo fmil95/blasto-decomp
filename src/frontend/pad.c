@@ -2,32 +2,10 @@
  * pad.c: controller input.
  */
 
-#include "frontend.h"
-
-/* Callees in this file and elsewhere. */
-s32 func_800536EC(s32 i, s32 *out);
-s32 func_80053AD8(s32 i);
-void func_80053794(s32 i);
-
-/* Data defined elsewhere. */
-extern s32 D_800836A4;
-extern u8 D_80084518[];
-extern u8 D_80084519[];
-extern s32 D_80083CC0[];
-extern s32 D_80083CC8[];
-extern u8 D_8008453A[];
-extern s32 D_8008455C;
-extern u8 D_8008451A[];
-extern u8 D_8008451B[];
-extern u8 D_8008451C[];
-extern u8 D_8008451D[];
-extern u8 D_8008451E[];
-extern u8 D_8008451F[];
-extern s32 D_80083C28[];
-extern s32 D_80083C30[];
-extern s32 D_80010008;
-extern s32 D_80084560;
-extern s32 D_80084564;
+#include "pad.h"
+#include "../engine/heap.h"
+#include "buttons.h"
+#include "sound.h"
 
 /* Small data placed by the bss blob (or another file); tentative definitions
  * keep the %gp_rel accesses here. */
@@ -349,37 +327,6 @@ s32 D_80083D00;
 s32 D_80083BC8;
 s32 D_80083B58;
 s32 D_80083B5C;
-extern s16 D_800100B2;
-extern u8 D_801BBE68[];
-s32 func_80053C70(s32 port);
-void func_80054484(void);
-s32 func_800544FC(void);
-
-/* Fields of GameState used by the pad code. */
-typedef struct GamePad
-{
-    /* 0x000 */ u8 unk0[0x54];
-    /* 0x054 */ s32 unk54;
-    /* 0x058 */ u8 unk58[0x60 - 0x58];
-    /* 0x060 */ s32 frame;
-    /* 0x064 */ u8 unk64[0x70 - 0x64];
-    /* 0x070 */ s32 stickX;
-    /* 0x074 */ s32 stickY;
-    /* 0x078 */ s32 stick2X;
-    /* 0x07C */ s32 stick2Y;
-    /* 0x080 */ u8 unk80[0x90 - 0x80];
-    /* 0x090 */ s32 unk90;
-    /* 0x094 */ u8 unk94[0x164 - 0x94];
-    /* 0x164 */ s16 unk164;
-    /* 0x166 */ u8 unk166[0x260 - 0x166];
-    /* 0x260 */ s32 unk260;
-    /* 0x264 */ u8 unk264[0x2B4 - 0x264];
-    /* 0x2B4 */ s32 pad;
-    /* 0x2B8 */ s32 padOld;
-    /* 0x2BC */ s32 unk2BC;
-    /* 0x2C0 */ u8 unk2C0[0x328 - 0x2C0];
-    /* 0x328 */ s32 unk328;
-} GamePad;
 
 /* D_80083D00 read as a struct member (gives the original aliasing). */
 typedef struct PadHeld
@@ -387,9 +334,7 @@ typedef struct PadHeld
     s32 held;
 } PadHeld;
 
-#define HELD          (((PadHeld *)&D_80083D00)->held)
-#define GP            ((GamePad *)D_80083C04)
-#define GS(type, off) (*(type *)((u8 *)D_80083C04 + (off)))
+#define HELD (((PadHeld *)&D_80083D00)->held)
 
 void func_80053FD8(void)
 {
@@ -407,7 +352,7 @@ void func_80053FD8(void)
     }
     if (D_80083CA4 == 1)
     {
-        if (D_80083C04 != NULL && GP->unk328 == 0 && (D_80083D00 != 0 || ((&D_80083D00)[1] & 0x100)))
+        if (D_80083C04 != NULL && D_80083C04->unk328 == 0 && (D_80083D00 != 0 || ((&D_80083D00)[1] & 0x100)))
         {
             D_80083C04->unk260 = -2;
         }
@@ -437,19 +382,19 @@ void func_80053FD8(void)
         {
             if (D_80083C04->unk260 == 999 || D_80083C04->unk164 != 0)
             {
-                if ((GP != NULL ? GP->stickX : 0) < -100)
+                if ((D_80083C04 != NULL ? D_80083C04->stickX : 0) < -100)
                 {
                     D_80083D00 |= 0x8000;
                 }
-                if (GP->stickX > 100)
+                if (D_80083C04->stickX > 100)
                 {
                     D_80083D00 |= 0x2000;
                 }
-                if (GP->stickY > 100)
+                if (D_80083C04->stickY > 100)
                 {
                     D_80083D00 |= 0x1000;
                 }
-                if ((GP != NULL ? GP->stickY : 0) < -100)
+                if ((D_80083C04 != NULL ? D_80083C04->stickY : 0) < -100)
                 {
                     D_80083D00 |= 0x4000;
                 }
@@ -465,17 +410,17 @@ void func_80053FD8(void)
                     D_80083D00 = (D_80083D00 & 0xFFFA) | ((D_80083D00 & 1) << 2) | ((D_80083D00 & 4) >> 2);
                     (&D_80083D00)[1] =
                         ((&D_80083D00)[1] & 0xFFFA) | (((&D_80083D00)[1] & 1) << 2) | (((&D_80083D00)[1] & 4) >> 2);
-                    t = GP->stickX;
-                    GP->stickX = GS(s32, 0x78);
-                    GP->stick2X = t;
-                    t = GP->stickY;
-                    GP->stickY = GP->stick2Y;
-                    GP->stick2Y = t;
+                    t = D_80083C04->stickX;
+                    D_80083C04->stickX = GS(s32, 0x78);
+                    D_80083C04->stick2X = t;
+                    t = D_80083C04->stickY;
+                    D_80083C04->stickY = D_80083C04->stick2Y;
+                    D_80083C04->stick2Y = t;
                 }
                 if (D_800100B2 != 0 && D_80083C04->unk54 != 0 &&
-                    ((GP->unk90 == 4 && *(s32 *)(D_80083C04->unk54 + 0x298) != 0) || GP->unk90 == 3))
+                    ((D_80083C04->unk90 == 4 && *(s32 *)(D_80083C04->unk54 + 0x298) != 0) || D_80083C04->unk90 == 3))
                 {
-                    GS(s32, 0x74) = -GP->stickY;
+                    GS(s32, 0x74) = -D_80083C04->stickY;
                     up = D_80083D00 & 0x1000;
                     down = D_80083D00 & 0x4000;
                     D_80083D00 &= ~0x5000;
@@ -491,8 +436,8 @@ void func_80053FD8(void)
             }
         }
     }
-    GP->padOld = GP->pad;
-    GP->pad = HELD;
+    D_80083C04->padOld = D_80083C04->pad;
+    D_80083C04->pad = HELD;
     if (D_80083BDC >= 0 || D_8008374C != 0)
     {
         if (!(D_80083D00 & 0x20))
@@ -500,12 +445,12 @@ void func_80053FD8(void)
             D_80083D00 = 0;
             return;
         }
-        if (GP->unk2BC == 0)
+        if (D_80083C04->unk2BC == 0)
         {
             D_80083D00 &= ~0x20;
         }
-        GP->padOld = 0x20;
-        GP->pad = 0x20;
+        D_80083C04->padOld = 0x20;
+        D_80083C04->pad = 0x20;
     }
 }
 void func_8005447C(void)

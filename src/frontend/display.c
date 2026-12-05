@@ -2,15 +2,9 @@
  * display.c: display buffers (draw/display environments, frame swap).
  */
 
-#include "frontend.h"
-
-/* Callees in this file and elsewhere. */
-void func_8003D13C(void);
-
-/* Data defined elsewhere. */
-extern u16 D_801BEC7C;
-extern s32 D_8008377C;
-extern s32 D_80083780;
+#include "display.h"
+#include "../engine/heap.h"
+#include "texture.h"
 
 /* Small data owned by this file, in address order. */
 s32 D_80083744 = 0;

@@ -2,107 +2,22 @@
  * audio.c: the music system (sequences, .SEP channels, VAB transfer).
  */
 
-#include "frontend.h"
+#include "audio.h"
+#include <rand.h>
+#include "../engine/heap.h"
+#include "../engine/script.h"
+#include "cd.h"
+#include "lfs.h"
+#include "main.h"
+#include "math.h"
+#include "sound.h"
+#include "soundsys.h"
+#include "texture.h"
 
-void func_80046B20(s32 mode);
-void func_8004EFAC(void);
-void func_8004B3AC(void);
-void func_8004B3DC(void);
-s32 func_8004F26C(void *name);
-void func_8004C1A4(s32 a);
-void func_8004CBF8(char *name);
-void func_8004B370(s32 a, s16 b);
-void func_8004B408(s16 a, s16 b);
-void func_8004CC7C(s32 a);
-void func_8004F3F0(s32 a);
-s32 func_80050910(void);
-s32 func_800508D8(s32 a);
-s32 func_80050A24(s32 a);
-void func_80050898(s32 a, u8 b);
-void func_800508EC(u8 a);
-s32 func_8004D80C(void);
-s32 func_8004D844(void);
-extern s32 D_80079CA4;
-extern s32 D_80079C94;
-/* Music loader state; declared as arrays because the original code keeps
- * their addresses in registers. */
-extern s32 D_80079CB0[];
-extern s32 D_80079CB4[];
-extern s32 D_80079CB8[];
-extern s32 D_80079CBC;
-extern s32 D_80079CC4;
-extern s32 D_80079CC8;
-extern s32 D_801BA4C0[];
-extern s32 D_801BA4BC[]; /* D_801BA4C0[-1] */
-extern s16 D_80079D16[]; /* D_80079D08[].unkE */
-extern s16 D_80079D18[]; /* D_80079D08[].unk10 */
-extern s16 D_80079D1A[]; /* D_80079D08[].unk12 */
-s32 func_8004F320(s32 a);
-void func_8004CB00(s32 a, s32 b);
-s32 func_8004F2E8(void);
-void func_800525D8(char *name, void (*cb)(s32, s32), s32 arg, s32 size);
-void func_80052688(char *name, void (*cb)(s32, s32), s32 arg, s32 unused, s32 file, s32 line, s32 pad, s32 buf, s32 a8);
-void func_80047234(void (*cb)(s32, s32), s32 a, s32 b);
-s32 func_80046E98(s32 a, s32 b);
-s32 func_80047248(s32 a);
-void func_80047410(s32 a, s32 b);
-void SsSetSerialAttr(s32 a, s32 b, s32 c);
-extern s32 D_80083BE8[];
-extern char D_80083664[];
-extern u8 D_80079CFC[];
-s32 csqrt(s32 a);
-extern s32 D_80083684;
-extern char D_8008367C[];
-/* GameState fields past the declared part of the struct. */
-#define GS(type, off) (*(type *)((u8 *)D_80083C04 + (off)))
-extern s32 D_80079C98;
-extern s32 D_80079CA8[];
-extern s32 D_80079CAC;
-s32 func_8004BF14(s32 a, s32 b, s32 c);
-void func_8004C040(s32 a);
-void func_80047BE4(s32 a);
-void func_80047CC8(s32 a);
-void func_80054944(s32 a, s32 b);
-void func_8004D5C8(s32 a, s32 b);
-extern s32 D_80083688;
-extern s16 D_8007A3C0[];
-extern s8 D_8007A3AC[]; /* pairs read as s16 */
-extern s32 *D_80079C74[];
-s32 func_8004A540(s32 a, s16 b, s16 c);
-s32 func_8004B1CC(s32 a, s16 b, s16 c);
-s16 func_800488D0(s32 a);
-s32 func_8004EA98(s32 count, s32 *used, s32 c);
-void func_8004B054(s32 a, s16 b, s16 c, s16 d, s16 e);
-void func_8004F368(s32 a, char *b, char *dst);
-s32 func_80049300(s32 id, s32 sound, s32 vol, s32 a, s32 b, s32 c, void (*cb)(void));
-void func_8004F3B8(void);
-void func_80050978(s32 a, s32 b, s32 *x, s32 *y, s32 *z);
-void func_8004D688(s32 a);
-void func_8004D754(s32 a);
-s32 func_8004DCA8(s32 a, s32 b);
-void func_800528E0(s32 a, s32 b, s32 c);
-void func_800488E8(s32 a, s16 b);
-void func_8004A3B8(s32 a, s16 b, s16 c, s16 d, s16 e);
-void func_8004CE5C(s32 base, s32 step);
-extern s32 D_80083D20;
-extern s32 D_80079CE0[];
-extern s32 D_80079CE8[];
-extern s32 D_80079CD8[];
 #define ABS(x) ((x) < 0 ? -(x) : (x))
-typedef struct SongEntry
-{
-    /* 0x00 */ char name[0xC];
-    /* 0x0C */ s32 ids[8];
-    /* 0x2C */ s32 count;
-    /* 0x30 */ u8 unk30[0xC];
-    /* 0x3C */ char vh[0x14];
-} SongEntry;
-extern SongEntry D_80079CCC[];
-extern char D_8008366C[];
-extern void *D_800836E0;
-extern s32 D_800836B4;
+
 s32 D_80083CE0; /* sbss; defined by the data blob, COMMON keeps %gp_rel */
-s32 D_80083C0C; /* likewise (frontend.h declares it extern) */
+s32 D_80083C0C; /* likewise */
 s32 D_80083C5C;
 s16 D_80083682; /* COMMON; sound.c holds the definition */
 s32 D_80083C74; /* sbss, like the above */
@@ -115,27 +30,7 @@ s32 D_80083B18;
 s32 D_80083B1C;
 s32 D_80083B20;
 s32 D_80083B24;
-s32 D_80083CE8; /* sbss, like the above (frontend.h declares it extern) */
-s32 func_8004AB70(s32 a, s16 b, s16 c, s32 d, s32 e);
-s32 func_8005B4EC(s32 a, s32 b, s32 c);
-void func_8004DDAC();
-void func_800509D4(s32 a, s32 b, s32 c, s32 d, s32 e);
-void func_80049A14(s32 a, s16 b, s32 c, s16 d, s32 e);
-void func_8004C5C8(s32 base, s32 *req);
-void func_8004D754(s32 a);
-void func_80047E94(void);
-s32 func_80052948(void);
-void func_800515E4(s32 a);
-
-/* The script being executed; the dispatcher (in the game) keeps it in $s7.
- * Only read here, never saved: a global register variable. */
-typedef struct Script
-{
-    /* 0x00 */ u8 unk0[0x40];
-    /* 0x40 */ s32 result;
-} Script;
-
-register Script *script asm("s7");
+s32 D_80083CE8; /* sbss, like the above */
 
 /* Fixed argument slots of the script being executed. */
 #define SCRIPT_ARG0  (*(s32 *)0x1F800008)
@@ -157,9 +52,6 @@ const char D_800356F0[44] = "Audio header too large to load in 1 chunk!\n";
 const char D_8003571C[24] = "ERROR:MMD not loaded\n";
 const char D_80035734[12] = "%c%c%c%c%s";
 const char D_80035740[20] = "LEVEL1\\AUDIO\\%s.VH";
-
-/* Referenced before its definition with an unknown size (not small data). */
-extern char D_80083650[];
 
 /* Small data owned by this file, in address order. */
 char D_800835E8[8] = "audio.c";
@@ -200,24 +92,24 @@ void func_8004C09C(s32 a, s16 b)
 
     if ((*(u16 *)e & 0x1F) == 1)
     {
-        r = func_8004BF14(4, a, b);
+        r = (s32)func_8004BF14(4, a, b);
         if (r != 0)
         {
             e[9] = *(u16 *)(r + 0x10);
-            func_8004C040(r);
+            func_8004C040((SndChan *)r);
         }
-        r = func_8004BF14(3, a, b);
+        r = (s32)func_8004BF14(3, a, b);
         if (r != 0)
         {
             *(s16 *)(e + 0xA) = *(u16 *)(r + 0x10);
-            func_8004C040(r);
+            func_8004C040((SndChan *)r);
         }
-        r = func_8004BF14(0, a, b);
+        r = (s32)func_8004BF14(0, a, b);
         if (r != 0)
         {
             e[7] = *(u16 *)(r + 0x10) >> 8;
             e[8] = *(u16 *)(r + 0x10);
-            func_8004C040(r);
+            func_8004C040((SndChan *)r);
         }
     }
 }
@@ -273,7 +165,7 @@ void func_8004C1A4(s32 song)
                 {
                     if (D_80079C74[r] != 0)
                     {
-                        func_80047BE4((s32)D_80079C74[r]);
+                        func_80047BE4((VabWork *)D_80079C74[r]);
                         func_80054944(D_80083C74, (s32)D_80079C74[r]);
                         D_80079C74[r] = 0;
                     }
@@ -376,7 +268,7 @@ void func_8004C5C8(s32 base, s32 *req)
             off = data + (func_8005E148(path) - D_80083B08) / 4 * 4;
             D_80079CBC = base;
             slot = func_8004F2E8();
-            func_80047234(func_8004CB00, 0, 3);
+            func_80047234((s32)func_8004CB00, 0, 3);
             D_80079C74[slot] = (s32 *)func_80046E98(D_80079CB8[0], off);
             break;
         case 3:
@@ -390,7 +282,7 @@ void func_8004C5C8(s32 base, s32 *req)
             }
             else
             {
-                D_80083BE8[D_80083644] = func_80047248(data);
+                D_80083BE8[D_80083644] = (s32)func_80047248((void *)data);
             }
             D_80083644++;
             break;
@@ -505,11 +397,11 @@ void func_8004CC7C(s32 a)
         func_800497D8();
         if (D_80083C5C != 0)
         {
-            func_80047CC8(D_80083C5C);
+            func_80047CC8((SfxEntry *)D_80083C5C);
         }
         if (strcmp((char *)&D_80079D08[D_8008363C], (char *)&D_80079D08[a]) != 0)
         {
-            func_80047BE4(D_80083C0C);
+            func_80047BE4((VabWork *)D_80083C0C);
             func_80054944(D_80083CE8, D_80083C0C);
             D_80083C0C = 0;
         }
@@ -553,11 +445,6 @@ void func_8004CDC0(void)
         D_800835F4 = (s32)func_8003DAC8(best, 0, 1);
     }
 }
-void func_8004D574(s32 a, s32 b);
-extern char D_80083674[];
-extern s32 D_80079C9C;
-extern s32 D_80079CA0;
-extern s16 D_80079D14[];
 static inline void func_8004CE5C_reset(void)
 {
     D_80079CA8[0] = 0;
@@ -618,7 +505,7 @@ void func_8004CE5C(s32 base, s32 arg1)
                 }
                 D_80083B20 = 0;
                 D_80083B1C = 0;
-                func_80051A90(h, 0, D_80083B14, func_8004D574, 0, 1, 0, 0, 0, D_80083664, 0x29D, 0, 1);
+                func_80051A90(h, 0, D_80083B14, func_8004D574, 0, 1, 0, 0, 0, (s32)D_80083664, 0x29D, 0, 1);
             }
             break;
         case 1:
@@ -642,15 +529,15 @@ void func_8004CE5C(s32 base, s32 arg1)
             D_80079CA0 = base;
             D_80083B1C += D_80083B14;
             D_80083B18 -= D_80083B14;
-            func_80047234(func_8004D5C8, 0, 5);
+            func_80047234((s32)func_8004D5C8, 0, 5);
             if (D_80083B20 == 0)
             {
-                D_80083C0C = func_80046F40(D_80079C9C, seq, left);
+                D_80083C0C = (s32)func_80046F40((VabWork *)D_80079C9C, seq, left);
                 D_80083B24 = seq;
             }
             else
             {
-                D_80083C0C = func_80046EB8(D_80079C9C, data, D_80083B14);
+                D_80083C0C = (s32)func_80046EB8((VabWork *)D_80079C9C, data, D_80083B14);
                 D_80083B24 = data;
             }
             D_80083B20++;
@@ -665,14 +552,14 @@ void func_8004CE5C(s32 base, s32 arg1)
                     D_80083B14 = 0x10000;
                 }
                 D_80083B0C = 0;
-                func_80051A90(D_80083B10, D_80083B1C, D_80083B14, func_8004D574, 0, 2, 0, 0, 0, D_80083664, 0x2DD, 0,
-                              1);
+                func_80051A90(D_80083B10, D_80083B1C, D_80083B14, func_8004D574, 0, 2, 0, 0, 0, (s32)D_80083664, 0x2DD,
+                              0, 1);
                 break;
             }
             func_800511F0(&D_80083B10);
             if (D_80079CA8[0] != 0)
             {
-                func_80047BE4(D_80083C0C);
+                func_80047BE4((VabWork *)D_80083C0C);
                 func_80054944(D_80083CE8, D_80083C0C);
                 D_80083C0C = 0;
                 func_8004CE5C_reset();
@@ -686,7 +573,7 @@ void func_8004CE5C(s32 base, s32 arg1)
         case 4:
             if (D_80079CA8[0] != 0)
             {
-                func_80047BE4(D_80083C0C);
+                func_80047BE4((VabWork *)D_80083C0C);
                 func_80054944(D_80083CE8, D_80083C0C);
                 D_80083C0C = 0;
                 if (base != 0 && base != D_800835F4)
@@ -699,10 +586,10 @@ void func_8004CE5C(s32 base, s32 arg1)
                 break;
             }
             D_80083C5C = data;
-            if (data == 0 || (s16)func_800472C8(data) == 0)
+            if (data == 0 || (s16)func_800472C8((SfxEntry *)data) == 0)
             {
                 func_8003DCB0((char *)D_8003571C);
-                func_80047BE4(D_80083C0C);
+                func_80047BE4((VabWork *)D_80083C0C);
                 func_80054944(D_80083CE8, D_80083C0C);
                 if (base != 0 && base != D_800835F4)
                 {
@@ -715,7 +602,7 @@ void func_8004CE5C(s32 base, s32 arg1)
             {
                 if (D_80083638 != -1)
                 {
-                    func_800473F8(D_80083C0C);
+                    func_800473F8((SeqEntry *)D_80083C0C);
                     func_80047410(D_80079D16[D_80083638 * 40], D_80079D18[D_80083638 * 40]);
                 }
                 if (D_80079CA4 != 0)
@@ -769,7 +656,7 @@ void func_8004D688(s32 a)
     }
     if (D_80083C0C != 0 && D_80083C5C != 0 && D_800835FC == 0)
     {
-        func_80049A14(D_80083C0C, D_80079D08[D_8008363C].unkC, 0, (s16)a, 3);
+        func_80049A14((VabWork *)D_80083C0C, D_80079D08[D_8008363C].unkC, 0, (s16)a, 3);
         D_800835FC = 1;
     }
 }
@@ -796,7 +683,7 @@ void func_8004D754(s32 a)
     }
     if (D_80083C0C != 0 && D_80083C5C != 0)
     {
-        func_80049A14(D_80083C0C, D_80079D08[D_8008363C].unkC, -1, (s16)a, 3);
+        func_80049A14((VabWork *)D_80083C0C, D_80079D08[D_8008363C].unkC, -1, (s16)a, 3);
     }
     D_800835FC = 0;
 }
@@ -875,7 +762,7 @@ void func_8004D8E4(void)
             if (strncmp(*(char **)(o + 0x64) + 0x1C, D_8008367C, 4) == 0)
             {
                 D_80083604 = 1;
-                if (D_80083638 == 0xD && func_800508D8(7) == 0)
+                if (D_80083638 == 0xD && ((s32(*)(s32))func_800508D8)(7) == 0)
                 {
                     func_80050898(7, 1);
                 }
@@ -944,7 +831,7 @@ void func_8004D8E4(void)
             vol--;
         }
     }
-    func_800508EC(vol);
+    ((void (*)(u8))func_800508EC)(vol);
     on = GS(s32, 0x308);
     D_800835F0 = vol;
     if (on != 0)
@@ -1003,8 +890,8 @@ s32 func_8004DD78(void)
     script->result = func_8004DCA8(SCRIPT_ARG0, *(s32 *)0x1F800024);
     return 2;
 }
-/* Old-style definition on purpose: callers above must not see the s16
- * prototype (they pass the raw word, like the original). */
+/* Old-style definition on purpose: callers pass c as a full word (audio.h
+ * declares it s32) and the body narrows it to s16, like the original. */
 void func_8004DDAC(a, b, c, d) s32 a;
 s32 b;
 s16 c;
@@ -1218,7 +1105,7 @@ s32 func_8004E388(s32 chance, s32 id, s16 *sounds, s32 count, s32 *used, s32 c, 
                 flag = 1;
                 e = 1;
             }
-            if (func_80049300(id, sounds[n], (s16)vol, 0, flag, e, func_8004F3B8) != 0)
+            if (func_80049300(id, sounds[n], (s16)vol, 0, flag, e, (s32)func_8004F3B8) != 0)
             {
                 func_8003D13C();
                 D_80083624 = 1;
@@ -1411,7 +1298,7 @@ s32 func_8004ED64(void)
 }
 s32 func_8004ED8C(void)
 {
-    script->result = func_800508D8(SCRIPT_ARG0);
+    script->result = ((s32(*)(s32))func_800508D8)(SCRIPT_ARG0);
     return 2;
 }
 s32 func_8004EDB8(void)
@@ -1426,12 +1313,12 @@ s32 func_8004EDE8(void)
 }
 s32 func_8004EE10(void)
 {
-    script->result = func_80050910();
+    script->result = ((s32(*)(void))func_80050910)();
     return 2;
 }
 s32 func_8004EE34(void)
 {
-    script->result = func_80050A24(SCRIPT_ARG0);
+    script->result = ((s32(*)(s32))func_80050A24)(SCRIPT_ARG0);
     return 2;
 }
 s32 func_8004EE60(void)

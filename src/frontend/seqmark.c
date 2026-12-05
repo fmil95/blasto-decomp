@@ -3,34 +3,11 @@
  * channel muting and queued sequences from markers in the music data.
  */
 
-#include "frontend.h"
+#include "seqmark.h"
+#include "gp.h"
+#include "sound.h"
+#include "soundsys.h"
 
-/* Per-sequence marker parser state. */
-extern u8 D_8007A450[];
-extern u8 D_8007A470[];
-extern u8 D_8007A490[];
-extern u8 D_8007A4B0[];
-extern s32 D_8007A3D0[32];
-extern u8 D_80083B28[];
-extern u8 D_80083B30[];
-typedef struct SeqMacro
-{
-    s32 count;
-    u8 data[16];
-} SeqMacro;
-extern SeqMacro D_801BD330[];
-/* Channel-mute rule sets (16 of 0x34 bytes). */
-typedef struct SndRules
-{
-    /* 0x00 */ u8 count;
-    /* 0x01 */ u8 sel;
-    /* 0x02 */ u8 ch[16];
-    /* 0x12 */ u8 lo[16];
-    /* 0x22 */ u8 hi[16];
-    /* 0x32 */ u8 unk32;
-    /* 0x33 */ u8 unk33;
-} SndRules;
-extern SndRules D_800840F8[];
 /* Tentative here; sound.c holds the definitions (accessed %gp_rel). */
 s32 D_8008368C;
 s16 D_80083690;
@@ -38,12 +15,6 @@ s16 D_80083692;
 s16 D_80083694;
 u8 D_80083696; /* queued sequence count */
 u8 D_80083697; /* bank select */
-void SsSepStop(s16 access, s16 seq);
-void SsSepSetVol(s16 access, s16 seq, s16 l, s16 r);
-void SsSepPlay(s16 access, s16 seq, u8 mode, s16 count);
-void SsChannelMute(s16 access, s16 seq, s32 channels);
-void func_8004BAB4(s16 vol, s16 angle, s16 *l, s16 *r, s16 channel);
-void func_8005E8F4(); /* reloads $gp */
 
 s32 func_8004F7A4(s16 access, s16 seq, s16 data)
 {

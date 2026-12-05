@@ -2,20 +2,9 @@
  * cd.c: CD-ROM access (file search, loads, XA streaming).
  */
 
-#include "frontend.h"
-
-/* Callees in this file and elsewhere. */
-void func_80052F80(void);
-void SsSetSerialVol(s32 a, s32 b, s32 c);
-u_char *func_80052EA8(s32 a, u_char *b);
-void func_80053190(s32 a, s32 b);
-void func_80052FB4(s32 a, u_char *b);
-s32 func_800512F8(s32 a, s32 b, s32 c);
-
-/* Data defined elsewhere. */
-extern char D_80084478[];
-extern u8 D_800844CC[];
-extern s16 D_800844D8[];
+#include "cd.h"
+#include "sound.h"
+#include "soundsys.h"
 
 /* Small data placed by the bss blob (or another file); tentative definitions
  * keep the %gp_rel accesses here. */
@@ -211,7 +200,7 @@ void func_80052FB4(s32 intr, u_char *result)
             req = (s32 *)D_80083B38;
             if (req[0] != 0)
             {
-                if (func_800512F8(req[0], req[1], req[2]) == 0)
+                if (((s32(*)(s32, s32, s32))func_800512F8)(req[0], req[1], req[2]) == 0)
                 {
                     CdControlF(CdlPause, 0);
                     D_80083730 = 0;
