@@ -8,6 +8,7 @@
 #include "../engine/script.h"
 #include "display.h"
 #include "math.h"
+#include "memset.h"
 #include "pad.h"
 #include "texload.h"
 #include "texture.h"

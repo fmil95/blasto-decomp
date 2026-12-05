@@ -32,9 +32,6 @@ extern HeapBlock *D_80083C44; /* the free list */
 /* ---- defined by the data blobs ------------------------------------------ */
 extern u8 D_801BFC50[]; /* end of the executable's .bss */
 
-/* memset (hand-written assembly). */
-void *func_8005EAD0(void *dst, s32 c, u32 size);
-
 void func_8003D10C(char *message);
 void func_8003D12C(void);
 void func_8003D134(void);

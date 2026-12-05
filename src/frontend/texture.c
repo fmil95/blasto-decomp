@@ -8,6 +8,7 @@
 #include "../engine/script.h"
 #include "audio.h"
 #include "display.h"
+#include "memset.h"
 #include "sound.h"
 #include "soundsys.h"
 #include "texload.h"

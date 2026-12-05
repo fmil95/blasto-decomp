@@ -4,6 +4,7 @@
  */
 
 #include "heap.h"
+#include "../frontend/memset.h"
 #include "../frontend/pad.h"
 
 /* ---- .sdata ------------------------------------------------------------- */
