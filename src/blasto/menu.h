@@ -1,0 +1,130 @@
+#ifndef MENU_H
+#define MENU_H
+
+/*
+ * menu.c: options, calibration and status screens.
+ */
+
+#include "blasto.h"
+#include <sys/types.h>
+#include <libgte.h>
+#include <libgpu.h>
+#include <libetc.h>
+#include <libapi.h>
+#include <libcd.h>
+#include <kernel.h>
+#include "scriptapi.h"
+
+typedef struct Node
+{
+    u8 unk0[0x1C];
+    struct Node *next;
+    u8 unk20[0x64 - 0x20];
+    void *unk64;
+} Node;
+
+typedef struct Outer
+{
+    u8 unk0[0x48];
+    Node *unk48;
+    u8 unk4C[0x54 - 0x4C];
+    Inner *unk54;
+    u8 unk58[0x60 - 0x58];
+    s32 frame;
+    u8 unk64[0x90 - 0x64];
+    s32 unk90;
+    u8 unk94[0x122 - 0x94];
+    s16 unk122;
+    u8 unk124[0x15C - 0x124];
+    s16 unk15C;
+    s16 unk15E;
+    u8 unk160[0x166 - 0x160];
+    s16 unk166;
+    u8 unk168[0x480 - 0x168];
+    s32 unk480;
+} Outer;
+
+extern Outer *D_800CDC9C;
+
+extern s16 D_800100B0;
+
+extern u8 D_800C4CE8;
+
+extern void func_80056410(void);
+
+typedef struct Rec6
+{
+    u16 unk0;
+    u16 unk2;
+    u16 unk4;
+} Rec6;
+
+typedef struct Flags
+{
+    u8 unk0[0x50];
+    u8 *unk50;
+    u8 unk54[0x78 - 0x54];
+    s32 unk78;
+} Flags;
+
+extern Rec6 D_801F4230[];
+
+extern u32 D_801F5D88[];
+
+typedef struct Dim
+{
+    s32 unk0;
+    u8 unk4[4];
+    s32 unk8;
+} Dim;
+
+typedef struct Image
+{
+    u8 unk0[0x20];
+    Dim *unk20;
+    u8 unk24[0x54 - 0x24];
+    u8 *unk54;
+    u8 unk58[0x78 - 0x58];
+    s32 unk78;
+} Image;
+
+typedef struct Rec4
+{
+    u16 unk0;
+    u16 unk2;
+} Rec4;
+
+extern Rec4 D_801F8630[];
+
+extern u8 D_801F8210[];
+
+extern s32 D_80010060;
+
+extern s32 D_80010104;
+
+extern s32 D_80010108;
+
+typedef struct Header
+{
+    u8 unk0[0xC50];
+    u32 unkC50;
+} Header;
+
+extern s32 D_800CCFCC;
+
+extern void func_800A1528(s16 a0, s16 a1, s32 a2, s16 a3, u16 a4, s32 a5);
+
+extern void func_800A23B0(s32 a0, s32 a1, s32 a2, s32 a3);
+
+void func_800A2F0C(void);
+s32 func_800A515C(void);
+void func_800A53C0(void);
+void func_800A53C8(void);
+s32 func_800A54D0(void);
+void func_800A5588(Flags *f);
+void func_800A567C(Image *img);
+void *func_800A6110(void);
+void func_800A656C(void);
+s32 func_800A65D8(void);
+
+#endif /* MENU_H */

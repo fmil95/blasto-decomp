@@ -558,3 +558,12 @@ _spu_pitch2note = 0x800BF980; // type:func
 SpuGetVoiceVolume = 0x800BFAAC; // type:func
 SpuGetVoiceEnvelope = 0x800BFB0C; // type:func
 // psyq:end
+D_80034960 = 0x80034960;
+D_8003496C = 0x8003496C;
+D_80034DA8 = 0x80034DA8;
+D_80035594 = 0x80035594;
+D_80035604 = 0x80035604;
+D_80035610 = 0x80035610;
+D_80035660 = 0x80035660;
+D_8003566C = 0x8003566C;
+D_800CD95D = 0x800CD95D; // type:u8 size:0x1

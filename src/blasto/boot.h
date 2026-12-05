@@ -1,0 +1,31 @@
+#ifndef BOOT_H
+#define BOOT_H
+
+/*
+ * boot.c: boot loader: CD and graphics start-up and shut-down.
+ */
+
+#include "blasto.h"
+#include <sys/types.h>
+#include <libgte.h>
+#include <libgpu.h>
+#include <libetc.h>
+#include <libapi.h>
+#include <libcd.h>
+#include <kernel.h>
+#include "scriptapi.h"
+
+void func_8009B3A0(void);
+
+extern u8 D_800CDB30;
+
+void func_800738D0(void);
+
+void func_8009CC44(void);
+
+void func_8009C7AC(void);
+void func_8009C808(void);
+void func_8009C8C8(s32 a0, s32 a1, s32 a2, volatile s32 a3);
+void func_8009CAA8(void);
+
+#endif /* BOOT_H */

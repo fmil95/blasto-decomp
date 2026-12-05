@@ -1,0 +1,119 @@
+#ifndef SOUNDCMD_H
+#define SOUNDCMD_H
+
+/*
+ * soundcmd.c: script commands that play sounds.
+ */
+
+#include "blasto.h"
+#include <sys/types.h>
+#include <libgte.h>
+#include <libgpu.h>
+#include <libetc.h>
+#include <libapi.h>
+#include <libcd.h>
+#include <kernel.h>
+#include "scriptapi.h"
+
+extern Hdr16 *D_800CDC64;
+
+s32 func_80078480(s32 a, s32 b, void *c, s32 d, void *e, s32 f, s32 g, s32 h, s32 i, s32 j, s32 k, s32 l, s32 m);
+
+typedef struct Node
+{
+    u8 unk0[0x1C];
+    struct Node *next;
+    u8 unk20[0x64 - 0x20];
+    void *unk64;
+} Node;
+
+typedef struct Outer
+{
+    u8 unk0[0x48];
+    Node *unk48;
+    u8 unk4C[0x54 - 0x4C];
+    Inner *unk54;
+    u8 unk58[0x60 - 0x58];
+    s32 frame;
+    u8 unk64[0x90 - 0x64];
+    s32 unk90;
+    u8 unk94[0x122 - 0x94];
+    s16 unk122;
+    u8 unk124[0x15C - 0x124];
+    s16 unk15C;
+    s16 unk15E;
+    u8 unk160[0x166 - 0x160];
+    s16 unk166;
+    u8 unk168[0x480 - 0x168];
+    s32 unk480;
+} Outer;
+
+extern Outer *D_800CDC9C;
+
+void func_80073360(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f);
+
+void func_80097F9C(void);
+
+void func_80098ED4(s32 a, s16 b);
+
+extern u8 D_800C498C[];
+
+extern u8 D_800CD6F4;
+
+void func_80099670(s32 a, Hdr16 *b);
+
+extern u8 D_800C4AA8[];
+
+extern u8 D_800CD7D0[];
+
+extern s32 D_800CD12C;
+
+void func_80099EA4(s32 arg);
+
+extern u8 D_800C4AE0[];
+
+extern u8 D_800CD7DC[];
+
+extern u8 D_800CD7E0[];
+
+extern u8 D_800CD7E4[];
+
+extern void func_800789D4(s32 a, s32 b, void *c, s32 d, void *e, s32 f, s32 g, s32 h, s32 i);
+
+extern u8 D_800C4B08[];
+
+extern u8 D_800CD7EC[];
+
+extern s32 D_800CD8BC;
+
+extern s32 D_800CD8B8;
+
+extern s32 D_800CD8C8;
+
+extern s32 D_800CD8C4;
+
+s32 func_8009A4B0(s32 a, s32 b);
+
+extern s32 func_80078B90(s32 a, s32 *b, s32 c);
+
+extern s16 D_800C4B7C[];
+
+extern s32 func_80097FE0(void);
+
+extern s16 D_800C4B88[];
+
+s32 func_800991C0(void);
+void func_800991F8(void);
+s32 func_800995C4(void);
+s32 func_80099640(void);
+void func_80099DF8(void);
+s32 func_80099F84(void);
+s32 func_80099FAC(void);
+s32 func_8009A0D0(void);
+s32 func_8009A3B0(void);
+s32 func_8009A430(void);
+s32 func_8009B274(void);
+void func_8009B2A8(void);
+void func_8009B328(s32 i);
+
+#endif /* SOUNDCMD_H */

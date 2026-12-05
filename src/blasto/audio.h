@@ -1,0 +1,216 @@
+#ifndef AUDIO_H
+#define AUDIO_H
+
+/*
+ * audio.c: audio file loading and ambient sound.
+ */
+
+#include "blasto.h"
+#include "scriptapi.h"
+
+extern char D_80035594[];
+
+extern char D_80035604[];
+
+extern char D_80035610[];
+
+extern char D_800C15E8[];
+
+extern s32 D_800C1578;
+
+extern s32 D_800C1588;
+
+extern s32 D_800C158C;
+
+void func_8003C8CC(s32, s32);
+
+void func_80071CDC(s32);
+
+void func_80071DC0(s32);
+
+void func_80097CBC(s32, s32, s32 *, s32 *, s32 *);
+
+void func_800516DC(s32);
+
+void func_80052A40(void);
+
+void func_80071F8C(void);
+
+void func_800734D8(s32, s16, s32, s32);
+
+extern s32 D_800C1590;
+
+s32 func_8009BD2C(s32, s32, s32);
+
+s32 func_80052C10(char *);
+
+extern char D_800C15DC[];
+
+void func_80097D18(s32, s32, s32, s32, s32);
+
+extern char D_800CD198[];
+
+extern char D_800C15AC[];
+
+extern s16 D_800C15F4[][40];
+
+void func_80077FF0(s32, s32, s32, s32, s32);
+
+void func_80077EA4(s32, s32, s32, s32);
+
+extern s32 D_800C15B8[][20];
+
+extern s32 D_800C15C8[][20];
+
+extern s32 *D_800CCE34;
+
+extern s32 D_800CD1B0[];
+
+extern s32 D_800CD1B4[];
+
+extern s16 D_800C1C8C[];
+
+extern s16 D_800C1CA0[];
+
+void func_8009B3A0(void);
+
+void func_800744B0(s32, s32, s32, s32, s32);
+
+void func_8007514C(s32, s32, s32, s32, s32);
+
+void func_800729E0(s32, s32);
+
+s16 func_80074638(s32, s32, s32);
+
+s16 func_800752C4(s32, s32, s32);
+
+s16 func_800729C8(s32);
+
+s32 *func_8007989C();
+
+void func_80073360(s32, s32, s32, s32, s32, s32);
+
+extern s32 D_800C15C0[][20];
+
+extern s32 *D_800C1554[8];
+
+typedef struct
+{
+    u8 pad0[0x54];
+    s32 *p54;
+    u8 pad58[8];
+    s32 f60;
+    u8 pad1a[0x90 - 0x64];
+    s32 f90;
+    u8 pad1b[0x23C - 0x94];
+    s32 f23C;
+} Ctx;
+
+extern Ctx *D_800CDC9C;
+
+void func_80063528(s32 *, s32, s32, s32);
+
+#define ARG_S16(i) (*(s16 *)&ARG(i))
+
+#define ARG_U8(i) (*(u8 *)&ARG(i))
+
+void func_80075468(s32, s32);
+
+void func_80097BDC(s32, u8);
+
+void func_80075500(s16, s16);
+
+void func_800529D8(void *, s32, s32);
+
+void func_800766C0(void);
+
+s32 *func_8003C85C(s32);
+
+void func_80076F54(void);
+
+s16 func_80073464(s32, s16, s16, s32);
+
+void func_80097C30(u8);
+
+void func_800738D0(void);
+
+extern s32 D_800C1584;
+
+extern s32 D_800C1574;
+
+void func_800754A4(void);
+
+void func_800754D4(void);
+
+s32 func_80097C54(void);
+
+void func_80076698(void *);
+
+void func_80076BF8(s32 a, s32 b);
+void func_80076C68(char *a);
+void func_80076C94(char *a);
+s32 func_80076CBC(void);
+void func_80076CF0(char *a);
+void func_80076D74(s32 a);
+void func_80076EB8(void);
+void func_8007766C(s32 a, s32 b);
+void func_800776C0(s32 a, s32 b);
+void func_800776F4(void);
+void func_80077780(s32 a);
+s32 func_80077810(void);
+void func_8007784C(s32 a);
+s32 func_800778C8(void);
+s32 func_80077904(void);
+s32 func_8007793C(void);
+s32 func_8007798C(void);
+void func_80077D28(s32 a, s16 b, s32 c);
+s32 func_80077DA0(s32 a, s32 b);
+void func_80077F74(s32 a, s32 b, s32 c, s32 d, s32 e);
+void func_80078044(s32 *a, s32 b, s32 c, s32 d);
+s16 func_80078204(s32 *a, s32 b, s32 c);
+s32 func_80078B90(s32 n, s32 *mask, s32 c);
+s32 func_80078C70(void);
+s32 func_80078CA4(void);
+s32 func_80078CDC(void);
+s32 func_80078D1C(void);
+s32 func_80078D64(void);
+s32 func_80078DA8(void);
+s32 func_80078DD8(void);
+s32 func_80078E14(void);
+s32 func_80078E5C(void);
+s32 func_80078EB0(void);
+s32 func_80078EE0(void);
+s32 func_80078F08(void);
+s32 func_80078F58(void);
+s32 func_80078FD4(void);
+void func_800790A4(void);
+s32 func_80079138(void);
+s32 func_80079158(void);
+s32 func_80079184(void);
+s32 func_800791C0(void);
+s32 func_80079208(void);
+s32 func_8007924C(void);
+s32 func_80079270(void);
+s32 func_80079294(void);
+s32 func_800792B8(void);
+s32 func_800792D8(void);
+s32 func_800792F8(void);
+s32 func_80079328(void);
+s32 func_800793E0(void);
+s32 func_80079418(s32 a);
+void func_80079460(s32 id, char *name, char *buf);
+void func_800794B0(void);
+void func_800794E8(s32 a);
+s32 func_80079538(void);
+s32 func_80079560(void);
+void func_80079574(void);
+void func_800795C4(void);
+s32 func_80079770(void);
+s32 func_80079810(void);
+s32 func_80079834(void);
+s32 func_80079858(void);
+s32 func_8007987C(void);
+s32 func_80079934(s32 a);
+s32 func_80079974(s32 a);
+
+#endif /* AUDIO_H */
