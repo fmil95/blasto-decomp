@@ -1,0 +1,185 @@
+/*
+ * menu.c: options, calibration and status screens.
+ */
+
+#include "include_asm.h"
+#include "menu.h"
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A27C4);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A2A04);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A2C3C);
+
+void func_800A2F0C(void)
+{
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A2F14);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A3440);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A3618);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A3CA8);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A4F2C);
+
+s32 func_800A515C(void)
+{
+    char buf[0x100];
+    char *src;
+    char *dst;
+    s32 i;
+    s32 t;
+
+    func_800A1528(D_800C4CE8, 1, 0x1000, 1, 1, 1);
+    t = ARG(2) / 32;
+    func_800A14BC(t, t, t);
+    dst = buf;
+    i = 3;
+    if (i < D_800CDEFC)
+    {
+        src = (char *)0x1F800060;
+        do
+        {
+            strcpy(dst, src);
+            dst += strlen(src);
+            src += 0x1C;
+            i++;
+        } while (i < D_800CDEFC);
+    }
+    func_800A23B0(ARG(0), ARG(1), (s32)buf, 0);
+    func_800A14BC(0x80, 0x80, 0x80);
+    return 2;
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A5258);
+
+void func_800A53C0(void)
+{
+}
+
+void func_800A53C8(void)
+{
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A53D0);
+
+s32 func_800A54D0(void)
+{
+    func_80056410();
+    if (ARGS[0].type == 2)
+    {
+        *(u16 *)ARGS[0].ptr = D_800CDC9C->unk15C;
+    }
+    else
+    {
+        *(s32 *)ARGS[0].ptr = D_800CDC9C->unk15C;
+    }
+    if (ARGS[1].type == 2)
+    {
+        *(u16 *)ARGS[1].ptr = D_800CDC9C->unk15E;
+    }
+    else
+    {
+        *(s32 *)ARGS[1].ptr = D_800CDC9C->unk15E;
+    }
+    return 2;
+}
+
+void func_800A5588(Flags *f)
+{
+    s32 i;
+    s32 idx;
+    s32 bit;
+
+    if (f != 0 && f->unk50 != 0)
+    {
+        if (f->unk78 < 0x20 && D_801F4230[f->unk78].unk2 != 0)
+        {
+            for (i = 0; i < 0x10; i++)
+            {
+                for (bit = 0, idx = i << 5; bit < 0x20; bit++)
+                {
+                    if (D_801F5D88[D_801F4230[f->unk78].unk4 + i] & (1 << bit))
+                    {
+                        f->unk50[idx] = 1;
+                    }
+                    else
+                    {
+                        f->unk50[idx] = 0;
+                    }
+                    idx++;
+                }
+            }
+        }
+    }
+}
+
+void func_800A567C(Image *img)
+{
+    s32 i;
+    u16 size;
+
+    if (img != 0 && img->unk54 != 0)
+    {
+        if (img->unk78 < 0x20)
+        {
+            size = D_801F8630[img->unk78].unk2;
+            if (size != 0)
+            {
+                if ((img->unk20->unk0 * img->unk20->unk8 + 7) / 8 == size)
+                {
+                    for (i = 0; i < (img->unk20->unk0 * img->unk20->unk8 + 7) / 8; i++)
+                    {
+                        img->unk54[i] = D_801F8210[D_801F8630[img->unk78].unk0 + i];
+                    }
+                }
+            }
+        }
+    }
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A5778);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A5BB4);
+
+void *func_800A6110(void)
+{
+    s32 *hdr = (s32 *)0x80010100;
+
+    if (D_80010060 == 0)
+    {
+        return 0;
+    }
+    if (*hdr != 0x9276FEED)
+    {
+        return 0;
+    }
+    if (D_80010104 != 8)
+    {
+        return 0;
+    }
+    return D_80010108 == 0xD2C ? hdr : 0;
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A617C);
+
+void func_800A656C(void)
+{
+    Header *h = func_800A6110();
+
+    if (h != 0)
+    {
+        if (h->unkC50 & 8)
+        {
+            D_800100B0 = 1;
+        }
+        if (h->unkC50 & 4)
+        {
+            D_800CDC9C->unk480 = 1;
+        }
+    }
+}
+
+s32 func_800A65D8(void)
+{
+    D_800CCFCC = 1;
+    return 2;
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/menu", func_800A65EC);

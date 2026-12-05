@@ -1,0 +1,675 @@
+/*
+ * sound.c: sound effect playback and volume control.
+ */
+
+#include "include_asm.h"
+#include "sound.h"
+
+s16 D_800CD0F4;
+
+s16 D_800CD0F6;
+
+s16 D_800CD0F8;
+
+s16 D_800CD100;
+
+BankEntry *D_800CD0C4; /* entries of the bank being played */
+
+Bank *D_800CD0C8; /* bank being played */
+
+s16 D_800CD0CC; /* index of the current entry */
+
+s32 D_800CD0D0;
+
+s32 D_800CD0D4;
+
+s32 D_800CD10C;
+
+s32 D_800CDE94;
+
+Node *D_800CD0F0;
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80072BDC);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_800730C8);
+
+s32 func_800732F4(SoundFile *p, s16 a, s16 b, s16 c, s16 d, s32 e, s32 f)
+{
+    if (func_800730C8(p, a, b, c, d, e) != 0)
+    {
+        D_800CD10C = f;
+        D_800CDE94 = -1;
+        return 1;
+    }
+    return 0;
+}
+
+s32 func_80073360(s32 id, s16 a, s16 b, s16 c, s16 d, s32 e)
+{
+    SoundFile *p = func_80075784(id);
+
+    s32 r;
+
+    if (p != 0)
+    {
+        r = func_800730C8(p, a, b, c, d, e);
+    }
+    else
+    {
+        r = 0;
+    }
+    return r;
+}
+
+s32 func_800733F8(s32 id, s16 a, s16 b, s16 c, s16 d, s32 e, s32 f)
+{
+    if (func_80073360(id, a, b, c, d, e) != 0)
+    {
+        D_800CD10C = f;
+        D_800CDE94 = -1;
+        return 1;
+    }
+    return 0;
+}
+
+s16 func_80073464(s32 id, s16 a, s16 b, s16 c)
+{
+    Bank *p = func_800755B8(id);
+
+    if (p == 0)
+    {
+        return -1;
+    }
+    return func_80072BDC(p, a, b, c);
+}
+
+void func_800734D8(Bank *bank, s16 idx, s16 vol, s16 pitch)
+{
+    BankEntry *entries;
+
+    if (D_800CD0C4 != 0)
+    {
+        func_800738D0();
+    }
+    entries = bank->entries;
+    if (vol != -2)
+    {
+        if (vol == -1)
+        {
+            entries[idx].unk9 = entries[idx].unkC;
+        }
+        else
+        {
+            entries[idx].unk9 = vol;
+        }
+    }
+    if (pitch != -2)
+    {
+        if (pitch == -1)
+        {
+            entries[idx].unkA = entries[idx].unkE;
+        }
+        else
+        {
+            entries[idx].unkA = pitch;
+        }
+    }
+    func_80097C94();
+    func_80097C84(entries[idx].unk9, entries[idx].unkA);
+    D_800CD0C4 = entries;
+    D_800CD0C8 = bank;
+    D_800CD0CC = idx;
+    D_800CD0D0 = 0;
+    D_800CD0D4 = 0;
+    if (func_80072BDC(bank, idx, entries[idx].unk9, entries[idx].unkA) == -1)
+    {
+        D_800CD0D0 = 1;
+    }
+}
+
+void func_80073670(s32 id, s16 a, s16 b, s16 c)
+{
+    Bank *p = func_800755B8(id);
+
+    if (p != 0)
+    {
+        func_800734D8(p, a, b, c);
+    }
+}
+
+void func_800736D4(s32 pause)
+{
+    s32 i;
+    s32 j;
+    s32 n;
+    s32 unused[4];
+    Seq **slot;
+    BankEntry *e;
+
+    if (D_800CD0C4 != 0 && (e = (BankEntry *)(D_800CD0CC * 0x18 + (s32)D_800CD0C4), e->unk4 != -1) &&
+        D_800CD0D0 != pause)
+    {
+        if (pause != 0)
+        {
+            D_800CD0D4 = 0;
+            i = 0;
+            n = func_80075704(e->unk3);
+            if (D_801F5970[n]->count > 0)
+            {
+                slot = &D_801F5970[n];
+                do
+                {
+                    if (SsIsEos(D_800CD0C4[D_800CD0CC].unk3, i) != 0)
+                    {
+                        D_800CD0D0 = 1;
+                        D_801F7240[D_800CD0D4] = i;
+                        D_800CD0D4++;
+                        SsSepPause(D_800CD0C4[D_800CD0CC].unk3, i);
+                    }
+                    i++;
+                } while (i < (*slot)->count);
+            }
+        }
+        else
+        {
+            D_800CD0D0 = 0;
+            if (D_800CD0D4 != 0)
+            {
+                j = 0;
+                EnterCriticalSection();
+                if (D_800CD0D4 > 0)
+                {
+                    do
+                    {
+                        u8 voice = D_801F7240[j];
+
+                        j++;
+                        SsSepReplay(D_800CD0C4[D_800CD0CC].unk3, voice);
+                    } while (j < D_800CD0D4);
+                }
+                D_800CD0D4 = 0;
+                ExitCriticalSection();
+                return;
+            }
+            if (func_80072BDC(D_800CD0C8, D_800CD0CC, e->unk9, e->unkA) == -1)
+            {
+                D_800CD0D0 = 1;
+            }
+        }
+    }
+}
+
+void func_800738D0(void)
+{
+    s32 i;
+    s32 unused[2];
+    BankEntry *e;
+    s32 n;
+    Seq **slot;
+
+    if (D_800CD0C4 != 0)
+    {
+        e = (BankEntry *)(D_800CD0CC * 0x18 + (s32)D_800CD0C4);
+        if (e->unk4 != -1)
+        {
+            i = 0;
+            n = func_80075704(e->unk3);
+            if (D_801F5970[n]->count > 0)
+            {
+                slot = &D_801F5970[n];
+                do
+                {
+                    SsSepStop(D_800CD0C4[D_800CD0CC].unk3, i);
+                    i++;
+                } while (i < (*slot)->count);
+            }
+            D_800CD0C4 = 0;
+        }
+    }
+}
+
+void func_800739A8(void)
+{
+    s16 vol[2];
+    s32 unused[2];
+    s32 i;
+    s32 slot;
+
+    if (D_800CD0C4 != 0)
+    {
+        func_80097C84(D_800CD0C4[D_800CD0CC].unk9, D_800CD0C4[D_800CD0CC].unkA);
+        func_80075BAC(D_800CD0C4[D_800CD0CC].unk9, D_800CD0C4[D_800CD0CC].unkA, &vol[0], &vol[1],
+                      D_800CD0C4[D_800CD0CC].unk12[0]);
+        slot = func_80075704(D_800CD0C4[D_800CD0CC].unk3);
+        if (slot != -1)
+        {
+            i = 0;
+            if (D_801F5970[slot]->count > 0)
+            {
+                do
+                {
+                    SsSepSetVol(D_800CD0C4[D_800CD0CC].unk3, i, vol[0], vol[1]);
+                    i++;
+                } while (i < D_801F5970[slot]->count);
+            }
+        }
+        if (vol[0] == 0 && vol[1] == 0)
+        {
+            func_800736D4(1);
+        }
+        else
+        {
+            func_800736D4(0);
+        }
+    }
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80073B0C);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80073EAC);
+
+void func_800744B0(s32 id, s16 a, s16 b, s16 c, s16 d)
+{
+    Bank *p = func_800755B8(id);
+
+    if (p != 0)
+    {
+        func_80073EAC(p, a, b, c, d);
+    }
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_8007452C);
+
+s16 func_80074638(s32 id, s16 a, s16 b)
+{
+    Bank *p = func_800755B8(id);
+
+    if (p == 0)
+    {
+        return 0;
+    }
+    return func_8007452C(p, a, b);
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80074698);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80074808);
+
+void func_80074C68(s32 id, s16 a, s16 b, s16 c, s16 d)
+{
+    Bank *p = func_800755B8(id);
+
+    if (p != 0)
+    {
+        func_80074808(p, a, b, c, d);
+    }
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80074CE4);
+
+void func_8007514C(s32 id, s16 a, s16 b, s16 c, s16 d)
+{
+    Bank *p = func_800755B8(id);
+
+    if (p != 0)
+    {
+        func_80074CE4(p, a, b, c, d);
+    }
+}
+
+s16 func_800751C8(Bank *bank, s16 idx, s16 mode)
+{
+    if (idx == -1)
+    {
+        return -1;
+    }
+    if (bank->count - 1 < idx)
+    {
+        func_8009BEA4(D_8003540C, D_800CD114, D_8003543C, 0x9CC);
+        return 0;
+    }
+    if ((bank->entries[idx].flags & 0x1F) == 0xB)
+    {
+        idx++;
+        mode = -1;
+    }
+    if (mode != -2)
+    {
+        if (mode == -1)
+        {
+            return bank->entries[idx].unk3;
+        }
+        return 0;
+    }
+    return bank->entries[idx].unk7;
+}
+
+s16 func_800752C4(s32 id, s16 a, s16 b)
+{
+    Bank *p = func_800755B8(id);
+
+    if (p == 0)
+    {
+        return 0;
+    }
+    return func_800751C8(p, a, b);
+}
+
+void func_80075324(Bank *bank, s32 idx)
+{
+    BankEntry *e;
+
+    if ((s16)idx == -1)
+    {
+        return;
+    }
+    if (bank->count - 1 < (s16)idx)
+    {
+        func_8009BEA4(D_8003544C, D_800CD114, D_80035478, 0xA36);
+        return;
+    }
+    e = (BankEntry *)((s16)idx * 0x18 + (s32)bank->entries);
+    switch (e->flags & 0x1F)
+    {
+        case 1:
+            if (e->vab_tone != -1)
+            {
+                SsVoKeyOff((e->unk2 << 8) | e->unk5, (e->unk11 << 8) | e->unk8);
+                e->vab_tone = -1;
+                func_80076194((s32 *)bank, idx);
+            }
+            break;
+        case 2:
+            if (e->unk4 == -1)
+            {
+                SsSeqStop(e->unk3);
+            }
+            else
+            {
+                SsSepStop(e->unk3, e->unk4);
+            }
+            break;
+        case 0:
+        default:
+            break;
+    }
+}
+
+void func_80075468(s32 a, s16 b)
+{
+    Bank *p = func_800755B8(a);
+
+    if (p != 0)
+    {
+        func_80075324(p, b);
+    }
+}
+
+void func_800754A4(void)
+{
+    D_800CD0F8 = 1;
+    D_800CD100 = 0;
+    SsUtSetReverbDepth(D_800CD0F6, D_800CD0F6);
+}
+
+void func_800754D4(void)
+{
+    D_800CD0F8 = 0;
+    D_800CD100 = 0;
+    SsUtSetReverbDepth(0, 0);
+}
+
+void func_80075500(s16 type, s16 depth)
+{
+    if (type != -1)
+    {
+        if (type != D_800CD0F4)
+        {
+            func_800B848C();
+            SsUtSetReverbDepth(0, 0);
+            SsUtSetReverbType(type);
+            SpuClearReverbWorkArea(type);
+            D_800CD100 = 1;
+            SsUtReverbOn();
+            D_800CD0F4 = type;
+        }
+        D_800CD0F6 = depth;
+        if (D_800CD100 == 0)
+        {
+            func_800754A4();
+        }
+    }
+    else
+    {
+        func_800754D4();
+    }
+}
+
+Bank *func_800755B8(s32 id)
+{
+    s32 i;
+
+    for (i = 0; i < 16; i++)
+    {
+        Bank *p = (Bank *)D_801F8868[i];
+
+        if (p != 0 && p->unk0 == id)
+        {
+            return p;
+        }
+    }
+    return 0;
+}
+
+Bank *func_80075600(s32 id)
+{
+    s32 i;
+
+    for (i = 0; i < 16; i++)
+    {
+        Bank *p = (Bank *)D_801F8868[i];
+
+        if (p != 0 && p->vab == id)
+        {
+            return p;
+        }
+    }
+    return 0;
+}
+
+s32 func_80075648(void)
+{
+    s32 i;
+
+    for (i = 0; i < 16; i++)
+    {
+        if (D_801F8868[i] == 0)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+s32 *func_80075680(s32 id)
+{
+    Seq **pp;
+
+    for (pp = D_801F5970; *pp != 0; pp++)
+    {
+        if ((*pp)->unk0 == id)
+        {
+            return (s32 *)*pp;
+        }
+    }
+    return 0;
+}
+
+s32 func_800756CC(void)
+{
+    s32 i;
+
+    for (i = 0; i < 6; i++)
+    {
+        if (D_801F5970[i] == 0)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+s32 func_80075704(s16 id)
+{
+    s32 i;
+
+    for (i = 0; i < 6; i++)
+    {
+        if (D_801F5970[i]->handle == id)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+s32 func_8007574C(void)
+{
+    s32 i;
+
+    for (i = 0; i < 6; i++)
+    {
+        if (D_801F5930[i] == 0)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+SoundFile *func_80075784(s32 id)
+{
+    s32 i;
+
+    for (i = 0; i < 6; i++)
+    {
+        if (D_801F5930[i]->id == id)
+        {
+            return D_801F5930[i];
+        }
+    }
+    return 0;
+}
+
+void func_800757C4(Sound *snd, s16 vol, s16 pan)
+{
+    s16 left;
+    s16 right;
+    s16 i;
+
+    for (i = 0; i < snd->voiceCount; i++)
+    {
+        s16 voice = func_80075B5C(snd->voiceMask, i);
+
+        func_800758C0(D_801F8868[snd->bank], snd->unk5, snd->unk6 + i, vol, pan, &left, &right);
+        SsUtSetDetVVol(voice, left, right);
+    }
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_800758C0);
+
+s16 func_80075B5C(s32 mask, s16 n)
+{
+    s32 count = -1;
+    s32 i;
+
+    for (i = 0; i < 24; i++)
+    {
+        if ((mask >> i) & 1)
+        {
+            count++;
+            if (count == n)
+            {
+                return i;
+            }
+        }
+    }
+    return -1;
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80075BAC);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80075E40);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80075EB0);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_8007600C);
+
+Item *func_800760D0(void)
+{
+    s16 i;
+    for (i = 0; i < 8; i++)
+    {
+        if (D_801F9B18[i].b == -1)
+        {
+            return &D_801F9B18[i];
+        }
+    }
+    return 0;
+}
+
+Node *func_80076138(Node *n)
+{
+    Node *p = D_800CD0F0;
+    Node *prev;
+    Node *next;
+    if (p == n)
+    {
+        next = n->next;
+        n->unk2 = -1;
+        D_800CD0F0 = next;
+        return next;
+    }
+    prev = p;
+    while ((p = prev->next) != n)
+    {
+        prev = p;
+    }
+    prev->next = n->next;
+    n->unk2 = -1;
+    return prev->next;
+}
+
+void func_80076194(s32 *a, s16 b)
+{
+    u8 *e = (u8 *)(b * 0x18 + a[1]);
+    Node *n;
+    if ((*(u16 *)e & 0x1F) == 1)
+    {
+        n = func_8007600C(4, a, b);
+        if (n != 0)
+        {
+            e[9] = n->unk10;
+            func_80076138(n);
+        }
+        n = func_8007600C(3, a, b);
+        if (n != 0)
+        {
+            *(u16 *)(e + 0xA) = n->unk10;
+            func_80076138(n);
+        }
+        n = func_8007600C(0, a, b);
+        if (n != 0)
+        {
+            e[7] = n->unk10 >> 8;
+            e[8] = n->unk10;
+            func_80076138(n);
+        }
+    }
+}
+
+void func_8007627C(void)
+{
+    func_80070C18(1);
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_8007629C);
+
+void func_80076698(void *a)
+{
+    func_8007629C(func_80079364(a));
+}

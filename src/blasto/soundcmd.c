@@ -1,0 +1,170 @@
+/*
+ * soundcmd.c: script commands that play sounds.
+ */
+
+#include "include_asm.h"
+#include "soundcmd.h"
+
+s16 D_800CD72E;
+
+s32 D_800CD6E0;
+
+s32 D_800CD8D4;
+
+s32 D_800CD6F8;
+
+s32 D_800CD7F0;
+
+s32 D_800CD6DC;
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_80098ED4);
+
+s32 func_800991C0(void)
+{
+    func_80098ED4(ARG(0), D_800CDC9C->unk54->unk3E4);
+    return 2;
+}
+
+void func_800991F8(void)
+{
+    if (func_80078480(1, 0x6D646C67, D_800C498C, 6, &D_800CD6F4, 0, 1, 1, 0, 0, 0, 0x7F, -100) != -1)
+    {
+        D_800CD6F8 = 1;
+    }
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_8009927C);
+
+s32 func_800995C4(void)
+{
+    if (D_800CD72E == 0 && D_800CDC9C->unk90 != 4 && D_800CD6E0 < D_800CDC9C->frame)
+    {
+        D_800CD72E = 1;
+        func_80073360(0x6D646C67, 0x4B, 0x7F, 0, 0, 1);
+    }
+    return 2;
+}
+
+s32 func_80099640(void)
+{
+    func_80099670(ARG(0), D_800CDC64 - 1);
+    return 2;
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_80099670);
+
+void func_80099DF8(void)
+{
+    s32 a;
+
+    if (D_800CDC9C->unk90 != 4 && D_800CD6E0 <= D_800CDC9C->frame)
+    {
+        D_800CD6DC = 0;
+        a = 0x1E;
+        if (D_800CD12C == 0)
+        {
+            a = 0xA;
+        }
+        func_80078480(a, 0x6D646C67, D_800C4AA8, 5, D_800CD7D0, 0, 0, 1, 0, 0, 0, 0x7F, 0);
+    }
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_80099EA4);
+
+s32 func_80099F84(void)
+{
+    func_80099EA4(ARG(0));
+    return 2;
+}
+
+s32 func_80099FAC(void)
+{
+    s32 r;
+    s32 op = ARG(0);
+    s32 a = ARG(1);
+    s32 b = ARG(2);
+    s32 c = ARG(3);
+    r = -1;
+    if (op != 2)
+    {
+        if (op < 3)
+        {
+            goto done;
+        }
+        if (op != 3)
+        {
+            script->result = -1;
+            return 2;
+        }
+    }
+    else
+    {
+        func_80078480(1, 0x6D646C67, D_800C4AE0, 0x13, D_800CD7DC, 0, 1, 0, a, b, c, 0x46, 0);
+    }
+    r = func_80078480(1, 0x6D646C67, D_800CD7E4, 3, D_800CD7E0, 0, 1, 0, a, b, c, 0x46, 0);
+done:
+    script->result = r;
+    return 2;
+}
+
+s32 func_8009A0D0(void)
+{
+    s32 a0 = ARG(0);
+    s32 a1 = ARG(1);
+    s32 a2 = ARG(2);
+    s32 t = D_800CDC9C->frame;
+
+    if (D_800CD7F0 + 0x2D < t || t < D_800CD7F0)
+    {
+        func_800789D4(3, 0x31306462, D_800C4B08, 6, D_800CD7EC, 0, a0, a1, a2);
+        D_800CD7F0 = D_800CDC9C->frame;
+    }
+    return 2;
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_8009A178);
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_8009A2D4);
+
+s32 func_8009A3B0(void)
+{
+    func_80078480(1, 0x6D646C67, &D_800CD8BC, 4, &D_800CD8B8, 0, 1, 0, ARG(0), ARG(1), ARG(2), 0xB1, 1);
+    return 2;
+}
+
+s32 func_8009A430(void)
+{
+    func_80078480(1, 0x6D646C67, &D_800CD8C8, 2, &D_800CD8C4, 0, 1, 0, ARG(0), ARG(1), ARG(2), 0x64, 1);
+    return 2;
+}
+
+INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_8009A4B0);
+
+s32 func_8009B274(void)
+{
+    script->result = func_8009A4B0(ARG(0), ARG(1));
+    return 2;
+}
+
+void func_8009B2A8(void)
+{
+    s32 i;
+
+    if (func_80097FE0() == 0)
+    {
+        i = func_80078B90(5, &D_800CD8D4, 0);
+        func_80073360(0x6D646C67, D_800C4B7C[i], 0x7F, 0, 0, 0);
+        D_800CD8D4 |= 1 << i;
+    }
+}
+
+void func_8009B328(s32 i)
+{
+    if (i < 10)
+    {
+        if (func_80097FE0() != 0)
+        {
+            func_80097F9C();
+        }
+        func_80073360(0x6D646C67, D_800C4B88[i], 0x7F, 0, 0, 0);
+    }
+}
