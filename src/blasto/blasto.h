@@ -1,0 +1,190 @@
+#ifndef BLASTO_H
+#define BLASTO_H
+
+/* Declarations shared by the BLASTO.EXE modules. */
+
+#include "common.h"
+#include "psyq.h"
+
+extern char *D_800BFB50[];
+
+typedef struct PoolItem
+{
+    /* 0x0 */ struct PoolItem *next;
+    /* 0x4 */ struct PoolItem *prev;
+} PoolItem;
+
+typedef struct Pool
+{
+    /* 0x0 */ s32 count;
+    /* 0x4 */ s32 size;
+    /* 0x8 */ u8 *mem;
+    /* 0xC */ PoolItem *free;
+} Pool;
+
+extern s32 D_800CCC94;
+
+typedef struct NameNode
+{
+    /* 0x0 */ struct NameNode *next;
+    /* 0x4 */ struct NameNode *prev;
+    /* 0x8 */ char name[8];
+    /* 0x10 */ u8 pad10[0x18 - 0x10];
+    /* 0x18 */ s32 f18;
+    /* 0x1C */ u32 f1C;
+    /* 0x20 */ u32 f20;
+    /* 0x24 */ s32 f24;
+    /* 0x28 */ s32 f28;
+    /* 0x2C */ s32 f2C;
+    /* 0x30 */ s32 f30;
+} NameNode;
+
+extern void func_8003D4CC(s32 a, s32 b, s32 c);
+
+extern u8 D_801FB410[];
+
+typedef struct Player
+{
+    /* 0x00 */ u8 unk0[0x394];
+    /* 0x394 */ s16 unk394;
+} Player;
+
+typedef struct TreeInfo
+{
+    /* 0x00 */ u8 unk0[0x34];
+    /* 0x34 */ s32 unk34;
+} TreeInfo;
+
+typedef struct Pad64
+{
+    /* 0x00 */ u8 unk0[0x58];
+    /* 0x58 */ s32 unk58;
+} Pad64;
+
+typedef struct Tree
+{
+    /* 0x00 */ u8 unk0[0x14];
+    /* 0x14 */ struct Tree *next;
+    /* 0x18 */ struct Tree *unk18;
+    /* 0x1C */ u8 unk1C[0x20 - 0x1C];
+    /* 0x20 */ TreeInfo *unk20;
+    /* 0x24 */ u8 unk24[0x28 - 0x24];
+    /* 0x28 */ struct Tree *child;
+    /* 0x2C */ s32 unk2C;
+    /* 0x30 */ u8 unk30[0x3C - 0x30];
+    /* 0x3C */ s32 unk3C;
+    /* 0x40 */ u8 unk40[0x50 - 0x40];
+    /* 0x50 */ struct Tree *unk50;
+    /* 0x54 */ u8 unk54[0x84 - 0x54];
+    /* 0x84 */ s32 unk84;
+    /* 0x88 */ u8 unk88[0x3EE - 0x88];
+    /* 0x3EE */ s16 unk3EE;
+    /* 0x3F0 */ u8 unk3F0[0x470 - 0x3F0];
+    /* 0x470 */ s16 unk470;
+} Tree;
+
+typedef struct NodeSrc
+{
+    /* 0x00 */ u8 unk0[0x5C];
+    /* 0x5C */ s32 unk5C;
+} NodeSrc;
+
+extern s32 D_800CDEFC;
+
+extern s32 D_800CCE08;
+
+void func_8006F5A8(s32 a);
+
+/* One entry (program/tone) of a sound bank. */
+typedef struct BankEntry
+{
+    /* 0x00 */ u16 flags; /* low 5 bits: type */
+    /* 0x02 */ u8 unk2;
+    /* 0x03 */ u8 unk3;
+    /* 0x04 */ s8 unk4;
+    /* 0x05 */ u8 unk5;
+    /* 0x06 */ u8 unk6;
+    /* 0x07 */ u8 unk7;
+    /* 0x08 */ u8 unk8;
+    /* 0x09 */ u8 unk9;
+    /* 0x0A */ s16 unkA;
+    /* 0x0C */ u8 unkC;
+    /* 0x0D */ u8 unkD;
+    /* 0x0E */ u16 unkE;
+    /* 0x10 */ s8 vab_tone;
+    /* 0x11 */ u8 unk11;
+    /* 0x12 */ u8 unk12[6];
+} BankEntry; /* size 0x18 */
+
+/* A sound file loaded for streaming/playback. */
+typedef struct SoundFile
+{
+    /* 0x00 */ s32 id;
+    /* 0x04 */ char name[0x80];
+    /* 0x84 */ s32 handle;
+} SoundFile;
+
+/* A music sequence (SEQ or SEP) that is open or being opened. */
+typedef struct Seq
+{
+    /* 0x00 */ s32 unk0;
+    /* 0x04 */ s16 isSep;
+    /* 0x06 */ s16 count; /* number of sequences in a SEP */
+    /* 0x08 */ s32 bank;
+    /* 0x0C */ s16 handle;
+    /* 0x0E */ u8 unkE[2];
+    /* 0x10 */ u8 data[1];
+} Seq;
+
+/* A loaded sound bank. */
+typedef struct Bank
+{
+    /* 0x00 */ s32 unk0;
+    /* 0x04 */ BankEntry *entries;
+    /* 0x08 */ s32 vab;
+    /* 0x0C */ u8 count;
+} Bank;
+
+s32 func_80096AE8(s32 a, s32 b, s32 c);
+
+void func_800B848C(void);
+
+extern s32 *D_801F8868[16];
+
+extern Seq *D_801F5970[6];
+
+extern SoundFile *D_801F5930[6];
+
+void func_80073B0C(s32, s16, s32, s16, s32);
+
+s32 func_80079364(char *);
+
+void func_800799B0(s32, s32, s32, s32);
+
+void func_80079B80(s32, s32, s32);
+
+s16 *func_80079ABC(s32);
+
+s32 func_8008810C(s32 a, s32 *v, u8 *b);
+
+typedef struct Hdr16
+{
+    u8 unk0[0x10];
+} Hdr16;
+
+typedef struct Inner
+{
+    u8 unk0[0x3E4];
+    s16 unk3E4;
+} Inner;
+
+typedef struct CardDirEntry
+{
+    char name[0x18];
+    s32 unk18;
+    u8 unk1C[0x28 - 0x1C];
+} CardDirEntry;
+
+s32 func_800A1864();
+
+#endif /* BLASTO_H */

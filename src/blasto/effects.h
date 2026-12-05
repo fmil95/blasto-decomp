@@ -1,0 +1,343 @@
+#ifndef EFFECTS_H
+#define EFFECTS_H
+
+/*
+ * effects.c: visual effects and particles with their script commands.
+ */
+
+#include "blasto.h"
+#include <sys/types.h>
+#include <libgte.h>
+#include <libgpu.h>
+#include <rand.h>
+#include "scriptapi.h"
+
+/* Four bytes with no alignment, copied as a unit. */
+typedef struct Rgb4
+{
+    u8 r, g, b, cd;
+} Rgb4;
+
+extern Rgb4 D_800CD238;
+
+typedef struct Entry
+{
+    /* 0x00 */ s32 pos[3];
+    /* 0x0C */ s32 flags;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ s32 packed;
+} Entry;
+
+extern s32 D_800CDE80;
+
+extern u8 *D_800CDC64;
+
+extern s32 D_800CD3F8[];
+
+s32 func_8007798C(void);
+
+void func_80078044(s32 a, s32 b, s32 c, s32 d);
+
+extern MATRIX D_801F4788;
+
+void func_80083030(s32 a, s32 b);
+
+extern s32 D_800CCD08;
+
+s32 func_800752C4(s32 a, s32 b, s32 c);
+
+void func_8007514C(s32 a, s32 b, s32 c, s32 d, s32 e);
+
+void func_80073464(s32 a, s32 b, s32 c, s32 d);
+
+void func_80090C8C(SVECTOR *a, s32 b, SVECTOR *c, s32 d);
+
+extern s32 D_800C47AC[];
+
+void func_8003D328(s32 a, s32 b);
+
+void func_8003E738(s32 a);
+
+extern u8 D_800C3F7E[];
+
+extern u8 D_800C3F7F[];
+
+extern u8 D_800C429C[];
+
+s32 func_8007C378(u8 *o, s32 v);
+
+s32 func_8007C3F8(u8 *o, s32 v);
+
+extern s32 D_800CDC30, D_800CDC34;
+
+extern char D_800CDEA4[];
+
+s32 func_8004D5C0(s32 a, s32 b, s32 c);
+
+void func_8004D5C8(s32 a);
+
+void func_8009BC28(s32 a, char *b, s32 c);
+
+void func_8007DAE8(void *a, s32 b, s32 c, s32 d);
+
+void func_8007E00C(void *a, s32 b, s32 c, s32 d);
+
+void func_8006F2EC(void *a, s32 b, s32 c, s32 d);
+
+void func_8006DEA8(void *a, s32 b);
+
+void func_8006CC20(void *a, s32 b);
+
+typedef struct Slot
+{
+    u8 pad[0xE];
+    s16 flag;
+} Slot;
+
+typedef struct Slots
+{
+    u8 pad[0x20];
+    Slot slot;
+} Slots;
+
+extern Slots D_800CE0A8;
+
+u8 *func_800589CC(u8 *o, s32 b);
+
+void func_8008B584(void);
+
+extern u8 *D_800CDD98;
+
+extern u8 *D_800CDCC4;
+
+extern s32 D_800CD560[];
+
+u8 *func_8003F728(s32 a, void *b);
+
+s32 func_8003DEC4(void *s);
+
+extern s32 D_800CD468[];
+
+extern s32 D_800CD5E0[];
+
+extern s32 D_800CD464[];
+
+void func_80095A90(s32 a, SVECTOR *v, s32 b, u8 *c, s32 d);
+
+extern s32 D_800CD584[];
+
+extern s32 D_800CD554[];
+
+s32 func_8007C2F8(u8 *o, s32 v);
+
+extern s32 D_800CD5D8[];
+
+s32 func_8008B548(s32 a);
+
+extern s32 D_800CD60C[];
+
+extern s32 D_800CD5AC[];
+
+void func_80081D58(s32 a, s32 b, s32 c, s32 d, s32 e);
+
+s32 func_80062D60(s32 a, void *b, void *c, s32 d);
+
+void func_80062E50();
+
+typedef struct Quad
+{
+    s32 v[4];
+} Quad;
+
+typedef struct Bytes8
+{
+    u8 b[8];
+} Bytes8;
+
+extern Bytes8 D_800CD2EC;
+
+extern Bytes8 D_800CD2F4;
+
+void func_80084424(s32 a, s32 *v);
+
+void func_80078204(u8 *o, s32 a, s32 b);
+
+void func_800837D0(u8 *c, u8 *out, s32 d);
+
+extern u8 D_800C42BA[];
+
+extern u8 D_800D2F98[];
+
+void func_8009BD9C(s32 a);
+
+s32 func_80083C44(s32 a, s32 *v, s32 b, s32 c);
+
+s32 func_800844E4(s32 a, s32 b, s32 c, s32 d);
+
+s32 func_8008E160(u8 *a, s32 b, s32 c, void *d);
+
+void func_80082BD4(s32 *v, s32 a);
+
+void func_80075468(s32 a, s32 b);
+
+extern struct
+{
+    s16 unk0;
+    u8 pad[0xE];
+    s16 unk10;
+    u8 pad2[0x16];
+} D_800C42C0[];
+
+extern u8 *D_800CDC9C;
+
+extern s32 D_801F4858[3];
+
+extern u8 D_801F4D9E[];
+
+extern void func_8008B4BC(void);
+
+extern struct
+{
+    u8 unk0[0x3C];
+    s16 *unk3C;
+} *D_800CDC6C;
+
+extern s32 D_801F4860;
+
+void func_80088430(void);
+
+Entry *func_80087508(s32 a);
+
+s32 func_8008A014(s32 *a);
+
+void func_80092290(u8 *a);
+
+void func_80091244(u8 *a);
+
+void func_800844A0(s32 a, s32 b);
+
+void func_8008B0C4(s32 a, s32 b);
+
+void func_8008B2AC(s32 a);
+
+s32 func_80081E8C(void);
+s32 func_80081EDC(void);
+s32 func_8008200C(void);
+s32 func_80082698(void);
+s32 func_80082A08(void);
+s32 func_80082BCC(void);
+s32 func_80082F64(void);
+s32 func_80082FC8(void);
+s32 func_80082FD0(void);
+s32 func_80083000(void);
+s32 func_8008335C(void);
+u8 *func_80083364(u8 *o);
+s32 func_800836EC(void);
+s32 func_80083C00(s32 x, s32 y);
+u8 *func_80084658(u8 *a, u8 *b, u8 *c, s32 d);
+s32 func_800853B4(void);
+s32 func_8008541C(void);
+s32 func_8008545C(void);
+s32 func_80085498(void);
+s32 func_800854E4(void);
+s32 func_80085514(void);
+void func_8008552C(void);
+void func_80085AE4(u8 *o);
+void func_80086430(u8 *o);
+s32 func_80086474(void);
+s32 func_8008674C(void);
+void func_80086798(MATRIX *m, s16 *p, s16 *q, SVECTOR *v);
+void func_8008684C(s32 *a, s16 *out_a, s16 *out_b);
+void func_800868B4(MATRIX *a, s16 *b, s16 *c);
+void func_800868FC(MATRIX *a, s16 *b, s16 *c);
+s32 func_80086944(s32 x, s32 y, s32 z);
+s32 func_80086A70(void);
+void func_80086C54(u8 *p, s32 a, s32 b);
+s32 func_80086EC4(s32 *v);
+s32 func_80086F00(s32 *v);
+s32 func_80086F54(void);
+s32 func_80086F9C(s32 *a, s32 *b);
+s32 func_80087050(s32 *a, s32 b);
+void func_80087128(s32 *a, s32 *b, s32 *c);
+void func_80087168(s32 *a, s32 *b, s32 *c, s32 d);
+s32 func_800871A8(s32 *a, s16 *b, long *sxy);
+s32 func_800872C4(void);
+s32 func_800872F0(void);
+s32 func_80087320(void);
+s32 func_80087360(void);
+s32 func_800873D8(void);
+s32 func_800874DC(void);
+s32 func_80087584(s32 a, s32 b);
+s32 func_80087750(s16 a, s32 b, s32 c);
+s16 func_800877C4(s16 a, s32 b);
+s16 func_800877F0(s16 a, s32 b, s32 c);
+s16 func_80087894(s16 a, s32 b);
+void func_800878C0(s32 a);
+void func_800878E8(s32 a);
+s32 func_80087910(s32 a, u32 idx, s32 x, s32 y, s32 z);
+s32 *func_800879C8(s32 a);
+s32 func_80087A58(s32 a);
+s32 func_80087A90(s32 a, s32 b);
+s32 func_80087B2C(s32 a);
+void func_80087C0C(u8 *src, u8 *dst);
+void func_80087C30(u8 *p, s32 a, s32 b, s32 c);
+s32 func_80087C40(s32 a, s32 *b, s32 *c, s32 *d);
+s32 func_80087CB0(s32 a, s32 b, s32 c, s32 d);
+s32 func_80087D58(s32 a, s16 b);
+s32 func_80087DBC(void);
+u8 *func_80087DEC(u8 *a, u8 *b);
+void func_80088318(u32 tp, s32 depth);
+s32 func_80089640(void);
+s32 func_8008968C(void);
+s32 func_8008977C(void);
+s32 func_800897A4(void);
+s32 func_800897CC(void);
+s32 func_80089808(void);
+s32 func_80089844(void);
+s32 func_8008992C(void);
+s32 func_80089984(void);
+s32 func_800899C0(void);
+s32 func_800899FC(void);
+s32 func_80089A28(void);
+s32 func_80089A5C(void);
+s32 func_8008A0D0(s32 a);
+s32 func_8008A268(void);
+s32 func_8008A290(void);
+s32 func_8008A360(void);
+s32 func_8008A388(void);
+void func_8008A478(u8 *o, s32 *v, s32 c);
+void func_8008A550(u8 *o, s32 type);
+void func_8008A760(u8 *o);
+s32 func_8008B27C(void);
+s32 func_8008B3D8(void);
+s32 func_8008B404(void);
+s32 func_8008B424(void);
+void func_8008B460(void);
+s32 func_8008B484(s32 v);
+void func_8008B6E4(s32 a, s32 b, s32 c);
+void func_8008B76C(void);
+s32 func_8008B8B8(u32 i);
+s32 func_8008B8EC(s32 a, s32 *b, s32 c, s32 d, s32 e, s32 f);
+void func_8008B988(s32 a, s32 b);
+void func_8008BAC8(s32 a, s16 b);
+void func_8008BB14(void);
+void func_8008BFAC(u8 *o, s32 a, s32 c);
+void func_8008C050(s32 a);
+void func_8008C100(s32 mod, s16 id);
+void func_8008C6C4(u8 *o, u8 *target, s32 i);
+void func_8008C7F0(s32 a, s32 b);
+s32 func_8008CD6C(void);
+s32 func_8008DB64(u8 *o, s32 p, s32 n);
+s32 func_8008DBC8(u8 *o, s32 p, s32 n);
+void func_8008E060(u8 *o, s32 k, s32 a, s32 b);
+void func_8008E118(u8 *o);
+void func_8008FAAC(void);
+s32 func_800910FC(s32 a, s16 *b, long *c);
+void func_8009111C(SVECTOR *v, long *sxy);
+void func_80091198(s32 a, s32 b);
+void func_8009197C(s32 a, u8 *o, s32 c, u8 *vec, s32 *e, s32 f);
+void func_80091FF4(s32 a, s16 b);
+void func_800927A0(void);
+void func_800927F8(s32 *px, s32 *py, s32 sx, s32 sy, s32 *obj, u8 *cam);
+
+#endif /* EFFECTS_H */
