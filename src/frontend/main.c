@@ -2,64 +2,25 @@
  * FRONTEND: main loop and menus (the first object of FRONTEND.EXE).
  */
 
-#include "frontend.h"
-
-/* The whole original frontend keeps the running script in $s7 (see draw.c),
- * so this TU must not allocate it either. */
-typedef struct Script
-{
-    /* 0x00 */ u8 unk0[0x40];
-    /* 0x40 */ s32 result;
-} Script;
-
-register Script *script asm("s7");
-
-/* This object's .sdata, defined before the last function (it has to come
- * after every function that uses it as a constant address). */
-extern void *D_80083340;
-extern char D_80083344[]; /* "ANALOG" */
-extern char D_8008334C[]; /* "EXIT" */
-extern char D_80083354[]; /* "CONFIG" */
-extern char D_8008335C[]; /* "DONE" */
-extern char D_80083364[]; /* "DEFAULT" */
-extern char D_8008336C[]; /* "SHOOT" */
-extern char D_80083374[]; /* "SPECIAL" */
-extern char D_8008337C[]; /* "S_GLASS" */
-extern char D_80083384[]; /* "S_DIAL" */
-extern char D_8008338C[]; /* "S_ARROW" */
-extern char D_80083394[]; /* "S_MONO" */
-extern void *D_8008339C;
-extern void *D_800833A0;
-extern void *D_800833A4;
-extern char D_800833A8[]; /* "TIM" */
-extern char D_800833AC[]; /* "BABES" */
-extern char D_800833B4[]; /* "BLASTO" */
-extern s32 D_800833BC;
-extern s32 D_800833C0;
-extern char D_800833C4[]; /* "SHELL" */
-extern char D_800833CC[]; /* "M_MESS2" */
-extern char D_800833D4[]; /* "M_MESS1" */
-extern char D_800833DC[]; /* "L_SCEA" */
-extern char D_800833E4[]; /* "L_SISA" */
-extern u8 D_800833EB;
-/* The title menu: reload its sprites, which menu, and the selected entry. */
-extern u8 D_800833EC;
-extern u8 D_800833ED; /* 0: START/OPTIONS, 1: options, 2: START GAME/VIEW BABES */
-extern s8 D_800833EE;
-extern u8 D_80083423;
-extern u8 D_80083424;
-extern char D_80083428[]; /* "FINAL1" */
-extern char D_80083430[]; /* "FINAL2" */
-extern char D_80083438[]; /* "FINAL3" */
-extern char D_80083440[]; /* "FINAL4" */
-extern char D_80083448[]; /* "FINAL5" */
-extern char D_80083450[]; /* "FINAL6" */
-extern char D_80083458[]; /* "FINAL7" */
-extern char D_80083460[]; /* "FINAL8" */
-extern char D_80083468[]; /* "FINAL9" */
-extern s32 D_80083470;
-extern u8 D_80083474;
-extern u8 D_80083475;
+#include "main.h"
+#include "gp.h"
+#include "../engine/heap.h"
+#include "../engine/memcard.h"
+#include "../engine/script.h"
+#include "audio.h"
+#include "cardai.h"
+#include "cd.h"
+#include "display.h"
+#include "draw.h"
+#include "lfs.h"
+#include "movie.h"
+#include "pad.h"
+#include "sound.h"
+#include "soundsys.h"
+#include "system.h"
+#include "texload.h"
+#include "text.h"
+#include "texture.h"
 
 /* ---- .rodata: strings referenced from .data (in address order, around the
  * literals of the C functions) -------------------------------------------- */
@@ -753,14 +714,6 @@ u8 D_800839F8;      /* fading out */
 u8 D_800839FC;      /* fading in */
 u8 D_80083A00;
 
-extern SpriteLayout D_8007908C[];
-s32 func_80045CDC(s32 font);
-s16 func_80045D2C(const char *text);
-void func_80045F54(s32 x, s32 y, const char *format, ...);
-void func_80059D54(Sprite *sprite);
-s32 func_80056170(char *name);
-void func_800566B0(s32 image);
-
 #define MENU_SPRITES ((Sprite **)D_800839E8)
 
 void func_80038578(Screen **current)
@@ -1064,12 +1017,12 @@ moved:
                         {
                             for (i = 0; i < D_80083968; i++)
                             {
-                                func_80059D54(MENU_SPRITES[i + 37]);
+                                func_80059D54((s32)MENU_SPRITES[i + 37]);
                             }
                             func_8005814C();
                             for (i = 0; i < 2; i++)
                             {
-                                func_800566B0(func_80056170(D_800790B4[i].name));
+                                func_800566B0(func_80056170((s32)D_800790B4[i].name));
                             }
                             D_800839E4 = 1;
                             D_800833EC = 1;
@@ -1144,12 +1097,12 @@ moved:
                 }
                 for (i = 0; i < D_80083968; i++)
                 {
-                    func_80059D54(MENU_SPRITES[i + 37]);
+                    func_80059D54((s32)MENU_SPRITES[i + 37]);
                 }
                 func_8005814C();
                 for (i = 0; i < 2; i++)
                 {
-                    func_800566B0(func_80056170(D_800790B4[i].name));
+                    func_800566B0(func_80056170((s32)D_800790B4[i].name));
                 }
                 D_800833EC = 1;
                 D_800833ED = 0;
@@ -1188,11 +1141,6 @@ s8 D_80083998;  /* effects dial position */
 s8 D_8008399C;  /* music dial position */
 s16 D_800839A0; /* music volume */
 s16 D_800839A4; /* effects volume */
-
-extern SpriteLayout D_80078CD0[];
-void func_8004F4CC(void);
-void func_80050898(s32 a, s32 b);
-void func_8003C74C(void);
 
 void func_80039864(Screen **current)
 {
@@ -1501,7 +1449,7 @@ next:
             D_800839F8 = 0;
             for (i = 0; i < D_8008398C; i++)
             {
-                func_80059D54(MENU_SPRITES[i]);
+                func_80059D54((s32)MENU_SPRITES[i]);
             }
             func_8005814C();
             if (D_800839A0 == 0x80)
@@ -1528,7 +1476,7 @@ next:
             }
             for (i = 0; i < n; i++)
             {
-                func_800566B0(func_80056170(art[i].name));
+                func_800566B0(func_80056170((s32)art[i].name));
             }
             if (D_80083974 != 0)
             {
@@ -1782,21 +1730,6 @@ u16 D_800839C8;
 s8 D_800839CC;
 s32 D_800839D0;
 
-typedef struct TextPos
-{
-    s16 x;
-    s16 y;
-} TextPos;
-
-extern char *D_80078C60[8]; /* action names */
-extern char *D_80078C80;    /* the two editable action names */
-extern char *D_80078C84;
-extern char *D_80078C90[3]; /* "CONFIG", "EXIT", "ANALOG" */
-extern TextPos D_80078C9C[];
-extern SpriteLayout D_80079054[];
-void func_80045BB4(s32 r, s32 g, s32 b);
-void func_8003CA7C(void);
-
 void func_8003ABC8(Screen **current)
 {
     TIM_IMAGE tim;
@@ -1987,12 +1920,12 @@ void func_8003ABC8(Screen **current)
             D_800839F8 = 0;
             for (i = 0; i < D_800839B8; i++)
             {
-                func_80059D54(MENU_SPRITES[35 + i]);
+                func_80059D54((s32)MENU_SPRITES[35 + i]);
             }
             func_8005814C();
             for (i = 0; i < 2; i++)
             {
-                func_800566B0(func_80056170(D_8007907C[i].name));
+                func_800566B0(func_80056170((s32)D_8007907C[i].name));
             }
             func_80045C20(D_800798F4.id, 1, 0x1000, 1, 0, 1);
             D_80079A94.unk6 = D_800839BC;

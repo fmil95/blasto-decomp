@@ -2,54 +2,18 @@
  * draw.c: sprites, ordering tables and the drawing helpers.
  */
 
-#include "frontend.h"
+#include "draw.h"
 #include <inline_c.h>
 #include <gtemac.h>
-
-/* A sprite slot (62 of them, handle = index + 1). */
-typedef struct
-{
-    /* 0x00 */ s32 pos[3];
-    /* 0x0C */ s32 flags;
-    /* 0x10 */ u16 unk10;
-    /* 0x12 */ s16 unk12;
-    /* 0x14 */ s32 unk14 : 16;
-    /* 0x14 */ s32 unk16 : 10;
-    /* 0x14 */ s32 gen : 6; /* bumped on every allocation */
-    /* 0x18 */ s16 unk18;
-    /* 0x1A */ s16 unk1A;
-    /* 0x1C */ u8 layout;
-    /* 0x1D */ u8 u;
-    /* 0x1E */ u8 v;
-    /* 0x1F */ u8 unk1F;
-    /* 0x20 */ u8 unk20;
-    /* 0x21 */ u8 r;
-    /* 0x22 */ u8 g;
-    /* 0x23 */ u8 b;
-    /* 0x24 */ s32 unk24;
-    /* 0x28 */ s16 pos2[4][4]; /* [i][3]: tpage, clut, width, height */
-} SpriteSlot;                  /* size 0x48 */
-
-/* How a slot is cut and animated. */
-typedef struct
-{
-    /* 0x00 */ u8 w;
-    /* 0x01 */ u8 h;
-    /* 0x02 */ u8 unk2;
-    /* 0x03 */ u8 unk3;
-    /* 0x04 */ s16 unk4;
-    /* 0x06 */ s16 unk6; /* frames */
-    /* 0x08 */ s16 unk8; /* frame delay */
-    /* 0x0A */ s16 unkA;
-    /* 0x0C */ s32 image;
-    /* 0x10 */ s32 flags;
-} SlotLayout; /* size 0x14 */
-
-typedef struct
-{
-    s32 unk0;
-    u8 unk4[0x10];
-} LayoutEntry;
+#include <rand.h>
+#include "../engine/heap.h"
+#include "../engine/script.h"
+#include "display.h"
+#include "math.h"
+#include "particle.h"
+#include "texload.h"
+#include "text.h"
+#include "texture.h"
 
 u32 D_8008388C; /* slots 1-32 in use */
 u32 D_80083890; /* slots 33-62 in use */
@@ -65,91 +29,7 @@ s32 D_800838CC;
 s32 D_800838D4;
 s32 D_800838DC;
 
-extern SpriteSlot D_80086D40[];
-extern SpriteSlot D_80086D88[]; /* D_80086D40 + 1 */
-extern u8 D_80086DA4[][0x48];   /* D_80086D40[1].layout */
-extern SlotLayout D_8007A5B0[];
-extern u8 D_8007A5B1[][0x14];    /* D_8007A5B0[i].h */
-extern u8 D_8007A5B2[][0x14];    /* D_8007A5B0[i].unk2 */
-extern u8 D_8007A5B3[][0x14];    /* D_8007A5B0[i].unk3 */
-extern LayoutEntry D_8007A5BC[]; /* D_8007A5B0[i].image */
-extern s32 D_80083BF8;
-extern char D_80083824[];
-extern char D_80083898[];
-extern char D_800838A0[];
-extern char D_800838A8[];
-extern char D_800838D0[];
-extern u8 D_800838D8[];
-extern u8 D_80079A98;
-extern MATRIX D_801BB590;
-extern char D_800838B8[];
-extern s8 D_801BC5C8[]; /* sine table */
-
-#define ABS(x) ((x) >= 0 ? (x) : -(x))
-#define CAM(i) (((s32 *)D_80083C04)[5 + (i)]) /* camera position */
-
-void func_8003DB38(void *a);
-void func_80045F54(s32 x, s32 y, const char *format, ...);
-s32 func_80056170(s32 a);
-void func_800566B0(s32 a);
-s32 func_800567B0(s32 a);
-char *func_80056D38(s32 a0);
-s32 func_8005718C(s32 a);
-s32 func_80057208(s32 a, s32 b);
-s32 func_800573D4(s16 a, s32 b, s32 c);
-s16 func_80057448(s16 a, s32 b);
-s16 func_80057474(s16 a, s32 b, s32 c);
-s16 func_80057518(s16 a, s32 b);
-s32 func_8005764C(s32 a);
-s32 func_80057674(s32 a, s32 *b);
-s32 func_80057714(s32 a, s32 b);
-void func_800578B4(s32 a, s32 b, s32 c, s32 d);
-s32 func_800579DC(s32 a, s16 b);
-s32 func_80057AF8(SpriteSlot *s, SlotLayout *l, s32 *flags);
-s32 func_80057D90(s32 a, s32 *b, s32 c);
-void func_800580B4(Sprite *s);
-void func_80059D78(void);
-void func_8005AB44(void);
-s32 func_8005BD50(SpriteSlot *s, s32 a, s16 *sxy);
-s32 func_8005A58C(s32 a, s32 b, s32 c, s32 d);
-void func_8005AD48(s32 value, s32 max);
-void func_8005AF30(s32 a);
-void func_8005B654(s32 *c, s32 *s);
-void func_8005B7FC(POLY_FT4 *p, s32 w, s32 h);
-s32 func_8005B840(POLY_FT4 *p, SVECTOR *v, s32 a2);
-s32 func_8005C668(s32 a, s32 b, s32 c, s32 d);
-void func_8005CF08(s32 a, s32 b, s32 c, s32 d);
-
-/* Only read here, never saved: a global register variable. */
-typedef struct Script
-{
-    /* 0x00 */ u8 unk0[0x40];
-    /* 0x40 */ s32 result;
-} Script;
-
-register Script *script asm("s7");
-
-/* Script call arguments, kept in the scratchpad. */
-typedef struct ScriptArg
-{
-    /* 0x00 */ s32 type; /* 2: short */
-    /* 0x04 */ void *ptr;
-    /* 0x08 */ s32 value;
-    /* 0x0C */ u8 unkC[0x1C - 0xC];
-} ScriptArg; /* size 0x1C */
-
-#define ARGS ((ScriptArg *)0x1F800000)
-
-/* Texture info returned by func_80056D38. */
-typedef struct
-{
-    /* 0x00 */ u8 w;
-    /* 0x01 */ u8 h;
-    /* 0x02 */ u16 x;
-    /* 0x04 */ s32 info; /* low byte: v, 0x3C00: colour mode */
-    /* 0x08 */ u32 clut;
-} TexInfo;
-
+#define ABS(x)   ((x) >= 0 ? (x) : -(x))
 #define TEX_W(t) (((t)->info & 0x3C00) == 0x1000 ? (t)->w * 2 : (t)->w)
 
 s32 func_8005718C(s32 a0)
@@ -720,7 +600,7 @@ void func_8005814C(void)
             }
         }
         p->tpage = GetTPage((t->info & 0x3C00) != 0x1000, abr, t->x & 0x3C0, t->info & 0x100);
-        clut = t->clut >> 8;
+        clut = t->clut.word >> 8;
         cl = clut & 0xFFF;
         if (clut & 0xF00)
         {
@@ -730,7 +610,7 @@ void func_8005814C(void)
         {
             clx = 0x300;
         }
-        p->clut = GetClut(clx, ((u8 *)&t->clut)[1]);
+        p->clut = GetClut(clx, ((u8 *)&t->clut.word)[1]);
         u = t->x & 0x3F;
         if ((t->info & 0x3C00) == 0x1000)
         {
@@ -980,7 +860,7 @@ void func_800587DC(MATRIX *m)
             else
             {
                 SetRotMatrix(m);
-                z = func_8005BD50(s, 0, sxy);
+                z = func_8005BD50(s->pos, 0, (s32 *)sxy);
             }
 
             h = D_8007A5B1[s->layout][0];
@@ -1564,10 +1444,10 @@ void func_8005A0FC(s32 a0, s32 a1, s32 a2)
     *(s32 *)(s0 + 4) = *(s32 *)(a0 + 0x1F8);
     *(s32 *)(s0 + 8) = *(s32 *)(a0 + 0x1FC);
     *(s32 *)(s0 + 4) = *(s32 *)(a0 + 0x27C) + 0x64;
-    func_8005CF08((s16)func_8005C668(0x1A, a1, a2, 0), 0x37, 0x37, 0x37);
+    func_8005CF08((s16)func_8005C668(0x1A, (VECTOR *)a1, a2, 0), 0x37, 0x37, 0x37);
     *(s32 *)(s0 + 4) -= 0x64;
-    func_8005CF08((s16)func_8005C668(0x1B, s0, 4, 0), 0x1E, 0x1E, 0x1E);
-    func_8005CF08((s16)func_8005C668(0x1B, s0, 4, 0), 0x19, 0x19, 0x32);
+    func_8005CF08((s16)func_8005C668(0x1B, (VECTOR *)s0, 4, 0), 0x1E, 0x1E, 0x1E);
+    func_8005CF08((s16)func_8005C668(0x1B, (VECTOR *)s0, 4, 0), 0x19, 0x19, 0x32);
 }
 void func_8005A1D4(u8 *o, s32 event)
 {
@@ -1593,14 +1473,14 @@ void func_8005A1D4(u8 *o, s32 event)
             v[2] = *(s32 *)(o + 0x1FC);
             v[0] += (rand() % 6 - 3) * 70;
             v[2] += (rand() % 6 - 3) * 70;
-            func_8005C668(5, (s32)v, 8, 0);
-            func_8005C668(0xA, (s32)v, 8, 0);
+            func_8005C668(5, (VECTOR *)v, 8, 0);
+            func_8005C668(0xA, (VECTOR *)v, 8, 0);
             break;
         case 6:
             *(s32 *)(o + 0x1F8) -= 0x15E;
-            func_8005CF08((s16)func_8005C668(2, (s32)(o + 0x1F4), 0x40, 0), 0x96, 0, 0);
+            func_8005CF08((s16)func_8005C668(2, (VECTOR *)(o + 0x1F4), 0x40, 0), 0x96, 0, 0);
             *(s32 *)(o + 0x1F8) += 0x15E;
-            func_8005CF08((s16)func_8005C668(2, (s32)(o + 0x1F4), 0x40, 0), 0x96, 0, 0);
+            func_8005CF08((s16)func_8005C668(2, (VECTOR *)(o + 0x1F4), 0x40, 0), 0x96, 0, 0);
             break;
     }
 }
@@ -1709,7 +1589,7 @@ s32 func_8005A58C(s32 n, s32 y, s32 shift, s32 c)
     }
     v = *(u8 *)&t->info;
     tpage = GetTPage((t->info & 0x3C00) != 0x1000, 1, t->x & 0x3C0, t->info & 0x100);
-    cl = (t->clut >> 8) & 0xFFF;
+    cl = (t->clut.word >> 8) & 0xFFF;
     if (cl & 0xF00)
     {
         cx = (cl >> 8 << 6) + 0x2C0;
@@ -1718,7 +1598,7 @@ s32 func_8005A58C(s32 n, s32 y, s32 shift, s32 c)
     {
         cx = 0x300;
     }
-    clut = GetClut(cx, ((u8 *)&t->clut)[1]);
+    clut = GetClut(cx, ((u8 *)&t->clut.word)[1]);
     th = t->h;
 
     p = (POLY_FT4 *)D_80083C70;

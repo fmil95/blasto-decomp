@@ -3,36 +3,12 @@
  * Shared by FRONTEND.EXE and the game.
  */
 
-#include "engine.h"
+#include "memcard.h"
 #include <kernel.h>
-
-/* The whole original frontend keeps the running script in $s7 (see draw.c),
- * so this TU must not allocate it either. */
-typedef struct Script
-{
-    /* 0x00 */ u8 unk0[0x40];
-    /* 0x40 */ s32 result;
-} Script;
-
-register Script *script asm("s7");
-
-extern char *D_800797E8[2]; /* "bu00:", "bu10:" */
-extern char D_8008353C[];   /* "*" */
-
-s32 func_80050D58(s32 handle);
-s32 func_800545EC(void *tim);
-TIM_IMAGE *func_800545F8(TIM_IMAGE *image);
-s32 func_80043F2C(u8 c);
-u8 func_80043DE4(u32 c);
-
-/* Shift-JIS punctuation and the ASCII characters they stand for. */
-extern u16 D_800797FC[33];
-extern u8 D_80079840[33];
-
-/* Shift-JIS ranges for digits, upper and lower case letters: pairs of
- * (first Shift-JIS code, first ASCII character). */
-extern u16 D_800797F0[];
-extern u16 D_800797F2[];
+#include "heap.h"
+#include "script.h"
+#include "../frontend/sound.h"
+#include "../frontend/texture.h"
 
 /* ---- small .bss (COMMON) ------------------------------------------------ */
 /* Software card events (end of I/O, error, timeout, new card). */

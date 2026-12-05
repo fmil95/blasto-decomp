@@ -2,44 +2,15 @@
  * text.c: the on-screen text / font system (printf-style drawing).
  */
 
-#include "frontend.h"
+#include "text.h"
 #include <stdarg.h>
+#include "../engine/heap.h"
+#include "../engine/script.h"
+#include "display.h"
+#include "sound.h"
+#include "texture.h"
 
-/* The whole original frontend keeps the running script in $s7 (see draw.c),
- * so this TU must not allocate it either. */
-typedef struct Script
-{
-    /* 0x00 */ u8 unk0[0x40];
-    /* 0x40 */ s32 result;
-} Script;
-
-register Script *script asm("s7");
-
-void *func_8003DAC8(u32 size, s32 b, s32 clear);
-void func_8003DB38(void *ptr);
-void func_80055D34(s32 id);
-void func_800566B0(s32 image);
 const char D_800351C4[] = "0123456789ABCDEF";
-extern void *D_80083AEC[2];
-extern u8 D_80083CBD;
-extern u8 D_80083CBE;
-extern Font *D_800840D8[8];
-s32 func_80055C70(void);
-/* A texture already in VRAM (func_800565B0). */
-typedef struct TexImage
-{
-    /* 0x00 */ u8 unk0[0x1C];
-    /* 0x1C */ u32 pad1C : 16;
-    /* 0x1C */ u32 x : 10; /* VRAM position */
-    /* 0x1C */ u32 pad1C_26 : 6;
-    /* 0x20 */ u32 y : 10;
-    /* 0x20 */ u32 pad20 : 22;
-    /* 0x24 */ u32 pad24 : 8;
-    /* 0x24 */ u32 clut : 12; /* CLUT row and column */
-    /* 0x24 */ u32 pad24_20 : 12;
-} TexImage;
-s16 func_80045D2C(char *text);
-void func_80045F54(s32 x, s32 y, char *fmt, ...);
 /* Small data owned by this file, in address order. */
 s16 D_80083570 = 0;
 s16 D_80083572 = 0;
@@ -144,7 +115,7 @@ void func_800457C0(Font *font, char *name, s32 data)
     }
     else
     {
-        id = func_80055C70();
+        id = ((s32(*)(void))func_80055C70)();
         tim.crect->x = 0x300;
         tim.crect->y = id & 0xFF;
         font->unk6 = getTPage(tim.mode & 3, 0, tim.prect->x, tim.prect->y);
@@ -277,23 +248,6 @@ s32 func_80045CDC(s32 arg0)
     return D_800840D8[(s16)arg0]->unk10 * D_80083AE4 * 0x10 >> 0x10;
 }
 
-/* One glyph of a font image: texture offset and size. */
-typedef struct GlyphInfo
-{
-    /* 0x00 */ u8 u;
-    /* 0x01 */ u8 v;
-    /* 0x02 */ u8 w;
-    /* 0x03 */ u8 h;
-} GlyphInfo;
-
-/* Font with its glyph table (Font.unk20) seen as GlyphInfo entries. */
-typedef struct FontGlyphs
-{
-    /* 0x00 */ u8 head[0x20];
-    /* 0x20 */ GlyphInfo glyphs[(0x1A0 - 0x20) / 4];
-} FontGlyphs;
-#define FONT_GLYPH(font, i) (((FontGlyphs *)(font))->glyphs[i])
-
 /* Width of `text` in the current font, skipping format and control codes. */
 s16 func_80045D2C(char *text)
 {
@@ -405,7 +359,7 @@ void func_80045EFC(s32 a, s32 b, s32 c)
 
 void func_80045F28(void)
 {
-    ((void (*)())func_80045F54)();
+    ((void (*)(void))func_80045F54)();
 }
 
 void func_80045F48(s32 arg0)
@@ -413,35 +367,6 @@ void func_80045F48(s32 arg0)
     D_80083588 = arg0;
 }
 
-/* One entry of the text draw list: a textured quad (plus an outline pass). */
-typedef struct TextPrim
-{
-    /* 0x00 */ u32 tag;
-    /* 0x04 */ u8 r;
-    /* 0x05 */ u8 g;
-    /* 0x06 */ u8 b;
-    /* 0x07 */ u8 code;
-    /* 0x08 */ s16 x0;
-    /* 0x0A */ s16 y0;
-    /* 0x0C */ u8 u0;
-    /* 0x0D */ u8 v0;
-    /* 0x0E */ u16 clut;
-    /* 0x10 */ s16 x1;
-    /* 0x12 */ s16 y1;
-    /* 0x14 */ u8 u1;
-    /* 0x15 */ u8 v1;
-    /* 0x16 */ u16 tpage;
-    /* 0x18 */ s16 x2;
-    /* 0x1A */ s16 y2;
-    /* 0x1C */ u8 u2;
-    /* 0x1D */ u8 v2;
-    /* 0x1E */ u16 unk1E;
-    /* 0x20 */ s16 x3;
-    /* 0x22 */ s16 y3;
-    /* 0x24 */ u8 u3;
-    /* 0x25 */ u8 v3;
-    /* 0x26 */ u8 unk26[2];
-} TextPrim; /* size 0x28 */
 /* Fetches the next int-sized variadic argument. */
 static inline s32 func_arg(va_list *ap)
 {
