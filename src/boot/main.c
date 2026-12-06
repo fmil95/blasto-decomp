@@ -10,8 +10,7 @@
  *   FRONTEND.EXE (VERSION_FRONTEND) no defaults table) to start the next program.
  */
 
-#include "common.h"
-#include "psyq.h"
+#include "main.h"
 #include "boot.h"
 
 #if defined(VERSION_SCUS) || defined(VERSION_BOOTUP)
@@ -26,9 +25,6 @@ char bootupExeName[8] = "BOOTUP";
  * .sbss, interleaved with other objects' commons. */
 char padBuffers[2];       /* pad buffers */
 struct XF_HDR *exeHeader; /* header of the executable being loaded */
-
-void LoadExecutable(char *path);
-s32 ReadSectors(s32 size, u_long *dest, s32 mode, CdlLOC *pos);
 
 /* Called at every step of the boot sequence; empty in the release build. */
 void DebugHook(void)

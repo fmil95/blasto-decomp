@@ -8,6 +8,7 @@
  *                       3 file list, 4 hex view, 5 make dongle, 6 check dongle
  */
 
+#include "main.h"
 #include "init2.h"
 
 /* ---- .sdata (in address order; the strings and the later group become
