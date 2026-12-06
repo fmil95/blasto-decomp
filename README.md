@@ -8,6 +8,8 @@ A matching decompilation of *Blasto* (PlayStation, NTSC-U, 1998).
 
 [![Build Status]][actions] [![Code Progress]][progress] [![Functions Progress]][progress]
 
+The game code spans across six binaries (one executable and five overlays):
+
 [Build Status]: https://github.com/fmil95/blasto-decomp/actions/workflows/progress_report.yml/badge.svg
 [actions]: https://github.com/fmil95/blasto-decomp/actions/workflows/progress_report.yml
 [Code Progress]: https://fmil95.github.io/blasto-decomp/badges/all_code.svg
@@ -16,14 +18,12 @@ A matching decompilation of *Blasto* (PlayStation, NTSC-U, 1998).
 
 | Executable | Purpose | Status |
 |------------|---------|--------|
-| SCUS_944.12 | Boot loader (first program on the disc) | ![code](https://fmil95.github.io/blasto-decomp/badges/scus_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/scus_functions.svg) |
-| BOOTUP.EXE | Boot loader that runs the next program | ![code](https://fmil95.github.io/blasto-decomp/badges/bootup_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/bootup_functions.svg) |
+| SCUS_944.12 | Bootstrapped PS-EXE | ![code](https://fmil95.github.io/blasto-decomp/badges/scus_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/scus_functions.svg) |
+| BOOTUP.EXE | Identical to SCUS_944.12 | ![code](https://fmil95.github.io/blasto-decomp/badges/bootup_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/bootup_functions.svg) |
 | INIT2.EXE | Dongle checker | ![code](https://fmil95.github.io/blasto-decomp/badges/init2_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/init2_functions.svg) |
-| FRONTEND.EXE | Front end / menus | ![code](https://fmil95.github.io/blasto-decomp/badges/frontend_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/frontend_functions.svg) |
-| BLASTO.EXE | Main game | ![code](https://fmil95.github.io/blasto-decomp/badges/blasto_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/blasto_functions.svg) |
-| BABES.EXE | Main game variant | ![code](https://fmil95.github.io/blasto-decomp/badges/babes_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/babes_functions.svg) |
-
-Only **game code** is counted, never the PsyQ libraries. The badges and the [progress page](https://fmil95.github.io/blasto-decomp/), which has a history chart, are rebuilt by CI on every push to `master`.
+| FRONTEND.EXE | Startup routine | ![code](https://fmil95.github.io/blasto-decomp/badges/frontend_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/frontend_functions.svg) |
+| BLASTO.EXE | 3D engine and gameplay logic | ![code](https://fmil95.github.io/blasto-decomp/badges/blasto_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/blasto_functions.svg) |
+| BABES.EXE | ??? (nearly identical to BLASTO.EXE) | ![code](https://fmil95.github.io/blasto-decomp/badges/babes_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/babes_functions.svg) |
 
 ## Setup
 
