@@ -4,7 +4,6 @@
  */
 
 #include "gfx.h"
-#include "init2.h"
 
 RECT D_80069210 = {224, 192, 32, 32}; /* texture window for window backgrounds */
 RECT D_80069218 = {0, 0, 0, 0};       /* no texture window */

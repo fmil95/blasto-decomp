@@ -9,6 +9,8 @@
  */
 
 #include "main.h"
+#include "dongle.h"
+#include "gfx.h"
 #include "init2.h"
 
 /* ---- .sdata (in address order; the strings and the later group become

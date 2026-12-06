@@ -4,7 +4,6 @@
  */
 
 #include "ascii.h"
-#include "init2.h"
 
 /* '0'-'9', 'A'-'Z' and 'a'-'z' map onto contiguous Shift-JIS ranges. */
 SjisRange D_80066C04[3] = {
