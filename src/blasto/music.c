@@ -3,11 +3,14 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "music.h"
 
 s32 D_800CD69C;
+s16 D_800CD6A0;
+s16 D_800CD6A2;
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/music", func_80096AE8);
+INCLUDE_ASM(BLASTO_ASM "/music", func_80096AE8);
 
 void func_80097BDC(s32 idx, s16 val)
 {
@@ -51,7 +54,11 @@ void func_80097C60(void)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/music", func_80097C84);
+void func_80097C84(s16 a0, s16 a1)
+{
+    D_800CD6A0 = a0;
+    D_800CD6A2 = a1;
+}
 
 s32 func_80097C94(void)
 {

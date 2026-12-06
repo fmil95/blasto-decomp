@@ -14,6 +14,8 @@ extern void *func_8003C85C(Pool *pool);
 extern void func_8009BC28(s32 a, s32 b, s32 c);
 
 extern s32 D_800CDCA0;
+extern u8 *D_800CDC64;
+extern void func_8005045C(u8 *a, s32 b);
 
 s32 func_8004EDD0(s8 *p);
 s32 func_8004EDEC(s8 *p);

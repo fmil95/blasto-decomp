@@ -65,10 +65,17 @@ void func_80099670(s32 a, Hdr16 *b);
 extern u8 D_800C4AA8[];
 
 extern u8 D_800CD7D0[];
+extern s32 D_800CD134;
+extern u8 D_800CD7F4[];
+extern u8 D_800CD7F8[];
 
 extern s32 D_800CD12C;
 
-void func_80099EA4(s32 arg);
+s32 func_80099EA4(s32 arg);
+extern u8 D_800C4AB4[];
+extern u8 D_800C4AC4[];
+extern u8 D_800CD7D4[];
+extern u8 D_800CD7D8[];
 
 extern u8 D_800C4AE0[];
 

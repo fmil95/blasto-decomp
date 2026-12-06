@@ -200,7 +200,18 @@ void func_80061F94(void *a);
 
 s32 func_8004E24C(u8 *a, s32 b, s32 c, s32 d, s32 e, s32 f);
 
-void func_800626B0(void *a, s32 b, s32 c, s32 d);
+typedef struct Slot
+{
+    /* 0x00 */ s32 w0;
+    /* 0x04 */ s32 w4;
+    /* 0x08 */ s16 h8;
+    /* 0x0A */ s16 type;
+    /* 0x0C */ s32 wC;
+} Slot; /* size 0x10 */
+
+extern Slot D_801F6148[];
+
+void func_800626B0();
 
 extern char D_800CD010[];
 
@@ -220,11 +231,11 @@ extern char D_80035164[];
 
 extern s32 D_801F7220[];
 
-void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
+s32 *func_80062540();
 
 extern s32 *func_8009BDC0();
 
-void func_80064EBC(void *a, void *b, s32 c);
+u8 *func_80064EBC(void *a, void *b, s32 c);
 
 extern s16 D_800100B6;
 
@@ -232,13 +243,14 @@ void func_80064484(Script *s);
 
 void *func_80063754(u8 *a, void *b, s32 c, s32 d, void *e, s32 f);
 
-s32 func_800647C0(Script *s, s32 a);
+void func_800647C0(Script *s, s32 a);
 
-void func_80062834(void *a, s32 b, s32 c);
+void func_80062834();
+void *func_8003C85C(s32 pool);
 
 Obj *func_80062F0C(s32 a, void *b);
 
-extern void *func_80062F9C();
+extern s32 *func_80062F9C();
 
 void func_80061270(s32 a);
 
@@ -279,6 +291,8 @@ s32 func_80062904(u8 **a0);
 s32 func_80062988(Block **a0, s32 a1);
 u8 *func_800629E4(Block **a0, s32 a1);
 void func_80062A54(u8 *a0);
+s32 func_8004D5C0(s32 a, s32 b, s32 c);
+void func_8004D5C8(s32 a);
 s32 func_80062D60(s32 a0, s32 a1, s32 a2, s32 a3);
 void func_80062E50(u8 *a0, s32 a1, ...);
 void func_800632C4(u8 *a0);
@@ -393,5 +407,7 @@ s32 func_80066C74(void);
 void func_80066D08(void);
 void func_800670F0(s32 a, LoadReq *b, LoadDone *c);
 void func_80067180(s32 a, s32 *b);
+
+extern volatile s32 D_800100BC;
 
 #endif /* PATHKERN_H */

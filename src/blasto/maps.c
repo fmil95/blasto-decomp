@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "maps.h"
 
 void func_80092920(s32 *obj, u8 *cam)
@@ -118,7 +119,7 @@ void func_80092B98(s32 n, s32 *obj)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/maps", func_80092D44);
+INCLUDE_ASM(BLASTO_ASM "/maps", func_80092D44);
 
 void func_80092D94(POLY_FT4 *p, s32 x, s32 y, s32 u, s32 v, s32 h)
 {
@@ -140,8 +141,32 @@ void func_80092D94(POLY_FT4 *p, s32 x, s32 y, s32 u, s32 v, s32 h)
     p->v3 = v + h;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/maps", func_80092DF0);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/maps", func_80093A8C);
+INCLUDE_ASM(BLASTO_ASM "/maps", func_80092DF0);
+
+extern void func_8008B4F8(void);
+
+s16 D_800CD432;
+s16 D_800CD434;
+s16 D_800CD436;
+s16 D_800CD51A;
+s16 D_800CD51C;
+s16 D_800CD51E;
+s16 D_800CD520;
+s16 D_800CD522;
+extern void func_8008B4F8(void);
+
+void func_80093A8C(void)
+{
+    func_8008B4F8();
+    D_800CD432 = 0;
+    D_800CD434 = 0;
+    D_800CD51A = 0;
+    D_800CD51C = -8;
+    D_800CD51E = -8;
+    D_800CD520 = 0;
+    D_800CD522 = 0;
+    D_800CD436 = 0;
+}
 
 s32 func_80093AD0(void)
 {
@@ -149,7 +174,13 @@ s32 func_80093AD0(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/maps", func_80093B10);
+s16 D_800CD524;
+
+s32 func_80093B10(void)
+{
+    D_800CD524 = *(s32 *)0x1F800008;
+    return 2;
+}
 
 s32 func_80093B28(void)
 {

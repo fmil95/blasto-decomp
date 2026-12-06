@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "levgrid.h"
 
 s32 D_800CCF60;
@@ -33,7 +34,35 @@ s32 D_800CDD30;
 
 s32 D_800CDE00;
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_800535FC);
+extern char D_80034E14[];
+extern void func_8004DF88();
+extern void func_80085774();
+extern s32 func_8003DEC4();
+
+s16 func_800535FC(char *name)
+{
+    s32 i;
+    char buf[0x40];
+
+    i = func_80053700(name);
+    if (i >= 0)
+    {
+        D_801FC458[i].count++;
+        return i;
+    }
+    for (i = 0; i < 0xA0; i++)
+    {
+        if (D_801FC458[i].count == 0)
+        {
+            strncpy(D_801FC458[i].name, name, 8);
+            D_801FC458[i].count++;
+            return i;
+        }
+    }
+    sprintf(buf, D_80034E14, 0xA0);
+    func_8009BEA4(buf);
+    return -1;
+}
 
 s32 func_80053700(char *name)
 {
@@ -166,10 +195,94 @@ void func_80053A98(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80053AA0);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80053BF0);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80053C3C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80053E4C);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80053AA0);
+void func_80053BF0(s32 a, s32 *b)
+{
+    b[5] = 0;
+    if (D_800CCE34 != 0)
+    {
+        b[5] = *(s32 *)(D_800CCE34 + 0x40);
+    }
+    func_800529D8(func_80053AA0, a, (s32)b);
+}
+extern s32 D_800CCE0C;
+extern char D_800CCEA4[];
+extern s32 func_8003B5DC();
+extern s32 func_80053F34();
+
+void func_80053C3C(u8 *a, s32 *b, s32 *c)
+{
+    u8 *ent;
+    s32 sub;
+    s32 off;
+    s32 *s1;
+    Named *e;
+    s32 *v;
+
+    if (b == NULL)
+    {
+        if (c[3] == 0)
+        {
+            ((void (*)())func_8009BD9C)();
+            D_800CCE0C--;
+        }
+        return;
+    }
+    sub = b[1];
+    off = b[5];
+    s1 = (s32 *)b[0];
+    if (func_8003B5DC(sub) == 0)
+    {
+        if (a != NULL)
+        {
+            func_8009BD9C(a);
+        }
+        return;
+    }
+    e = func_80054A9C((char *)&D_801FC458[*(u8 *)((u8 *)s1 + 8)]);
+    if (e != NULL)
+    {
+        ((u8 *)e)[9] = 2;
+        v = (s32 *)func_8003DEC4(&D_801FC458[*(u8 *)((u8 *)s1 + 8)]);
+        if (v != NULL)
+        {
+            v[0x12] = D_800CDC9C->unk170;
+            func_8009BD9C(a);
+            func_8003C8CC(D_800CCE08, b);
+            if (strncmp((char *)&D_801FC458[*(u8 *)((u8 *)s1 + 8)], D_800CCEA4, 6) != 0)
+            {
+                func_80053F34(s1, 1, sub);
+            }
+            return;
+        }
+    }
+    if (a == NULL)
+    {
+        if (e != NULL)
+        {
+            ((u8 *)e)[9] = 3;
+        }
+        return;
+    }
+    func_80085774(a + off, &D_801FC458[*(u8 *)((u8 *)s1 + 8)]);
+    if (strncmp((char *)&D_801FC458[*(u8 *)((u8 *)s1 + 8)], D_800CCEA4, 6) != 0)
+    {
+        func_80053F34(s1, 1, sub);
+    }
+    c[3] = 2;
+    func_8003C8CC(D_800CCE08, b);
+    c[2] = 0;
+    D_800CCE0C++;
+}
+void func_80053E4C(s32 a, s32 *b)
+{
+    b[5] = 0;
+    if (D_800CCE34 != 0)
+    {
+        b[5] = *(s32 *)(D_800CCE34 + 0x40);
+    }
+    func_800529D8(func_80053C3C, a, (s32)b);
+}
 
 void func_80053E98(Handle *h)
 {
@@ -190,9 +303,108 @@ void func_80053E98(Handle *h)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80053F34);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_800542FC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80054390);
+extern char D_800CCEAC[];
+extern char D_800CCEB4[];
+extern char D_800CCEBC[];
+extern char D_800CCEC4[];
+extern char D_800CCEC8[];
+extern char D_800CCED0[];
+extern u8 *func_8003F728();
+extern void func_8004BE64();
+extern s32 func_8006308C();
+extern s32 func_80062C04();
+extern s32 func_80062D60();
+
+#define ACT(off, T) (*(T *)(e + (off)))
+
+s32 func_80053F34(h, mode, owner)
+Handle *h;
+s32 mode;
+s32 owner;
+{
+    u8 *e;
+    s32 *lk;
+
+    h->unk14 = 0;
+    h->unk1F++;
+    if (func_8003DEC4(&D_801FC458[h->sym]) == 0)
+    {
+        return 0;
+    }
+    if (h->unk1E == 0)
+    {
+        func_80053E98(h);
+        D_800CCE8C++;
+    }
+    if (strncmp(D_801FC458[h->sym2].name, D_800CCEAC, 8) != 0 && strncmp(D_801FC458[h->sym2].name, D_800CCEB4, 8) != 0)
+    {
+        e = func_8003F728(0, &D_801FC458[h->sym]);
+        h->unk18 = (s32)e;
+        ACT(0x48, s32) = owner;
+        ACT(0x50, Handle *) = h;
+        if (mode == 1)
+        {
+            func_80062D60(e, D_800CCEBC, D_800CCEC4, 0);
+        }
+        ACT(0x1F4, s32) = func_80057D9C(h, 0);
+        ACT(0x1F8, s32) = func_80057D9C(h, 1);
+        ACT(0x1FC, s32) = func_80057D9C(h, 2);
+        ACT(0x100, s32) = func_80057D9C(h, 0);
+        ACT(0x104, s32) = func_80057D9C(h, 1);
+        ACT(0x108, s32) = func_80057D9C(h, 2);
+        ACT(0x39C, s32) = func_80057D9C(h, 0x10);
+        ACT(0x3A0, s32) = func_80057D9C(h, 0x11);
+        ACT(0x3A4, s32) = func_80057D9C(h, 0x12);
+        ACT(0x3A8, s32) = func_80057D9C(h, 0x13);
+        ACT(0x3EA, s16) = func_80057D9C(h, 0x14);
+        ACT(0x3EC, s16) = func_80057D9C(h, 0x15);
+        ACT(0x23E, s16) = func_80057D9C(h, 3);
+        ACT(0x23C, s16) = 0;
+        ACT(0xA0, void *) = func_8004BE64;
+        ACT(0x388, s32) = func_80057D9C(h, 4);
+        ACT(0x38C, s32) = func_80057D9C(h, 5);
+        ACT(0x390, s32) = func_80057D9C(h, 6);
+        ACT(0xA8, s32) = func_80057D9C(h, 7);
+        ACT(0xAC, s32) = func_80057D9C(h, 8);
+        ACT(0xB0, s32) = func_80057D9C(h, 9);
+        ACT(0xB4, s32) = func_80057D9C(h, 10);
+        ACT(0x3EE, s16) = func_80057D9C(h, 11);
+        ACT(0x3E8, s16) = func_80057D9C(h, 12);
+        ACT(0x27C, s32) = 0xFFFFFF;
+        lk = (s32 *)func_8006308C(&D_801FC458[h->sym2], D_800CCEC4);
+        if (lk != 0)
+        {
+            if (*(s32 *)((u8 *)D_800CDC9C + 0x320) != 0)
+            {
+                lk = (s32 *)func_8006308C(D_800CCEC8, D_800CCEC4);
+            }
+            strncpy((char *)func_80062C04(e, lk[0], lk[1], 0, 0) + 0x38, (char *)(ACT(0x64, s32) + 0x1C), 8);
+            return 0;
+        }
+        if (h->unk1E == 0)
+        {
+            ACT(0xA0, void *) = func_8004BE64;
+            ACT(0x2B4, s32) = 0x100;
+        }
+        else
+        {
+            ACT(0xA0, s32) = 0;
+            lk = (s32 *)func_8006308C(D_800CCED0, D_800CCEC4);
+            if (lk != 0)
+            {
+                strncpy((char *)func_80062C04(e, lk[0], lk[1], 0, 0) + 0x38, (char *)(ACT(0x64, s32) + 0x1C), 8);
+            }
+            ACT(0x2B4, s32) = 0x100;
+        }
+    }
+    else
+    {
+        h->unk18 = 0;
+    }
+    return 0;
+}
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800542FC);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80054390);
 
 void func_800548FC(void)
 {
@@ -314,7 +526,71 @@ s32 func_80054B18(char *name)
     return -1;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80054BAC);
+extern char D_800CCEDC[];
+extern char D_800CCEE4[];
+extern char D_800CCEEC[];
+extern char D_800CCEF0[];
+extern char D_800CCEF4[];
+extern char D_800CCEFC[];
+extern char D_800CCF04[];
+extern char D_80034E90[];
+
+void func_80054BAC(u8 *name, s32 kind)
+{
+    s32 i;
+    char buf[0x40];
+
+    if ((u32)strlen((char *)name) < 9)
+    {
+        for (i = 0; i < D_800CDCEC; i++)
+        {
+            if (kind == D_801F7400[i].b8 && strcmp(D_801F7400[i].name, (char *)name) == 0)
+            {
+                return;
+            }
+        }
+        strcpy(D_801F7400[D_800CDCEC].name, (char *)name);
+        D_801F7400[D_800CDCEC].b8 = kind;
+        D_801F7400[D_800CDCEC].padB = 0x80;
+        if (kind == 0)
+        {
+            if (strncmp((char *)name, D_800CCEDC, 8) == 0)
+            {
+                D_801F7400[D_800CDCEC].padB = 0x87;
+            }
+            if (strncmp((char *)name, D_800CCEE4, 8) == 0)
+            {
+                D_801F7400[D_800CDCEC].padB = 0x82;
+            }
+            if (strncmp((char *)name, D_800CCEEC, 8) == 0)
+            {
+                D_801F7400[D_800CDCEC].padB = 0x82;
+            }
+            if (strncmp((char *)name, D_800CCEF0, 8) == 0)
+            {
+                D_801F7400[D_800CDCEC].padB = 0xC8;
+            }
+            if (strncmp((char *)name, D_800CCEF4, 8) == 0)
+            {
+                D_801F7400[D_800CDCEC].padB = 0x83;
+            }
+            if (strncmp((char *)name, D_800CCEFC, 8) == 0)
+            {
+                D_801F7400[D_800CDCEC].padB = 0x50;
+            }
+            if (strncmp((char *)name, D_800CCF04, 8) == 0)
+            {
+                D_801F7400[D_800CDCEC].padB = 0x46;
+            }
+        }
+        D_800CDCEC++;
+        if (D_800CDCEC >= 0x12C)
+        {
+            sprintf(buf, D_80034E90, 0x12C, name, kind);
+            func_8009BEA4(buf);
+        }
+    }
+}
 
 void func_80054EB0(char *name, s32 kind)
 {
@@ -400,7 +676,7 @@ Handle *func_800551A8(List *list, char *name)
     return 0;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80055234);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055234);
 
 void func_80055538(Tree *t)
 {
@@ -440,7 +716,35 @@ void func_800555D0(s32 unused, Tree *t)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80055698);
+Handle *func_80055698(List *list, Handle *t)
+{
+    Handle *h;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 dx;
+    s32 dz;
+
+    x = func_80057D9C(t, 0);
+    y = func_80057D9C(t, 1);
+    z = func_80057D9C(t, 2);
+    for (h = list->head; h != 0; h = h->prev)
+    {
+        if (h->unk1E != 0 && D_801FC458[h->sym].name[0] == 'B' && D_801FC458[h->sym].name[1] == 'O' &&
+            D_801FC458[h->sym].name[2] == 'X')
+        {
+            dx = func_80057D9C(h, 0) - x >= 0 ? func_80057D9C(h, 0) - x : x - func_80057D9C(h, 0);
+            func_80057D9C(h, 1);
+            dz = func_80057D9C(h, 2) - z >= 0 ? func_80057D9C(h, 2) - z : z - func_80057D9C(h, 2);
+            if (h->unk14 != 0x7FFFFFFF && dx < 0x32 && dz < 0x32 && y < func_80057D9C(h, 1) &&
+                func_80057D9C(h, 1) < y + 0x7D0)
+            {
+                return h;
+            }
+        }
+    }
+    return 0;
+}
 
 void func_80055858(void)
 {
@@ -488,7 +792,7 @@ s32 func_80055888(char *name)
     return -1;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80055908);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055908);
 
 void func_80055970(void)
 {
@@ -549,8 +853,31 @@ void func_80055A34(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80055A3C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80055BD4);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055A3C);
+s32 func_80055BD4(void)
+{
+    Handle *v;
+    s32 base = (s32)D_800CDC64 - 0x10;
+
+    if (base != 0)
+    {
+        v = D_800CDC64->unk40;
+        if (v != 0)
+        {
+            s32 t = ARG(0);
+
+            if (t < 0)
+            {
+                v->unk14 = 0x7FFFFFFF;
+            }
+            else
+            {
+                v->unk14 = D_800CDC9C->unk170 + t;
+            }
+        }
+    }
+    return 2;
+}
 
 void func_80055C40(void)
 {
@@ -646,8 +973,72 @@ s32 func_80055D60(char *name)
     return -1;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80055E20);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80056410);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055E20);
+extern char D_800CCF54[];
+extern char *D_800BFB50[];
+
+#define CTX_U16(off) (*(u16 *)((u8 *)D_800CDC9C + (off)))
+
+void func_80056410(void)
+{
+    u8 *o;
+    Handle *h;
+    s32 n;
+
+    CTX_U16(0x15C) = 0;
+    CTX_U16(0x15E) = 0;
+    CTX_U16(0x162) = 0;
+    CTX_U16(0x160) = 0;
+    if (*(s32 *)((u8 *)D_800CDC9C + 0x320) != 0)
+    {
+        func_8009B3A0();
+    }
+    for (o = (u8 *)D_800CDC6C; o != NULL; o = *(u8 **)(o + 0x14))
+    {
+        if (*(s32 *)(o + 0x84) != 1 || *(s32 *)(o + 0x88) != 1 || *(s32 *)(o + 0x78) == 0x30)
+        {
+            continue;
+        }
+        for (h = *(Handle **)(*(u8 **)(o + 0x3C) + 4); h != NULL; h = h->prev)
+        {
+            if (h->unkA == 2)
+            {
+                n = strncmp(D_801FC458[h->sym].name, D_800CCE94, 4) == 0 ? 6 : 0x10;
+                if (func_80057D9C(h, n) != 0)
+                {
+                    if (*((u8 *)D_800CDC9C + func_80057D9C(h, n) + 0x430) == 0)
+                    {
+                        CTX_U16(0x15E)++;
+                    }
+                    if (*((u8 *)D_800CDC9C + func_80057D9C(h, n) + 0x430) == 1)
+                    {
+                        CTX_U16(0x15C)++;
+                    }
+                }
+            }
+            else if (h->unk1E == 0 && h->unkA == 1)
+            {
+                if (h->unk14 == 0x7FFFFFFF)
+                {
+                    CTX_U16(0x160)++;
+                }
+                else if (func_80054B18((char *)&D_801FC458[h->sym]) >= 0)
+                {
+                    if (*(s32 *)((u8 *)D_800CDC9C + 0x320) != 0)
+                    {
+                        func_8009B3A0();
+                    }
+                    CTX_U16(0x162)++;
+                }
+            }
+        }
+    }
+    if (strcmp(D_800BFB50[*(s32 *)((u8 *)D_800CDC6C + 0x78)], D_800CCF54) == 0)
+    {
+        CTX_U16(0x162) = 1;
+        CTX_U16(0x160) = 0;
+    }
+}
 
 void func_800566B8(Tree *t)
 {
@@ -659,9 +1050,17 @@ void func_800566B8(Tree *t)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80056738);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80057530);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_8005757C);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80056738);
+void func_80057530(s32 a, s32 *b)
+{
+    b[5] = 0;
+    if (D_800CCE34 != 0)
+    {
+        b[5] = *(s32 *)(D_800CCE34 + 0x40);
+    }
+    func_800529D8(func_80056738, a, (s32)b);
+}
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005757C);
 
 s32 func_800576C4(void)
 {
@@ -669,7 +1068,52 @@ s32 func_800576C4(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_800576DC);
+extern char D_800CCF64[];
+extern char D_800CCED8[];
+extern char D_80034E7C[];
+extern s32 func_80052990();
+extern void func_80052FC8();
+extern void func_80063528();
+
+s32 func_800576DC(void)
+{
+    char name[0x20];
+    char buf[0x20];
+    s32 v;
+    s32 r;
+
+    if (D_800CDEFC != 3)
+    {
+        strcpy(name, (char *)0x1F80000C);
+    }
+    else
+    {
+        sprintf(name, D_800CCF64, (char *)0x1F80000C, ARG(2));
+    }
+    v = func_8003DEC4(name);
+    if (v != 0)
+    {
+        u8 *self = (u8 *)D_800CDC64 - 0x10;
+
+        *(s32 *)(v + 0x48) = D_800CDC9C->unk170;
+        func_80063528(self, 1, 0);
+    }
+    else
+    {
+        if (ARG(1) == 0)
+        {
+            r = func_80052990(name, D_800CCED8);
+            func_80052FC8(r, (u8 *)D_800CDC64 - 0x10, name, func_8004DF88, D_800CCF60);
+        }
+        else
+        {
+            sprintf(buf, D_80034E7C, name);
+            func_80052FC8(buf, (u8 *)D_800CDC64 - 0x10, name, func_80085774, D_800CCF60);
+        }
+    }
+    D_800CCF60 = 0;
+    return 2;
+}
 
 Tree *func_80057800(char *name)
 {
@@ -692,7 +1136,39 @@ Tree *func_80057800(char *name)
     return 0;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_800578C8);
+void func_800578C8(Tree *t)
+{
+    List *l;
+    Handle *h;
+
+    l = (List *)t->unk3C;
+    if (l != 0)
+    {
+        func_800A5778();
+        while ((h = l->head) != 0)
+        {
+            if (h->unk18 != 0)
+            {
+                if (h->unk18 == D_800CDC9C->unk54->unk60)
+                {
+                    D_800CDC9C->unk54->unk60 = 0;
+                    D_800CDC9C->unk90 = 0;
+                }
+                if (h->unk18 == D_800CDC9C->unk54->unk364)
+                {
+                    D_800CDC9C->unk54->unk35C = 0;
+                    D_800CDC9C->unk90 = 0;
+                }
+                func_8005391C((Tree *)h->unk18, t);
+            }
+            else
+            {
+                func_80053834(h, l);
+            }
+        }
+        l->head = 0;
+    }
+}
 
 void func_800579AC(void)
 {
@@ -707,7 +1183,7 @@ s32 func_800579BC(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_800579C4);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800579C4);
 
 u8 *func_80057A08(u8 *p)
 {
@@ -718,7 +1194,113 @@ u8 *func_80057A08(u8 *p)
     return p;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80057A44);
+typedef struct LinkPath
+{
+    char s[0x1A];
+} LinkPath;
+
+typedef struct LinkEnt
+{
+    /* 0x00 */ char name[12];
+    /* 0x0C */ char sub[12];
+    /* 0x18 */ s16 a;
+    /* 0x1A */ s16 b;
+} LinkEnt;
+
+extern LinkPath D_80034F08;
+extern char D_800CCF6C[];
+extern LinkEnt D_801FBE88[];
+extern s32 func_80050BAC();
+extern s32 func_80052C10();
+extern void func_80051168();
+extern void func_800512E8();
+extern s32 func_800579C4();
+
+void func_80057A44(void)
+{
+    LinkPath path = D_80034F08;
+    s32 h;
+    s32 size;
+    u8 *data;
+    u8 *p;
+    s32 idx;
+    s32 n;
+    s32 v;
+    char *dst;
+
+    h = func_80050BAC(&path, 0, 0, 1);
+    if (h == 0)
+    {
+        return;
+    }
+    size = func_80052C10(&path);
+    data = (u8 *)func_8009BDC0(size, 1);
+    p = data;
+    func_80051168(h, data, size);
+    while (strncmp(D_800CCF6C, (char *)p, 3) != 0)
+    {
+        idx = atoi(p);
+        p++;
+        if (idx >= 0)
+        {
+            p++;
+        }
+        if (idx >= 10)
+        {
+            p++;
+        }
+        p = func_80057A08(p);
+        n = 0;
+        dst = D_801FBE88[idx].name;
+        while (func_800579C4(p) == 0)
+        {
+            *dst++ = *p++;
+            n++;
+        }
+        D_801FBE88[idx].name[n] = 0;
+        p = func_80057A08(p);
+        n = 0;
+        dst = D_801FBE88[idx].sub;
+        while (func_800579C4(p) == 0)
+        {
+            *dst++ = *p++;
+            n++;
+        }
+        D_801FBE88[idx].sub[n] = 0;
+        p = func_80057A08(p);
+        D_801FBE88[idx].a = atoi(p);
+        p = func_80057A08(p + 1);
+        v = atoi(p);
+        if (v >= 0)
+        {
+            p++;
+        }
+        if (v >= 10)
+        {
+            p++;
+        }
+        if (v >= 100)
+        {
+            p++;
+        }
+        if (v >= 1000)
+        {
+            p++;
+        }
+        if (v >= 10000)
+        {
+            p++;
+        }
+        if (v >= 0x7D00)
+        {
+            v = 0x7D00;
+        }
+        D_801FBE88[idx].b = v;
+        p = func_80057A08(p);
+    }
+    func_8009BD9C(data);
+    func_800512E8(&h);
+}
 
 void func_80057D08(Actor *a, s32 x, s32 y, s32 z)
 {
@@ -761,7 +1343,61 @@ s32 func_80057D9C(Handle *s, u32 n)
     return s->unk10[count];
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80057E38);
+void func_80057E38(Handle *h, u32 idx, s32 val)
+{
+    s32 vals[0x24];
+    s32 count;
+    s32 i;
+    s32 j;
+    s32 v;
+
+    if (h == 0 || idx >= 0x24)
+    {
+        return;
+    }
+    if (h->unk10 != 0 && (((u32 *)h->unk10)[-1] & 0xFF000000) != 0xAA000000)
+    {
+        return;
+    }
+    count = 0;
+    vals[idx] = val;
+    for (i = 0; i < 0x24; i++)
+    {
+        if (i != idx)
+        {
+            vals[i] = func_80057D9C(h, i);
+        }
+        if (vals[i] != 0)
+        {
+            count++;
+        }
+    }
+    h->bits[0] = 0;
+    h->bits[1] = 0;
+    h->bits[2] = 0;
+    h->bits[3] = 0;
+    h->bits[4] = 0;
+    if (h->unk10 != 0)
+    {
+        func_8009BD9C(h->unk10);
+    }
+    h->unk10 = 0;
+    if (count != 0)
+    {
+        h->unk10 = func_8009BD2C(count * 4, 0, 1);
+        j = 0;
+        for (i = 0; i < 0x24; i++)
+        {
+            v = vals[i];
+            if (v != 0)
+            {
+                h->unk10[j] = v;
+                h->bits[i / 8] |= 1 << (i & 7);
+                j++;
+            }
+        }
+    }
+}
 
 void func_80057FB4(Handle *slot)
 {
@@ -799,7 +1435,7 @@ void func_8005801C(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80058024);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80058024);
 
 s32 func_800588EC(void)
 {
@@ -854,8 +1490,36 @@ void func_800589C4(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_800589CC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80058A8C);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800589CC);
+s32 func_80058A8C(Tree *t, s32 x, s32 y, s32 off)
+{
+    s32 r = 0;
+    u8 *e;
+
+    if (t == 0)
+    {
+        if (*(u32 *)((u8 *)D_800CDC9C + 0x48C) & 8)
+        {
+            func_8009B3A0();
+        }
+        return 0;
+    }
+    if (x < 0 || y < 0)
+    {
+        return 0;
+    }
+    if (x >= *(s32 *)t->unk20)
+    {
+        return 0;
+    }
+    e = func_8006CA64(x, y, t);
+    if (e != 0 && *(s16 *)(e + 0x24) == x && *(s16 *)(e + 0x28) == y && *(s16 *)(e + 0x24) >= 0 &&
+        *(s16 *)(e + 0x28) >= 0)
+    {
+        r = *(s32 *)e + (off & 0xFFFF);
+    }
+    return r;
+}
 
 s32 func_80058B94(void)
 {
@@ -960,8 +1624,22 @@ Body *func_80058D3C(void)
     return b;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80058E7C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80058EF8);
+Body *func_80058E7C(void)
+{
+    Body *b;
+
+    for (b = D_800CDC9C->unk48; b != 0; b = b->next)
+    {
+        b->unk214 = b->unk1F4 - b->unk1E4;
+        b->unk218 = b->unk1F8 - b->unk1E8;
+        b->unk21C = b->unk1FC - b->unk1EC;
+        b->unk1E4 = b->unk1F4;
+        b->unk1E8 = b->unk1F8;
+        b->unk1EC = b->unk1FC;
+    }
+    return b;
+}
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80058EF8);
 
 s32 func_80059444(s32 a, s32 b)
 {
@@ -993,8 +1671,107 @@ s32 func_80059444(s32 a, s32 b)
     return ret;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80059524);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_800595F4);
+s32 func_80059524(Body *self, s32 unused, s32 b)
+{
+    s32 r = 0;
+    s32 n;
+    s32 i;
+    Body **arr;
+    Body *cur;
+    u8 pad[0x50];
+    s32 bb = b;
+
+    if (self->unk110 & 1)
+    {
+        arr = D_801F4688;
+        n = D_800CDE00;
+    }
+    else
+    {
+        arr = D_801F3BE8;
+        n = D_800CDD30;
+    }
+    for (i = 0, cur = arr[0]; i < n; i++, cur = arr[i])
+    {
+        if (cur != self && self->unk470 == 0)
+        {
+            r = func_80058EF8((s32)self, cur, bb, -1);
+        }
+    }
+    return r;
+}
+typedef struct Face
+{
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 z;
+    /* 0x06 */ u16 bits;
+    /* 0x08 */ s16 ax;
+    /* 0x0A */ s16 ay;
+    /* 0x0C */ s16 az;
+    /* 0x0E */ u16 flags;
+    /* 0x10 */ s16 bx;
+    /* 0x12 */ s16 by;
+    /* 0x14 */ s16 bz;
+    /* 0x16 */ u16 pad16;
+    /* 0x18 */ s16 cx;
+    /* 0x1A */ s16 cy;
+    /* 0x1C */ s16 cz;
+} Face;
+
+void func_800595F4(Face *f)
+{
+    s32 n = 0;
+    s32 b;
+
+    f->x >>= 3;
+    f->y >>= 3;
+    f->z >>= 3;
+    b = (abs(f->y) < 2) ^ 1;
+    f->bits &= 0xFFFC;
+    if (abs(f->x) >= 2 || abs(f->z) >= 2)
+    {
+        b |= 2;
+    }
+    f->bits |= b;
+    if ((f->flags & 0x100) && (f->flags >> 10) == 0)
+    {
+        f->bits &= 0xFFFC;
+    }
+    if (f->ax == f->bx && f->ax == f->cx)
+    {
+        n++;
+    }
+    if (f->ay == f->by && f->ay == f->cy)
+    {
+        n++;
+    }
+    if (f->az == f->bz && f->az == f->cz)
+    {
+        n++;
+    }
+    if (n >= 2)
+    {
+        f->flags |= 0x100;
+    }
+    n = 0;
+    if (f->ax == f->bx && f->ay == f->by)
+    {
+        n = f->az == f->bz;
+    }
+    if (f->bx == f->cx && f->by == f->cy && f->bz == f->cz)
+    {
+        n = 1;
+    }
+    if (f->ax == f->cx && f->ay == f->cy && f->az == f->cz)
+    {
+        n = 1;
+    }
+    if (n != 0)
+    {
+        f->flags |= 0x100;
+    }
+}
 
 void func_80059824(Body *a, Body *b)
 {
@@ -1039,9 +1816,9 @@ s32 func_8005999C(s32 *a, s32 *b, s16 *m, s16 *out)
     return 1;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_80059A3C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_8005A940);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_8005AD00);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80059A3C);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005A940);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005AD00);
 
 s32 func_8005B46C(s32 a, s32 b, s32 c, s32 d)
 {
@@ -1099,7 +1876,7 @@ void func_8005B5C4(s32 a, s32 b)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_8005B63C);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005B63C);
 
 void func_8005B710(s32 a, s32 b, s32 c)
 {
@@ -1109,7 +1886,7 @@ void func_8005B710(s32 a, s32 b, s32 c)
     func_8005B73C();
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_8005B73C);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005B73C);
 
 s32 func_8005D530(void)
 {
@@ -1263,4 +2040,4 @@ void func_8005D828(Tree *t, s32 id)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/levgrid", func_8005D8A4);
+INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005D8A4);

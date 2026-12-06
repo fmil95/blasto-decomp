@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "memcard.h"
 
 s32 D_800CDB38;
@@ -21,7 +22,33 @@ s32 D_800CDB50;
 
 s32 D_800CDB54;
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/memcard", func_8009CAB0);
+void func_8009CAB0(void)
+{
+    u8 i;
+
+    EnterCriticalSection();
+    D_800CDB38 = OpenEvent(SwCARD, EvSpIOE, EvMdNOINTR, 0);
+    D_800CDB3C = OpenEvent(SwCARD, EvSpERROR, EvMdNOINTR, 0);
+    D_800CDB40 = OpenEvent(SwCARD, EvSpTIMOUT, EvMdNOINTR, 0);
+    D_800CDB44 = OpenEvent(SwCARD, EvSpNEW, EvMdNOINTR, 0);
+    D_800CDB48 = OpenEvent(HwCARD, EvSpIOE, EvMdNOINTR, 0);
+    D_800CDB4C = OpenEvent(HwCARD, EvSpERROR, EvMdNOINTR, 0);
+    D_800CDB50 = OpenEvent(HwCARD, EvSpTIMOUT, EvMdNOINTR, 0);
+    D_800CDB54 = OpenEvent(HwCARD, EvSpNEW, EvMdNOINTR, 0);
+    ExitCriticalSection();
+    EnableEvent(D_800CDB38);
+    EnableEvent(D_800CDB3C);
+    EnableEvent(D_800CDB40);
+    EnableEvent(D_800CDB44);
+    EnableEvent(D_800CDB48);
+    EnableEvent(D_800CDB4C);
+    EnableEvent(D_800CDB50);
+    EnableEvent(D_800CDB54);
+    for (i = 0; i < 2; i++)
+    {
+        D_800CDBF0[i].unk0 = 0;
+    }
+}
 
 void func_8009CC44(void)
 {
@@ -108,8 +135,51 @@ void func_8009CE64(void)
     TestEvent(D_800CDB54);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/memcard", func_8009CEAC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/memcard", func_8009D060);
+INCLUDE_ASM(BLASTO_ASM "/memcard", func_8009CEAC);
+s16 func_8009D060(s32 port)
+{
+    u8 buf[0x80];
+
+    func_8009CDA8();
+    _card_info(port);
+    switch (func_8009CD34())
+    {
+        case 1:
+            return -5;
+        case 2:
+            return -2;
+        case 3:
+        case 0:
+            func_8009CE64();
+            _card_clear(port);
+            if (func_8009CDF0() != 0)
+            {
+                return -5;
+            }
+            func_8009CE64();
+            _card_read(port, 0, buf);
+            switch (func_8009CDF0())
+            {
+                case 1:
+                    return -5;
+                case 2:
+                    return -2;
+                case 3:
+                case 0:
+                    if (buf[0] == 0x4D)
+                    {
+                        if (buf[1] == 0x43)
+                        {
+                            return func_8009D1AC(port);
+                        }
+                        return -4;
+                    }
+                    return -4;
+            }
+            return -1;
+    }
+    return -1;
+}
 
 s16 func_8009D1AC(s32 port)
 {
@@ -435,7 +505,21 @@ s16 func_8009D914(CardDirEntry *entry, char *name, void *data, s32 size, s32 por
     return result;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/memcard", func_8009DB0C);
+extern void *func_80050E50(char *name);
+extern s32 func_8003C574(u32 *arg);
+extern u32 *func_8003C580(u32 *arg);
+extern void func_8009BC28(void *dst, void *src, s32 size);
+
+void func_8009DB0C(u8 *dst, char *name)
+{
+    u32 out[5];
+
+    func_8003C574(func_80050E50(name));
+    func_8003C580(out);
+    func_8009BC28(dst + 0x80, (void *)out[4], 0x80);
+    func_8009BC28(dst + 0x60, (void *)out[2], 0x20);
+    func_80050E50(0);
+}
 
 s32 func_8009DB70(s32 a0)
 {

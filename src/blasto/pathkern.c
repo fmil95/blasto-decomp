@@ -3,7 +3,11 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "pathkern.h"
+#include <sys/types.h>
+#include <libgte.h>
+#include <libgpu.h>
 
 s32 D_800CCFD8;
 
@@ -101,7 +105,7 @@ u8 *func_80062294(char *a0)
     return NULL;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_800622F0);
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800622F0);
 
 void func_80062474(u8 *a0)
 {
@@ -132,7 +136,33 @@ void func_80062520(u8 *a0, char *a1)
     func_800622F0(a0, a1);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80062540);
+s32 *func_80062540(a, b, c, d, e)
+s32 *a;
+s32 b;
+s32 c;
+s32 *d;
+s32 e;
+{
+    s32 *n;
+    s32 i;
+
+    n = func_8003C85C(D_800CCFDC);
+    if (a[3] != 0)
+    {
+        ((s32 *)a[3])[1] = (s32)n;
+    }
+    n[0] = a[3];
+    n[1] = 0;
+    n[2] = b;
+    a[3] = (s32)n;
+    n[3] = c;
+    for (i = 0; i < e; i++)
+    {
+        n[4 + i] = d[i];
+    }
+    func_8006371C(a, 0, 0);
+    return n;
+}
 
 void *func_80062610(ScriptNode *a0)
 {
@@ -170,7 +200,40 @@ void func_80062648(u8 *a0, ListNode *a1)
     func_8003C8CC(D_800CCFDC);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_800626B0);
+typedef struct Pair
+{
+    s32 v[2];
+} Pair;
+
+void func_800626B0(p, type, c, d) s32 *p;
+s32 type;
+s16 c;
+s32 d;
+{
+    s32 i;
+    Slot *s;
+
+    if (type == 8 || type == 9)
+    {
+        type = 7;
+    }
+    if (type == 0x17 || type == 0x18 || type == 0x15 || type == 0xE)
+    {
+        type = 0x11;
+    }
+    for (i = 0; i < 0xDC; i++)
+    {
+        if (D_801F6148[i].w0 == 0)
+        {
+            break;
+        }
+    }
+    s = &D_801F6148[i];
+    *(Pair *)s = *(Pair *)p;
+    s->h8 = c;
+    s->wC = d;
+    s->type = type;
+}
 
 void func_80062750(void)
 {
@@ -184,8 +247,68 @@ void func_80062758(s32 *a0)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_8006276C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80062834);
+u8 *func_8006276C(void *a, s32 type, s32 c)
+{
+    s32 *p = a;
+    s32 k;
+    Slot *s;
+    s32 i;
+
+    if (type == 8 || type == 9)
+    {
+        type = 7;
+    }
+    if (type == 0x17 || type == 0x18 || type == 0x15 || type == 0xE)
+    {
+        type = 0x11;
+    }
+    k = p[0];
+    s = D_801F6148;
+    for (i = 0; i < 0xDC; i++, s++)
+    {
+        if (D_801F6148[i].w0 == k && D_801F6148[i].w4 == p[1] && D_801F6148[i].h8 == c && D_801F6148[i].type == type)
+        {
+            return (u8 *)s;
+        }
+    }
+    return NULL;
+}
+typedef struct ListBlock
+{
+    /* 0x00 */ struct ListBlock *next;
+    /* 0x04 */ struct ListBlock *prev;
+    /* 0x08 */ s32 count;
+    /* 0x0C */ s32 keys[8];
+    /* 0x2C */ s32 vals[8];
+} ListBlock;
+
+void func_80062834(head, key, val) ListBlock **head;
+s32 key;
+s32 val;
+{
+    ListBlock *b;
+
+    b = *head;
+    if (b != NULL && b->count != 8)
+    {
+        b->vals[b->count] = val;
+        (*head)->keys[(*head)->count++] = key;
+    }
+    else
+    {
+        b = func_8003C85C(D_800CCFE0);
+        b->keys[0] = key;
+        b->vals[0] = val;
+        b->count = 1;
+        if (*head != NULL)
+        {
+            (*head)->prev = b;
+        }
+        b->prev = NULL;
+        b->next = *head;
+        *head = b;
+    }
+}
 
 s32 func_80062904(u8 **a0)
 {
@@ -353,7 +476,76 @@ void func_80062A54(u8 *a0)
     func_8003C8CC(D_800CCFD4, a0);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80062C04);
+s32 func_80062C04(list, a, idx, val, owner)
+s32 *list;
+s32 *a;
+s32 idx;
+s32 val;
+s32 *owner;
+{
+    s32 *n;
+    s32 *p;
+    s32 *q;
+
+    n = func_8003C85C(D_800CCFD4);
+    if (D_800CCFF0 == NULL)
+    {
+        n[0] = 0;
+        D_800CCFF0 = (u8 *)n;
+    }
+    else
+    {
+        p = (s32 *)D_800CCFF0;
+        while (p[0] != 0)
+        {
+            p = (s32 *)p[0];
+        }
+        q = (s32 *)p[0];
+        n[0] = (s32)q;
+        if (q != NULL)
+        {
+            q[1] = (s32)n;
+        }
+        p[0] = (s32)n;
+        n[1] = (s32)p;
+    }
+    if (owner == NULL)
+    {
+        q = (s32 *)list[0];
+        if (q != NULL)
+        {
+            q[3] = (s32)n;
+            q = (s32 *)list[0];
+        }
+        n[2] = (s32)q;
+        list[0] = (s32)n;
+    }
+    else
+    {
+        q = (s32 *)owner[5];
+        if (q != NULL)
+        {
+            q[3] = (s32)n;
+            q = (s32 *)owner[5];
+        }
+        n[2] = (s32)q;
+        owner[5] = (s32)n;
+    }
+    n[4] = (s32)owner;
+    n[9] = (s32)a;
+    n[10] = idx;
+    if (val <= 0xFFFFF)
+    {
+        n[11] = *(u16 *)(a[7] + idx * 20 + 0x10) + val;
+    }
+    else
+    {
+        n[11] = val;
+    }
+    n[13] = (s32)list;
+    func_80061F70(n[9]);
+    return (s32)n;
+}
 
 s32 func_80062D60(s32 a0, s32 a1, s32 a2, s32 a3)
 {
@@ -374,18 +566,163 @@ s32 func_80062D60(s32 a0, s32 a1, s32 a2, s32 a3)
     return func_80062C04(a0, p[0], p[1], 0, a3);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80062DDC);
+void func_80062DDC(u8 *a0, s32 n, s32 *args)
+{
+    s32 i;
+
+    if (a0 != NULL)
+    {
+        for (i = 0; i < n; i++)
+        {
+            args++;
+            func_80062834(a0 + 0x20, args[-1], 0);
+        }
+    }
+}
 
 void func_80062E50(u8 *a0, s32 a1, ...)
 {
     func_80062DDC(a0, a1, &a1 + 1);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80062E80);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80062F0C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80062F9C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_8006308C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_800631AC);
+void func_80062E80(void)
+{
+    s32 t;
+    Script *cur;
+
+    t = func_8004D5C0(0xFF, 0xFF, 0xFF);
+    for (script = (Script *)D_800CCFF0; script != NULL;)
+    {
+        if (!(script->flags & 1))
+        {
+            func_800639D8((u8 *)script);
+        }
+        cur = script;
+        script = *(Script **)script;
+        if (cur->flags & 1)
+        {
+            func_80062A54((u8 *)cur);
+        }
+    }
+    func_8004D5C8(t);
+}
+typedef struct SearchNode
+{
+    /* 0x00 */ u8 unk0[8];
+    /* 0x08 */ struct SearchNode *next;
+    /* 0x0C */ u8 unkC[0x14 - 0xC];
+    /* 0x14 */ struct SearchNode *child;
+    /* 0x18 */ u8 unk18[0x38 - 0x18];
+    /* 0x38 */ s32 key0;
+    /* 0x3C */ s32 key1;
+} SearchNode;
+
+Obj *func_80062F0C(s32 a, void *k)
+{
+    SearchNode *n = (SearchNode *)a;
+    s32 *key = k;
+    SearchNode *r;
+
+    for (; n != NULL; n = n->next)
+    {
+        if (key[0] == n->key0 && key[1] == n->key1)
+        {
+            return (Obj *)n;
+        }
+        if (n->child != NULL)
+        {
+            r = (SearchNode *)func_80062F0C((s32)n->child, key);
+            if (r != NULL)
+            {
+                return (Obj *)r;
+            }
+        }
+    }
+    return NULL;
+}
+u8 *D_800CDD18;
+extern s32 D_800CDD1C;
+
+s32 *func_80062F9C(char *name)
+{
+    u8 *n;
+    u8 *c;
+    s32 i;
+
+    for (n = D_800CCFE4; n != NULL; n = *(u8 **)n)
+    {
+        for (c = *(u8 **)(n + 8); c != NULL; c = *(u8 **)c)
+        {
+            if (*(u8 **)(c + 0x1C) != NULL)
+            {
+                for (i = 0; *(s32 *)(*(u8 **)(c + 0x1C) + i * 0x14) != 0; i++)
+                {
+                    if (strcmp(*(u8 **)(c + 0x1C) + i * 0x14, name) == 0)
+                    {
+                        D_800CDD18 = c;
+                        D_800CDD1C = i;
+                        return (s32 *)&D_800CDD18;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+s32 *func_8006308C(char *name, char *sub)
+{
+    u8 *n;
+    u8 *c;
+    s32 i;
+
+    for (n = D_800CCFE4; n != NULL; n = *(u8 **)n)
+    {
+        for (c = *(u8 **)(n + 8); c != NULL; c = *(u8 **)c)
+        {
+            if (*(u8 **)(c + 0x1C) != NULL)
+            {
+                for (i = 0; *(s32 *)(*(u8 **)(c + 0x1C) + i * 0x14) != 0; i++)
+                {
+                    if (strcmp(*(u8 **)(c + 0x1C) + i * 0x14, name) == 0 &&
+                        (sub == NULL || strcmp(sub, *(u8 **)(c + 0x1C) + i * 0x14 + 8) == 0))
+                    {
+                        D_800CDD18 = c;
+                        D_800CDD1C = i;
+                        return (s32 *)&D_800CDD18;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+s32 *func_800631AC(s32 *key, char *sub)
+{
+    u8 *n;
+    u8 *c;
+    s32 i;
+
+    for (n = D_800CCFE4; n != NULL; n = *(u8 **)n)
+    {
+        for (c = *(u8 **)(n + 8); c != NULL; c = *(u8 **)c)
+        {
+            if (*(u8 **)(c + 0x1C) != NULL)
+            {
+                for (i = 0; *(s32 *)(*(u8 **)(c + 0x1C) + i * 0x14) != 0; i++)
+                {
+                    if (*(s32 *)(*(u8 **)(c + 0x1C) + i * 0x14) == *key &&
+                        (sub == NULL || strcmp(sub, *(u8 **)(c + 0x1C) + i * 0x14 + 8) == 0))
+                    {
+                        D_800CDD18 = c;
+                        D_800CDD1C = i;
+                        return (s32 *)&D_800CDD18;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 void func_800632C4(u8 *a0)
 {
@@ -462,8 +799,94 @@ void func_800632C4(u8 *a0)
     func_8003C8CC(D_800CCFD8, a0);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80063440);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80063528);
+typedef struct ScriptInst ScriptInst;
+
+struct ScriptInst
+{
+    /* 0x00 */ ScriptInst *next;
+    /* 0x04 */ ScriptInst *prev;
+    /* 0x08 */ ScriptInst *unk8;
+    /* 0x0C */ ScriptInst *unkC;
+    /* 0x10 */ ScriptInst *unk10;
+    /* 0x14 */ ScriptInst *unk14;
+    /* 0x18 */ ScriptInst **link;
+    /* 0x1C */ ScriptInst **unk1C;
+    /* 0x20 */ u8 unk20[0x28 - 0x20];
+    /* 0x28 */ ScriptInst *owner;
+    /* 0x2C */ u8 unk2C[0x32 - 0x2C];
+    /* 0x32 */ u16 unk32;
+    /* 0x34 */ u8 unk34[0x3C - 0x34];
+    /* 0x3C */ void *unk3C;
+    /* 0x40 */ s32 unk40;
+    /* 0x44 */ s32 unk44;
+    /* 0x48 */ u8 unk48[2];
+    /* 0x4A */ u16 unk4A;
+    /* 0x4C */ u8 *unk4C;
+    /* 0x50 */ u8 unk50[0x64 - 0x50];
+    /* 0x64 */ s32 unk64;
+    /* 0x68 */ u32 unk68;
+};
+
+u8 *func_80063440(u8 *a0, ScriptInst *n, s32 a2, s32 *va)
+{
+    ScriptInst *r;
+    u16 cnt;
+
+    if (n != NULL)
+    {
+        if (!(n->unk68 & 2) || *(s16 *)&n->unk4A == 0)
+        {
+            r = (ScriptInst *)func_80062C04(n->unk4C, n->unk3C, n->unk40, n->unk44, 0);
+            if (a2 != 0)
+            {
+                func_80062DDC((u8 *)r, a2, va);
+            }
+            cnt = n->unk4A;
+            r->unk32 = cnt;
+            if (cnt != 0)
+            {
+                n->unk68 |= 2;
+            }
+            if (!(n->unk68 & 1))
+            {
+                func_800632C4((u8 *)n);
+            }
+            return (u8 *)r;
+        }
+        return NULL;
+    }
+    return NULL;
+}
+void func_80063528(u8 *a0, s32 id, s32 a2, ...)
+{
+    ScriptInst *n;
+    ScriptInst *next;
+    s32 *ap = &a2 + 1;
+
+    if (id > 0xFFFF)
+    {
+        n = (ScriptInst *)D_800CCFF4;
+    }
+    else
+    {
+        n = ((ScriptInst *)a0)->prev;
+    }
+    for (; n != NULL; n = next)
+    {
+        if (id > 0xFFFF)
+        {
+            next = n->unk8;
+        }
+        else
+        {
+            next = n->next;
+        }
+        if (n->unk64 == id && *(s16 *)((u8 *)n + 0x4A) == 0)
+        {
+            func_80063440(a0, n, a2, ap);
+        }
+    }
+}
 
 void func_800635FC(u8 *a0, s32 id, s32 n, s32 *args)
 {
@@ -492,7 +915,7 @@ void func_800635FC(u8 *a0, s32 id, s32 n, s32 *args)
         }
         if (*(s32 *)(cur + 0x64) == id && *(s16 *)(cur + 0x4A) == 0)
         {
-            obj = (u8 *)func_80063440(a0, cur, 0, 0);
+            obj = func_80063440(a0, (ScriptInst *)cur, 0, 0);
             if (obj != 0)
             {
                 for (i = 0; i < n; i++)
@@ -505,8 +928,53 @@ void func_800635FC(u8 *a0, s32 id, s32 n, s32 *args)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_8006371C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80063754);
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_8006371C);
+void *func_80063754(u8 *a, void *b, s32 c, s32 d, void *e, s32 f)
+{
+    ScriptInst *n;
+    ScriptInst *o;
+
+    n = func_8003C85C(D_800CCFD8);
+    if (((ScriptInst *)a)->prev != NULL)
+    {
+        ((ScriptInst *)a)->prev->prev = n;
+    }
+    n->next = ((ScriptInst *)a)->prev;
+    ((ScriptInst *)a)->prev = n;
+    n->unk64 = f;
+    n->unk3C = b;
+    n->unk40 = c;
+    n->unk44 = d;
+    n->link = (ScriptInst **)D_800CDDB0;
+    if (D_800CDDB0 != NULL)
+    {
+        *(ScriptInst ****)(D_800CDDB0 + 4) = &n->link;
+    }
+    D_800CDDB0 = (u8 *)&n->link;
+    func_80061F70(b);
+    n->unk4C = a;
+    if (f > 0xFFFF)
+    {
+        if (D_800CCFF4 != NULL)
+        {
+            *(ScriptInst **)(D_800CCFF4 + 0xC) = n;
+        }
+        n->unk8 = (ScriptInst *)D_800CCFF4;
+        D_800CCFF4 = (u8 *)n;
+    }
+    o = e;
+    n->owner = o;
+    if (o != NULL)
+    {
+        if (o->link != NULL)
+        {
+            ((ScriptInst *)o->link)->unk14 = n;
+        }
+        n->unk10 = (ScriptInst *)o->link;
+        o->link = (ScriptInst **)n;
+    }
+    return n;
+}
 
 void func_80063878(u8 *a0)
 {
@@ -553,7 +1021,7 @@ void func_800639B8(void)
     func_800639B0();
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_800639D8);
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800639D8);
 
 s32 func_800642EC(void)
 {
@@ -564,7 +1032,26 @@ void func_800642F4(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_800642FC);
+s32 func_800642FC(void)
+{
+    s32 *p;
+
+    if (SCRIPT_ARGS[0].type != 5)
+    {
+        return -SCRIPT_ARG(0);
+    }
+    p = func_80062F9C((void *)0x1F80000C);
+    if (p == NULL)
+    {
+        script->flags |= 1;
+        return 1;
+    }
+    func_80061F70(p[0]);
+    func_80061F94(script->data);
+    script->data = (ScriptData *)p[0];
+    script->index = p[1];
+    return -script->data->entries[script->index].unk10;
+}
 
 s32 func_800643BC(void)
 {
@@ -575,15 +1062,49 @@ s32 func_800643BC(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_800643E4);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_8006445C);
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800643E4);
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_8006445C);
 
 s32 func_8006447C(void)
 {
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80064484);
+void func_80064484(Script *s)
+{
+    ScriptInst *r;
+    s32 *p;
+    s32 t;
+    u8 *base;
+    u32 v;
+
+    if (SCRIPT_ARGS[0].type == 5)
+    {
+        p = func_80062F9C((void *)0x1F80000C);
+        if (p == NULL)
+        {
+            return;
+        }
+        r = func_80063754(D_800CDC64 - 0x10, (void *)p[0], p[1], 0, s, SCRIPT_ARG(1));
+    }
+    else
+    {
+        base = D_800CDC64 - 0x10;
+        t = SCRIPT_ARG(0);
+        if (t <= 0xFFFFF)
+        {
+            t -= script->data->entries[script->index].unk10;
+        }
+        r = func_80063754(base, script->data, script->index, t, s, SCRIPT_ARG(1));
+    }
+    if (D_800CDEFC == 3)
+    {
+        v = r->unk68;
+        v &= ~1;
+        v |= SCRIPT_ARG(2) & 1;
+        r->unk68 = v;
+    }
+}
 
 s32 func_800645A0(void)
 {
@@ -613,7 +1134,14 @@ s32 func_800645E0(void)
     return -func_80062904((u8 **)((u8 *)script + 0x1C));
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80064664);
+s32 func_80064664(void)
+{
+    if (((volatile Script *)script)->parent != NULL)
+    {
+        ((volatile Script *)script)->parent->flags |= 1;
+    }
+    return 2;
+}
 
 s32 func_80064694(void)
 {
@@ -621,7 +1149,18 @@ s32 func_80064694(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_800646C0);
+s32 func_800646C0(void)
+{
+    if (SCRIPT_ARGS[0].type == 2)
+    {
+        *(s16 *)SCRIPT_ARGS[0].ptr = func_80062904((u8 **)((u8 *)script + 0x1C));
+    }
+    else
+    {
+        *(s32 *)SCRIPT_ARGS[0].ptr = func_80062904((u8 **)((u8 *)script + 0x1C));
+    }
+    return 2;
+}
 
 s32 func_80064718(void)
 {
@@ -656,7 +1195,36 @@ s32 func_800647B8(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_800647C0);
+void func_800647C0(Script *s, s32 unused)
+{
+    ScriptInst *r;
+    s32 i;
+    s32 t;
+    u8 *base;
+
+    if (SCRIPT_ARGS[0].type == 5)
+    {
+        r = (ScriptInst *)func_80062D60((s32)(D_800CDC64 - 0x10), 0x1F80000C, 0, (s32)s);
+    }
+    else
+    {
+        base = D_800CDC64 - 0x10;
+        t = SCRIPT_ARG(0);
+        if (t <= 0xFFFFF)
+        {
+            t -= script->data->entries[script->index].unk10;
+        }
+        r = (ScriptInst *)func_80062C04(base, script->data, script->index, t, s);
+    }
+    if (r != NULL)
+    {
+        r->unk44 = (s32)script->unk44;
+        for (i = 1; i < D_800CDEFC; i++)
+        {
+            func_80062834((u8 *)r + 0x20, SCRIPT_ARG(i), 0);
+        }
+    }
+}
 
 s32 func_800648F0(void)
 {
@@ -676,7 +1244,7 @@ s32 func_80064938(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_8006495C);
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_8006495C);
 
 s32 func_8006498C(void)
 {
@@ -781,7 +1349,42 @@ s32 func_80064C3C(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80064C60);
+s32 func_80064C60(void)
+{
+    s32 *r;
+    s32 i;
+
+    if (*(s32 *)(script->unk34 + 0xC) == 0)
+    {
+        script->result = 0;
+    }
+    else
+    {
+        r = func_80062610((ScriptNode *)script->unk34);
+        if (ARGS[0].type == 2)
+        {
+            *(s16 *)ARGS[0].ptr = r[3];
+        }
+        else
+        {
+            *(s32 *)ARGS[0].ptr = r[3];
+        }
+        for (i = 1; i < D_800CDEFC; i++)
+        {
+            if (ARGS[i].type == 2)
+            {
+                *(s16 *)ARGS[i].ptr = r[3 + i];
+            }
+            else
+            {
+                *(s32 *)ARGS[i].ptr = r[3 + i];
+            }
+        }
+        script->result = -1;
+        func_80062648(script->unk34, (ListNode *)r);
+    }
+    return 2;
+}
 
 void func_80064D70(void)
 {
@@ -828,7 +1431,43 @@ s32 func_80064DE8(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80064EBC);
+extern u8 *func_8003F728();
+extern void func_8004BE64();
+extern void func_8003FBF8();
+
+u8 *func_80064EBC(void *a, void *b, s32 c)
+{
+    u8 *lv = D_800CDC64;
+    u8 *base = lv - 0x10;
+    u8 *e;
+    u8 *r;
+
+    e = func_8003F728(base, a);
+    *(s32 *)(e + 0x3F4) = c;
+    *(u8 **)(e + 0x2C) = base;
+    *(s32 *)(e + 0x1F4) = 0;
+    *(s32 *)(e + 0x1F8) = 0;
+    *(s32 *)(e + 0x1FC) = 0;
+    *(s16 *)(e + 0x23C) = 0;
+    *(s16 *)(e + 0x23E) = 0;
+    *(s16 *)(e + 0x240) = 0;
+    *(s32 *)(e + 0x100) = *(s32 *)(lv + 0x1E4);
+    *(s32 *)(e + 0x104) = *(s32 *)(lv + 0x1E8);
+    *(s32 *)(e + 0x108) = *(s32 *)(lv + 0x1EC);
+    *(void **)(e + 0xA0) = func_8004BE64;
+    *(s32 *)(e + 0x110) = 0;
+    r = (u8 *)func_80062D60((s32)e, (s32)b, (s32)D_800CD008, 0);
+    if (r != NULL)
+    {
+        strncpy(r + 0x38, *(char **)(e + 0x64) + 0x1C, 8);
+    }
+    if (*(s16 *)(lv + 0x460) != 0)
+    {
+        func_8003FBF8(e, 0);
+    }
+    script->result = (s32)e;
+    return e;
+}
 
 s32 func_80064FB8(void)
 {
@@ -962,7 +1601,20 @@ s32 func_800652AC(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_800652FC);
+s32 func_800652FC(void)
+{
+    s32 *p = func_800651B8(ARG(0));
+    s32 i;
+
+    if (p != NULL)
+    {
+        for (i = 2; i < D_800CDEFC; i++)
+        {
+            *(s32 *)((s32)p + ((ARG(1) + i) << 2) + 8) = ARG(i);
+        }
+    }
+    return 2;
+}
 
 void func_8006537C(Game6C *a)
 {
@@ -1260,7 +1912,51 @@ s32 func_80065A68(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80065AC4);
+s32 func_80065AC4(void)
+{
+    s32 id = ARG(0);
+    s32 t;
+    ScriptInst *n;
+    ScriptInst *next;
+
+    if (id > 0xFFFF)
+    {
+        n = (ScriptInst *)D_800CCFF4;
+    }
+    else
+    {
+        n = *(ScriptInst **)(D_800CDC64 - 0xC);
+    }
+    if (D_800CDEFC == 1)
+    {
+        t = 0;
+    }
+    else
+    {
+        t = ARG(1);
+        if (t <= 0xFFFFF)
+        {
+            t -= script->data->entries[script->index].unk10;
+        }
+    }
+    for (; n != NULL; n = next)
+    {
+        if (id > 0xFFFF)
+        {
+            next = n->unk8;
+        }
+        else
+        {
+            next = n->next;
+        }
+        if ((t == 0 || (t == n->unk44 && (void *)script->data == n->unk3C)) && id == n->unk64 &&
+            (u8 *)(D_800CDC64 - 0x10) == n->unk4C)
+        {
+            func_800632C4((u8 *)n);
+        }
+    }
+    return 2;
+}
 
 void func_80065C18(Obj *a, s32 b)
 {
@@ -1344,7 +2040,17 @@ void func_80065DA8(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80065DB0);
+typedef struct Quad
+{
+    s32 v[4];
+} Quad;
+
+s32 func_80065DB0(void)
+{
+    *(Quad *)&D_800CDC9C->unk110 = *(Quad *)(D_800CDC64 + 0x1E4);
+    func_8006371C(D_800CDC64 - 0x10, 0x1002B, 0);
+    return 2;
+}
 
 s32 func_80065E14(void)
 {
@@ -1431,9 +2137,131 @@ s32 func_80066030(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80066078);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80066228);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80066300);
+s32 func_80066078(void)
+{
+    s32 idx = ARG(0);
+
+    script->result = 0;
+    if (D_800CDC64 != (u8 *)0x10 && *(u8 **)(D_800CDC64 + 0x54) != NULL &&
+        *(u8 **)(*(u8 **)(D_800CDC64 + 0x54) + 0x58) != NULL)
+    {
+        idx += *(u8 *)(*(u8 **)(*(u8 **)(D_800CDC64 + 0x54) + 0x58) + 0x91);
+        if (ARGS[1].type == 2)
+        {
+            *(s16 *)ARGS[1].ptr = ((s32 *)*(u8 **)(*(u8 **)(D_800CDC64 + 0x38) + 0x38))[idx * 4 + 0];
+        }
+        else
+        {
+            *(s32 *)ARGS[1].ptr = ((s32 *)*(u8 **)(*(u8 **)(D_800CDC64 + 0x38) + 0x38))[idx * 4 + 0];
+        }
+        if (ARGS[2].type == 2)
+        {
+            *(s16 *)ARGS[2].ptr = ((s32 *)*(u8 **)(*(u8 **)(D_800CDC64 + 0x38) + 0x38))[idx * 4 + 1];
+        }
+        else
+        {
+            *(s32 *)ARGS[2].ptr = ((s32 *)*(u8 **)(*(u8 **)(D_800CDC64 + 0x38) + 0x38))[idx * 4 + 1];
+        }
+        if (ARGS[3].type == 2)
+        {
+            *(s16 *)ARGS[3].ptr = ((s32 *)*(u8 **)(*(u8 **)(D_800CDC64 + 0x38) + 0x38))[idx * 4 + 2];
+        }
+        else
+        {
+            *(s32 *)ARGS[3].ptr = ((s32 *)*(u8 **)(*(u8 **)(D_800CDC64 + 0x38) + 0x38))[idx * 4 + 2];
+        }
+        script->result = -1;
+    }
+    return 2;
+}
+typedef struct HpEntity
+{
+    /* 0x000 */ u8 unk0[0x3E4];
+    /* 0x3E4 */ s16 hp;
+} HpEntity;
+
+s32 func_80066228(void)
+{
+    HpEntity *p;
+    u8 *r;
+
+    p = (HpEntity *)D_800CDC9C->unk54;
+    if (p != NULL)
+    {
+        p->hp -= SCRIPT_ARG(0);
+        if (p->hp <= 0)
+        {
+            p->hp = -SCRIPT_ARG(0);
+            if (D_800CDEFC >= 2)
+            {
+                func_8006371C(p, 2, 0);
+                r = (u8 *)func_80062D60((s32)p, 0x1F800028, (s32)D_800CD008, 0);
+                if (r != NULL)
+                {
+                    func_80062E50(r, 1, SCRIPT_ARG(0));
+                }
+            }
+        }
+        else
+        {
+            func_8006371C(p, 5, 0);
+        }
+    }
+    return 2;
+}
+extern void func_8004FD0C();
+
+s32 func_80066300(void)
+{
+    MATRIX m;
+    SVECTOR v;
+    long flag;
+    u8 *d;
+    u8 *self;
+    Game9C *g;
+    s32 top;
+
+    if (*(u8 **)(D_800CDC64 + 0x14) != NULL)
+    {
+        func_8004FD0C(*(u8 **)(D_800CDC64 + 0x14), &m, 0);
+        PushMatrix();
+        SetRotMatrix(&m);
+        SetTransMatrix(&m);
+        v.vx = *(s32 *)(D_800CDC64 + 0x1E4);
+        v.vy = *(s32 *)(D_800CDC64 + 0x1E8);
+        v.vz = *(s32 *)(D_800CDC64 + 0x1EC);
+        RotTrans(&v, (VECTOR *)(D_800CDC64 + 0x1E4), &flag);
+        PopMatrix();
+        *(u16 *)(D_800CDC64 + 0x22C) += *(u16 *)(*(u8 **)(D_800CDC64 + 0x14) + 0x23C);
+        *(u16 *)(D_800CDC64 + 0x22E) += *(u16 *)(*(u8 **)(D_800CDC64 + 0x14) + 0x23E);
+        *(u16 *)(D_800CDC64 + 0x230) += *(u16 *)(*(u8 **)(D_800CDC64 + 0x14) + 0x240);
+        if (*(u8 **)(D_800CDC64 + 4) != NULL)
+        {
+            *(s32 *)(*(u8 **)(D_800CDC64 + 4) + 0x18) = *(s32 *)(D_800CDC64 + 8);
+        }
+        if (*(u8 **)(D_800CDC64 + 8) != NULL)
+        {
+            *(s32 *)(*(u8 **)(D_800CDC64 + 8) + 0x14) = *(s32 *)(D_800CDC64 + 4);
+        }
+        else
+        {
+            *(s32 *)(*(u8 **)(D_800CDC64 + 0x14) + 0x28) = *(s32 *)(D_800CDC64 + 4);
+        }
+        d = D_800CDC64;
+        g = D_800CDC9C;
+        self = d - 0x10;
+        *(s32 *)(d + 0x14) = 0;
+        *(s32 *)(d + 8) = 0;
+        top = g->unk44;
+        *(s32 *)(d + 4) = top;
+        if (top != 0)
+        {
+            *(u8 **)(*(u8 **)&g->unk44 + 0x18) = self;
+        }
+        *(u8 **)&D_800CDC9C->unk44 = D_800CDC64 - 0x10;
+    }
+    return 2;
+}
 
 s32 func_80066474(void)
 {
@@ -1476,8 +2304,47 @@ Obj *func_8006651C(char *a, s32 b)
     return 0;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_8006659C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_8006665C);
+typedef struct EntityLink
+{
+    /* 0x00 */ u8 unk0[0x14];
+    /* 0x14 */ struct EntityLink *next;
+    /* 0x18 */ struct EntityLink *prev;
+    /* 0x1C */ u8 unk1C[0x28 - 0x1C];
+    /* 0x28 */ s32 unk28;
+    /* 0x2C */ u8 unk2C[0xA0 - 0x2C];
+    /* 0xA0 */ s16 unkA0;
+} EntityLink;
+
+void func_8006659C(Entity *e)
+{
+    EntityLink *a = (EntityLink *)e;
+
+    if (a->unkA0 != 0)
+    {
+        func_8006371C(a, 2, 0);
+        return;
+    }
+    func_80063878((u8 *)a);
+    if (a->unk28 != 0)
+    {
+        func_8009B3A0();
+        func_800639B0();
+    }
+    if (a->next != NULL)
+    {
+        a->next->prev = a->prev;
+    }
+    if (a->prev != NULL)
+    {
+        a->prev->next = a->next;
+    }
+    else
+    {
+        D_800CDC9C->unk50 = (Entity *)a->next;
+    }
+    func_8009BD9C(a);
+}
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_8006665C);
 
 void func_800667A0(Node *n)
 {
@@ -1539,7 +2406,30 @@ void func_80066900(s32 a)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_8006696C);
+extern u8 *D_800CDD98;
+extern u32 *D_800CDCC4;
+
+s32 func_8006696C(void)
+{
+    POLY_F4 *p = (POLY_F4 *)D_800CDD98;
+
+    setlen(p, 5);
+    ((POLY_F4 *)D_800CDD98)->code = 0x28;
+    D_800CDD98 += sizeof(POLY_F4);
+    p->x0 = 0;
+    p->y0 = 0;
+    p->x1 = 0x200;
+    p->y1 = 0;
+    p->x2 = 0;
+    p->y2 = 0x100;
+    p->x3 = 0x200;
+    p->y3 = 0x100;
+    p->r0 = 0x80;
+    p->g0 = 0x80;
+    p->b0 = 0;
+    addPrim(&D_800CDCC4[ARG(0)], p);
+    return 2;
+}
 
 s32 func_80066A44(void)
 {
@@ -1572,8 +2462,52 @@ s32 func_80066AD8(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80066AF0);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80066B9C);
+extern char D_80035190[];
+
+s32 func_80066AF0(void)
+{
+    char *name;
+    u8 *r;
+    u32 v;
+
+    name = (char *)script->data->unk8 + 0x14;
+    if (*(u8 *)0x1F80000C != 0)
+    {
+        name = (char *)0x1F80000C;
+    }
+    r = func_80062114(name, (char *)0x1F800028);
+    if (r == NULL)
+    {
+        func_800639B0();
+        func_8009BEA4(D_80035190);
+    }
+    v = *(u32 *)(r + 0x44);
+    v &= ~4;
+    v |= (SCRIPT_ARG(2) & 1) << 2;
+    *(u32 *)(r + 0x44) = v;
+    if (v & 1)
+    {
+        return 2;
+    }
+    return 1;
+}
+s32 func_80066B9C(void)
+{
+    char *name;
+    u8 *r;
+
+    name = (char *)script->data->unk8 + 0x14;
+    if (*(u8 *)0x1F80000C != 0)
+    {
+        name = (char *)0x1F80000C;
+    }
+    r = func_80061FF8(name, (char *)0x1F800028);
+    if (r != 0)
+    {
+        func_80061F18(r);
+    }
+    return 2;
+}
 
 s32 func_80066BF8(void)
 {
@@ -1614,15 +2548,15 @@ s32 func_80066C74(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80066CA0);
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066CA0);
 
 void func_80066D08(void)
 {
     D_800CDD94 = GetClut(0x300, 0) << 16;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80066D34);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pathkern", func_80066E14);
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066D34);
+INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066E14);
 
 void func_800670F0(s32 a, LoadReq *b, LoadDone *c)
 {

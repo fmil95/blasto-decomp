@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "pad.h"
 
 s8 *D_800CDAA8;
@@ -218,7 +219,30 @@ s32 func_800609EC(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pad", func_80060A28);
+extern s32 func_8007A5EC(u8 *a, s32 b, s32 c);
+
+s32 func_80060A28(void)
+{
+    u8 *g = D_800CDC9C;
+    s32 v;
+
+    switch (*(s32 *)(g + 0x90))
+    {
+        case 4:
+            v = 3;
+            break;
+        case 3:
+            v = 2;
+            break;
+        default:
+            v = *(u32 *)(*(u8 **)(g + 0x54) + 0x60) != 0;
+            break;
+    }
+    func_8007A3B4(v, 0);
+    func_8007A5EC(H54, v, 0);
+    script->result = v;
+    return 2;
+}
 
 s32 func_80060AB8(void)
 {
@@ -367,7 +391,24 @@ s32 func_80060DD8(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pad", func_80060E0C);
+extern s32 D_801F20A8;
+extern s32 D_800CCCD0;
+
+void func_80060E0C(void)
+{
+    u8 *e = D_800CDC9C;
+    u8 *b;
+
+    *(s32 *)(*(u8 **)(e + 0x58) + 0x2C) = *(s32 *)(e + 0x54);
+    *(s32 *)(e + 0x14) = (*(s32 *)(*(u8 **)(e + 0x58) + 0x1F4) = *(s32 *)(*(u8 **)(*(u8 **)(e + 0x58) + 0x54) + 0x1F4));
+    *(s32 *)(e + 0x18) = (*(s32 *)(*(u8 **)(e + 0x58) + 0x1F8) = *(s32 *)(*(u8 **)(*(u8 **)(e + 0x58) + 0x54) + 0x1F8));
+    *(s32 *)(e + 0x1C) = (*(s32 *)(*(u8 **)(e + 0x58) + 0x1FC) = *(s32 *)(*(u8 **)(*(u8 **)(e + 0x58) + 0x54) + 0x1FC));
+    D_801F20A8 = *(s32 *)(e + 0x4B0);
+    b = *(u8 **)(e + 0x58);
+    D_800CCCD0 = -1;
+    *(u8 **)(b + 0x54) = 0;
+    *(s16 *)(*(u8 **)(e + 0x58) + 0x394) = 1;
+}
 
 s32 func_80060EB0(void)
 {
@@ -436,7 +477,20 @@ void func_80060FD0(s32 i, s32 a1, s32 a2)
     D_800CDE18[i] = a2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pad", func_80060FF4);
+s32 func_80060FF4(s32 port, s32 *out)
+{
+    s8 *c;
+
+    func_8006109C(port);
+    out[0] = D_800CDE10[port];
+    out[1] = D_800CDE18[port];
+    out[2] = -0x100;
+    c = CMD(port);
+    if (c[0] == 0 && c[1] == 0x12)
+    {
+        out[2] = ~c[3] & 0xC;
+    }
+}
 
 void func_8006109C(s32 a0)
 {
@@ -532,10 +586,75 @@ void func_8006127C(void)
     D_801F4060[2] = -0x7F;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pad", func_800613E0);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pad", func_80061448);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pad", func_80061578);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/pad", func_800618E0);
+s32 func_800613E0(s32 port)
+{
+    s32 i = port * 0x22;
+
+    if (D_800CE058[i] == 0)
+    {
+        if (D_800CE058[i + 1] == 0x41)
+        {
+            return 2;
+        }
+        if (D_800CE058[i + 1] == 0x12)
+        {
+            return 1;
+        }
+        if (D_800CE058[i + 1] == 0x73)
+        {
+            return 3;
+        }
+    }
+    return 0;
+}
+extern s32 D_801F3948[];
+
+s32 func_80061448(s32 val, s32 port)
+{
+    s32 c = D_801F3948[port];
+    s32 *lim = (s32 *)(((port << 3) & 0x10) + (s32)D_801F4060 + ((port & 1) << 3));
+    s32 hi = lim[1] - c - 0x28;
+    s32 lo;
+
+    val -= c;
+    if (hi <= 0)
+    {
+        return 0;
+    }
+    lo = lim[0] - c + 0x28;
+    if (lo >= 0)
+    {
+        return 0;
+    }
+    if ((u32)(val + 0x28) < 0x51)
+    {
+        val = 0;
+    }
+    if (val != 0)
+    {
+        if (val > 0)
+        {
+            val -= 0x28;
+            val = val * 127 / hi;
+        }
+        else
+        {
+            val += 0x28;
+            val = val * -127 / lo;
+        }
+    }
+    if (val >= 0x80)
+    {
+        val = 0x7F;
+    }
+    if (val < -0x7F)
+    {
+        val = -0x7F;
+    }
+    return val;
+}
+INCLUDE_ASM(BLASTO_ASM "/pad", func_80061578);
+INCLUDE_ASM(BLASTO_ASM "/pad", func_800618E0);
 
 void func_80061D84(void)
 {

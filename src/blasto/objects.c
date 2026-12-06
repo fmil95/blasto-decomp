@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "objects.h"
 
 u32 *D_800CDA60;
@@ -35,7 +36,7 @@ void func_8003B92C(void)
     *(s16 *)((u8 *)o->unk54 + 0x132) = 0;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003B9D4);
+INCLUDE_ASM(BLASTO_ASM "/objects", func_8003B9D4);
 
 s32 func_8003C388(void)
 {
@@ -43,8 +44,89 @@ s32 func_8003C388(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003C3A8);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003C4EC);
+extern u8 *D_800CCC74;
+extern u8 *func_80057800();
+extern u8 *func_80054A9C();
+extern void func_8004DE64();
+extern void func_8005504C();
+extern void func_80085534();
+extern void func_80054F94();
+
+void func_8003C3A8(s32 flag)
+{
+    u8 *n;
+    u8 *next;
+    u8 *e;
+    u8 *r;
+
+    for (n = D_800CCC74; n != NULL; n = next)
+    {
+        next = *(u8 **)(n + 0x14);
+        if (*(s16 *)(n + 0x38) != 0)
+        {
+            continue;
+        }
+        if (*(s32 *)(n + 0x48) < *(s32 *)((u8 *)D_800CDC9C + 0x170) - (flag ? 0x5A : 0x1C2) ||
+            (*(s32 *)(n + 0x58) != 0 && (r = func_80057800(n + 0x1C)) != NULL && *(s32 *)(r + 0x84) == 2))
+        {
+            e = func_80054A9C(n + 0x1C);
+            if (e[0xA] == 0)
+            {
+                if (*(s32 *)(n + 0x54) != 0)
+                {
+                    func_8004DE64(n);
+                    func_8005504C(n);
+                    e[9] = 0;
+                }
+                else if (*(s32 *)(n + 0x58) != 0)
+                {
+                    func_80085534(n, func_80057800(n + 0x1C));
+                    func_80054F94(n);
+                    e[9] = 0;
+                }
+            }
+        }
+    }
+}
+typedef struct ScriptHdr
+{
+    u32 flags;
+    u32 *a;
+    u32 *b;
+    u32 *c;
+    u32 *d;
+} ScriptHdr;
+
+s32 func_8003C4EC(u32 *p, ScriptHdr *out)
+{
+    u32 f;
+    s32 n;
+
+    if (*p++ != 0x10)
+    {
+        return -1;
+    }
+    f = *p;
+    out->flags = f;
+    p++;
+    if (f & 8)
+    {
+        n = *p >> 2;
+        out->a = p + 1;
+        out->b = p + 3;
+        p += n;
+    }
+    else
+    {
+        n = 0;
+        out->a = 0;
+        out->b = 0;
+    }
+    f = (*p >> 2) + 2;
+    out->c = p + 1;
+    out->d = p + 3;
+    return n + f;
+}
 
 s32 func_8003C574(u32 *arg)
 {
@@ -54,7 +136,7 @@ s32 func_8003C574(u32 *arg)
 
 u32 *func_8003C580(u32 *arg)
 {
-    s32 r = func_8003C4EC(D_800CDA60, arg);
+    s32 r = func_8003C4EC(D_800CDA60, (ScriptHdr *)arg);
 
     if (r == -1)
     {
@@ -104,7 +186,7 @@ void func_8003C608(void)
     ot[1] = (ot[1] & 0xFF000000) | ((u32)b & 0xFFFFFF);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003C710);
+INCLUDE_ASM(BLASTO_ASM "/objects", func_8003C710);
 
 Pool *func_8003C79C(s32 size, s32 count)
 {
@@ -136,9 +218,58 @@ Pool *func_8003C79C(s32 size, s32 count)
     return pool;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003C85C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003C8CC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003C968);
+INCLUDE_ASM(BLASTO_ASM "/objects", func_8003C85C);
+
+void func_8003C8CC(Pool *pool, PoolItem *item)
+{
+    PoolItem *free;
+
+    if (pool == NULL)
+    {
+        func_8009B3A0();
+    }
+    if ((u32)item >= (u32)pool->mem && (u32)item < (u32)pool->mem + pool->size * pool->count)
+    {
+        free = pool->free;
+        item->next = free;
+        if (free != NULL)
+        {
+            free->prev = item;
+        }
+        item->prev = NULL;
+        pool->free = item;
+    }
+    else
+    {
+        func_8009BD9C(item);
+    }
+}
+
+void func_8003C968(Pool *pool)
+{
+    PoolItem **head;
+    PoolItem *item;
+    PoolItem *next;
+
+    head = &pool->free;
+    item = *head;
+    if (item != NULL)
+    {
+        do
+        {
+            next = item->next;
+            if ((u32)item < (u32)pool->mem || (u32)pool->mem + pool->size * pool->count < (u32)item)
+            {
+                func_8009BD9C(item);
+            }
+            item = next;
+        } while (item != NULL);
+    }
+    *head = NULL;
+    func_8009BD9C(pool->mem);
+    pool->mem = NULL;
+    pool->count = 0;
+}
 
 void func_8003CA10(void *hp, void *np)
 {
@@ -193,7 +324,45 @@ void func_8003CAF4(s32 **a)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003CB50);
+extern void func_80077EA4(s32 a, s32 b, s32 c, s32 d);
+
+Link *func_8003CB50(Link **head, s32 a, s32 b, s32 id)
+{
+    Link *n;
+    Link *old;
+    s32 r;
+
+    n = (Link *)func_8003EDE4((s32 *)*head, id);
+    if (n != NULL)
+    {
+        return n;
+    }
+    func_80077EA4(0xFFFF, a, b, 0);
+    r = (s16)func_80073464(a, (s16)b, -2, -2);
+    if (r == -1)
+    {
+        return NULL;
+    }
+    n = func_8003C85C(D_800CCC84);
+    old = *head;
+    n->aNext = old;
+    if (old != NULL)
+    {
+        old->aPrev = n;
+    }
+    *head = n;
+    n->next = D_800CCC90;
+    if (D_800CCC90 != NULL)
+    {
+        D_800CCC90->prev = n;
+    }
+    D_800CCC90 = n;
+    n->f18 = a;
+    *(s32 *)&n->f1C = r;
+    n->f24 = -1;
+    n->f20 = id;
+    return n;
+}
 
 void func_8003CC3C(void)
 {
@@ -412,8 +581,8 @@ s32 func_8003D124(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003D16C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003D1FC);
+INCLUDE_ASM(BLASTO_ASM "/objects", func_8003D16C);
+INCLUDE_ASM(BLASTO_ASM "/objects", func_8003D1FC);
 
 void func_8003D2B8(PoolItem *n, Pool *pool)
 {
@@ -463,7 +632,34 @@ s32 func_8003D3C0(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003D3F0);
+typedef struct Tbl16
+{
+    u8 b[16];
+} Tbl16;
+
+extern Tbl16 D_80034AB4;
+
+void func_8003D3F0(void)
+{
+    Tbl16 tbl = D_80034AB4;
+    volatile s32 n;
+    s32 i;
+    s32 j;
+
+    func_8009B3A0();
+    i = 0;
+    n = 2;
+    do
+    {
+        for (j = 0; j < n; j++)
+        {
+        }
+        func_8009B3A0();
+        n = n * 4;
+        i++;
+    } while (i < 4);
+    func_8009B3A0();
+}
 
 void func_8003D4BC(void)
 {
@@ -473,4 +669,39 @@ void func_8003D4C4(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objects", func_8003D4CC);
+extern u8 *D_801F43C8[];
+extern u16 D_800CCCAC[];
+void *D_800CCCB4;
+extern void func_8003C710();
+
+void func_8003D4CC(xa, ya, mask) s32 xa;
+s32 ya;
+u8 mask;
+{
+    s16 x = xa;
+    s16 y = ya;
+    s32 a;
+    s32 b;
+    RECT rect;
+
+    D_801F43C8[x][y] = D_801F43C8[x][y] & ~mask;
+    D_801F43C8[x][y] = D_801F43C8[x][y] & ~(mask << 4);
+    if (*(s16 *)((u8 *)D_800CDC9C + 0x132) != 0)
+    {
+        D_800CCCB4 = (void *)func_8009BDC0(0x4000, 1);
+        func_8003C710(x, y, mask & 0xFF, &a, &b);
+        rect.w = D_800CCCAC[x] >> 1;
+        rect.h = D_800CCCAC[x];
+        rect.x = a;
+        rect.y = b;
+        LoadImage(&rect, D_800CCCB4);
+    }
+    if (D_801F43C8[x][y] == 0)
+    {
+        D_801F43C8[x][y] = 0xF;
+        if (x > 0)
+        {
+            func_8003D4CC((s16)(xa - 1), y >> 2, (1 << (ya & 3)) & 0xFF);
+        }
+    }
+}

@@ -67,13 +67,13 @@ void func_80068F54(void);
 
 void func_8006788C(void);
 
-void func_80069804(void);
+void func_80069804();
 
 extern u8 *D_800CCE34;
 
 void func_800685F8(void);
 
-void func_8003C8CC(s32 a);
+void func_8003C8CC();
 
 void func_8009BD9C(void *a);
 

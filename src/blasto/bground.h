@@ -75,11 +75,18 @@ struct Entity
 
 extern Game9C *D_800CDC9C;
 
-extern char D_800D1200[];
+/* Stride-0x28 record table; the symbols below index its fields. */
+typedef struct Slot
+{
+    s16 v;
+    u8 pad[0x26];
+} Slot;
+
+extern Slot D_800D1200[];
 
 void func_800671CC(char *a, s32 b);
 
-void func_800676A4(s32 a);
+void func_800676A4(char *a);
 
 extern char *D_800BFB2C[];
 

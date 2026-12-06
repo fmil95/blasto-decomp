@@ -44,6 +44,29 @@ typedef struct SaveBuf
     s32 unk204;
 } SaveBuf;
 
+extern u8 D_800363A0[];
+extern u8 D_800363B4[];
+extern u8 D_800363C8[];
+extern u8 D_800363E0[];
+extern u8 D_800365E8[];
+extern u8 D_800365FC[];
+extern u8 D_800CD974[];
+extern void func_800A0E5C(void);
+extern u8 D_800364D4[];
+extern u8 D_800364E0[];
+extern u8 D_801F88E8[];
+extern u8 D_8003637C[];
+extern u8 D_8003638C[];
+extern u8 D_800C5251[];
+extern s32 func_800A2430();
+extern u8 D_800365B4[];
+extern u8 D_800365C4[];
+extern u8 D_800365D0[];
+extern u8 D_800C4BA4[];
+extern u8 D_80036610[];
+extern u8 D_80036620[];
+extern u8 D_80036630[];
+
 extern u8 D_800363F4[];
 
 extern u8 D_8003640C[];
@@ -70,7 +93,7 @@ extern u8 D_80036684[];
 
 extern u8 D_80036690[];
 
-extern s32 func_8009D408(s32 chan);
+extern s32 func_8009D408();
 
 extern s32 func_8009D6A0(char *name, s32 a1);
 

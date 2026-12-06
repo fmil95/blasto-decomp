@@ -135,7 +135,7 @@ typedef struct
 
 extern Slot D_800C1CF8[];
 
-void func_8007B098(s32 *, s32, s32, s32, s32, s32);
+s32 func_8007B098(s32 *, s32, s32, s32, s32, s32);
 
 void func_8007B478();
 

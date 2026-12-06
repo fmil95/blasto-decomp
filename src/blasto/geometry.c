@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "geometry.h"
 
 s32 func_8005D930(void)
@@ -57,7 +58,7 @@ s32 func_8005DA00(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/geometry", func_8005DA28);
+INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005DA28);
 
 s32 func_8005DBEC(void)
 {
@@ -116,8 +117,42 @@ s32 func_8005DD74(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/geometry", func_8005DD94);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/geometry", func_8005DEE0);
+#define OUT_VEC(i, val)                                                                                                \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        if (ARGS[i].type == 2)                                                                                         \
+        {                                                                                                              \
+            *(s16 *)ARGS[i].ptr = (val);                                                                               \
+        }                                                                                                              \
+        else                                                                                                           \
+        {                                                                                                              \
+            *(s32 *)ARGS[i].ptr = (val);                                                                               \
+        }                                                                                                              \
+    } while (0)
+
+s32 func_8005DD94(void)
+{
+    MATRIX m;
+    SVECTOR in;
+    VECTOR out;
+    VECTOR *p = &out;
+    long flag;
+
+    func_8004FD0C(D_800CDC64 - 0x10, &m, ARG(0));
+    PushMatrix();
+    SetTransMatrix(&m);
+    SetRotMatrix(&m);
+    in.vx = ARG(1);
+    in.vy = ARG(2);
+    in.vz = ARG(3);
+    RotTrans(&in, p, &flag);
+    PopMatrix();
+    OUT_VEC(1, out.vx);
+    OUT_VEC(2, p->vy);
+    OUT_VEC(3, p->vz);
+    return 2;
+}
+INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005DEE0);
 
 s32 func_8005DF08(void)
 {
@@ -359,7 +394,31 @@ s32 func_8005E578(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/geometry", func_8005E5DC);
+s32 func_8005E5DC(void)
+{
+    u8 *p;
+    u8 c;
+    s32 i;
+
+    if (D_800CDEFC == 2)
+    {
+        i = *(s32 *)0x1F800008;
+        p = D_800CDC64;
+        c = *(u8 *)0x1F800024;
+        p += i & 0xF;
+        p[0x98] = c;
+    }
+    else
+    {
+        i = *(s32 *)0x1F800024;
+        p = *(u8 **)0x1F800008;
+        c = *(u8 *)0x1F800040;
+        p += i & 0xF;
+        p[0xA8] = c;
+    }
+    script->result = c;
+    return 2;
+}
 
 s32 func_8005E648(void)
 {
@@ -578,7 +637,22 @@ s32 func_8005EC9C(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/geometry", func_8005EDF0);
+s32 func_8005EDF0(void)
+{
+    s32 pad[4];
+    s32 a = SCRATCH0;
+    s32 b = SCRATCH1;
+    u8 *p = D_800CDC64 - 0x10;
+
+    for (script->result = a; script->result < 8; script->result++)
+    {
+        if (*(p + script->result + 0xB0) == b)
+        {
+            return 2;
+        }
+    }
+    return 2;
+}
 
 void func_8005EE74(u8 *a0)
 {
@@ -631,7 +705,43 @@ u8 *func_8005EFD4(u8 *a0, u8 *a1, s32 a2, s32 a3)
     return NULL;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/geometry", func_8005F074);
+s32 func_8005F074(void)
+{
+    u8 *base = D_800CDC64;
+    u8 *self = D_800CDC64 - 0x10;
+    u8 *t;
+    s32 dx, dy, dz;
+
+    script->result = 0;
+    t = H54;
+    dx = *(s32 *)(base + 0x1E4) - *(s32 *)(t + 0x1F4);
+    if (dx < 0)
+    {
+        dx = *(s32 *)(t + 0x1F4) - *(s32 *)(base + 0x1E4);
+    }
+    if (dx >= 3000)
+    {
+        dy = *(s32 *)(base + 0x1E8) - *(s32 *)(t + 0x1F8);
+        if (dy < 0)
+        {
+            dy = *(s32 *)(t + 0x1F8) - *(s32 *)(base + 0x1E8);
+        }
+        if (dy >= 3000)
+        {
+            dz = *(s32 *)(base + 0x1EC) - *(s32 *)(t + 0x1FC);
+            if (dz < 0)
+            {
+                dz = *(s32 *)(t + 0x1FC) - *(s32 *)(base + 0x1EC);
+            }
+            if (dz >= 3000 && dx * dx + dy * dy + dz * dz > 0x895440)
+            {
+                func_8003FBF8(self, 0);
+                script->result = -1;
+            }
+        }
+    }
+    return 2;
+}
 
 s32 func_8005F16C(void)
 {
@@ -668,7 +778,47 @@ s32 func_8005F1FC(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/geometry", func_8005F288);
+extern u8 *func_8003F728(s32 a);
+extern u8 *func_80062D60(u8 *o, void *name, void *tbl, s32 c);
+extern void func_8004BE64(void);
+extern u8 D_800CCFB0[];
+
+u8 *func_8005F288(u8 *a0, void *a1, void *a2)
+{
+    void *tbl = a2;
+    u8 *r;
+    u8 *name;
+    u8 *o;
+
+    o = func_8003F728(0);
+    *(u8 **)(o + 0x2C) = a0;
+    if (a0 != 0)
+    {
+        *(s32 *)(o + 0x1F4) = *(s32 *)(o + 0x100) = *(s32 *)(a0 + 0x1F4);
+        *(s32 *)(o + 0x1F8) = *(s32 *)(o + 0x104) = *(s32 *)(a0 + 0x1F8);
+        *(s32 *)(o + 0x1FC) = *(s32 *)(o + 0x108) = *(s32 *)(a0 + 0x1FC);
+        *(u16 *)(o + 0x23C) = *(u16 *)(a0 + 0x23C);
+        *(u16 *)(o + 0x23E) = *(u16 *)(a0 + 0x23E);
+        *(u16 *)(o + 0x240) = *(u16 *)(a0 + 0x240);
+        *(s32 *)(o + 0x27C) = *(s32 *)(a0 + 0x27C);
+    }
+    *(s32 *)(o + 0x110) = 0;
+    *(void (**)(void))(o + 0xA0) = func_8004BE64;
+    r = func_80062D60(o, tbl, D_800CCFB0, 0);
+    if (r != 0)
+    {
+        name = *(u8 **)(o + 0x64);
+        if (name != 0)
+        {
+            name += 0x1C;
+            if (name != 0)
+            {
+                strncpy((char *)(r + 0x38), (char *)name, 8);
+            }
+        }
+    }
+    return o;
+}
 
 s32 func_8005F388(void)
 {
@@ -844,7 +994,7 @@ s32 func_8005F990(void)
     return 1;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/geometry", func_8005F9DC);
+INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005F9DC);
 
 s32 func_8005FB08(void)
 {
@@ -909,7 +1059,7 @@ s32 func_8005FC64(void)
     return 1;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/geometry", func_8005FCD0);
+INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005FCD0);
 
 void func_8005FD60(void)
 {

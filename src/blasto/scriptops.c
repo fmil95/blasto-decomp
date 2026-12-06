@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "scriptops.h"
 
 void func_8006F2CC(void)
@@ -25,7 +26,7 @@ void func_8006F2EC(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/scriptops", func_8006F2F4);
+INCLUDE_ASM(BLASTO_ASM "/scriptops", func_8006F2F4);
 
 s32 func_8006F540(void)
 {
@@ -39,7 +40,34 @@ s32 func_8006F574(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/scriptops", func_8006F5A8);
+extern s16 D_801FB588[];
+extern s16 D_801F5988[];
+extern s16 D_801F598A[];
+extern s16 D_801F598C[];
+
+void func_8006F5A8(s32 a)
+{
+    s32 i = 0;
+    s32 off = 0;
+    s16 *p = D_801FB588;
+    s32 ang;
+    s32 v, t;
+
+    do
+    {
+        ang = i << 5;
+        v = a * (rsin(ang) >> 6);
+        *p = v + ((s16)v >> 1);
+        t = rsin(ang) >> 4;
+        *(s16 *)((u8 *)D_801F5988 + off) = t;
+        t = -0x3A98;
+        *(s16 *)((u8 *)D_801F598A + off) = t;
+        *(s16 *)((u8 *)D_801F598C + off) = 0;
+        off += 8;
+        p++;
+        i++;
+    } while (i < 0x80);
+}
 
 s32 func_8006F66C(void)
 {

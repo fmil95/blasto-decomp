@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "cdstream.h"
 
 s32 D_800CD6B4;
@@ -266,8 +267,8 @@ void func_8009836C(s32 cmd, s32 a1)
     D_800CD6B0 = 1;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cdstream", func_800983BC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cdstream", func_8009858C);
+INCLUDE_ASM(BLASTO_ASM "/cdstream", func_800983BC);
+INCLUDE_ASM(BLASTO_ASM "/cdstream", func_8009858C);
 
 s32 func_80098784(void)
 {
