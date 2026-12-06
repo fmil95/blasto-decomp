@@ -27,38 +27,37 @@ The game code spans across six binaries (one executable and five overlays):
 
 ## Setup
 
-You need Linux or WSL, Python 3.10+, `binutils-mipsel-linux-gnu`, `cpp-mipsel-linux-gnu` and `ninja-build`.
+> [!IMPORTANT]
+This process only works for **Linux**. If you're under **Windows**, you can use WSL.
 
+You must clone the repo first:
 ```bash
-tools/setup.sh
+git clone https://github.com/fmil95/blasto-decomp.git
 ```
 
-Copy the six executables from your own disc into `disks/us/`.
+After cloning, place the following list of binaries (which you must provide from your own dump of the game) into the `disks/us` folder of the project:
+```
+BABES.EXE
+BLASTO.EXE
+BOOTUP.EXE
+FRONTEND.EXE
+INIT2.EXE
+SCUS_944.12
+```
 
-You also need **the PsyQ 4.1 SDK** (Sony's "Run-time Library Release 4.1", the one the game was built with). Copy your own installation to `include/psyq/`, so that `include/psyq/PSX/INCLUDE/LIBGPU.H` exists. Like the game files, it isn't part of the repository and is gitignored. `configure.py` won't run without it, and it generates the lower-case, LF copy of the headers the compiler uses (`build/psyq/include/`).
+Once copying the files, run `pip install -r requirements.txt` to install the required tools and then `python configure.py` to split the ROM. Right after, place your own copy of the **PsyQ SDK 4.1** (which contains the libs and compiler) in the `include/psyq` folder and run `ninja` to build the decomp. 
 
-## Building
-
+If the outlined steps have been properly done, you should see the following output in your terminal:
 ```bash
-.venv/bin/python configure.py     # run splat for every target, then write build.ninja
-ninja                             # build everything and check the SHA-1s
-ninja scus                        # or build one target
-```
-
-Run `configure.py` again whenever you change `config/*.yaml` or `config/symbol_addrs.*.txt`. If only C files changed, `ninja` is enough.
-
-Outputs are `build/<target>/<FILE>` plus a `.map` and an `.elf`.
-
-Every `ninja` run ends by comparing the built executables with the originals (`tools/check.py`):
-
-```
 Comparing build output with the original executables:
   OK    SCUS_944.12   matches the original  (sha1 0ca5692932da0e10526a0dd7b45a711a84cf712a)
-  ...
+  OK    BOOTUP.EXE    matches the original  (sha1 e11b3c62ae2110a87fde5d7f884e6be665e02456)
+  OK    INIT2.EXE     matches the original  (sha1 f9f069d9b139489ee5eb706c42dce7f38a4ad1de)
+  OK    FRONTEND.EXE  matches the original  (sha1 ebbc721aae331ea46bd6731e1e0a403010e4f4ee)
+  OK    BLASTO.EXE    matches the original  (sha1 9963ac0d4bc92324a068706cfe84c4ff272a5955)
+  OK    BABES.EXE     matches the original  (sha1 cd5f62861c57b47af5e40c4a269a6db81845ca1c)
 MATCH: all 6 executables match the originals byte-for-byte.
 ```
-
-If something differs, the line says `FAIL`, shows the expected and built SHA-1, and gives the first differing file offset with its RAM address. The build then exits with an error.
 
 ## Contact
 
