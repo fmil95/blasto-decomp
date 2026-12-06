@@ -2,6 +2,8 @@
 
 ![image](https://i.imgur.com/kvp435W.png)
 
+## About
+
 A matching decompilation of *Blasto* (PlayStation, NTSC-U, 1998).
 
 ## Progress
