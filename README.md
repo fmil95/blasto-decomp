@@ -4,7 +4,15 @@
 
 ## About
 
-A matching decompilation of *Blasto* (PlayStation, NTSC-U, 1998).
+This is a decompilation of SCE's sleek gun-toting, chick-loving space protagonist game voiced by Phil Hartman, Blasto. Released in 1998 for the PlayStation, Blasto was met with a lukewarm critical reception, with praises to the game's look and sound, as well as lack of loading times on a CD-based console, but citing issues with the game's controls and difficulty, which seemed a bit too hard for players at the time.
+
+With the passing of time, it became known as Phil Hartman's last (and only) voice acting role for a video game character outside of The Simpsons, as Phil tragically passed away one month after Blasto came out in the US, and many fans though acknowledging its faults still look at it with some fondness, due to its ambition and originality, and wondering what could have been if the game had a sequel to deliver a more carefully refined experience.
+
+The purpose of this decompilation, then, is to port the game to modern hardware and create an enhanced version of Blasto with improved controls and a better gauged difficulty. Drop a star if you're interested.
+
+-Frozen Burnside (proud owner of [a copy of the Official Strategy Guide](https://www.youtube.com/watch?v=YmFGoMfDLzo) signed by two developers from the original team)
+
+*"Have no fear, Blasto is here!"*
 
 ## Progress
 
