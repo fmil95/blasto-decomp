@@ -47,9 +47,9 @@ INIT2.EXE
 SCUS_944.12
 ```
 
-Once copying the files, run `pip install -r requirements.txt` to install the required tools and then `python configure.py` to split the ROM. Right after, place your own copy of the **PsyQ SDK 4.1** (which contains the libs and compiler) in the `include/psyq` folder and run `ninja` to build the decomp. 
+Once copying the files, run `pip install -r requirements.txt` to install the required tools and then `python configure.py` to split the ROMs. Right after, place your own copy of the **PsyQ SDK 4.1** (which contains the libs and compiler) in the `include/psyq` folder and run `ninja` to build the decomp. 
 
-If the outlined steps have been properly done, you should see the following output in your terminal:
+If the steps outlined above have been properly done, you should see the following output in your terminal:
 ```bash
 Comparing build output with the original executables:
   OK    SCUS_944.12   matches the original  (sha1 0ca5692932da0e10526a0dd7b45a711a84cf712a)
