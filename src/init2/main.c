@@ -9,9 +9,9 @@
  */
 
 #include "main.h"
+#include "card.h"
 #include "dongle.h"
 #include "gfx.h"
-#include "init2.h"
 
 /* ---- .sdata (in address order; the strings and the later group become
  * literals / static locals once the rest of the file is C) ---------------- */

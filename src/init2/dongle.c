@@ -4,8 +4,8 @@
  */
 
 #include "dongle.h"
-#include "init2.h"
 #include "card.h"
+#include "init2.h"
 
 DongleInfo D_80066BBC = {
     "                    ",

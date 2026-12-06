@@ -3,8 +3,8 @@
  * structure follows Sony's memory card sample code).
  */
 
-#include "init2.h"
 #include "card.h"
+#include "init2.h"
 
 /* Software card events (I/O end, error, timeout, new card). */
 long D_80069278;
