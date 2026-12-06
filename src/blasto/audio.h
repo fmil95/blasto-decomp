@@ -104,6 +104,8 @@ typedef struct
     s32 f90;
     u8 pad1b[0x23C - 0x94];
     s32 f23C;
+    u8 pad240[0x308 - 0x240];
+    s32 f308;
 } Ctx;
 
 extern Ctx *D_800CDC9C;

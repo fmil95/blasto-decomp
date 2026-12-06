@@ -56,7 +56,7 @@ extern s32 D_800C47AC[];
 
 void func_8003D328(s32 a, s32 b);
 
-void func_8003E738(s32 a);
+s32 func_8003E738(s32 a);
 
 extern u8 D_800C3F7E[];
 
@@ -204,7 +204,7 @@ extern struct
 
 extern s32 D_801F4860;
 
-void func_80088430(void);
+void func_80088430(u8 *a);
 
 Entry *func_80087508(s32 a);
 

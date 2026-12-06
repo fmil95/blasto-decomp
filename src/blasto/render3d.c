@@ -3,16 +3,17 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "render3d.h"
 
 Pool *D_800CDC2C;
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8004DAAC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8004DE64);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8004DF88);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8004E1AC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8004E24C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8004E4F4);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004DAAC);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004DE64);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004DF88);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E1AC);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E24C);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E4F4);
 
 s32 func_8004EDD0(s8 *p)
 {
@@ -74,7 +75,7 @@ s32 func_8004EEA0(u8 *a, s8 *b)
     return r;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8004EEDC);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004EEDC);
 
 void func_8004FCDC(void)
 {
@@ -100,10 +101,20 @@ void func_8004FD04(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8004FD0C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8004FE88);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_8005045C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/render3d", func_80050AEC);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004FD0C);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004FE88);
+INCLUDE_ASM(BLASTO_ASM "/render3d", func_8005045C);
+s32 func_80050AEC(void)
+{
+    if (*(s32 *)(D_800CDC64 + 0x64) != 0)
+    {
+        return 2;
+    }
+    func_8005045C(D_800CDC64 - 0x10, 0);
+    *(s16 *)(D_800CDC64 + 0x46C) = -1;
+    *(s32 *)(D_800CDC64 + 0x274) = -0x40;
+    return 2;
+}
 
 s32 func_80050B44(u8 *p)
 {

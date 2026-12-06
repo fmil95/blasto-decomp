@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "soundcmd.h"
 
 s16 D_800CD72E;
@@ -17,7 +18,13 @@ s32 D_800CD7F0;
 
 s32 D_800CD6DC;
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_80098ED4);
+s32 D_800CD7FC;
+
+s32 D_800CD800;
+
+s32 D_800CD804;
+
+INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_80098ED4);
 
 s32 func_800991C0(void)
 {
@@ -33,7 +40,7 @@ void func_800991F8(void)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_8009927C);
+INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_8009927C);
 
 s32 func_800995C4(void)
 {
@@ -51,7 +58,7 @@ s32 func_80099640(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_80099670);
+INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_80099670);
 
 void func_80099DF8(void)
 {
@@ -69,7 +76,26 @@ void func_80099DF8(void)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_80099EA4);
+s32 func_80099EA4(s32 arg)
+{
+    s32 r = 0;
+
+    if (D_800CDC9C->unk90 == 4 || D_800CD6E0 > D_800CDC9C->frame)
+    {
+        return 0;
+    }
+    D_800CD6DC = 0;
+    switch (arg)
+    {
+        case 1:
+            r = func_80078480(1, 0x6D646C67, D_800C4AB4, 8, D_800CD7D4, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+            break;
+        case 2:
+            r = func_80078480(1, 0x6D646C67, D_800C4AC4, 0xE, D_800CD7D8, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+            break;
+    }
+    return r + 1;
+}
 
 s32 func_80099F84(void)
 {
@@ -122,8 +148,59 @@ s32 func_8009A0D0(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_8009A178);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_8009A2D4);
+void func_8009A178(void)
+{
+    if (D_800CDC9C->unk90 != 4 && D_800CD6E0 <= D_800CDC9C->frame)
+    {
+        D_800CD6DC = 0;
+        if ((D_800CD804 == 0 || D_800CDC9C->frame >= D_800CD804 + 0x4650) && D_800CD12C == 0 && D_800CD134 == 0 &&
+            D_800CDC9C->frame <= D_800CD7FC + 0x3C && D_800CDC9C->frame >= D_800CD7FC)
+        {
+            if (++D_800CD800 >= 0xB)
+            {
+                if (func_80078480(0x1E, 0x6D646C67, D_800CD7F8, 2, D_800CD7F4, 0, 0, 1, 0, 0, 0, 0x7F, 0) != -1)
+                {
+                    D_800CD804 = D_800CDC9C->frame;
+                }
+                D_800CD800 = 0;
+            }
+        }
+        else
+        {
+            D_800CD800 = 0;
+        }
+        D_800CD7FC = D_800CDC9C->frame;
+    }
+}
+
+extern s32 D_800CD880;
+extern s32 D_800CD87C;
+
+s32 func_8009A2D4(void)
+{
+    s32 a = ARG(0);
+    s32 b = ARG(1);
+    s32 c = ARG(2);
+    s32 mode = ARG(3);
+
+    if (mode == 0)
+    {
+        func_80078480(1, 0x6D646C67, &D_800CD880, 4, &D_800CD87C, 0, 1, 0, a, b, c, 0x8C, 1);
+    }
+    else if (mode == 1)
+    {
+        if (func_80097FE0() != 0)
+        {
+            func_80097F9C();
+        }
+        script->result = -1;
+    }
+    else
+    {
+        func_80078204((u8 *)(D_800CDC64 - 1), 0x31306C62, 0x3A);
+    }
+    return 2;
+}
 
 s32 func_8009A3B0(void)
 {
@@ -137,7 +214,7 @@ s32 func_8009A430(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundcmd", func_8009A4B0);
+INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_8009A4B0);
 
 s32 func_8009B274(void)
 {

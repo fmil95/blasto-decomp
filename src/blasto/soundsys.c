@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "soundsys.h"
 
 s16 D_800CD0C0; /* stereo/mono setting */
@@ -83,7 +84,7 @@ void func_80070DB8(void)
     D_800CD0C2 = 0x7F;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundsys", func_80070E18);
+INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80070E18);
 
 void func_80070F40(s16 mode)
 {
@@ -131,7 +132,7 @@ Bank *func_80070FB0(Bank *bank, u8 *addr, u32 size)
     return 0;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundsys", func_80071038);
+INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071038);
 
 s16 func_800712D0(void)
 {
@@ -226,8 +227,8 @@ void func_800714F0(u32 *p)
     p[3] &= 0x7FFFFFFF;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundsys", func_80071508);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundsys", func_80071A7C);
+INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071508);
+INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071A7C);
 
 void func_80071CDC(Bank *bank)
 {
@@ -293,7 +294,7 @@ void func_80071DC0(Seq *seq)
     D_801F5970[i] = 0;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundsys", func_80071F8C);
+INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071F8C);
 
 void func_8007295C(void)
 {
@@ -315,4 +316,4 @@ s16 func_800729C8(s32 i)
     return D_800CDAC8[i];
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/soundsys", func_800729E0);
+INCLUDE_ASM(BLASTO_ASM "/soundsys", func_800729E0);

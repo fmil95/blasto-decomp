@@ -3,22 +3,100 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "texture.h"
 
 NameNode *D_800CCC70;
+u8 *D_800CCC74;
 
 u32 D_800CCC88;
+s32 D_800CCC8C;
+extern char D_80034AEC[];
+
+extern void func_8009BEA4(char *msg);
+
+typedef struct TexEntry
+{
+    /* 0x0 */ s16 x;
+    /* 0x2 */ s16 y;
+    /* 0x4 */ s16 z;
+    /* 0x6 */ u8 pad6[0x14 - 6];
+} TexEntry;
 
 Pool *D_800CDD0C;
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003D648);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003DAE0);
+INCLUDE_ASM(BLASTO_ASM "/texture", func_8003D648);
+extern u8 D_801F47A8[];
+extern u8 D_801F47A9;
+extern u8 D_801F4089;
+extern u8 D_801F4107;
+extern u8 *D_801F43C8;
+extern u8 *D_801F43CC;
+extern u8 *D_801F43D0;
+extern u8 *D_801F43D4;
+extern void func_8003D648();
+
+void func_8003DAE0(void)
+{
+    u8 *p;
+    u8 *q;
+    s32 i;
+    u8 c;
+    u8 pad[0x60];
+
+    c = 0xF;
+    D_801F43C8 = D_801F47A8;
+    D_801F43CC = D_801F47A8 + 2;
+    D_801F43D0 = D_801F47A8 + 0xA;
+    D_801F43D4 = D_801F47A8 + 0x2A;
+    i = 0xA9;
+    p = D_801F47A8 + 0xA9;
+    do
+    {
+        *p = c;
+        p--;
+    } while (--i >= 0);
+    D_801F47A8[0] = 0xC;
+    D_801F47A9 = 1;
+    func_8003D648(0x80, 0x80, 0);
+    func_8003D648(0x80, 0x80, 0);
+    func_8003D648(0x80, 0x80, 0);
+    func_8003D648(0x80, 0x80, 0);
+    func_8003D4CC(1, 2, 0xC);
+    func_8003D4CC(1, 3, 0xC);
+    i = 0x7F;
+    q = &D_801F4107;
+    do
+    {
+        *q = 0;
+        q--;
+    } while (--i >= 0);
+    D_801F4088[0] = 1;
+    D_801F4089 = 1;
+}
 
 void func_8003DBF0(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003DBF8);
+s32 func_8003DBF8(void)
+{
+    u8 one;
+    u8 *p;
+    s32 i;
+
+    for (i = 0, one = 1, p = D_801F4088; i < 0x80; i++, p++)
+    {
+        if (*p == 0)
+        {
+            *p = one;
+            return i & 0xFFFF;
+        }
+    }
+    func_8009BEA4(D_80034AEC);
+    D_800CCC8C = 1;
+    return 0x7F;
+}
 
 void func_8003DC64(u32 v)
 {
@@ -37,11 +115,83 @@ void func_8003DCBC(u32 v)
     func_8003DC64(v);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003DCDC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003DD68);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003DEC4);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003DF9C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003E018);
+s32 func_8003DCDC(void)
+{
+    s32 i;
+    s32 j;
+    for (i = 0; i < 0x80; i++)
+    {
+        if (D_801F4088[i] == 1 || D_801F4088[i] == 0x1E)
+        {
+            continue;
+        }
+        for (j = 1; j < 5; j++)
+        {
+            if (((D_801F4088[i] >> j) & 1) == 0)
+            {
+                D_801F4088[i] |= 1 << j;
+                return (i | (j << 8)) & 0xFFFF;
+            }
+        }
+    }
+    return 0x7F;
+}
+INCLUDE_ASM(BLASTO_ASM "/texture", func_8003DD68);
+u8 *func_8003DEC4(char *name)
+{
+    char buf[32];
+    u8 *n = D_800CCC74;
+    s32 i;
+
+    if (name == 0)
+    {
+        return 0;
+    }
+    if (*name == 0)
+    {
+        return 0;
+    }
+    for (i = 0; i <= strlen(name); i++)
+    {
+        buf[i] = toupper(name[i]);
+    }
+    for (; n != 0; n = *(u8 **)(n + 0x14))
+    {
+        if (strcmp(buf, (char *)n + 0x1C) == 0)
+        {
+            return n;
+        }
+    }
+    func_8009B3A0();
+    return 0;
+}
+s32 func_8003DF9C(s32 *a, s16 *b)
+{
+    TexEntry *e;
+    s32 i;
+
+    for (i = 0; i < a[0x4C / 4]; i++)
+    {
+        e = (TexEntry *)a[0x50 / 4];
+        if (b[0] == e[i].x && b[1] == e[i].y && b[2] == e[i].z)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+s32 D_800CDD28;
+
+void func_8003E018(s16 *dst, s16 *src, s32 *acc)
+{
+    dst[0] = src[0];
+    dst[1] = src[1];
+    D_800CDD28++;
+    dst[2] = src[2];
+    acc[9] += abs(dst[0]);
+    acc[10] += abs(dst[1]);
+    acc[11] += abs(dst[2]);
+}
 
 void func_8003E09C(u8 *p)
 {
@@ -74,9 +224,89 @@ void func_8003E158(void)
 {
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003E160);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003E3A8);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003E538);
+INCLUDE_ASM(BLASTO_ASM "/texture", func_8003E160);
+typedef struct SndNode
+{
+    struct SndNode *next;
+    u8 pad4[0xC];
+    u32 f10;
+    u8 pad14[4];
+    s32 f18;
+    s32 f1C;
+    s32 f20;
+    s32 f24;
+    s32 f28;
+    s32 f2C;
+} SndNode;
+
+typedef struct SndOwner
+{
+    u8 pad0[0x24];
+    struct SndOwner *parent;
+    u8 pad28[0x438];
+    SndNode *list;
+} SndOwner;
+
+typedef struct SndGlobal
+{
+    u8 pad0[0x54];
+    SndOwner *cur;
+} SndGlobal;
+
+extern SndGlobal *D_800CDC9C;
+extern void func_8003CA10();
+extern void func_8007514C();
+extern s32 func_800752C4();
+extern void func_80078044();
+extern void func_800780B8();
+
+void func_8003E3A8(SndOwner *o)
+{
+    SndNode *n;
+    SndOwner *root;
+    s16 v;
+    s32 k;
+
+    for (n = o->list; n != NULL; n = n->next)
+    {
+        k = n->f24;
+        if (k != -1 && (n->f24 = k - 1) == 0)
+        {
+            func_8003CA10(&o->list, n);
+        }
+        else if (o != D_800CDC9C->cur)
+        {
+            root = o;
+            if (!(n->f10 & 1))
+            {
+                while (root->parent != 0)
+                {
+                    root = root->parent;
+                }
+                func_80078044(root, n->f18, n->f1C, n->f28);
+                if (n->f20 == 0x29A)
+                {
+                    func_800780B8(root, n->f18, n->f1C, n->f2C);
+                }
+                else if (n->f2C != 0)
+                {
+                    v = func_800752C4(n->f18, (s16)n->f1C, -1) + n->f2C;
+                    if (v < 0)
+                    {
+                        v = 0;
+                    }
+                    if (v >= 0x80)
+                    {
+                        v = 0x7F;
+                    }
+                    func_8007514C(n->f18, (s16)n->f1C, v, 5, 2);
+                }
+            }
+        }
+    }
+}
+
+INCLUDE_ASM(BLASTO_ASM "/texture", func_8003E538);
 
 void func_8003E638(NameNode *n)
 {
@@ -149,8 +379,8 @@ void func_8003E808(s32 a, s32 *p)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003E838);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003EB94);
+INCLUDE_ASM(BLASTO_ASM "/texture", func_8003E838);
+INCLUDE_ASM(BLASTO_ASM "/texture", func_8003EB94);
 
 u8 *func_8003ECC0(char *name)
 {
@@ -177,7 +407,25 @@ s32 func_8003ED40(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/texture", func_8003ED60);
+s32 func_8003ED60(u8 *a)
+{
+    char *s;
+
+    if (a == 0 || *(u8 **)(a + 0x64) == 0)
+    {
+        return 2;
+    }
+    s = (char *)*(u8 **)(a + 0x64) + 0x1C;
+    while (*s != 0)
+    {
+        if ((u8)(*s - '0') < 10)
+        {
+            return strtol(s, 0, 0);
+        }
+        s++;
+    }
+    return 0;
+}
 
 s32 *func_8003EDE4(s32 *n, s32 id)
 {

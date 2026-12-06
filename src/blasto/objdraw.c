@@ -3,10 +3,11 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "objdraw.h"
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objdraw", func_80093C60);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objdraw", func_80093E64);
+INCLUDE_ASM(BLASTO_ASM "/objdraw", func_80093C60);
+INCLUDE_ASM(BLASTO_ASM "/objdraw", func_80093E64);
 
 s32 func_80093FF8(void)
 {
@@ -53,4 +54,38 @@ s32 func_80093FF8(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/objdraw", func_800941AC);
+s32 func_800941AC(void)
+{
+    MATRIX m;
+    VECTOR out;
+    SVECTOR v;
+    long flag;
+    u8 *o = (u8 *)D_800CDC64;
+    MATRIX *mp;
+    u8 *self = o - 0x10;
+    SVECTOR *pv;
+    s32 a;
+    s32 n;
+
+    PushMatrix();
+    n = ARG(0);
+    mp = (MATRIX *)(o + 0x70);
+    SetTransMatrix(mp);
+    SetRotMatrix(mp);
+    a = n << 2;
+    pv = &v;
+    func_80093E64(a, ARG(1), ARG(2), ARG(3));
+    if (a != 0 && (*(s32 *)(D_800CDC9C + 0x60) & 3) == 0)
+    {
+        func_8004FD0C(self, &m, 0);
+        SetTransMatrix(&m);
+        SetRotMatrix(&m);
+        pv->vx = ARG(1);
+        pv->vy = ARG(2) + (n * 16 + a) * 2;
+        pv->vz = ARG(3);
+        RotTrans(pv, &out, &flag);
+        func_80087A90(func_8008810C(0x13, (s32 *)&out, 0), a + 7);
+    }
+    PopMatrix();
+    return 2;
+}

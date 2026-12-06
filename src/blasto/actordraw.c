@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "actordraw.h"
 
 static inline Hdr16 *Parent(Hdr16 *h)
@@ -10,15 +11,180 @@ static inline Hdr16 *Parent(Hdr16 *h)
     return h - 1;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_800942EC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_80094430);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_800944B8);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_800945B4);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_8009465C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_80094714);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_8009497C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_800949C0);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_80094EA8);
+s16 D_800CD542;
+s16 D_800CD430;
+s16 D_800CD432;
+s16 D_800CD436;
+s16 D_800CD51E;
+s16 D_800CD51C;
+s16 D_800CD51A;
+s16 D_800CD540;
+s32 D_800CD534;
+extern s32 D_800CD400;
+extern u8 D_800C42AC[];
+extern u8 D_800C42B0[];
+extern char D_800CD61C[];
+extern char D_800CD554[];
+extern s32 func_80062D60(void *a, char *b, char *c, s32 d);
+extern void func_80062E50(s32 a, s32 b, s32 c);
+extern void func_8008B460(void);
+extern s32 func_8007798C(void);
+extern void func_80073464(s32, s32, s32, s32);
+
+void func_800942EC(s32 id, s32 a, s32 flags)
+{
+    s16 n;
+    u8 *e;
+
+    if ((u16)(id - 1) < 0x1F)
+    {
+        n = id;
+        e = D_800C42AC + n * 40;
+        if (n != 1)
+        {
+            func_80062E50(func_80062D60(D_800CDC9C->unk54, D_800CD61C, D_800CD554, 0), 1, n);
+            if (-e[6] < D_800CD51E)
+            {
+                D_800CD51E = -e[6];
+            }
+            D_800CD51C = -2;
+            D_800CD534 = 0;
+            func_8008B460();
+            D_800CD432 = id;
+            D_800CD51A = flags & 1;
+            if (a == 0)
+            {
+                D_800CD436 = e[4];
+            }
+            else
+            {
+                D_800CD436 = a;
+            }
+            D_800CD540 = 0x55;
+        }
+        if ((flags & 2) == 0)
+        {
+            func_80073464(func_8007798C(), *(s16 *)(e + 0x10), -1, -2);
+        }
+    }
+}
+
+extern s32 func_8008DED0(u8 *a, u8 *b, s16 c, s32 d, s32 e);
+
+s32 func_80094430(void)
+{
+    u8 *base = (u8 *)D_800CDC64;
+    u8 *e = D_800C42AC + base[0x39C] * 40;
+    s32 r = func_8008DED0(base + 0x1E4, base + 0x214, *(s16 *)(e + 2), (*(s32 *)(e + 0x20) & 0x20) ? 1 : 2, 1);
+
+    *(s32 *)(base + 0x44) = r;
+    script->result = r != 0;
+    return 2;
+}
+#define FIELD(n, o, t) (*(t *)((u8 *)(n) + (o)))
+
+extern char *D_800C4800[];
+extern s32 func_80041B8C(void *a, void *b);
+
+s32 func_800944B8(void)
+{
+    s32 min = 0x27BC86AA;
+    Node *n = D_800CDC9C->unk48;
+    Node *best = 0;
+    s32 d;
+    s32 i;
+
+    for (; n != 0; n = n->next)
+    {
+        for (i = 0; i < 3; i++)
+        {
+            if (n->unk64 != 0 && strcmp((char *)n->unk64 + 0x1C, D_800C4800[i]) == 0 && FIELD(n, 0x3AC, s32) == 0x29A)
+            {
+                d = func_80041B8C((u8 *)n + 0x1F4, (u8 *)D_800CDC64 + 0x1E4);
+                if (d < min)
+                {
+                    min = d;
+                    best = n;
+                }
+            }
+        }
+    }
+    script->result = (s32)best;
+    return 2;
+}
+INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800945B4);
+s32 func_8009465C(void)
+{
+    u8 *inner = (u8 *)D_800CDC9C->unk54;
+    u8 *p = *(u8 **)(inner + 0x364);
+
+    if (*(s16 *)((u8 *)D_800CDC9C + 0x4E0) != 0)
+    {
+        if (D_800CD430 != 0)
+        {
+            D_800CD542 = 0x1F40 - *(u16 *)(inner + 0x3E4);
+        }
+        else
+        {
+            D_800CD542 = 0x1770 - *(u16 *)(inner + 0x3E4);
+        }
+    }
+    else
+    {
+        if (D_800CD430 != 0)
+        {
+            *(s16 *)(inner + 0x3E4) = 0x1F40;
+        }
+        else
+        {
+            *(s16 *)(inner + 0x3E4) = 0x1770;
+        }
+    }
+    D_800CD400 = 0x46;
+    if (D_800CD432 != 0)
+    {
+        D_800CD436 = D_800C42B0[D_800CD432 * 40];
+    }
+    if (p != 0)
+    {
+        *(s16 *)(p + 0x396) = 0xBB8;
+    }
+    return 2;
+}
+INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80094714);
+INCLUDE_ASM(BLASTO_ASM "/actordraw", func_8009497C);
+INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800949C0);
+s32 func_80094EA8(void)
+{
+    s32 v;
+    u16 cur;
+    s16 delta = D_800CD542;
+    u8 *inner;
+    s32 pad;
+
+    if (D_800CD542 != 0)
+    {
+        D_800CD400 = 0x46;
+    }
+    inner = (u8 *)D_800CDC9C->unk54;
+    cur = *(u16 *)(inner + 0x3E4);
+    D_800CD542 = 0;
+    *(u16 *)(inner + 0x3E4) = cur + delta;
+    v = *(s16 *)((u8 *)D_800CDC9C->unk54 + 0x3E4);
+    if (D_800CD430 != 0)
+    {
+        if (v < 0x1F41)
+        {
+            return 2;
+        }
+    }
+    else if (v < 0x1771)
+    {
+        return 2;
+    }
+    *(s16 *)((u8 *)D_800CDC9C->unk54 + 0x3E4) = D_800CD430 != 0 ? 0x1F40 : 0x1770;
+    return 2;
+}
 
 s32 func_80094F4C(void)
 {
@@ -26,8 +192,8 @@ s32 func_80094F4C(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_80094F70);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_800957BC);
+INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80094F70);
+INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800957BC);
 
 s32 func_80095800(void)
 {
@@ -147,7 +313,33 @@ void func_80095A90(s32 a0, SVECTOR *v, s32 a2, VECTOR *out, s32 a4)
     PopMatrix();
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_80095B34);
+#define OUT_ARG(i, v)                                                                                                  \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        if (ARGS[i].type == 2)                                                                                         \
+        {                                                                                                              \
+            *(s16 *)ARGS[i].ptr = (v);                                                                                 \
+        }                                                                                                              \
+        else                                                                                                           \
+        {                                                                                                              \
+            *(s32 *)ARGS[i].ptr = (v);                                                                                 \
+        }                                                                                                              \
+    } while (0)
+
+s32 func_80095B34(void)
+{
+    VECTOR out;
+    SVECTOR v;
+
+    v.vx = ARG(0);
+    v.vy = ARG(1);
+    v.vz = ARG(2);
+    func_80095A90((s32)(D_800CDC64 - 1), &v, ARG(3), &out, 0);
+    OUT_ARG(0, out.vx);
+    OUT_ARG(1, out.vy);
+    OUT_ARG(2, out.vz);
+    return 2;
+}
 
 s32 func_80095C48(void)
 {
@@ -160,8 +352,30 @@ s32 func_80095C48(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_80095C94);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_80095D6C);
+extern SVECTOR D_800CD654;
+extern s32 D_800CD150;
+extern s32 func_80097FE0();
+extern void func_80097F9C();
+extern void func_80083C44(s32, VECTOR *, s32, s32);
+
+void func_80095C94(u8 *a, s32 b)
+{
+    VECTOR out;
+    SVECTOR v = D_800CD654;
+
+    if (func_80097FE0() != 0 && D_800CD150 != 0)
+    {
+        func_80097F9C();
+    }
+    func_80073464(0x31306C62, 0x27, -2, -2);
+    *(s32 *)(a + 0x31C) = b;
+    *(s16 *)(a + 0x354) = 0;
+    *(s16 *)(a + 0x352) = 0;
+    *(s16 *)(a + 0x350) = 0;
+    func_80095A90((s32)a, &v, 1, &out, b);
+    func_80083C44(2, &out, 0x10, 0);
+}
+INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80095D6C);
 
 s32 func_800961DC(void)
 {
@@ -189,8 +403,149 @@ s32 func_800961DC(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_800962AC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_8009643C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_80096514);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_800966DC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/actordraw", func_800969EC);
+extern void func_80087A90();
+extern void func_80087CB0();
+
+s32 func_800962AC(void)
+{
+    u32 c0 = *(u32 *)0x1F800008;
+    u32 c1 = *(u32 *)0x1F800024;
+    s32 dist = *(s32 *)0x1F800040;
+    s32 range = *(s32 *)0x1F80005C;
+    s32 ch1 = *(u8 *)0x1F800079;
+    s32 ch2 = *(u8 *)0x1F80007A;
+    s32 ch0 = *(u8 *)0x1F800078;
+    s32 f;
+    s32 r;
+    s32 g;
+    s32 b;
+    s32 dr;
+    s32 dg;
+    s32 db;
+    s32 base;
+    s32 pad[4];
+
+    if (range != 0)
+    {
+        f = (dist << 12) / range;
+        r = c0 >> 24;
+        dr = ((c1 >> 24) - r) * f;
+        g = ((s32)c0 >> 16) & 0xFF;
+        dg = ((((s32)c1 >> 16) & 0xFF) - g) * f;
+        b = ((s32)c0 >> 8) & 0xFF;
+        db = ((((s32)c1 >> 8) & 0xFF) - b) * f;
+        base = (f * 0xF) >> 12;
+        r += dr >> 12;
+        g += dg >> 12;
+        b += db >> 12;
+        func_80087A90(ch0, base + 0x19);
+        func_80087A90(ch1, base + 7);
+        func_80087A90(ch2, base + 0xA);
+        func_80087CB0(ch0, r, g, b);
+        func_80087CB0(ch1, r >> 1, g >> 1, b >> 1);
+        func_80087CB0(ch2, g, r, b);
+    }
+    return 2;
+}
+extern u8 *D_800CDD98;
+extern u8 *D_800CDCC4;
+
+void func_8009643C(s32 x, s32 y, s32 w, s32 h, s32 shift)
+{
+    TILE *p = (TILE *)D_800CDD98;
+
+    setlen(p, 3);
+    ((TILE *)D_800CDD98)->code = 0x40;
+    D_800CDD98 += sizeof(TILE);
+    p->x0 = x;
+    p->y0 = y;
+    p->w = x + w;
+    p->h = y + h;
+    p->r0 = 0x32 >> shift;
+    p->g0 = 0x32 >> shift;
+    p->b0 = 0xA0 >> shift;
+    SetSemiTrans(p, 1);
+    addPrim((s32)D_800CDCC4 + 0x14, p);
+}
+extern s32 D_800CCD08;
+extern s32 D_800CCD34;
+extern s16 D_800CDD42;
+
+void func_80096514(void)
+{
+    u8 *pl;
+    s32 a;
+    s32 d;
+    s32 x;
+    s32 y;
+    s32 x1;
+    s32 x2;
+    s32 t;
+    s32 u;
+    s32 w;
+
+    pl = *(u8 **)((u8 *)D_800CDC9C + 0x58);
+    d = D_800CDD42 - D_800CCD34;
+    a = *(s16 *)(pl + 0x23C);
+    if (*(s32 *)(pl + 0x27C) >= *(s32 *)(pl + 0x1F8) && D_800CCD08 == 0)
+    {
+        if (d > 0x800)
+        {
+            x = 0xAB - ((d - 0x1000) >> 5);
+        }
+        else if (d >= -0x800)
+        {
+            x = 0xAB - (d >> 5);
+        }
+        else
+        {
+            x = 0xAB - ((d + 0x1000) >> 5);
+        }
+        if (a < 0x801)
+        {
+            y = 0x30 - (a >> 4);
+        }
+        else
+        {
+            y = 0x30 - ((a - 0x1000) >> 4);
+        }
+        x1 = x + 1;
+        func_8009643C(x1, y, 0xA8, 0, 1);
+        t = y + 1;
+        func_8009643C(x, t, 0, 0xA, 0);
+        x2 = x + 0xAA;
+        func_8009643C(x2, t, 0, 0xA, 0);
+        func_8009643C(x1, y + 0x50, 0xA8, 0, 1);
+        u = y + 0x4F;
+        func_8009643C(x, u, 0, -0xA, 0);
+        func_8009643C(x2, u, 0, -0xA, 0);
+        w = x + 0x55;
+        func_8009643C(w, y - 1, 0, -0xA, 0);
+        func_8009643C(w, y + 0x51, 0, 0xA, 0);
+    }
+}
+INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800966DC);
+extern char D_800CD4B8[];
+
+s32 func_800969EC(void)
+{
+    Node *n = D_800CDC9C->unk48;
+    Node *r = 0;
+    Hdr16 *want = D_800CDC64 - 1;
+
+    for (; n != 0; n = n->next)
+    {
+        if (n->unk64 != 0 && strcmp((char *)n->unk64 + 0x1C, D_800CD4B8) == 0 &&
+            (FIELD(n, 0x3AC, u8) == 4 || FIELD(n, 0x3AC, u8) == 0x1D) && FIELD(n, 0x58, s32) == 0 &&
+            FIELD(n, 0x5C, s32) == 0 && (FIELD(n, 0xC8, s32) & 0x20) == 0)
+        {
+            r = n;
+            if (FIELD(n, 0x54, Hdr16 *) == want)
+            {
+                break;
+            }
+        }
+    }
+    script->result = (s32)r;
+    return 2;
+}

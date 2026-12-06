@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "sound.h"
 
 s16 D_800CD0F4;
@@ -12,6 +13,9 @@ s16 D_800CD0F6;
 s16 D_800CD0F8;
 
 s16 D_800CD100;
+
+extern char D_80035368[];
+extern char D_80035384[];
 
 BankEntry *D_800CD0C4; /* entries of the bank being played */
 
@@ -29,8 +33,8 @@ s32 D_800CDE94;
 
 Node *D_800CD0F0;
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80072BDC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_800730C8);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_80072BDC);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_800730C8);
 
 s32 func_800732F4(SoundFile *p, s16 a, s16 b, s16 c, s16 d, s32 e, s32 f)
 {
@@ -263,8 +267,8 @@ void func_800739A8(void)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80073B0C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80073EAC);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_80073B0C);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_80073EAC);
 
 void func_800744B0(s32 id, s16 a, s16 b, s16 c, s16 d)
 {
@@ -276,7 +280,35 @@ void func_800744B0(s32 id, s16 a, s16 b, s16 c, s16 d)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_8007452C);
+s16 func_8007452C(Bank *p, s16 a, s16 b)
+{
+    char buf[64];
+
+    if (a == -1)
+    {
+        return -1;
+    }
+    if (p->count - 1 < a)
+    {
+        sprintf(buf, D_80035368, a);
+        func_8009BEA4(buf, D_800CD114, D_80035384, 0x83F);
+        return 0;
+    }
+    if ((p->entries[a].flags & 0x1F) == 0xB)
+    {
+        a++;
+        b = -1;
+    }
+    if (b != -2)
+    {
+        if (b == -1)
+        {
+            return p->entries[a].unkC;
+        }
+        return 0;
+    }
+    return p->entries[a].unk9;
+}
 
 s16 func_80074638(s32 id, s16 a, s16 b)
 {
@@ -289,8 +321,8 @@ s16 func_80074638(s32 id, s16 a, s16 b)
     return func_8007452C(p, a, b);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80074698);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80074808);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_80074698);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_80074808);
 
 void func_80074C68(s32 id, s16 a, s16 b, s16 c, s16 d)
 {
@@ -302,7 +334,7 @@ void func_80074C68(s32 id, s16 a, s16 b, s16 c, s16 d)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80074CE4);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_80074CE4);
 
 void func_8007514C(s32 id, s16 a, s16 b, s16 c, s16 d)
 {
@@ -573,7 +605,7 @@ void func_800757C4(Sound *snd, s16 vol, s16 pan)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_800758C0);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_800758C0);
 
 s16 func_80075B5C(s32 mask, s16 n)
 {
@@ -594,10 +626,109 @@ s16 func_80075B5C(s32 mask, s16 n)
     return -1;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80075BAC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80075E40);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_80075EB0);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_8007600C);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_80075BAC);
+s16 func_80075E40(s32 arg0, s32 arg1, s32 arg2)
+{
+    s16 b = arg1;
+    s16 a = arg2;
+    s32 t;
+    s32 ret;
+
+    if ((s16)arg0 < 0)
+    {
+        if (a > b)
+        {
+            t = b + 0x168;
+            ret = a - t;
+        }
+        else
+        {
+            ret = a - b;
+        }
+    }
+    else if ((s16)arg2 < (s16)arg1)
+    {
+        t = arg2 + 0x168;
+        ret = t - arg1;
+    }
+    else
+    {
+        ret = arg2 - arg1;
+    }
+    return ret;
+}
+extern s32 D_801F9B30;
+extern s16 D_801F9B1A;
+extern s32 D_801F9B1C;
+
+Node *func_80075EB0(a, b, c)
+s16 a;
+s32 b;
+s16 c;
+{
+    Node *n;
+    Node *h;
+
+    if (D_800CD0F0 == 0)
+    {
+        h = (Node *)D_801F9B18;
+        D_800CD0F0 = h;
+        D_801F9B30 = 0;
+        h->unk0 = a;
+        D_801F9B1A = c;
+        D_801F9B1C = b;
+        return h;
+    }
+    n = D_800CD0F0;
+    if (n->unk2 == c && n->unk0 == a && n->unk4 == b)
+    {
+        return n;
+    }
+    while (n->next != 0)
+    {
+        n = n->next;
+        if (n != 0 && n->unk2 == c && n->unk0 == a && n->unk4 == b)
+        {
+            return n;
+        }
+    }
+    n->next = (Node *)func_800760D0();
+    if (n->next != 0)
+    {
+        n->next->next = 0;
+        n->next->unk0 = a;
+        n->next->unk2 = c;
+        n->next->unk4 = b;
+    }
+    return n->next;
+}
+void *func_8007600C(a, b, c)
+s16 a;
+s32 b;
+s16 c;
+{
+    Node *h = D_800CD0F0;
+    Node *n;
+
+    if (h == 0)
+    {
+        return 0;
+    }
+    n = h;
+    if (n->unk2 == c && n->unk0 == a && n->unk4 == b)
+    {
+        return n;
+    }
+    while (n->next != 0)
+    {
+        n = n->next;
+        if (n != 0 && n->unk2 == c && n->unk0 == a && n->unk4 == b)
+        {
+            return n;
+        }
+    }
+    return 0;
+}
 
 Item *func_800760D0(void)
 {
@@ -667,7 +798,7 @@ void func_8007627C(void)
     func_80070C18(1);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/sound", func_8007629C);
+INCLUDE_ASM(BLASTO_ASM "/sound", func_8007629C);
 
 void func_80076698(void *a)
 {

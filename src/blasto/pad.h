@@ -177,4 +177,6 @@ u8 *func_80061FF8(char *a0, char *a1);
 void func_80062078(s32 a0, u8 *a1);
 void func_800620D4(s32 a0, u8 *a1);
 
+void func_80060E0C(void);
+
 #endif /* PAD_H */

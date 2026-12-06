@@ -39,7 +39,7 @@ extern void func_80066900(s32 a);
 
 extern void func_8007A8A4(s32 a, s32 b);
 
-extern void func_80041C48(s32 a, s32 b);
+extern s32 func_80041C48(s32 a, s32 b);
 
 extern void func_8005B520(s32 a, s32 b, s32 c, s32 d, s32 e);
 

@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "exception.h"
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/exception", func_8003B7E8);
+INCLUDE_ASM(BLASTO_ASM "/exception", func_8003B7E8);

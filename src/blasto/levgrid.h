@@ -338,6 +338,7 @@ extern Body *D_801F4688[];
 s32 func_80041AA4(void *a, void *b);
 
 void func_8009BD9C(void *p);
+extern s32 *func_8009BD2C();
 
 s32 func_8004127C(s32 a, s32 b);
 
@@ -444,5 +445,13 @@ s32 func_8005D6A0(void);
 s32 func_8005D714(void);
 s32 func_8005D780(void);
 void func_8005D828(Tree *t, s32 id);
+
+extern u8 *D_800CCE34;
+void func_800529D8(void *fn, s32 a, s32 b);
+void func_80053AA0();
+void func_80053C3C();
+void func_800A5778(void);
+u8 *func_8006CA64(s32 x, s32 y, Tree *t);
+void func_80056738();
 
 #endif /* LEVGRID_H */

@@ -3,6 +3,7 @@
  */
 
 #include "include_asm.h"
+#include "asmpath.h"
 #include "cd.h"
 
 Node *D_800CCE34;
@@ -66,12 +67,12 @@ void func_80051440(char *file, s32 line, char *func)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80051488);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80051628);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_800516DC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80051A1C);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80051B88);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80051E0C);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80051488);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80051628);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_800516DC);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80051A1C);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80051B88);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80051E0C);
 
 void func_800520AC(s32 a)
 {
@@ -114,7 +115,7 @@ void func_800520AC(s32 a)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80052188);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80052188);
 
 void func_800524A0(u8 status, u8 *result)
 {
@@ -171,7 +172,35 @@ void func_80052520(s32 a)
     CdSyncCallback(0);
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_800525E4);
+void func_800525E4(u8 *a, s32 b)
+{
+    u8 res[8];
+    CdlLOC loc;
+    CdlLOC *pos;
+    s32 n;
+
+    n = (b + *(s32 *)((u8 *)D_800CCE34->unk8 + 0x5C)) / 2048;
+    if (CdSync(1, res) == 2)
+    {
+        pos = (CdlLOC *)(a + 0x40);
+        if (n + CdPosToInt(pos) != D_800CCE38)
+        {
+            D_800CCE38 = n + CdPosToInt(pos);
+            CdIntToPos(D_800CCE38, &loc);
+            CdSyncCallback((CdlCB)func_80052520);
+            CdControl(2, &loc.minute, res);
+        }
+        else
+        {
+            CdSyncCallback(0);
+            func_800524A0(2, 0);
+        }
+    }
+    else
+    {
+        D_800CCE34->unk28 = 0;
+    }
+}
 
 void func_800526D0(s32 a, void (*fn)(s32, s32), s32 b, s32 c)
 {
@@ -189,7 +218,7 @@ void func_800526D0(s32 a, void (*fn)(s32, s32), s32 b, s32 c)
     }
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80052780);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80052780);
 
 void func_800528C8(void)
 {
@@ -246,14 +275,33 @@ char *func_80052990(s32 a, s32 b)
     return D_800CE008;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_800529D8);
+void func_800529D8(s32 a, s32 b, s32 c)
+{
+    s32 i;
+    Entry24 *p;
+
+    for (i = 0; i < 0x20; i++)
+    {
+        if (D_801F3CE8[i].unk0 == 0)
+        {
+            p = &D_801F3CE8[i];
+            p->unk0 = (void *)a;
+            p->unk4 = b;
+            p->unk8 = c;
+            p->unk10 = 0;
+            p->unkC = 0;
+            p->unk14 = 0;
+            break;
+        }
+    }
+}
 
 void func_80052A38(s32 *p)
 {
     *p = 0;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80052A40);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80052A40);
 
 s32 func_80052BB8(void)
 {
@@ -270,7 +318,9 @@ s32 func_80052BB8(void)
     return n;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80052BF8);
+void func_80052BF8(char *fmt, ...)
+{
+}
 
 s32 func_80052C10(s32 a)
 {
@@ -309,10 +359,106 @@ s32 func_80052CA4(void)
     return 2;
 }
 
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80052CAC);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80052DB4);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80052F70);
-INCLUDE_ASM("../asm/blasto/nonmatchings/blasto/cd", func_80052FC8);
+extern u8 *D_800CDC6C;
+extern u8 *D_800CD228;
+extern u8 *D_800CCC74;
+
+#define NEXT14(p) (*(u8 **)((p) + 0x14))
+
+s32 func_80052CAC(u8 *a)
+{
+    u8 *n;
+
+    if ((u8 *)D_800CDC9C == a)
+    {
+        return 1;
+    }
+    for (n = *(u8 **)((u8 *)D_800CDC9C + 0x48); n != 0; n = *(u8 **)(n + 0x1C))
+    {
+        if (n == a)
+        {
+            return 1;
+        }
+    }
+    for (n = D_800CDC6C; n != 0; n = NEXT14(n))
+    {
+        if (n == a)
+        {
+            return 1;
+        }
+    }
+    for (n = D_800CD228; n != 0; n = NEXT14(n))
+    {
+        if (n == a)
+        {
+            return 1;
+        }
+    }
+    for (n = D_800CCC74; n != 0; n = NEXT14(n))
+    {
+        if (n == a)
+        {
+            return 1;
+        }
+    }
+    for (n = *(u8 **)((u8 *)D_800CDC9C + 0x50); n != 0; n = NEXT14(n))
+    {
+        if (n == a)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80052DB4);
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80052F70);
+extern char D_800CCE7C[];
+extern char D_80034DE8[];
+extern char D_800CCE80[];
+extern s32 D_800CCE08;
+extern s32 D_800CCE1C;
+extern s32 D_800CCE6C;
+extern void func_80052F70();
+extern void func_8009BEA4(char *a);
+extern s32 func_8009BD2C();
+
+void func_80052FC8(s32 name, u8 *a, char *b, s32 c, s32 d)
+{
+    char buf[0x50];
+    char buf2[0x80];
+    s32 job;
+    s32 *node;
+    char *copy;
+
+    if (name == 0)
+    {
+        return;
+    }
+    sprintf(buf, D_800CCE7C, name);
+    job = func_80050BAC((s32)buf, 0, 0, 1);
+    if (job == 0)
+    {
+        sprintf(buf2, D_80034DE8, name);
+        func_8009BEA4(buf2);
+        return;
+    }
+    node = (s32 *)func_8003C85C(D_800CCE08);
+    node[0] = (s32)a;
+    node[1] = c;
+    copy = (char *)func_8009BD2C(strlen(b) + 1, 1, 1);
+    strcpy(copy, b);
+    node[2] = (s32)copy;
+    func_80050B44(job);
+    a[0x13] = D_800CCE6C;
+    D_800CCE1C = *(s32 *)((u8 *)D_800CDC9C + 0x60);
+    func_80051B88(job, 0, func_80050B44(job), func_80052F70, 0, (s32)node, 0, 0, d, D_800CCE80, 0xC8, 1, 1);
+    D_800CCE6C++;
+    if (D_800CCE6C == 0x100)
+    {
+        D_800CCE6C = 1;
+    }
+    func_800516DC(0);
+}
 
 void func_80053180(Script *s)
 {
