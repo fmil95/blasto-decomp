@@ -374,7 +374,38 @@ void func_80069954(s32 a, s32 *b)
     func_800529D8(func_80069804, a, (s32)b);
 }
 
+#ifdef NON_MATCHING
+s32 func_800699A0(s32 unused, s32 *args)
+{
+    s32 x;
+    s32 y;
+    s32 dx;
+    s32 dy;
+    s32 d;
+    u8 *n;
+    u8 *g;
+    u8 *player;
+
+    x = args[1];
+    y = args[2];
+    n = func_8003B5A0(args[3]);
+    if (n != NULL && *(s32 *)(n + 0x84) == 1)
+    {
+        g = *(u8 **)(n + 0x20);
+        player = *(u8 **)((u8 *)D_800CDC9C + 0x54);
+        dy = (*(s32 *)(player + 0x1FC) + *(s32 *)(n + 0x70) - *(s32 *)(g + 0x14)) / *(s32 *)(g + 0x20);
+        dx = (*(s32 *)(player + 0x1F4) + *(s32 *)(n + 0x68) - *(s32 *)(g + 0xC)) / *(s32 *)(g + 0x18);
+        dy = y - dy;
+        dx = x - dx;
+        dy *= dy;
+        dx *= dx;
+        return 0x1F46 - (dy + dx);
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_800699A0);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069AC4);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069CD8);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069F2C);

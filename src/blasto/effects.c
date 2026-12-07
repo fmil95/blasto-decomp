@@ -9,8 +9,10 @@
 
 s32 D_800CD2E0;
 u8 *D_800CD2FC;
+s32 D_800CD300;
 s32 D_800CD3DC;
 s32 D_800CD3E0;
+s32 D_800CD3E4;
 s16 D_800CD430;
 s16 D_800CD432;
 s16 D_800CD434;
@@ -1898,7 +1900,42 @@ void func_8008A0F4(void)
         func_8008A0D0((s32)p);
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008A138);
+s32 func_8008A138(void)
+{
+    s32 mode = ARG(0);
+    s16 *e;
+    u8 *p;
+    u8 *g;
+
+    if (*(s16 *)(D_800CDC9C + 0x4E2) >= 0)
+    {
+        func_800A1528(D_800C4CE8, 1, 0x1000, 1, 1, 1);
+        if (mode == 2)
+        {
+            func_800A1864(0x106, D_800CD3E4 ? 0xBD : 0xCC, D_800CD3E8, *(s16 *)(D_800CDC9C + 0x4E2));
+            return 2;
+        }
+        if (mode != 0)
+        {
+            e = (s16 *)func_8008A014(D_800CD3F0);
+            g = D_800CDC9C;
+            e[0] = 0xE0;
+            p = *(u8 **)(g + 0x54);
+            D_800CD300 = (s32)e;
+            D_800CD3E4 = *(s32 *)(p + 0x364);
+            e[1] = D_800CD3E4 ? 0xB9 : 0xC8;
+            e[2] = 0x20;
+            e[3] = 0x14;
+            *(s32 *)(e + 10) = 4;
+        }
+        else if (D_800CD300 != 0)
+        {
+            func_8008A0D0(D_800CD300);
+            D_800CD300 = 0;
+        }
+    }
+    return 2;
+}
 
 s32 func_8008A268(void)
 {

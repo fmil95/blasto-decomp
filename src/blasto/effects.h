@@ -41,6 +41,8 @@ extern s32 D_800CDE80;
 extern u8 *D_800CDC64;
 
 extern s32 D_800CD3F8[];
+extern char D_800CD3E8[];
+extern s32 D_800CD3F0[];
 
 s32 func_8007798C(void);
 
