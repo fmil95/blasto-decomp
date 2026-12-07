@@ -260,7 +260,15 @@ INCLUDE_ASM(BLASTO_ASM "/drawblf", func_800699A0);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069AC4);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069CD8);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069F2C);
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006A0E4);
+u8 D_800CDEA4; /* background colour r */
+
+/* Sets the background colour. */
+void func_8006A0E4(BgColor c)
+{
+    D_800CDEA4 = c.r;
+    D_800CDEA5[0] = c.g;
+    D_800CDEA6[0] = c.b;
+}
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006A110);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006ADDC);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B390);

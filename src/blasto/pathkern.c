@@ -877,7 +877,19 @@ void func_800635FC(u8 *a0, s32 id, s32 n, s32 *args)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_8006371C);
+/* Runs script `id` on a with no argument, or with the one argument c. */
+void func_8006371C(u8 *a, s32 id, s32 c)
+{
+    if (c != 0)
+    {
+        func_80063528(a, id, 1, c);
+    }
+    else
+    {
+        func_80063528(a, id, 0);
+    }
+}
+
 void *func_80063754(u8 *a, void *b, s32 c, s32 d, void *e, s32 f)
 {
     ScriptInst *n;

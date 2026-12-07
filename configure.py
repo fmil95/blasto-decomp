@@ -50,9 +50,11 @@ TARGETS = {
                        file_cflags={"frontend/texload": ["-fno-expensive-optimizations"],
                                     "frontend/gp": ["-fno-delayed-branch"]}),
     # Main game executable.
-    "blasto": Target("blasto", "BLASTO.EXE", 0x9A000),
+    "blasto": Target("blasto", "BLASTO.EXE", 0x9A000,
+                     file_cflags={"blasto/gp": ["-fno-delayed-branch"]}),
     # Variant of the game executable (same load address and size as BLASTO.EXE).
-    "babes": Target("babes", "BABES.EXE", 0x9A000),
+    "babes": Target("babes", "BABES.EXE", 0x9A000,
+                    file_cflags={"blasto/gp": ["-fno-delayed-branch"]}),
 }
 
 

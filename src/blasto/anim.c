@@ -1232,6 +1232,3 @@ u8 func_8007CBE4(s32 a)
     }
     return r;
 }
-
-INCLUDE_ASM(BLASTO_ASM "/anim", func_8007CC08);
-INCLUDE_ASM(BLASTO_ASM "/anim", func_8007CC18);

@@ -76,6 +76,7 @@ segments:
       - [0x3ebdc, c, blasto/sound]
       - [0x426c0, c, blasto/audio]
       - [0x45c70, c, blasto/anim]
+      - [0x48c08, c, blasto/gp]          # save/restore $gp (-fno-delayed-branch)
       - [0x48c2c, c, blasto/gtedraw]
       - [0x4c91c, asm, blasto/handwritten]
       - [0x4de8c, c, blasto/effects]

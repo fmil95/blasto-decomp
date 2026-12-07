@@ -158,4 +158,15 @@ extern void *func_8009BD2C(s32 size, s32 a, s32 b);
 extern u8 *func_8003B5A0(s32 id);
 extern u8 *func_8006CA64(s32 x, s32 y, u8 *obj);
 
+/* A colour passed by value (the background colour, see bground.c). */
+typedef struct BgColor
+{
+    s32 r, g, b, pad;
+} BgColor;
+
+extern u8 D_800CDEA5[]; /* background colour g, b (r is D_800CDEA4) */
+extern u8 D_800CDEA6[];
+
+void func_8006A0E4(BgColor c);
+
 #endif /* DRAWBLF_H */
