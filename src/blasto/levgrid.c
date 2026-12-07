@@ -191,7 +191,54 @@ void func_80053A98(void)
 {
 }
 
+#ifdef NON_MATCHING
+void func_80053AA0(u8 *buf, s32 *cmd, s32 *st)
+{
+    u8 *e;
+    s32 off = cmd[5];
+    u8 *r;
+
+    if (cmd[0] == 0)
+    {
+        if (st[3] == 0)
+        {
+            func_8009BD9C(buf);
+            func_8003C8CC(D_800CCE08, cmd);
+            D_800CCE0C--;
+        }
+        return;
+    }
+    e = (u8 *)cmd[0];
+    if (buf == NULL)
+    {
+        e[9] = 3;
+        return;
+    }
+    r = (u8 *)func_8003DEC4(e);
+    if (r != NULL)
+    {
+        *(s32 *)(r + 0x48) = *(s32 *)((u8 *)D_800CDC9C + 0x170);
+        func_8009BD9C(buf);
+        e[9] = 2;
+        func_8003C8CC(D_800CCE08, cmd);
+        return;
+    }
+    if (e[8] == 0)
+    {
+        func_8004DF88(buf + off, e);
+    }
+    else
+    {
+        func_80085774(buf + off, e);
+    }
+    e[9] = 2;
+    st[3] = 2;
+    D_800CCE0C++;
+    cmd[0] = 0;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80053AA0);
+#endif
 void func_80053BF0(s32 a, s32 *b)
 {
     b[5] = 0;
