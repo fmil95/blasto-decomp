@@ -5,6 +5,7 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "levgrid.h"
+#include <inline_c.h>
 
 s32 D_800CCF60;
 
@@ -2129,7 +2130,26 @@ void func_8005B5C4(s32 a, s32 b)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005B63C);
+void func_8005B63C(VECTOR *pos, SVECTOR *v, SVECTOR *rot)
+{
+    VECTOR out;
+    MATRIX m;
+
+    PushMatrix();
+    RotMatrixYXZ(rot, &m);
+    m.t[2] = 0;
+    m.t[1] = 0;
+    m.t[0] = 0;
+    SetRotMatrix(&m);
+    SetTransMatrix(&m);
+    gte_ldv0(v);
+    gte_rtv0tr();
+    gte_stlvnl(&out);
+    PopMatrix();
+    pos->vx += out.vx;
+    pos->vy += out.vy;
+    pos->vz += out.vz;
+}
 
 void func_8005B710(s32 a, s32 b, s32 c)
 {
