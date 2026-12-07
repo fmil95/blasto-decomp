@@ -538,7 +538,30 @@ void func_80083758(void)
     } while (i < 0x20);
     D_800CD2E0 = 0;
 }
+
+#ifdef NON_MATCHING
+/* Steps the colour at c + 0x18 towards 0 (d > 0) or up to 255 (d <= 0) and
+ * copies it into out[4..6]. The original stores each channel once, after
+ * the branches. */
+#define FADE(f)                                                                                                        \
+    t = *(s16 *)(c + (f));                                                                                             \
+    *(s16 *)(c + (f)) = (d > 0) ? ((d < t) ? t - d : 0) : ((d < t - 0xFF) ? t : t - d);
+void func_800837D0(u8 *c, u8 *out, s32 d)
+{
+    s32 t;
+
+    FADE(0x18);
+    FADE(0x1A);
+    FADE(0x1C);
+    out[4] = *(s16 *)(c + 0x18);
+    out[5] = *(s16 *)(c + 0x1A);
+    out[6] = *(s16 *)(c + 0x1C);
+}
+#undef FADE
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_800837D0);
+#endif
+
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80083890);
 
 s32 func_80083C00(s32 x, s32 y)
