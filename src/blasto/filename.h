@@ -10,6 +10,14 @@
 #include "scriptapi.h"
 
 extern char D_80034DA8[];
+extern char D_80034D80[];
+extern char D_80034D90[];
+extern char D_80034D9C[];
+extern char D_800CCE40[];
+extern char D_800CCE44[];
+extern s32 func_80050B50(void);
+extern s32 func_80051360(char *name);
+extern s32 func_800988E4(char *path);
 
 extern void *func_8009BD2C(s32 size, s32 a, s32 b);
 
