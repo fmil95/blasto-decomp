@@ -1078,7 +1078,24 @@ s32 func_80079974(s32 a, s32 id)
     return v;
 }
 
+#ifdef NON_MATCHING
+/* Appends an entry to sound i's list. This version gets an unused stack
+ * frame and indexes the table through a pointer. */
+void func_800799B0(s32 i, s32 id, s32 a, s32 b)
+{
+    if (D_800C1D10[i].num.count == 0)
+    {
+        D_800C1D08[i].hi.start = D_800CD1B8;
+    }
+    ((SndEntry *)D_801F28E0)[D_800CD1B8].id = id;
+    ((SndEntry *)D_801F28E0)[D_800CD1B8].a = a;
+    ((SndEntry *)D_801F28E0)[D_800CD1B8].b = b;
+    D_800CD1B8++;
+    D_800C1D10[i].num.count++;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/audio", func_800799B0);
+#endif
 
 s16 *func_80079ABC(s32 i)
 {

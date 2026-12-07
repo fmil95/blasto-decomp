@@ -247,6 +247,14 @@ extern char D_800CD18C[];
 extern char D_800CD17C[];
 extern char D_80035530[];
 extern Slot D_800C1D08[];
+
+/* One word of the D_801F28E0 table. */
+typedef struct SndEntry
+{
+    u32 id : 8;
+    u32 a : 12;
+    u32 b : 12;
+} SndEntry;
 extern Slot D_800C1D0C[];
 extern Slot D_800C1D10[];
 extern u8 D_801F28D8[];
