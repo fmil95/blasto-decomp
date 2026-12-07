@@ -211,7 +211,37 @@ s32 func_80068BC4(Grid *g, s32 x, s32 y)
     }
     return -1;
 }
+#ifdef NON_MATCHING
+/* Compares the corners picked by func_80068AE4 and func_80068BC4 in the 2x2
+ * block at (x, y). The saved registers differ. */
+s32 func_80068C98(Grid *g, s32 x, s32 y)
+{
+    Cell12 *a;
+    Cell12 *b;
+    s32 ka;
+    s32 kb;
+    s32 x0;
+    s32 y0;
+
+    if (*(s32 *)((u8 *)g + 0x84) != 1)
+    {
+        return 0;
+    }
+    x0 = x & ~1;
+    y0 = y & ~1;
+    ka = func_80068AE4(g, x0, y0);
+    kb = func_80068BC4(g, x0, y0);
+    y = y0 + (ka & 1);
+    ka = x0 + (ka >> 1);
+    y0 += kb & 1;
+    x0 += kb >> 1;
+    a = (g->cells + y * g->dims[0]) + ka;
+    b = (g->cells + y0 * g->dims[0]) + x0;
+    return b->unk0 + b->unk4 + *(u8 *)&b->unk8 * 12 - a->unk0;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068C98);
+#endif
 /* Compares the two diagonal corners of the 2x2 cell block holding (x, y). */
 s32 func_80068DB8(Grid *g, s32 x, s32 y)
 {

@@ -43,9 +43,7 @@ void func_8009888C(u8 *s)
 
 s32 D_800CD6D4;
 
-#ifdef NON_MATCHING
-/* Looks up path and records where its data ends in D_800CD6D4. path and e
- * swap $s0/$s1. */
+/* Looks up path and records where its data ends in D_800CD6D4. */
 Named *func_800988E4(char *path)
 {
     char buf[0x40];
@@ -58,9 +56,6 @@ Named *func_800988E4(char *path)
     D_800CD6D4 = e->unk10 + e->unk14;
     return e;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/lfs", func_800988E4);
-#endif
 
 s32 func_800989D0(char *path)
 {

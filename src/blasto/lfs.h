@@ -60,7 +60,8 @@ void func_80098E3C(u8 *s);
             }                                                                                                          \
         }                                                                                                              \
         *(p) = '\\';                                                                                                   \
-        (path) = (p) + 1;                                                                                              \
+        (path) = (p);                                                                                                  \
+        (path)++;                                                                                                      \
     }
 
 extern char D_800CE4E8[];
