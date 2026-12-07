@@ -42,7 +42,7 @@ This process only works for **Linux**. If you're under **Windows**, you can use 
 
 You must clone the repo first:
 ```bash
-git clone https://github.com/fmil95/blasto-decomp.git
+git clone --recursive https://github.com/fmil95/blasto-decomp.git
 ```
 
 After cloning, place the following list of binaries (which you must provide from your own dump of the game) into the `disks/us` folder of the project:
