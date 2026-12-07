@@ -13,7 +13,27 @@
 #include <libapi.h>
 #include <libcd.h>
 #include <kernel.h>
+#include <strings.h>
 #include "scriptapi.h"
+
+/* Header written in front of a memory card save (see func_800A0C7C). */
+typedef struct SaveHeader
+{
+    /* 0x00 */ u32 magic; /* 0xDEADBEEF */
+    /* 0x04 */ char name[0x10];
+    /* 0x14 */ s32 size;
+    /* 0x18 */ s32 sum;
+    /* 0x1C */ u8 unk1C;
+    /* 0x1D */ u8 pad1D;
+    /* 0x1E */ u16 slot;
+    /* 0x20 */ u8 unk20;
+    /* 0x21 */ u8 pad21[3];
+    /* 0x24 */ u8 data[1];
+} SaveHeader;
+
+extern char D_800C4BA4[][17];
+extern s16 D_800100B0;
+extern void func_8009BC28(void *dst, void *src, s32 n);
 
 typedef struct Item
 {

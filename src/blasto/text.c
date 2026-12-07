@@ -33,7 +33,34 @@ s16 D_800CD992;
 s16 D_800CD994;
 
 INCLUDE_ASM(BLASTO_ASM "/text", func_800A07E0);
+s16 D_800CDEB4;
+u8 *D_800CDCBC;
+s32 D_800CDCFC;
+
+#ifdef NON_MATCHING
+/* Fills in a save header for the D_800CDCFC bytes at D_800CDCBC. The loop
+ * entry test and the frame size differ from the original. */
+void func_800A0C7C(SaveHeader *h)
+{
+    s32 sum = 0;
+    s32 i;
+
+    strcpy(h->name, D_800C4BA4[D_800CDEB4]);
+    h->size = D_800CDCFC + 0x24;
+    for (i = 0; i < D_800CDCFC; i++)
+    {
+        sum += D_800CDCBC[i] + i;
+    }
+    h->unk1C = 0;
+    h->sum = sum;
+    h->magic = 0xDEADBEEF;
+    h->slot = D_800CDEB4;
+    h->unk20 = D_800100B0;
+    func_8009BC28(h->data, D_800CDCBC, D_800CDCFC);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/text", func_800A0C7C);
+#endif
 u8 D_800CDB8C;
 u8 D_800CDD08;
 u8 D_800CDD10;
