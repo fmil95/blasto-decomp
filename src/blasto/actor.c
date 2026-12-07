@@ -587,7 +587,49 @@ void func_80042D9C(s16 *p)
     func_80041C48(p[0], p[2]);
 }
 
+#ifdef NON_MATCHING
+s32 func_80042DC8(u8 *n, s32 *pos)
+{
+    s32 *g = *(s32 **)(n + 0x20);
+    u8 *q = *(u8 **)((u8 *)D_800CDC9C->unk54 + 0x364);
+    s32 x;
+    s32 z;
+    s32 x0;
+    s32 z0;
+
+    if (q != NULL && *(s16 *)(q + 0x396) <= 0)
+    {
+        return 1;
+    }
+    if (g[4] - *(s32 *)(n + 0x6C) + g[1] * g[7] + 10000 < pos[1])
+    {
+        return 0;
+    }
+    x0 = g[3] - *(s32 *)(n + 0x68);
+    x = pos[0];
+    if (x < x0 - 5000)
+    {
+        return 0;
+    }
+    if (pos[1] < g[4] - *(s32 *)(n + 0x6C) - 2000)
+    {
+        return 0;
+    }
+    z0 = g[5] - *(s32 *)(n + 0x70);
+    z = pos[2];
+    if (z < z0 - 5000)
+    {
+        return 0;
+    }
+    if (x0 + g[0] * g[6] + 5000 < x)
+    {
+        return 0;
+    }
+    return !(z0 + g[2] * g[8] + 5000 < z);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80042DC8);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80042EF0);
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80044194);
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80046828);
