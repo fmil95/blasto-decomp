@@ -6,7 +6,7 @@
 
 Finds the function in asm/<target>/nonmatchings/, gives m2c the project
 headers (common.h, psyq.h, ...) as context, and prints the C. The output is
-a starting point: fix types, names and control flow until tools/fdiff.py
+a starting point: fix types, names and control flow until tools/asm-differ/diff.py
 reports a match, then format with `ninja format`.
 """
 

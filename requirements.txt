@@ -5,3 +5,5 @@ pycparser
 graphviz
 toml
 Levenshtein
+colorama
+watchdog
