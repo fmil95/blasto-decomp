@@ -16,14 +16,14 @@ s32 D_800CCDF8;
 
 Pool *D_800CDC2C;
 
-#ifdef NON_MATCHING
 s32 func_80050BAC(char *name, s32 a, s32 b, s32 c)
 {
     char buf[0x40];
     u8 *n;
-    u8 *e;
+    FileHandle *e;
     u32 i;
     char *p;
+    s32 size;
 
     if (strncmp(name, D_80034D80, 12) != 0 && strcmp(name, D_80034D90) != 0 && strcmp(name, D_80034D9C) != 0)
     {
@@ -33,11 +33,12 @@ s32 func_80050BAC(char *name, s32 a, s32 b, s32 c)
         {
             return 0;
         }
-        e = (u8 *)func_80050B50();
-        strcpy((char *)e, buf);
-        *(s32 *)(e + 0x44) = *(s32 *)(n + 0x14);
-        *(s32 *)(e + 0x58) = 0;
-        *(s32 *)(e + 0x5C) = *(s32 *)(n + 0x10);
+        e = (FileHandle *)func_80050B50();
+        strcpy(e->name, buf);
+        e->file.size = *(s32 *)(n + 0x14);
+        size = *(s32 *)(n + 0x10);
+        e->unk58 = 0;
+        e->unk5C = size;
         return (s32)e;
     }
     sprintf(buf, D_800CCE40, name);
@@ -46,20 +47,17 @@ s32 func_80050BAC(char *name, s32 a, s32 b, s32 c)
         *p = toupper(*p);
     }
     strcat(buf, D_800CCE44);
-    e = (u8 *)func_80051360(buf);
-    strcpy((char *)e, name);
-    if ((u32)(e + 1) < 2)
+    e = (FileHandle *)func_80051360(buf);
+    strcpy(e->name, name);
+    if ((u32)((u8 *)e + 1) < 2)
     {
         return 0;
     }
-    *(s32 *)(e + 0x58) = 0;
-    *(s32 *)(e + 0x5C) = 0;
+    e->unk58 = 0;
+    e->unk5C = 0;
     D_800CCDEC++;
     return (s32)e;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/filename", func_80050BAC);
-#endif
 
 void *func_80050D18(char *name, s32 size)
 {

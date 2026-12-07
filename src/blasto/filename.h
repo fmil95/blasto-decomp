@@ -9,6 +9,15 @@
 #include "psyq.h"
 #include "scriptapi.h"
 
+/* An open file: its name, CD directory entry and read position. */
+typedef struct FileHandle
+{
+    /* 0x00 */ char name[0x40];
+    /* 0x40 */ CdlFILE file;
+    /* 0x58 */ s32 unk58;
+    /* 0x5C */ s32 unk5C;
+} FileHandle;
+
 extern char D_80034DA8[];
 extern char D_80034D80[];
 extern char D_80034D90[];
