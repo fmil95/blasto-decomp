@@ -674,7 +674,9 @@ void func_8005D1B8(MATRIX *rot)
                     }
                     else
                     {
-                        pt->unk22 = v + def->unkF;
+                        s32 off = v + def->unkF;
+
+                        pt->unk22 = off;
                     }
                 }
             }
