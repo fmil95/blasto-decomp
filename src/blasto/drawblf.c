@@ -411,7 +411,37 @@ s32 func_8006CA4C(void)
     return 2;
 }
 
+#ifdef NON_MATCHING
+/* Returns the 52-byte tile record for (x, y) in a 10x10 repeating block, or
+ * 0 if obj is not a live grid or (x, y) is outside it. One add is scheduled
+ * differently. */
+u8 *func_8006CA64(s32 x, s32 y, u8 *obj)
+{
+    Grid *g = (Grid *)obj;
+    BlfNode *n;
+    s32 found = 0;
+
+    for (n = D_800CDC6C; n != 0; n = n->next)
+    {
+        if (n == (BlfNode *)g)
+        {
+            found = 1;
+            break;
+        }
+    }
+    if (!found)
+    {
+        return 0;
+    }
+    if (x < 0 || y < 0 || x >= g->dims[0] || y >= g->dims[2])
+    {
+        return 0;
+    }
+    return *(u8 **)g->unk28 + ((x + 1000) % 10 + (y + 1000) % 10 * 10) * 52;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006CA64);
+#endif
 
 s32 func_8006CB70(void)
 {
