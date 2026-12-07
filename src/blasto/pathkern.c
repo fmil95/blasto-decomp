@@ -200,11 +200,6 @@ void func_80062648(u8 *a0, ListNode *a1)
     func_8003C8CC(D_800CCFDC);
 }
 
-typedef struct Pair
-{
-    s32 v[2];
-} Pair;
-
 void func_800626B0(p, type, c, d) s32 *p;
 s32 type;
 s16 c;
@@ -273,14 +268,6 @@ u8 *func_8006276C(void *a, s32 type, s32 c)
     }
     return NULL;
 }
-typedef struct ListBlock
-{
-    /* 0x00 */ struct ListBlock *next;
-    /* 0x04 */ struct ListBlock *prev;
-    /* 0x08 */ s32 count;
-    /* 0x0C */ s32 keys[8];
-    /* 0x2C */ s32 vals[8];
-} ListBlock;
 
 void func_80062834(head, key, val) ListBlock **head;
 s32 key;
@@ -606,16 +593,6 @@ void func_80062E80(void)
     }
     func_8004D5C8(t);
 }
-typedef struct SearchNode
-{
-    /* 0x00 */ u8 unk0[8];
-    /* 0x08 */ struct SearchNode *next;
-    /* 0x0C */ u8 unkC[0x14 - 0xC];
-    /* 0x14 */ struct SearchNode *child;
-    /* 0x18 */ u8 unk18[0x38 - 0x18];
-    /* 0x38 */ s32 key0;
-    /* 0x3C */ s32 key1;
-} SearchNode;
 
 Obj *func_80062F0C(s32 a, void *k)
 {
@@ -641,7 +618,6 @@ Obj *func_80062F0C(s32 a, void *k)
     return NULL;
 }
 u8 *D_800CDD18;
-extern s32 D_800CDD1C;
 
 s32 *func_80062F9C(char *name)
 {
@@ -799,34 +775,6 @@ void func_800632C4(u8 *a0)
     func_8003C8CC(D_800CCFD8, a0);
 }
 
-typedef struct ScriptInst ScriptInst;
-
-struct ScriptInst
-{
-    /* 0x00 */ ScriptInst *next;
-    /* 0x04 */ ScriptInst *prev;
-    /* 0x08 */ ScriptInst *unk8;
-    /* 0x0C */ ScriptInst *unkC;
-    /* 0x10 */ ScriptInst *unk10;
-    /* 0x14 */ ScriptInst *unk14;
-    /* 0x18 */ ScriptInst **link;
-    /* 0x1C */ ScriptInst **unk1C;
-    /* 0x20 */ u8 unk20[0x28 - 0x20];
-    /* 0x28 */ ScriptInst *owner;
-    /* 0x2C */ u8 unk2C[0x32 - 0x2C];
-    /* 0x32 */ u16 unk32;
-    /* 0x34 */ u8 unk34[0x3C - 0x34];
-    /* 0x3C */ void *unk3C;
-    /* 0x40 */ s32 unk40;
-    /* 0x44 */ s32 unk44;
-    /* 0x48 */ u8 unk48[2];
-    /* 0x4A */ u16 unk4A;
-    /* 0x4C */ u8 *unk4C;
-    /* 0x50 */ u8 unk50[0x64 - 0x50];
-    /* 0x64 */ s32 unk64;
-    /* 0x68 */ u32 unk68;
-};
-
 u8 *func_80063440(u8 *a0, ScriptInst *n, s32 a2, s32 *va)
 {
     ScriptInst *r;
@@ -857,6 +805,7 @@ u8 *func_80063440(u8 *a0, ScriptInst *n, s32 a2, s32 *va)
     }
     return NULL;
 }
+
 void func_80063528(u8 *a0, s32 id, s32 a2, ...)
 {
     ScriptInst *n;
@@ -1063,7 +1012,12 @@ s32 func_800643BC(void)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800643E4);
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_8006445C);
+
+s32 func_8006445C(void)
+{
+    *(ScriptPair *)&script->unk38 = *(ScriptPair *)0x1F80000C;
+    return 2;
+}
 
 s32 func_8006447C(void)
 {
@@ -1244,7 +1198,12 @@ s32 func_80064938(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_8006495C);
+s32 func_8006495C(void)
+{
+    script->result = ((ScriptFlagBits *)&script->flags)->b1;
+    script->flags &= ~2;
+    return 2;
+}
 
 s32 func_8006498C(void)
 {
@@ -1430,10 +1389,6 @@ s32 func_80064DE8(void)
     }
     return 2;
 }
-
-extern u8 *func_8003F728();
-extern void func_8004BE64();
-extern void func_8003FBF8();
 
 u8 *func_80064EBC(void *a, void *b, s32 c)
 {
@@ -2040,11 +1995,6 @@ void func_80065DA8(void)
 {
 }
 
-typedef struct Quad
-{
-    s32 v[4];
-} Quad;
-
 s32 func_80065DB0(void)
 {
     *(Quad *)&D_800CDC9C->unk110 = *(Quad *)(D_800CDC64 + 0x1E4);
@@ -2174,11 +2124,6 @@ s32 func_80066078(void)
     }
     return 2;
 }
-typedef struct HpEntity
-{
-    /* 0x000 */ u8 unk0[0x3E4];
-    /* 0x3E4 */ s16 hp;
-} HpEntity;
 
 s32 func_80066228(void)
 {
@@ -2209,7 +2154,6 @@ s32 func_80066228(void)
     }
     return 2;
 }
-extern void func_8004FD0C();
 
 s32 func_80066300(void)
 {
@@ -2304,17 +2248,6 @@ Obj *func_8006651C(char *a, s32 b)
     return 0;
 }
 
-typedef struct EntityLink
-{
-    /* 0x00 */ u8 unk0[0x14];
-    /* 0x14 */ struct EntityLink *next;
-    /* 0x18 */ struct EntityLink *prev;
-    /* 0x1C */ u8 unk1C[0x28 - 0x1C];
-    /* 0x28 */ s32 unk28;
-    /* 0x2C */ u8 unk2C[0xA0 - 0x2C];
-    /* 0xA0 */ s16 unkA0;
-} EntityLink;
-
 void func_8006659C(Entity *e)
 {
     EntityLink *a = (EntityLink *)e;
@@ -2406,9 +2339,6 @@ void func_80066900(s32 a)
     }
 }
 
-extern u8 *D_800CDD98;
-extern u32 *D_800CDCC4;
-
 s32 func_8006696C(void)
 {
     POLY_F4 *p = (POLY_F4 *)D_800CDD98;
@@ -2461,8 +2391,6 @@ s32 func_80066AD8(void)
     script->result = D_800CCCD8;
     return 2;
 }
-
-extern char D_80035190[];
 
 s32 func_80066AF0(void)
 {

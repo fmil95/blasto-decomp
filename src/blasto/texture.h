@@ -47,4 +47,90 @@ void func_8003EE14(void);
 void func_8003EE30(void);
 void func_8003EE38(void);
 
+typedef struct TexEntry
+{
+    /* 0x0 */ s16 x;
+    /* 0x2 */ s16 y;
+    /* 0x4 */ s16 z;
+    /* 0x6 */ u8 pad6[0x14 - 6];
+} TexEntry;
+typedef struct SndNode
+{
+    struct SndNode *next;
+    u8 pad4[0xC];
+    u32 f10;
+    u8 pad14[4];
+    s32 f18;
+    s32 f1C;
+    s32 f20;
+    s32 f24;
+    s32 f28;
+    s32 f2C;
+} SndNode;
+typedef struct SndOwner
+{
+    u8 pad0[0x24];
+    struct SndOwner *parent;
+    u8 pad28[0x438];
+    SndNode *list;
+} SndOwner;
+typedef struct SndGlobal
+{
+    u8 pad0[0x54];
+    SndOwner *cur;
+} SndGlobal;
+typedef struct TexW1C
+{
+    u32 lo : 16;
+    u32 y : 10;
+    u32 hi : 6;
+} TexW1C;
+typedef struct TexW20
+{
+    u32 x : 10;
+    u32 hi : 22;
+} TexW20;
+typedef struct Tex3
+{
+    s32 a;
+    s32 b;
+    s32 c;
+} Tex3;
+
+extern char D_80034AEC[];
+extern u8 D_801F47A8[];
+extern u8 D_801F47A9;
+extern u8 D_801F4089;
+extern u8 D_801F4107;
+extern u8 *D_801F43C8;
+extern u8 *D_801F43CC;
+extern u8 *D_801F43D0;
+extern u8 *D_801F43D4;
+extern struct SndGlobal *D_800CDC9C;
+extern MATRIX D_800D4148;
+extern s16 D_800D414A;
+extern s16 D_800D414C;
+extern s16 D_800D414E;
+extern s16 D_800D4150;
+extern s16 D_800D4152;
+extern u16 D_800D4154;
+extern u16 D_800D4156;
+extern u16 D_800D4158;
+extern MATRIX D_801F85D8;
+extern s16 D_801F85DC;
+extern s16 D_801F85E2;
+extern s16 D_801F85E8;
+extern char D_80034B00[];
+extern s32 D_800CDDC4;
+
+extern void func_8009BEA4(char *msg);
+extern void func_8003D648();
+extern void func_8003CA10();
+extern void func_8007514C();
+extern s32 func_800752C4();
+extern void func_80078044();
+extern void func_800780B8();
+extern void func_8009BF14(char *msg);
+extern void func_8009BD9C(void *ptr);
+
 #endif /* TEXTURE_H */

@@ -83,8 +83,6 @@ u8 *func_8009BD2C(s32 a0, s32 a1, s32 a2);
 
 void func_8009BC28(u8 *a0, s32 a1, s32 a2);
 
-u8 *func_80062294(char *a0);
-
 void func_800512E8(u8 *a0);
 
 #define CMD(i) (((s8 **)&D_800CDAA8)[i])
@@ -170,13 +168,16 @@ void func_80061D9C(void);
 s16 func_80061E04(void);
 void func_80061E6C(u8 *a0, s32 a1, s32 a2);
 void func_80061F10(void);
-void func_80061F18(u8 *a0);
 void func_80061F70(ScriptNode *a0);
 void func_80061F94(ScriptNode *a0);
-u8 *func_80061FF8(char *a0, char *a1);
 void func_80062078(s32 a0, u8 *a1);
-void func_800620D4(s32 a0, u8 *a1);
 
 void func_80060E0C(void);
+
+extern s32 D_801F20A8;
+extern s32 D_800CCCD0;
+extern s32 D_801F3948[];
+
+extern s32 func_8007A5EC(u8 *a, s32 b, s32 c);
 
 #endif /* PAD_H */

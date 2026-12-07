@@ -37,4 +37,36 @@ Named *func_80098820(Named *e, char *name);
 void func_8009888C(u8 *s);
 void func_80098E3C(u8 *s);
 
+/* Walk the directory components of path (split at backslashes) from the root table. */
+#define WALK_PATH(e, path, p)                                                                                          \
+    while (((p) = strchr(path, '\\')) != 0)                                                                            \
+    {                                                                                                                  \
+        *(p) = 0;                                                                                                      \
+        if ((path) != (p))                                                                                             \
+        {                                                                                                              \
+            (e) = func_80098820(e, path);                                                                              \
+            if ((e) == 0)                                                                                              \
+            {                                                                                                          \
+                *(p) = '\\';                                                                                           \
+                func_8009B3A0();                                                                                       \
+            }                                                                                                          \
+            else if ((e)->unk10 >= 0)                                                                                  \
+            {                                                                                                          \
+                func_8009B3A0();                                                                                       \
+            }                                                                                                          \
+            else                                                                                                       \
+            {                                                                                                          \
+                (e) = D_800CDE2C - (e)->unk10;                                                                         \
+            }                                                                                                          \
+        }                                                                                                              \
+        *(p) = '\\';                                                                                                   \
+        (path) = (p) + 1;                                                                                              \
+    }
+
+extern char D_800CE4E8[];
+extern char D_800CE528[];
+
+extern void func_8009B3A0(void);
+extern Named *func_800988E4(char *path);
+
 #endif /* LFS_H */

@@ -94,4 +94,68 @@ void func_8006DE90(void);
 void func_8006DE98(void);
 void func_8006DEA0(void);
 
+typedef struct BlfInfo
+{
+    /* 0x00 */ u8 pad0[0x40];
+    /* 0x40 */ s32 count;
+} BlfInfo;
+
+typedef struct BlfNode
+{
+    /* 0x00 */ u8 pad0[0x14];
+    /* 0x14 */ struct BlfNode *next;
+    /* 0x18 */ u8 pad18[0x78 - 0x18];
+    /* 0x78 */ s32 type;
+    /* 0x7C */ u8 pad7C[0x88 - 0x7C];
+    /* 0x88 */ s32 val;
+} BlfNode;
+
+typedef struct BlfObj
+{
+    /* 0x00 */ u8 pad0[0x20];
+    /* 0x20 */ BlfInfo *info;
+    /* 0x24 */ u8 pad24[0x5C - 0x24];
+    /* 0x5C */ s16 *tbl;
+    /* 0x60 */ u8 *items;
+} BlfObj;
+
+typedef struct BlfGrid
+{
+    /* 0x00 */ s32 w;
+    /* 0x04 */ s32 pad4;
+    /* 0x08 */ s32 h;
+} BlfGrid;
+
+typedef struct Cell12
+{
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+} Cell12;
+
+typedef struct Grid
+{
+    u8 unk0[0x20];
+    s32 *dims;
+    u8 *flags;
+    u8 unk28[0x34 - 0x28];
+    Cell12 *cells;
+} Grid;
+
+typedef struct BlfCmd
+{
+    /* 0x00 */ u32 *dst;
+    /* 0x04 */ s32 x;
+    /* 0x08 */ s32 y;
+    /* 0x0C */ s32 id;
+    /* 0x10 */ s32 pad10;
+    /* 0x14 */ s32 val;
+} BlfCmd;
+
+extern s16 func_800675D0(u8 *item);
+extern void func_800676A4(u8 *item);
+extern void *func_8009BD2C(s32 size, s32 a, s32 b);
+extern u8 *func_8003B5A0(s32 id);
+extern u8 *func_8006CA64(s32 x, s32 y, u8 *obj);
+
 #endif /* DRAWBLF_H */

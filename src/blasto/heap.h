@@ -97,6 +97,5 @@ void func_8009BEA4(char *a0);
 void func_8009BF14(char *a0);
 void *func_8009BFAC(void *ptr);
 s32 func_8009C24C(void **a, void **b, void **c, void **d);
-void func_8009C3A4(void);
 
 #endif /* HEAP_H */

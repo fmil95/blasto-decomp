@@ -6,11 +6,6 @@
 #include "asmpath.h"
 #include "anim.h"
 
-extern s32 D_801F4168;
-extern u8 D_801F3958[];
-extern char D_8003569C[];
-extern void func_8009BEA4(char *msg);
-
 s32 D_800CDE3C;
 
 s32 D_800CD1C4;
@@ -906,7 +901,29 @@ s32 func_8007BEA0(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/anim", func_8007C0B0);
+typedef struct Wk
+{
+    /* 0x00 */ u8 pad0[0xB4];
+    /* 0xB4 */ s32 fB4;
+} Wk;
+
+typedef struct Rec
+{
+    /* 0x00 */ u8 pad0[8];
+    /* 0x08 */ s32 f8;
+    /* 0x0C */ u8 padC[0x1C - 0xC];
+} Rec;
+
+s32 func_8007C0B0(void)
+{
+    s32 i;
+
+    for (i = 0; i < D_800CDEFC; i++)
+    {
+        D_800C1CD8[((Wk *)D_800CDC64)->fB4].v[i] = ((Rec *)0x1F800000)[i].f8;
+    }
+    return 2;
+}
 
 s32 func_8007C130(void)
 {

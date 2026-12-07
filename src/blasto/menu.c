@@ -6,21 +6,6 @@
 #include "asmpath.h"
 #include "menu.h"
 
-extern char D_80036E50[];
-extern char D_80036E64[];
-extern u8 D_801F4788[];
-extern s32 D_800CDC18;
-extern u8 D_800D4178[];
-extern void func_8003EB94();
-extern void func_80071F8C();
-extern void func_8003AC8C();
-extern void func_8003F114();
-extern void func_80084794();
-extern void func_8008552C();
-extern void func_80088B58();
-extern void func_80066E14();
-extern void func_8006B7A0();
-
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A27C4);
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2A04);
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2C3C);
@@ -33,7 +18,57 @@ INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2F14);
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3440);
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3618);
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3CA8);
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A4F2C);
+
+#define W(T, off) (*(T *)((u8 *)D_800CDC9C + (off)))
+
+void func_800A4F2C(void)
+{
+    if ((D_800100B8 & 0x8000) || D_800CCFC4 != 0)
+    {
+        W(s16, 0x14E) = W(s16, 0x14E) == 0;
+    }
+    if (W(s16, 0x15A) != 0)
+    {
+        W(s16, 0x14C) = 1;
+    }
+    else if (*(s32 *)(W(u8 *, 0x54) + 0x27C) < *(s32 *)(W(u8 *, 0x58) + 0x1F8))
+    {
+        if (W(s16, 0x14E) == 0 && D_800CCFC4 == 0)
+        {
+            func_80073464(0x78666D61, 0x24, -2, -2);
+            func_80073464(0x78666D61, 0x2A, 0x32, -2);
+        }
+        W(s16, 0x14E) = 1;
+        W(s16, 0x14C) = 1;
+    }
+    else
+    {
+        if (W(s16, 0x14E) != 0 && D_800CCFC4 == 0)
+        {
+            func_80075468(0x78666D61, 0x24);
+            func_80073464(0x78666D61, 0x2A, 0x32, -2);
+        }
+        W(s16, 0x14E) = 0;
+        W(s16, 0x14C) = 0;
+    }
+    if ((D_800100B8 & 0x8000) || D_800CCFC4 != 0)
+    {
+        W(s16, 0x14E) = W(s16, 0x14E) == 0;
+    }
+    func_800A2C3C();
+    func_800A2F14();
+    func_800A2F0C();
+    if (D_800CDDEC != 1)
+    {
+        func_800A3CA8();
+    }
+    if (W(s32, 0x60) >= 0x15 && W(s16, 0x164) == 0 && D_800CCFCC == 0)
+    {
+        W(s32, 0x170) = W(s32, 0x170) + 1;
+    }
+}
+
+#undef W
 
 s32 func_800A515C(void)
 {

@@ -29,21 +29,6 @@ s32 D_800CD53C;
 s16 D_800CD540;
 s16 D_800CD542;
 
-extern s32 D_800100B8;
-extern u8 D_800C42DA;
-extern u8 D_800C4CE8;
-extern s32 D_800CD54C[];
-extern s32 D_800CD558[];
-extern char D_800CD568[];
-extern char D_801F4D9C[];
-
-extern void func_80040038(s32 a);
-extern void func_8008B4F8(void);
-extern char D_800D0D70[];
-extern void func_800A14BC(s32 r, s32 g, s32 b);
-extern void func_800A1528(s16 a0, s16 a1, s32 a2, s16 a3, u16 a4, s32 a5);
-extern void func_800A23B0(s32 x, s32 y, char *s, s32 d);
-
 s32 func_80081E8C(void)
 {
     func_80081D58(*(s32 *)(D_800CDC64 + 0x5C), ARG(0), ARG(1), ARG(2), ARG(3));
@@ -321,8 +306,6 @@ s32 func_80082BCC(void)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80082BD4);
-extern char D_800CD234[];
-extern void func_8009BEA4(char *s);
 
 s32 func_80082EC0(void)
 {
@@ -391,16 +374,6 @@ s32 func_80083000(void)
     return 2;
 }
 
-typedef struct SwayDst
-{
-    u8 pad[8];
-    struct
-    {
-        s16 v;
-        s16 pad;
-    } s[6];
-} SwayDst;
-
 void func_80083030(s32 a, s32 id)
 {
     for (; a; a = *(s32 *)a)
@@ -468,20 +441,6 @@ u8 *func_80083364(u8 *o)
     return (u8 *)&D_800CE0A8.slot;
 }
 
-typedef struct Vec4
-{
-    s32 a, b, c, d;
-} Vec4;
-
-extern Vec4 D_8003572C;
-extern s32 D_800CCFA4;
-extern u8 D_800CD25C[];
-extern u8 D_800CD268[];
-extern u8 D_800CD270[];
-extern u8 D_800CD278[];
-extern u8 D_800CD280[];
-extern u8 *func_8006276C(u8 *a, s32 b, s32 c);
-
 void func_800833A8(u8 *o)
 {
     Vec4 v;
@@ -524,7 +483,27 @@ void func_800833A8(u8 *o)
         }
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008361C);
+
+s32 func_8008361C(void)
+{
+    s32 a = ARG(0);
+    s32 d = ARG(1);
+    s32 f;
+
+    if (d < 0x41)
+    {
+        func_80081D58(*(s32 *)(D_800CDC64 + 0x5C), a, d, d >> 1, d >> 2);
+    }
+    else
+    {
+        f = 0x80 - d;
+        func_80081D58(*(s32 *)(D_800CDC64 + 0x5C), a, f, f >> 1, f >> 2);
+    }
+    func_80081BF0(*(s32 *)(D_800CDC64 + 0x5C), a, D_800CD234, (*(s32 *)(D_800CDC9C + 0x60) << 9) & 0x800,
+                  (*(s32 *)(D_800CDC9C + 0x60) << 8) & 0x800, 0x1000, 0x1000);
+    func_80083030(*(s32 *)(D_800CDC64 + 0x5C), a);
+    return 2;
+}
 
 s32 func_800836EC(void)
 {
@@ -586,15 +565,6 @@ s32 func_80083C00(s32 x, s32 y)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80083C44);
-typedef struct FxSlot
-{
-    Quad pos;
-    char pad[0x18];
-    s16 v;
-    s16 pad2;
-} FxSlot;
-
-extern FxSlot D_801F4D74[];
 
 void func_80084424(s32 a, s32 *v)
 {
@@ -618,7 +588,35 @@ void func_800844A0(s32 a, s32 v)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_800844E4);
+s32 func_800844E4(s32 a, s32 x, s32 y, s32 z)
+{
+    FxSlot *slot;
+    u8 *tab;
+    u8 *p;
+    s32 i;
+    s32 r;
+    s32 n = a;
+    s32 m = 1 << (n - 1);
+
+    if (D_800CD2E0 & m)
+    {
+        slot = &D_801F4D74[n];
+        tab = (u8 *)D_800C3C50 + *(s16 *)((u8 *)slot + 0x12) * 0x1C;
+        p = *(u8 **)((u8 *)slot + 0x14);
+        for (i = 0; i < *(s16 *)((u8 *)slot + 0x1A); i++)
+        {
+            r = 0;
+            if (tab[0xC])
+            {
+                r = rand() % (tab[0xC] * 2 + 1) - tab[0xC];
+            }
+            *(s16 *)(p + 0x18) = func_80083C00(x, r);
+            *(s16 *)(p + 0x1A) = func_80083C00(y, r);
+            *(s16 *)(p + 0x1C) = func_80083C00(z, r);
+            p += 0x2C;
+        }
+    }
+}
 
 u8 *func_80084658(u8 *a, u8 *b, u8 *c, s32 d)
 {
@@ -701,7 +699,86 @@ void func_8008552C(void)
 {
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80085534);
+s32 D_800CD2E4;
+
+typedef struct PartEnt
+{
+    u8 pad[6];
+    s16 id;
+    u8 pad2[4];
+} PartEnt;
+
+void func_80085534(u8 *o, u8 *p)
+{
+    u8 *e;
+    PartEnt *base;
+    u8 *s;
+    u8 *tab;
+    s32 i;
+    s16 t;
+
+    if (*(s16 *)(o + 0x38) == 0 && *(s32 *)(o + 0x58) != 0)
+    {
+        if (p == 0)
+        {
+            p = func_80057800(o + 0x1C);
+        }
+        if (*(u8 **)(o + 0x14) != 0)
+        {
+            *(s32 *)(*(u8 **)(o + 0x14) + 0x18) = *(s32 *)(o + 0x18);
+        }
+        if (*(u8 **)(o + 0x18) != 0)
+        {
+            *(s32 *)(*(u8 **)(o + 0x18) + 0x14) = *(s32 *)(o + 0x14);
+        }
+        else
+        {
+            D_800CCC74 = *(u8 **)(o + 0x14);
+        }
+        e = *(u8 **)(o + 0x58);
+        tab = 0;
+        base = (PartEnt *)(e + *(s32 *)(e + 0x78));
+        if (e[0x90] == 0)
+        {
+            tab = *(u8 **)(o + 0x60);
+        }
+        if (*(s32 *)(e + 0x6C) != 0)
+        {
+            for (i = 0; i < *(s32 *)(e + 0x6C); i++)
+            {
+                if (e[0x90] == 0)
+                {
+                    s = tab + (base + i)->id * 0x28;
+                }
+                else
+                {
+                    s = (u8 *)D_800D11E0 + *(s16 *)(*(u8 **)(p + 0x5C) + (base + i)->id * 2) * 0x28;
+                }
+                t = *(u16 *)(s + 0x18) - 1;
+                *(u16 *)(s + 0x18) = t;
+                if (t == 0 && (s[0xF] & 1))
+                {
+                    func_8003D4CC((*(u32 *)(s + 8) >> 20) & 0xF, s[6], s[0xB]);
+                    if (e[0x90] != 0)
+                    {
+                        func_8003DC64((*(u32 *)(s + 8) >> 8) & 0xFFF);
+                    }
+                    else
+                    {
+                        func_8003DCBC((*(u32 *)(s + 8) >> 8) & 0xFFF);
+                    }
+                    s[0xF] &= 0xFC;
+                }
+            }
+        }
+        if (*(s32 *)(o + 0x60) != 0)
+        {
+            func_8009BD9C(*(s32 *)(o + 0x60));
+        }
+        func_8009BD9C(*(s32 *)(o + 0x58));
+        func_8003C8CC(D_800CD2E4, o);
+    }
+}
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80085774);
 
 void func_80085AE4(u8 *o)
@@ -1236,9 +1313,28 @@ s32 func_800874DC(void)
     return 2;
 }
 
-extern char D_800D2F90[];
+Entry *func_80087508(s32 a)
+{
+    s32 i = a & 0x3F;
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80087508);
+    if (i == 0 || i >= 0x3F)
+    {
+        return 0;
+    }
+    if (i - 1 >= 0x20)
+    {
+        if ((1 << (i - 0x21)) & D_800CD3E0)
+        {
+            return (Entry *)(D_800D2F90 + i * 0x48);
+        }
+        return 0;
+    }
+    if ((1 << (i - 1)) & D_800CD3DC)
+    {
+        return (Entry *)(D_800D2F90 + i * 0x48);
+    }
+    return 0;
+}
 
 s32 func_80087584(s32 a, s32 b)
 {
@@ -1252,14 +1348,6 @@ s32 func_80087584(s32 a, s32 b)
     return 1;
 }
 
-extern void func_8008A0F4(void);
-extern u8 D_800D2FF4[];
-typedef struct
-{
-    char *name;
-    u8 pad[16];
-} NameEnt;
-extern NameEnt D_800C3F88[];
 s32 D_800CD300;
 
 void func_800875E0(void)
@@ -1280,7 +1368,26 @@ void func_800875E0(void)
     func_8008A0F4();
     D_800CD300 = 0;
 }
-INCLUDE_ASM(BLASTO_ASM "/effects", func_800876B8);
+
+void func_800876B8(u8 *src, u8 *dst)
+{
+    s32 u = src[0x1D] + *(s16 *)(src + 0x18) * src[0x20];
+    s32 v = src[0x1E] + *(s16 *)(src + 0x1A) * src[0x1F];
+    s32 t;
+
+    dst[0xC] = u;
+    dst[0xD] = v;
+    t = u + src[0x18];
+    dst[0x14] = t - 1;
+    dst[0x15] = v;
+    dst[0x1C] = u;
+    t = v + src[0x1A];
+    dst[0x1D] = t - 1;
+    u += src[0x18];
+    dst[0x24] = u - 1;
+    v += src[0x1A];
+    dst[0x25] = v - 1;
+}
 
 s32 func_80087750(s16 a, s32 b, s32 c)
 {
@@ -1363,7 +1470,20 @@ s32 *func_800879C8(s32 a)
     return (s32 *)e;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_800879F0);
+s32 func_800879F0(s32 a, s32 *pos)
+{
+    Entry *e = func_80087508(a);
+
+    if (e == 0)
+    {
+        return 0;
+    }
+    e->pos[0] = pos[0];
+    e->pos[1] = pos[1];
+    e->pos[2] = pos[2];
+    e->flags &= ~0x200;
+    return 1;
+}
 
 s32 func_80087A58(s32 a)
 {
@@ -1686,9 +1806,6 @@ s32 func_80089A5C(void)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80089ACC);
-extern unsigned int strlen(const char *s);
-extern char *strcpy(char *d, const char *s);
-extern u8 *func_8009BD2C(s32 size, s32 a, s32 b);
 
 s32 func_8008A014(s32 *name)
 {
@@ -1879,7 +1996,101 @@ void func_8008A760(u8 *o)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008A908);
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008AEC0);
+s32 D_800CD400;
+s32 D_800CD404;
+s32 D_800CD410;
+
+s32 D_800CD400;
+s32 D_800CD404;
+s32 D_800CD410;
+
+s32 D_800CD400;
+s32 D_800CD404;
+s32 D_800CD410;
+
+void func_8008AEC0(void)
+{
+    u8 c[3];
+    u8 *p = c;
+    s32 h;
+    s32 a;
+    s32 t;
+
+    if (D_800CD410 != *(s16 *)(*(u8 **)(D_800CDC9C + 0x54) + 0x3E4))
+    {
+        D_800CD400 = 0x46;
+    }
+    if (*(s16 *)(*(u8 **)(D_800CDC9C + 0x54) + 0x3E4) < 0)
+    {
+        *(s16 *)(*(u8 **)(D_800CDC9C + 0x54) + 0x3E4) = 0;
+    }
+    if (*(s16 *)(*(u8 **)(D_800CDC9C + 0x54) + 0x3E4) - D_800CD410 >= 0x65)
+    {
+        D_800CD410 += 0x64;
+    }
+    else
+    {
+        D_800CD410 = *(s16 *)(*(u8 **)(D_800CDC9C + 0x54) + 0x3E4);
+    }
+    if (*(s16 *)(D_800CDC9C + 0x164) != 0)
+    {
+        D_800CD400 = 10;
+    }
+    else if (D_800CD404 != 0)
+    {
+        D_800CD400 = 0x46;
+    }
+    else if (D_800CD400 != 0 && D_800CD410 != 0)
+    {
+        D_800CD400 = D_800CD400 - 1;
+    }
+    else
+    {
+        return;
+    }
+    a = ((D_800CD410 * 10) >> 12) + 1;
+    if (a <= 0)
+    {
+        return;
+    }
+    if (D_800CD410 >= 0x1771)
+    {
+        p[1] = 100;
+        p[0] = 0;
+        p[2] = 0x19;
+    }
+    else
+    {
+        t = 0xF - a;
+        if (D_800CD400 + 1 < 10)
+        {
+            h = ((D_800CD400 * 3681) >> 12) * t;
+        }
+        else
+        {
+            h = t * 9;
+        }
+        p[0] = h;
+        if (D_800CD400 + 1 < 10)
+        {
+            h = ((D_800CD400 * 2863) >> 12) * a;
+        }
+        else
+        {
+            h = a * 7;
+        }
+        p[1] = h;
+        p[2] = h << 1;
+    }
+    if (a == 1)
+    {
+        D_800CD400 = 0x23;
+    }
+    if (func_8008A908(a, 0xCE, 0, p) != 0)
+    {
+        D_800CD400 = 0;
+    }
+}
 s32 D_800CD404;
 s32 D_800CD414;
 s32 D_800CD418;
@@ -1943,7 +2154,6 @@ s32 func_8008B27C(void)
 }
 
 s32 D_800CD424;
-extern char D_800CD420[];
 
 void func_8008B2AC(s32 a)
 {
@@ -1966,7 +2176,6 @@ void func_8008B2AC(s32 a)
 }
 
 s32 D_800CD42C;
-extern char D_800CD428[];
 
 void func_8008B324(s32 a)
 {
@@ -2369,8 +2578,119 @@ s32 func_8008CD6C(void)
 
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008CDB0);
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D12C);
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D1FC);
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D3B4);
+s32 D_800CD5B4;
+s32 D_800CD5B8;
+
+void func_8008D1FC(void)
+{
+    s32 st;
+    u8 *e;
+    s32 n;
+    s32 i;
+    s32 x;
+    SVECTOR v;
+    u8 buf[0x30];
+
+    if (D_800CD5B4 != *(s32 *)(D_800CDC9C + 0x60) - 1)
+    {
+        D_800CD5B8 = 5;
+    }
+    D_800CD5B4 = *(s32 *)(D_800CDC9C + 0x60);
+    if (D_800CD5B8++ < 5)
+    {
+        return;
+    }
+    e = *(u8 **)(D_800CDC9C + 0x54);
+    if (*(s32 *)(D_800CDC9C + 0x90) == 4 && ((st = *(s32 *)(e + 0x298)) != 9 && st != 0 && (u32)(st - 0xD) >= 2))
+    {
+        v.vx = 0;
+        v.vz = 0;
+        v.vy = -0x1F4;
+    }
+    else
+    {
+        v.vy = 0;
+        v.vx = 0;
+        v.vz = 0x1F4;
+    }
+    PushMatrix();
+    func_80095A90(*(s32 *)(D_800CDC9C + 0x54), &v, 0, buf, 0);
+    e = func_8008DED0((s32 *)(*(u8 **)(D_800CDC9C + 0x54) + 0x1F4), (s32 *)buf, 0x1F4, 0x4802, 2);
+    if (e != 0 && func_8008B484((s32)e) != 0)
+    {
+        func_80073464(0x78666D61, 2, func_80074638(0x78666D61, 0, -1), -2);
+        x = D_800CD436;
+        if (x >= 3)
+        {
+            n = 2;
+        }
+        else
+        {
+            n = x - 1;
+        }
+        for (i = n; i > 0; i--)
+        {
+            D_801F4858[i] = D_801F4858[i - 1];
+        }
+        D_801F4858[0] = (s32)e;
+    }
+    PopMatrix();
+    D_800CD5B8 = 0;
+}
+
+s32 D_800CD5BC;
+
+s32 func_8008D3B4(void)
+{
+    s32 v;
+    s32 a;
+    s32 r;
+    s32 b;
+
+    if (D_800CD432 != 0 && (D_800CD5BC & 3) == 0)
+    {
+        a = D_800CDE80 & 0x20;
+        if (a != 0 || (D_800CDC08 & 0x20) == 0)
+        {
+            v = a != 0 ? 0x20 : 8;
+        }
+        else
+        {
+            v = 0x40;
+        }
+        if (v != 8)
+        {
+            if (v == 0x20 && (D_800CD5BC & 0x30) == 0)
+            {
+                v = 0x10;
+            }
+            D_800CD5BC = v;
+            return v;
+        }
+    }
+    else if ((D_800CDC08 & 0x20) == 0 && (D_800CDE80 & 0x20) != 0)
+    {
+        func_80073464(0x78666D61, 0, (func_80074638(0x78666D61, 0, -1) * 41600) >> 16, -2);
+    }
+    b = D_800CDC08 & 0x80;
+    if (b != 0 || (D_800CDE80 & 0x80) == 0)
+    {
+        if ((D_800CDE80 & 0x80) != 0 || b == 0)
+        {
+            r = ((D_800CDE80 & 0x80) != 0) << 1;
+        }
+        else
+        {
+            r = 4;
+        }
+    }
+    else
+    {
+        r = 1;
+    }
+    D_800CD5BC = r;
+    return r;
+}
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D53C);
 
 s32 func_8008DB64(u8 *o, s32 p, s32 n)
@@ -2403,7 +2723,63 @@ s32 func_8008DBC8(u8 *o, s32 p, s32 n)
     return 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008DC60);
+u8 *func_8008DC60(s32 *a, VECTOR *out, s32 id, s32 off)
+{
+    u8 *best = 0;
+    s32 bestDist = 0x27BC86AA;
+    u8 *t = &D_800C42AC[(id & 0xFF) * 0x28];
+    s32 ang = *(s16 *)(t + 2);
+    s32 mask;
+    u8 *e;
+    s32 dist;
+    s32 r;
+    s32 y;
+    VECTOR v;
+    VECTOR w;
+
+    mask = (*(s32 *)(t + 0x20) & 0x20) != 0 ? 1 : 0x4802;
+    for (e = *(u8 **)(D_800CDC9C + 0x44); e != 0; e = *(u8 **)(e + 0x14))
+    {
+        if ((*(s32 *)(e + 0x110) & mask) == 0 || *(s16 *)(e + 0x3E4) <= 0 || *(s16 *)(e + 0x470) != 0)
+        {
+            continue;
+        }
+        func_80087128(a, (s32 *)(e + 0x1F4), (s32 *)&v);
+        dist = func_80086EC4((s32 *)&v);
+        if (dist >= bestDist)
+        {
+            continue;
+        }
+        if (mask != 1 && (r = func_8008DB64(e, id, *(s16 *)(t + 0x14))) != 0)
+        {
+            v.vy -= r;
+        }
+        else
+        {
+            y = v.vy;
+            if (*(s16 *)(e + 0x20E) == 0)
+            {
+                y -= ((s16) * (u16 *)(e + 0x206) >> 1) + ((s16) * (u16 *)(e + 0x206) >> 2);
+            }
+            v.vy = y;
+        }
+        w = v;
+        w.vy = 0;
+        if (!(v.vy < func_80087050((s32 *)&w, ang)))
+        {
+            continue;
+        }
+        if (!(func_80041B8C(&w, out) - off < ((w.vx * w.vx + w.vz * w.vz) * 81 >> 12)))
+        {
+            continue;
+        }
+        func_80087050((s32 *)&v, ang);
+        bestDist = dist;
+        *out = v;
+        best = e;
+    }
+    return best;
+}
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008DED0);
 
 void func_8008E060(u8 *o, s32 k, s32 a, s32 b)
@@ -2456,8 +2832,60 @@ void func_8008FAAC(void)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008FB78);
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80090448);
-extern Quad D_801F4878[];
+
+void func_80090448(s32 arg)
+{
+    s16 s;
+    s16 x;
+    s32 y;
+    s32 v[3];
+
+    x = *(u16 *)&D_800CD51C;
+    s = x > 0 ? x : 1;
+    func_80087A90(arg & 0xFF, x + 8);
+    func_80087A90((arg >> 8) & 0xFF, D_800CD51C + 0xA);
+    y = D_800CD51C;
+    func_80087A90((arg >> 16) & 0xFF, y > 0 ? y * 2 + 0x22 : 0x14);
+
+    func_80087CB0(arg & 0xFF,
+                  D_800CD434 == 2   ? s * 40950 >> 12
+                  : D_800CD434 != 0 ? (0xF - s) * 27300 >> 12
+                                    : 150 - (s * 13650 >> 12),
+                  D_800CD434 == 2   ? (s * 13650 >> 12) + 100
+                  : D_800CD434 != 0 ? 150 - (s * 13650 >> 12)
+                                    : s * 40950 >> 12,
+                  D_800CD434 == 2   ? (s * 13650 >> 12) + 100
+                  : D_800CD434 != 0 ? s * 27300 >> 12
+                                    : 0);
+    func_80087CB0((arg >> 8) & 0xFF,
+                  D_800CD434 == 2   ? (s * 13650 >> 12) + 0x32
+                  : D_800CD434 == 0 ? 250 - (s * 54600 >> 12)
+                                    : 0x32,
+                  D_800CD434 == 2   ? (s * 13650 >> 12) + 0x32
+                  : D_800CD434 != 0 ? 250 - (s * 54600 >> 12)
+                                    : (s * 54600 >> 12) + 0x32,
+                  D_800CD434 == 2   ? 250 - (s * 40950 >> 12)
+                  : D_800CD434 != 0 ? (s * 27300 >> 12) + 0x96
+                                    : (s * 27300 >> 12) + 0x32);
+    func_80087CB0((arg >> 16) & 0xFF,
+                  D_800CD434 == 2   ? s * 27300 >> 12
+                  : D_800CD434 != 0 ? (0xF - s) * 21840 >> 12
+                                    : 0x50,
+                  D_800CD434 == 2   ? s * 27300 >> 12
+                  : D_800CD434 != 0 ? (0xF - s) * 21840 >> 12
+                                    : s * 21840 >> 12,
+                  D_800CD434 == 2   ? (s * 1365 >> 10) + 0x50
+                  : D_800CD434 != 0 ? s * 21840 >> 12
+                                    : 0);
+
+    if (D_800CD51C == 1 || (D_800CD51C > 0 && (*(s32 *)(D_800CDC9C + 0x60) & 3) == 0))
+    {
+        if ((s16)func_80087C40((arg >> 16) & 0xFF, &v[0], &v[1], &v[2]) != 0)
+        {
+            func_80062E50(func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD5D0, D_800CD554, 0), 3, v[0], v[1], v[2]);
+        }
+    }
+}
 s32 D_800CD5E8;
 
 s32 func_80090A3C(u8 *o)
@@ -2600,7 +3028,77 @@ void func_80091FF4(s32 a, s16 b)
     func_8008BAC8(a, b);
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80092018);
+void func_80092018(s32 arg)
+{
+    u8 *e;
+    u8 *best = 0;
+    u8 *second = 0;
+    s32 r;
+    s32 k;
+    s32 c;
+    s32 f;
+
+    for (e = *(u8 **)(D_800CDC9C + 0x48); e != 0; e = *(u8 **)(e + 0x1C))
+    {
+        if (*(s16 *)(e + 0x3E4) <= 0 || *(s16 *)(e + 0x47E) == 0 || *(s32 *)(e + 0x24) != 0 ||
+            (*(s32 *)(e + 0x110) & 0x4802) == 0 || (*(s32 *)(e + 0xC8) & 0x20082) != 0)
+        {
+            continue;
+        }
+        if (best == 0 || *(s32 *)(e + 0x198) < *(s32 *)(best + 0x198))
+        {
+            second = best;
+            best = e;
+        }
+        else if (second == 0 || *(s32 *)(e + 0x198) < *(s32 *)(second + 0x198))
+        {
+            second = e;
+        }
+    }
+    for (e = *(u8 **)(D_800CDC9C + 0x48); e != 0; e = *(u8 **)(e + 0x1C))
+    {
+        f = *(s32 *)(e + 0x110);
+        if (f == 0x80)
+        {
+            continue;
+        }
+        c = *(s32 *)(e + 0xC8);
+        k = c & 0x4000;
+        if (k == 0)
+        {
+            if (*(s16 *)(e + 0x3E4) <= 0 || *(s32 *)(e + 0x24) != 0 || (f & 0x4802) == 0 || (c & 0x20080) != 0)
+            {
+                continue;
+            }
+        }
+        if ((c & 0x4002) != 0 || *(s32 *)(e + 0x64) == 0)
+        {
+            if (k != 0 || (*(s16 *)(e + 0x3E4) -= 0x5DC) <= 0)
+            {
+                func_8006371C(e, 2, arg);
+            }
+            else
+            {
+                func_8006371C(e, 5, arg);
+            }
+        }
+        else
+        {
+            r = func_80062D60((s32)e, D_800CD5F4, D_800CD554, 0);
+            if (r != 0)
+            {
+                if (e == best || (e == second && func_8008B548(0x1E) != 0))
+                {
+                    func_80062E50(r, 4, arg, 1, 1, *(s16 *)(e + 0x47E));
+                }
+                else
+                {
+                    func_80062E50(r, 4, arg, 1, 0, *(s16 *)(e + 0x47E));
+                }
+            }
+        }
+    }
+}
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80092290);
 
 void func_800927A0(void)

@@ -39,4 +39,11 @@ void func_80050FE4(s32 a, s32 *out);
 void func_800510E4(s32 a, s32 *p);
 void func_800512E8(s32 *p);
 
+extern char D_800CCE5C[];
+
+extern void func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32 *), s32 d, s32 *e, s32 f, s32 g, s32 h, char *name,
+                          s32 line, s32 i, s32 j);
+extern void func_800516DC(s32 a);
+extern void func_80051440(char *a, s32 b, char *c);
+
 #endif /* FILENAME_H */

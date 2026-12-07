@@ -6,13 +6,6 @@
 #include "asmpath.h"
 #include "main.h"
 
-extern void func_8009B540(void);
-extern char D_800CCC40[];
-extern char D_800CCC48[];
-extern void func_8003FBF8(u8 *e, s32 a);
-extern Pool *D_800CCE04, *D_800CDC2C, *D_800CCFD4, *D_800CCFD8;
-extern Pool *D_800CCFDC, *D_800CCFE0, *D_800CD220, *D_800CD224, *D_800CCC84;
-extern Pool *D_800CCC80, *D_800CD2E4;
 Pool *D_800CDE4C;
 Pool *D_800CDF04;
 Pool *D_800CDC94;
@@ -31,7 +24,43 @@ void func_800385C0(void)
 {
 }
 
-INCLUDE_ASM(BLASTO_ASM "/main", func_800385C8);
+void func_800385C8(char *name, s32 x, s32 y, s32 w, s32 h)
+{
+    u8 *e;
+    POLY_FT4 *p;
+
+    e = func_8003ECC0(name);
+    if (e != NULL)
+    {
+        p = (POLY_FT4 *)D_800CDD98;
+        setlen(p, 9);
+        ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
+        p->x0 = x;
+        p->y0 = y;
+        p->x1 = x + w;
+        p->y1 = y;
+        p->x2 = x;
+        p->y2 = y + h;
+        p->x3 = x + w;
+        p->y3 = y + h;
+        D_800CDD98 += 0x28;
+        p->r0 = 0xFF;
+        p->g0 = 0xFF;
+        p->b0 = 0xFF;
+        setSemiTrans(p, 1);
+        p->tpage = GetTPage(1, 1, *(u16 *)(e + 2) & 0x3C0, *(s32 *)(e + 4) & 0x300);
+        p->clut = GetClut(0x300, (*(u32 *)(e + 8) >> 8) & 0xFFF);
+        p->u0 = e[7];
+        p->v0 = e[8];
+        p->u1 = e[7] + 0x3F;
+        p->v1 = e[8];
+        p->u2 = e[7];
+        p->v2 = e[8] + 0x1F;
+        p->u3 = e[7] + 0x3F;
+        p->v3 = e[8] + 0x1F;
+        addPrim(D_800CDCC4 + 4, p);
+    }
+}
 INCLUDE_ASM(BLASTO_ASM "/main", func_80038780);
 
 void func_80038984(void)
@@ -78,7 +107,86 @@ void func_80038A18(void)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/main", func_80038ADC);
+s32 D_800CDEA0;
+s32 D_800CDC68;
+s32 D_800CDEC4;
+s32 D_800CCA98;
+
+#define W(T, off) (*(T *)((u8 *)D_800CDC9C + (off)))
+
+void func_80038ADC(s32 *ev)
+{
+    s32 e;
+    u8 *a;
+    u8 *b;
+
+    ResetCallback();
+    D_800CDEA0 = 0;
+    D_800CDC68 = 0;
+    D_800CDEC4 = 0;
+    D_800CDD98 = (u8 *)0x80010100;
+    func_8007CC18();
+    e = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8003B7E8);
+    *ev = e;
+    EnableEvent(e);
+    func_80040168(0x200, 0xF0);
+    VSyncCallback(func_8003EE40);
+    SetDispMask(1);
+    func_8006127C();
+    func_8009CAB0();
+    func_8003DAE0();
+    func_8003B648();
+    func_80051340();
+    W(s32, 0xA4) = 0xDAC;
+    W(s32, 0xA8) = 0x2904;
+    func_800987D8();
+    func_8003B798();
+    func_8007627C();
+    func_80038984();
+    func_80051440(D_800CCBF4, 0x427, D_80034988);
+    func_80037C1C(0xFF, 0xFF, 0xFF);
+    func_800380C8();
+    D_800CDC4C = -1;
+    func_800729E0(0, D_8001001C);
+    func_800729E0(1, D_80010018);
+    func_800729E0(2, D_80010020);
+    func_80070F40(D_80010028);
+    D_800CD148 = D_80010024;
+    func_800A65EC();
+    func_8004D5B8(1);
+    func_80062D60(D_800CDC9C, D_800CCBFC, D_800CCBFC, 0);
+    func_80062D60(D_800CDC9C, D_800CCC04, D_800CCBFC, 0);
+    PushMatrix();
+    func_80062E80();
+    PopMatrix();
+    a = func_8003F728(0, 0);
+    W(u8 *, 0x58) = a;
+    *(void **)(a + 0xA0) = func_80042174;
+    b = func_8003F728(0, D_800CCBE4);
+    W(u8 *, 0x54) = b;
+    *(s32 *)(b + 0x110) = 1;
+    *(void **)(W(u8 *, 0x54) + 0xA0) = func_8004A4A0;
+    func_80079E88(D_800CDC9C);
+    D_800CCA98 = -1;
+    func_80051440(D_800CCBF4, 0x45B, D_80034988);
+    func_80062D60(W(u8 *, 0x54), D_800CCC0C, D_800CCC14, 0);
+    VSync(0);
+    func_8005398C();
+    func_800A617C();
+    func_80066D08();
+    D_800CDDAC = 0x80;
+    SetBackColor(0x64, 0x64, 0x64);
+    SetFarColor(0x10, 0x10, 0x3A);
+    SetFogNear(0xBB8, 0x1F4);
+    func_800A1180(0x190, 0);
+    func_800A11CC(D_800C4CE4, D_80034994, 0);
+    D_800C4CE8 = 0;
+    func_80050E50(0);
+    D_800CDD98 = (u8 *)0x80010100;
+    func_80076EB8();
+}
+
+#undef W
 INCLUDE_ASM(BLASTO_ASM "/main", func_80038E14);
 void func_80039E48(void)
 {
@@ -144,7 +252,171 @@ void func_80039FA8(s32 id)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/main", func_8003A018);
+s32 D_800CDD2C;
+
+#define W(T, off) (*(T *)((u8 *)D_800CDC9C + (off)))
+
+void func_8003A018(Node *n)
+{
+    Obj *o = (Obj *)n;
+    s16 v;
+    s32 t;
+    Obj *list;
+    u8 *e, *nx;
+
+    if (o != NULL && o->f84 != 0)
+    {
+        o->f88 = 0;
+        v = W(s16, 0x16E);
+        if (v != 0 && v == o->id + 1)
+        {
+            W(s16, 0x16E) = 0;
+        }
+        if (W(Obj *, 0x488) == o)
+        {
+            if (((Obj *)D_800CDC6C)->next != NULL)
+            {
+                if (o == (Obj *)D_800CDC6C)
+                {
+                    W(Obj *, 0x488) = ((Obj *)D_800CDC6C)->next;
+                }
+                else
+                {
+                    W(Obj *, 0x488) = (Obj *)D_800CDC6C;
+                }
+            }
+            else
+            {
+                W(Obj *, 0x488) = NULL;
+            }
+        }
+        t = o->f8C;
+        if (t == -1)
+        {
+            func_800578C8(o);
+            t = W(s32, 0x60);
+            o->f84 = 2;
+            o->f8C = t;
+            return;
+        }
+        if (W(s32, 0x60) >= t + 0xA)
+        {
+            func_80039FA8((s32)o);
+            func_8003C3A8(0);
+            func_800566B8(o);
+            func_8006B390(1, o);
+            D_800CDD2C = W(s32, 0x60);
+            func_800512E8(&o->f30);
+            for (e = W(u8 *, 0x48); e != NULL; e = nx)
+            {
+                nx = *(u8 **)(e + 0x1C);
+                if (*(Obj **)(e + 0x48) == o && *(s16 *)(e + 0x470) == 0 && *(s32 *)(e + 0x2C) != W(s32, 0x54))
+                {
+                    func_8003FBF8(e, 0);
+                }
+            }
+            if (o == (Obj *)D_800CDC6C)
+            {
+                list = o->next;
+                D_800CDC6C = (Node *)list;
+                if (list != NULL)
+                {
+                    list->prev = NULL;
+                }
+            }
+            else
+            {
+                if (o->prev != NULL)
+                {
+                    o->prev->next = o->next;
+                }
+                if (o->next != NULL)
+                {
+                    o->next->prev = o->prev;
+                }
+            }
+            func_80067804(o);
+            if (o->f60 != 0)
+            {
+                func_8009BD9C(o->f60);
+                o->f60 = 0;
+            }
+            if (o->f34 != 0)
+            {
+                func_8009BD9C(o->f34);
+                o->f34 = 0;
+            }
+            if (o->f24 != 0)
+            {
+                func_8009BD9C(o->f24);
+                o->f24 = 0;
+            }
+            if (o->f2C != 0)
+            {
+                func_8009BD9C(o->f2C);
+                o->f2C = 0;
+            }
+            if (o->f38 != 0)
+            {
+                func_8009BD9C(o->f38);
+                o->f38 = 0;
+            }
+            if (o->tab != NULL)
+            {
+                func_8003C8CC(D_800CDC94, o->tab);
+                o->tab = NULL;
+            }
+            if (o->f20 != 0)
+            {
+                func_8009BD9C(o->f20);
+                o->f20 = 0;
+            }
+            if (o->f40 != 0)
+            {
+                func_8009BD9C(o->f40);
+                o->f40 = 0;
+            }
+            if (o->f44 != 0)
+            {
+                func_8009BD9C(o->f44);
+                o->f44 = 0;
+            }
+            if (o->f4C != 0)
+            {
+                func_8009BD9C(o->f4C);
+                o->f4C = 0;
+            }
+            if (o->f50 != 0)
+            {
+                func_8009BD9C(o->f50);
+                o->f50 = 0;
+            }
+            if (o->f54 != 0)
+            {
+                func_8009BD9C(o->f54);
+                o->f54 = 0;
+            }
+            func_80063878(o);
+            if (o->f58 != 0)
+            {
+                func_8003CAF4(&o->f58);
+            }
+            func_800549A8(o);
+            o->f3C = 0;
+            func_8003C8CC(D_800CDF04, o);
+            if (D_800CDC6C != NULL)
+            {
+                W(s32, 0x184) = ((Obj *)D_800CDC6C)->id;
+            }
+            if (o->f64 != 0)
+            {
+                func_8009BD9C(o->f64);
+            }
+        }
+    }
+}
+
+#undef W
 
 Node *func_8003A424(s32 id)
 {
@@ -177,8 +449,116 @@ Node *func_8003A460(char *name)
 
 INCLUDE_ASM(BLASTO_ASM "/main", func_8003A4E0);
 INCLUDE_ASM(BLASTO_ASM "/main", func_8003A5F0);
-INCLUDE_ASM(BLASTO_ASM "/main", func_8003AA70);
-INCLUDE_ASM(BLASTO_ASM "/main", func_8003AC8C);
+s32 D_800CCC50;
+
+Obj *func_8003AA70(s32 id)
+{
+    Obj *o;
+    Obj *p;
+    s32 i, t, k;
+
+    o = (Obj *)func_8003C85C(D_800CDF04);
+    o->f24 = 0;
+    o->f2C = 0;
+    o->f30 = 0;
+    o->f34 = 0;
+    o->f38 = 0;
+    o->id = id;
+    t = *(s32 *)((u8 *)D_800CDC9C + 0x60);
+    o->owner = D_800CDC9C;
+    k = D_800CCC50;
+    o->f48 = 0;
+    o->f8C = -1;
+    o->f60 = 0;
+    o->f38 = 0;
+    o->f108 = 0;
+    D_800CCC50 = k + 1;
+    o->serial = k;
+    o->f94 = -2;
+    o->f98 = -2;
+    o->f80 = t;
+    o->tab = func_8003C85C(D_800CDC94);
+    o->f20 = func_8009BDC0(0x6C, 1);
+    o->f40 = func_8009BDC0(0x10, 0x96);
+    o->f44 = func_8009BDC0(8, 0x40);
+    o->f4C = func_8009BDC0(2, 0x40);
+    o->f50 = func_8009BDC0(1, 0x200);
+    o->f12C = 0;
+    func_800A5588(o);
+    for (i = 0; i < 0x64; i++)
+    {
+        *(s16 *)((i * 0x34 + (s32)o->tab) + 0x24) = -1;
+        *(s16 *)((i * 0x34 + (s32)o->tab) + 0x28) = -1;
+    }
+    p = (Obj *)D_800CDC6C;
+    o->next = NULL;
+    o->prev = NULL;
+    o->f88 = 1;
+    if (p != NULL)
+    {
+        while (p->next != NULL)
+        {
+            p = p->next;
+        }
+        p->next = o;
+        o->prev = p;
+    }
+    if (strlen(D_800BFB50[id]) < 8)
+    {
+        func_80062D60(o, D_800BFB50[id], D_800CCC54, 0);
+    }
+    else
+    {
+        func_80062D60(o, D_800BFB50[id] + 1, D_800CCC54, 0);
+    }
+    o->f80 = *(s32 *)((u8 *)D_800CDC9C + 0x60);
+    if (func_800A2760(o->id) != 0)
+    {
+        *(s16 *)((u8 *)D_800CDC9C + 0x16E) = o->id + 1;
+    }
+    func_8009B3A0();
+    return o;
+}
+
+s32 func_8003AC8C(s32 unused, s32 ret, MATRIX *out)
+{
+    MATRIX mm[2];
+    u8 *w;
+
+    if (*(s32 *)((u8 *)D_800CDC9C + 0x60) >= 0x14)
+    {
+        func_800618E0();
+        func_8003B468();
+    }
+    w = (u8 *)D_800CDC9C;
+    D_801F85D8.m[0][0] = *(u16 *)(w + 0xE0);
+    D_801F85DE = *(u16 *)(w + 0xE2);
+    D_801F85E4 = *(u16 *)(w + 0xE4);
+    D_801F85DA = *(u16 *)(w + 0xE6);
+    D_801F85E0 = *(u16 *)(w + 0xE8);
+    D_801F85E6 = *(u16 *)(w + 0xEA);
+    D_801F85DC = *(u16 *)(w + 0xEC);
+    D_801F85E2 = *(u16 *)(w + 0xEE);
+    D_801F85E8 = *(u16 *)(w + 0xF0);
+    SetLightMatrix(&D_800D4148);
+    SetColorMatrix(&D_801F85D8);
+    RotMatrixYXZ((SVECTOR *)((u8 *)D_800CDC9C + 0x3C), &mm[1]);
+    ScaleMatrix(&mm[1], (VECTOR *)((u8 *)D_800CDC9C + 0x24));
+    *out = mm[1];
+    out->m[0][1] = mm[1].m[1][0];
+    out->m[0][2] = mm[1].m[2][0];
+    out->m[1][2] = mm[1].m[2][1];
+    out->m[1][0] = mm[1].m[0][1];
+    out->m[2][0] = mm[1].m[0][2];
+    out->m[2][1] = mm[1].m[1][2];
+    D_800BFC40.vx = 0;
+    D_800BFC40.vy = 0;
+    D_800BFC40.vz = 0;
+    TransMatrix(out, &D_800BFC40);
+    SetRotMatrix(out);
+    SetTransMatrix(out);
+    return ret;
+}
 INCLUDE_ASM(BLASTO_ASM "/main", func_8003AE68);
 
 void func_8003B468(void)

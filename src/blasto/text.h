@@ -59,4 +59,8 @@ void func_800A25D8(u8 *str, u8 *out);
 s32 func_800A2654(u8 c);
 s32 func_800A2760(s32 key);
 
+extern s32 func_80061190(s32 a, s32 b);
+extern s32 func_8007798C(void);
+extern void func_80073464(s32 a, s32 b, s32 c, s32 d);
+
 #endif /* TEXT_H */

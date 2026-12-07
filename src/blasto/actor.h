@@ -35,8 +35,6 @@ extern void func_8004D5E0(void *a, void *b);
 
 extern void func_8004D6A4(s32 a);
 
-extern void func_80066900(s32 a);
-
 extern void func_8007A8A4(s32 a, s32 b);
 
 extern s32 func_80041C48(s32 a, s32 b);
@@ -48,8 +46,6 @@ extern void func_8007A98C(s32 a, s32 b);
 extern u8 *func_800589CC(void *p, s32 n);
 
 extern void func_8004BE8C(u8 *p);
-
-extern void func_8004127C(s32 a, s32 b);
 
 extern void func_80062D60(s32 a, u8 *b, u8 *c, s32 d);
 
@@ -115,10 +111,144 @@ void func_8004D588(void);
 void func_8004D5A8(void);
 void func_8004D5B0(void);
 void func_8004D5B8(void);
-void func_8004D5C0(void);
-void func_8004D5C8(void);
+s32 func_8004D5C0();
+void func_8004D5C8();
 void func_8004D5D0(void);
 void func_8004D5D8(void);
 void func_8004DA68(u8 *a, s32 b);
+
+typedef struct Slot
+{
+    /* 0x0 */ s32 a;
+    /* 0x4 */ s32 b;
+    /* 0x8 */ s32 c;
+    /* 0xC */ s32 d;
+} Slot;
+
+typedef struct Actor
+{
+    /* 0x000 */ u8 pad0[0xD0];
+    /* 0x0D0 */ s32 f0D0;
+    /* 0x0D4 */ u8 pad0D4[0x114 - 0xD4];
+    /* 0x114 */ s32 v114[4];
+    /* 0x124 */ u8 pad124[0x16C - 0x124];
+    /* 0x16C */ s32 f16C;
+    /* 0x170 */ s32 f170;
+    /* 0x174 */ s32 f174[3];
+    /* 0x180 */ u8 pad180[0x184 - 0x180];
+    /* 0x184 */ s32 pos[3];
+    /* 0x190 */ u8 pad190[0x1F4 - 0x190];
+    /* 0x1F4 */ s32 f1F4[3];
+    /* 0x200 */ u8 pad200[0x224 - 0x200];
+    /* 0x224 */ s32 f224;
+    /* 0x228 */ s32 f228;
+    /* 0x22C */ s32 f22C;
+    /* 0x230 */ u8 pad230[0x2B4 - 0x230];
+    /* 0x2B4 */ s32 f2B4;
+    /* 0x2B8 */ u8 pad2B8[0x37C - 0x2B8];
+    /* 0x37C */ u32 flags;
+    /* 0x380 */ u32 flags2;
+    /* 0x384 */ s16 f384;
+} Actor;
+
+typedef struct Obj
+{
+    /* 0x000 */ u8 pad0[0x60];
+    /* 0x060 */ s32 f60;
+    /* 0x064 */ u8 pad64[0xC8 - 0x64];
+    /* 0x0C8 */ s32 fC8;
+    /* 0x0CC */ u8 padCC[0x224 - 0xCC];
+    /* 0x224 */ s32 f224;
+    /* 0x228 */ u8 pad228[0x22C - 0x228];
+    /* 0x22C */ s32 f22C;
+    /* 0x230 */ u8 pad230[0x23C - 0x230];
+    /* 0x23C */ s16 f23C;
+    /* 0x23E */ u8 pad23E[0x240 - 0x23E];
+    /* 0x240 */ s16 f240;
+    /* 0x242 */ u8 pad242[0x288 - 0x242];
+    /* 0x288 */ s32 f288;
+    /* 0x28C */ u8 pad28C[0x2B4 - 0x28C];
+    /* 0x2B4 */ s32 f2B4;
+    /* 0x2B8 */ u8 pad2B8[0x384 - 0x2B8];
+    /* 0x384 */ s16 f384;
+    /* 0x386 */ u8 pad386[0x394 - 0x386];
+    /* 0x394 */ s16 f394;
+} Obj;
+
+typedef struct Game
+{
+    /* 0x000 */ u8 pad0[0x54];
+    /* 0x054 */ Obj *obj;
+    /* 0x058 */ u8 pad58[0x328 - 0x58];
+    /* 0x328 */ s32 f328;
+    /* 0x32C */ u8 pad32C[0x474 - 0x32C];
+    /* 0x474 */ s32 f474;
+} Game;
+
+typedef struct Act
+{
+    /* 0x000 */ u8 pad0[0x1C];
+    /* 0x01C */ struct Act *next;
+    /* 0x020 */ u8 pad20[0x2C - 0x20];
+    /* 0x02C */ u8 *target;
+    /* 0x030 */ u8 pad30[0xA0 - 0x30];
+    /* 0x0A0 */ void (*update)(struct Act *);
+    /* 0x0A4 */ u8 padA4[0x100 - 0xA4];
+    /* 0x100 */ s32 f100;
+    /* 0x104 */ s32 f104;
+    /* 0x108 */ s32 f108;
+    /* 0x10C */ u8 pad10C[0x110 - 0x10C];
+    /* 0x110 */ s32 f110;
+    /* 0x114 */ u8 pad114[0x168 - 0x114];
+    /* 0x168 */ s32 f168;
+    /* 0x16C */ u8 pad16C[0x198 - 0x16C];
+    /* 0x198 */ s32 f198;
+    /* 0x19C */ s32 f19C;
+    /* 0x1A0 */ s32 f1A0;
+    /* 0x1A4 */ u8 pad1A4[0x1E4 - 0x1A4];
+    /* 0x1E4 */ s32 f1E4[3];
+    /* 0x1F0 */ u8 pad1F0[0x1F4 - 0x1F0];
+    /* 0x1F4 */ s32 f1F4[3];
+    /* 0x200 */ u8 pad200[0x20A - 0x200];
+    /* 0x20A */ s16 f20A;
+    /* 0x20C */ u8 pad20C[0x27C - 0x20C];
+    /* 0x27C */ s32 f27C;
+    /* 0x280 */ u8 pad280[0x37C - 0x280];
+    /* 0x37C */ s32 f37C;
+    /* 0x380 */ u8 pad380[0x394 - 0x380];
+    /* 0x394 */ s16 f394;
+    /* 0x396 */ s16 f396;
+    /* 0x398 */ u8 pad398[0x470 - 0x398];
+    /* 0x470 */ s16 f470;
+    /* 0x472 */ u8 pad472[0x482 - 0x472];
+    /* 0x482 */ u16 f482;
+} Act;
+
+typedef struct Node
+{
+    /* 0x00 */ u8 pad0[2];
+    /* 0x02 */ u16 tblOff;
+    /* 0x04 */ u16 child;
+    /* 0x06 */ u8 end;
+    /* 0x07 */ u8 pad7[0x1C - 7];
+} Node;
+
+extern s32 D_801F486C;
+extern s32 D_801F4214;
+extern void func_8009B3A0();
+extern Act *D_800CCFA0;
+extern s32 func_8005EE74();
+extern void func_8004B634();
+extern s32 D_800BFDA4[3];
+extern void func_80042288(Act *p);
+extern s32 D_800CDC40;
+extern s32 D_800CDC44;
+extern void func_8005DA28();
+extern void func_80040038();
+extern void func_8004AB10(u8 *p);
+extern s32 func_8007798C();
+extern void func_80078260();
+extern void func_80073464();
+extern void func_80083C44();
 
 #endif /* ACTOR_H */

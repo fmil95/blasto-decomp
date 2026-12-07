@@ -79,8 +79,6 @@ typedef struct Actor
     s32 unk450;
 } Actor;
 
-s32 func_8008CD6C(void);
-
 extern void func_8008B988(void *a, s16 b);
 
 extern void func_8008BAC8(void *a, s16 b);
@@ -128,5 +126,26 @@ s32 func_80095A88(void);
 void func_80095A90(s32 a0, SVECTOR *v, s32 a2, VECTOR *out, s32 a4);
 s32 func_80095C48(void);
 s32 func_800961DC(void);
+
+extern s32 D_800CD400;
+extern u8 D_800C42B0[];
+extern char D_800CD61C[];
+extern char D_800CD554[];
+extern s32 func_80062D60(void *a, char *b, char *c, s32 d);
+extern void func_80062E50(s32 a, s32 b, s32 c);
+extern s32 func_8007798C(void);
+extern void func_80073464(s32, s32, s32, s32);
+extern s32 func_8008DED0(u8 *a, u8 *b, s16 c, s32 d, s32 e);
+extern char *D_800C4800[];
+extern s32 func_80041B8C(void *a, void *b);
+extern SVECTOR D_800CD654;
+extern s32 func_80097FE0();
+extern void func_80097F9C();
+extern void func_80083C44(s32, VECTOR *, s32, s32);
+extern void func_80087A90();
+extern void func_80087CB0();
+extern u8 *D_800CDCC4;
+extern s16 D_800CDD42;
+extern char D_800CD4B8[];
 
 #endif /* ACTORDRAW_H */

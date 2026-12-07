@@ -30,4 +30,6 @@ void func_800402E8(s32 w, s32 h);
 void func_8004040C(u_long *ot);
 void func_800404DC(u_long *ot);
 
+extern s32 func_8005F568(VECTOR *a0, SVECTOR *a1, u8 *a2);
+
 #endif /* DISPLAY_H */

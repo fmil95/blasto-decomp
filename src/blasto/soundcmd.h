@@ -54,7 +54,7 @@ void func_80073360(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f);
 
 void func_80097F9C(void);
 
-void func_80098ED4(s32 a, s16 b);
+void func_80098ED4(s32 a, s32 b);
 
 extern u8 D_800C498C[];
 
@@ -122,5 +122,17 @@ s32 func_8009A430(void);
 s32 func_8009B274(void);
 void func_8009B2A8(void);
 void func_8009B328(s32 i);
+
+extern s32 D_800CD6C4;
+extern u8 D_800C4974[];
+extern u8 D_800C4968[];
+extern u8 D_800C4980[];
+extern u8 D_800CD6E8;
+extern u8 D_800CD6E4;
+extern u8 D_800CD6EC;
+extern s32 D_800CD880;
+extern s32 D_800CD87C;
+
+void func_80078824(s32 a0, s32 a1, u8 *a2, s32 a3, u8 *a4, s32 a5, s32 a6);
 
 #endif /* SOUNDCMD_H */

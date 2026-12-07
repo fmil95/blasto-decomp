@@ -42,8 +42,6 @@ extern MATRIX D_801F4788;
 
 void func_80083030(s32 a, s32 b);
 
-extern s32 D_800CCD08;
-
 s32 func_800752C4(s32 a, s32 b, s32 c);
 
 void func_8007514C(s32 a, s32 b, s32 c, s32 d, s32 e);
@@ -105,8 +103,6 @@ extern Slots D_800CE0A8;
 u8 *func_800589CC(u8 *o, s32 b);
 
 void func_8008B584(void);
-
-extern u8 *D_800CDD98;
 
 extern u8 *D_800CDCC4;
 
@@ -312,7 +308,6 @@ s32 func_8008B27C(void);
 s32 func_8008B3D8(void);
 s32 func_8008B404(void);
 s32 func_8008B424(void);
-void func_8008B460(void);
 s32 func_8008B484(s32 v);
 void func_8008B6E4(s32 a, s32 b, s32 c);
 void func_8008B76C(void);
@@ -326,7 +321,6 @@ void func_8008C050(s32 a);
 void func_8008C100(s32 mod, s16 id);
 void func_8008C6C4(u8 *o, u8 *target, s32 i);
 void func_8008C7F0(s32 a, s32 b);
-s32 func_8008CD6C(void);
 s32 func_8008DB64(u8 *o, s32 p, s32 n);
 s32 func_8008DBC8(u8 *o, s32 p, s32 n);
 void func_8008E060(u8 *o, s32 k, s32 a, s32 b);
@@ -339,5 +333,81 @@ void func_8009197C(s32 a, u8 *o, s32 c, u8 *vec, s32 *e, s32 f);
 void func_80091FF4(s32 a, s16 b);
 void func_800927A0(void);
 void func_800927F8(s32 *px, s32 *py, s32 sx, s32 sy, s32 *obj, u8 *cam);
+
+typedef struct SwayDst
+{
+    u8 pad[8];
+    struct
+    {
+        s16 v;
+        s16 pad;
+    } s[6];
+} SwayDst;
+
+typedef struct FxSlot
+{
+    Quad pos;
+    char pad[0x18];
+    s16 v;
+    s16 pad2;
+} FxSlot;
+
+extern s32 D_800100B8;
+extern u8 D_800C42DA;
+extern u8 D_800C4CE8;
+extern s32 D_800CD54C[];
+extern s32 D_800CD558[];
+extern char D_800CD568[];
+extern char D_801F4D9C[];
+extern void func_80040038(s32 a);
+extern char D_800D0D70[];
+extern void func_800A14BC(s32 r, s32 g, s32 b);
+extern void func_800A1528(s16 a0, s16 a1, s32 a2, s16 a3, u16 a4, s32 a5);
+extern void func_800A23B0(s32 x, s32 y, char *s, s32 d);
+extern char D_800CD234[];
+extern void func_8009BEA4(char *s);
+typedef struct Vec4
+{
+    s32 a, b, c, d;
+} Vec4;
+
+extern Vec4 D_8003572C;
+extern s32 D_800CCFA4;
+extern u8 D_800CD25C[];
+extern u8 D_800CD268[];
+extern u8 D_800CD270[];
+extern u8 D_800CD278[];
+extern u8 D_800CD280[];
+extern u8 *func_8006276C(u8 *a, s32 b, s32 c);
+extern void func_80081BF0();
+extern FxSlot D_801F4D74[];
+extern char D_800C3C50[];
+extern u8 *D_800CCC74;
+extern char D_800D11E0[];
+extern u8 *func_80057800(u8 *p);
+extern void func_8003C8CC();
+extern void func_8003DC64(s32 a);
+extern void func_8003DCBC(s32 a);
+extern char D_800D2F90[];
+extern void func_8008A0F4(void);
+extern u8 D_800D2FF4[];
+typedef struct
+{
+    char *name;
+    u8 pad[16];
+} NameEnt;
+
+extern NameEnt D_800C3F88[];
+extern unsigned int strlen(const char *s);
+extern char *strcpy(char *d, const char *s);
+extern u8 *func_8009BD2C(s32 size, s32 a, s32 b);
+extern char D_800CD420[];
+extern char D_800CD428[];
+extern s16 func_80074638();
+extern u8 *func_8008DED0(s32 *a, s32 *b, s16 c, s16 mask, s32 mode);
+extern u32 D_800CDC08;
+extern s32 D_800CD5D0[];
+extern Quad D_801F4878[];
+extern s32 D_800CD5F4[];
 
 #endif /* EFFECTS_H */

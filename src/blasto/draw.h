@@ -11,4 +11,9 @@
 
 extern void func_8003FBF8(void *a, s32 b);
 
+extern u8 *D_800CDC64;
+
+extern void func_80087CB0(s32 a, s32 b, s32 c, s32 d);
+extern s32 func_80040038(u8 *p);
+
 #endif /* DRAW_H */

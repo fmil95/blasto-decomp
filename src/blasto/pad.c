@@ -219,8 +219,6 @@ s32 func_800609EC(void)
     return 2;
 }
 
-extern s32 func_8007A5EC(u8 *a, s32 b, s32 c);
-
 s32 func_80060A28(void)
 {
     u8 *g = D_800CDC9C;
@@ -390,9 +388,6 @@ s32 func_80060DD8(void)
     func_80060E0C();
     return 2;
 }
-
-extern s32 D_801F20A8;
-extern s32 D_800CCCD0;
 
 void func_80060E0C(void)
 {
@@ -607,7 +602,6 @@ s32 func_800613E0(s32 port)
     }
     return 0;
 }
-extern s32 D_801F3948[];
 
 s32 func_80061448(s32 val, s32 port)
 {

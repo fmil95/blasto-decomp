@@ -6,20 +6,8 @@
 #include "asmpath.h"
 #include "bground.h"
 
-typedef struct Quad
-{
-    s32 a, b, c, d;
-} Quad;
-
 s32 D_800CD02C;
 s32 D_800CD030;
-extern char D_800CD03C[];
-extern char D_800351D8[];
-extern char D_800351F4[];
-extern void func_8006A0E4(Quad q);
-extern void func_80067180(s32 a, s32 *b);
-extern s32 *func_8003C85C(s32 pool);
-extern void func_80052780(char *a, void *cb, void *b, s32 c, char *d, s32 e, s32 f, s32 g, s32 h);
 
 void func_800671CC(char *name, s32 id)
 {
@@ -150,13 +138,6 @@ s32 func_80067564(char *a)
     }
     return -1;
 }
-
-extern Slot D_800D11EF[];
-extern Slot D_800D11F8[];
-extern Slot D_800D11FA[];
-extern char D_80035200[];
-extern char D_80035224[];
-extern char D_80035240[];
 
 s32 func_800675D0(char *a)
 {

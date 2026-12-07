@@ -130,11 +130,6 @@ void func_80050FE4(s32 a, s32 *out)
     *out = a ? 1 : -1;
 }
 
-extern char D_800CCE54[];
-extern void func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32 *), s32 d, s32 *e, s32 f, s32 g, s32 h, char *name,
-                          s32 line, s32 i, s32 j);
-extern void func_800516DC(s32 a);
-
 void func_80050FF8(char *name, s32 a1, s32 a2, s32 a3, s32 *out, s32 h)
 {
     char buf[0x40];
@@ -172,9 +167,6 @@ void func_80051130(s32 a0, s32 *a1)
     func_8009BC28(a1[0], a0 + *(s32 *)(D_800CCE34 + 0x40), a1[1]);
 }
 s32 D_800CCE08;
-extern char D_800CCE5C[];
-extern void func_80051440(char *a, s32 b, char *c);
-extern s32 *func_8003C85C(s32 pool);
 
 void func_80051168(s32 h, void *p, s32 size)
 {

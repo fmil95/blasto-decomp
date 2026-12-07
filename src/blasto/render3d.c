@@ -8,10 +8,82 @@
 
 Pool *D_800CDC2C;
 
+extern void func_8003D4CC();
+extern void func_8009BD9C();
+
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004DAAC);
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004DE64);
+
+void func_8004DE64(Shape *n)
+{
+    s32 i;
+    ShapeEnt *e;
+    ShapeEnt *ents;
+
+    if (n->prev != NULL)
+    {
+        n->prev->next = n->next;
+    }
+    if (n->next != NULL)
+    {
+        n->next->prev = n->prev;
+    }
+    else
+    {
+        D_800CCC74 = (u8 *)n->prev;
+    }
+    ents = n->ents;
+    if (ents != NULL)
+    {
+        i = 0;
+        while (i < n->count)
+        {
+            e = &ents[i];
+            if (e->fC.b[3] & 1)
+            {
+                func_8003D4CC((e->f8.w >> 20) & 0xF, e->f4.b[2], e->f8.b[3]);
+                func_8003DC64((e->f8.w >> 8) & 0xFFF);
+            }
+            i++;
+        }
+    }
+    if (n->ents != NULL)
+    {
+        func_8009BD9C(n->ents);
+    }
+    func_8009BD9C(n->mem54);
+    func_8003C8CC(D_800CD2E4, n);
+}
+
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004DF88);
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E1AC);
+
+void func_8004E1AC(u8 *p, u32 flags)
+{
+    s32 i;
+    s32 j;
+    s32 mask;
+    u8 *q;
+    u8 *cur;
+
+    if (p != NULL)
+    {
+        i = 0;
+        mask = (flags & 1) << 1;
+        q = p;
+        p += *(s32 *)(p + 0x90);
+        do
+        {
+            j = 0;
+            while (j < ((s32 *)q)[6 + i])
+            {
+                j++;
+                (p + D_800BFE04[i])[3] = D_800BFD24[i] | mask;
+                p += D_800BFDB4[i];
+            }
+            i++;
+        } while (i < 20);
+    }
+}
+
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E24C);
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E4F4);
 

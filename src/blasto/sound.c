@@ -14,9 +14,6 @@ s16 D_800CD0F8;
 
 s16 D_800CD100;
 
-extern char D_80035368[];
-extern char D_80035384[];
-
 BankEntry *D_800CD0C4; /* entries of the bank being played */
 
 Bank *D_800CD0C8; /* bank being played */
@@ -657,9 +654,6 @@ s16 func_80075E40(s32 arg0, s32 arg1, s32 arg2)
     }
     return ret;
 }
-extern s32 D_801F9B30;
-extern s16 D_801F9B1A;
-extern s32 D_801F9B1C;
 
 Node *func_80075EB0(a, b, c)
 s16 a;
@@ -702,6 +696,7 @@ s16 c;
     }
     return n->next;
 }
+
 void *func_8007600C(a, b, c)
 s16 a;
 s32 b;

@@ -33,8 +33,6 @@ extern void *func_8009BD2C(s32 size, s32 a, s32 b);
 
 extern void func_8003C8CC(Pool *pool, PoolItem *item);
 
-extern void *func_8003C85C(Pool *pool);
-
 typedef struct Link
 {
     /* 0x00 */ struct Link *aNext;
@@ -69,8 +67,6 @@ extern s32 D_800CDE78;
 extern void func_80075468(s32 a, s32 b);
 
 extern struct Link *func_8003CB50(struct Link **h, s32 a, s32 b, s32 id);
-
-extern s32 D_800CDC18;
 
 extern u32 *D_800CDCC4;
 
@@ -113,5 +109,31 @@ s32 func_8003D328(u8 *a, char *name);
 s32 func_8003D3C0(void);
 void func_8003D4BC(void);
 void func_8003D4C4(void);
+
+typedef struct ScriptHdr
+{
+    u32 flags;
+    u32 *a;
+    u32 *b;
+    u32 *c;
+    u32 *d;
+} ScriptHdr;
+typedef struct Tbl16
+{
+    u8 b[16];
+} Tbl16;
+
+extern Tbl16 D_80034AB4;
+extern u16 D_800CCCAC[];
+
+extern u8 *func_80057800();
+extern void func_8004DE64();
+extern void func_8005504C();
+extern void func_80085534();
+extern void func_80054F94();
+extern void func_80077EA4(s32 a, s32 b, s32 c, s32 d);
+extern s16 func_80074638();
+extern void func_8003C710();
+extern u8 *func_80054A9C();
 
 #endif /* OBJECTS_H */

@@ -8,36 +8,7 @@
 
 s32 D_800CDC30;
 
-typedef struct BlfInfo
-{
-    /* 0x00 */ u8 pad0[0x40];
-    /* 0x40 */ s32 count;
-} BlfInfo;
-
-typedef struct BlfNode
-{
-    /* 0x00 */ u8 pad0[0x14];
-    /* 0x14 */ struct BlfNode *next;
-    /* 0x18 */ u8 pad18[0x78 - 0x18];
-    /* 0x78 */ s32 type;
-    /* 0x7C */ u8 pad7C[0x88 - 0x7C];
-    /* 0x88 */ s32 val;
-} BlfNode;
-
 BlfNode *D_800CDC6C;
-
-typedef struct BlfObj
-{
-    /* 0x00 */ u8 pad0[0x20];
-    /* 0x20 */ BlfInfo *info;
-    /* 0x24 */ u8 pad24[0x5C - 0x24];
-    /* 0x5C */ s16 *tbl;
-    /* 0x60 */ u8 *items;
-} BlfObj;
-
-extern s16 func_800675D0(u8 *item);
-extern void func_800676A4(u8 *item);
-extern void *func_8009BD2C(s32 size, s32 a, s32 b);
 
 void func_8006776C(BlfObj *obj)
 {
@@ -94,8 +65,6 @@ s32 func_80068368(void *a)
     }
     return 0;
 }
-
-extern u8 *func_8003B5A0(s32 id);
 
 s32 func_800683B0(s32 unused, s32 *args)
 {
@@ -172,16 +141,37 @@ void func_8006885C(s32 a, s32 b)
     func_800529D8(func_800685F8, a, b);
 }
 
-typedef struct BlfGrid
-{
-    /* 0x00 */ s32 w;
-    /* 0x04 */ s32 pad4;
-    /* 0x08 */ s32 h;
-} BlfGrid;
-
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006888C);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068910);
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068AE4);
+
+s32 func_80068AE4(Grid *g, s32 x, s32 y)
+{
+    s32 k;
+    s8 *f;
+    s32 xx;
+    s32 yy;
+    Cell12 *c;
+
+    if (*(s32 *)((u8 *)g + 0x84) != 1)
+    {
+        return -1;
+    }
+    k = 0;
+    for (xx = x; xx < x + 2; xx++)
+    {
+        for (yy = y; yy < y + 2; yy++, k++)
+        {
+            s32 row = yy * g->dims[0];
+
+            c = g->cells + row + xx;
+            if (c->unk4 > 0x60 && *((f = (s8 *)g->flags + row * 4 + 2 * (2 * xx)) + 3) == 0)
+            {
+                return k;
+            }
+        }
+    }
+    return -1;
+}
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068BC4);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068C98);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068DB8);
@@ -201,21 +191,8 @@ void func_800694E0(s32 a, s32 *b)
 
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069530);
 
-typedef struct BlfCmd
-{
-    /* 0x00 */ u32 *dst;
-    /* 0x04 */ s32 x;
-    /* 0x08 */ s32 y;
-    /* 0x0C */ s32 id;
-    /* 0x10 */ s32 pad10;
-    /* 0x14 */ s32 val;
-} BlfCmd;
-
 s32 D_800CD074;
 s32 D_800CD090;
-
-extern u8 *func_8003B5A0(s32 id);
-extern u8 *func_8006CA64(s32 x, s32 y, u8 *obj);
 
 void func_80069804(s32 a, BlfCmd *b)
 {

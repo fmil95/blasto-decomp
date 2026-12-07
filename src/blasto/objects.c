@@ -44,14 +44,6 @@ s32 func_8003C388(void)
     return 2;
 }
 
-extern u8 *D_800CCC74;
-extern u8 *func_80057800();
-extern u8 *func_80054A9C();
-extern void func_8004DE64();
-extern void func_8005504C();
-extern void func_80085534();
-extern void func_80054F94();
-
 void func_8003C3A8(s32 flag)
 {
     u8 *n;
@@ -88,14 +80,6 @@ void func_8003C3A8(s32 flag)
         }
     }
 }
-typedef struct ScriptHdr
-{
-    u32 flags;
-    u32 *a;
-    u32 *b;
-    u32 *c;
-    u32 *d;
-} ScriptHdr;
 
 s32 func_8003C4EC(u32 *p, ScriptHdr *out)
 {
@@ -323,8 +307,6 @@ void func_8003CAF4(s32 **a)
         *a = NULL;
     }
 }
-
-extern void func_80077EA4(s32 a, s32 b, s32 c, s32 d);
 
 Link *func_8003CB50(Link **head, s32 a, s32 b, s32 id)
 {
@@ -581,8 +563,35 @@ s32 func_8003D124(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/objects", func_8003D16C);
-INCLUDE_ASM(BLASTO_ASM "/objects", func_8003D1FC);
+extern s16 func_800752C4();
+
+s32 func_8003D16C(void)
+{
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), SCRIPT_ARG(0));
+
+    if (n != NULL)
+    {
+        n[11] = SCRIPT_ARG(1);
+        func_8007514C(n[6], *(s16 *)&n[7], (s16)(func_800752C4(n[6], *(s16 *)&n[7], -1) + SCRIPT_ARG(1)), 5, 2);
+    }
+    return 2;
+}
+
+extern void func_800744B0();
+
+s32 func_8003D1FC(void)
+{
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), SCRIPT_ARG(0));
+    s32 r;
+
+    if (n != NULL)
+    {
+        n[10] = SCRIPT_ARG(1);
+        r = func_80074638(n[6], *(s16 *)&n[7], -1);
+        func_800744B0(n[6], *(s16 *)&n[7], (s16)(r + SCRIPT_ARG(1) * r / 100), 0, 2);
+    }
+    return 2;
+}
 
 void func_8003D2B8(PoolItem *n, Pool *pool)
 {
@@ -632,13 +641,6 @@ s32 func_8003D3C0(void)
     return 2;
 }
 
-typedef struct Tbl16
-{
-    u8 b[16];
-} Tbl16;
-
-extern Tbl16 D_80034AB4;
-
 void func_8003D3F0(void)
 {
     Tbl16 tbl = D_80034AB4;
@@ -670,9 +672,7 @@ void func_8003D4C4(void)
 }
 
 extern u8 *D_801F43C8[];
-extern u16 D_800CCCAC[];
 void *D_800CCCB4;
-extern void func_8003C710();
 
 void func_8003D4CC(xa, ya, mask) s32 xa;
 s32 ya;

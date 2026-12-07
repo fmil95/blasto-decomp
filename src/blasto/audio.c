@@ -287,9 +287,6 @@ s32 D_800CD134;
 
 s32 D_800CD11C;
 
-extern char D_800CD1A8[];
-extern void func_8009A4B0();
-
 void func_800779DC(void)
 {
     u8 *n;
@@ -426,6 +423,7 @@ s32 func_80077E70(void)
     script->result = func_80077DA0(*(s32 *)0x1F800008, *(s32 *)0x1F800024);
     return 2;
 }
+
 void func_80077EA4(s32 a, s32 id, s32 cc, s32 d)
 {
     s16 c = cc;
@@ -523,9 +521,6 @@ INCLUDE_ASM(BLASTO_ASM "/audio", func_80078480);
 
 s32 D_800CD138;
 
-extern void func_80097F9C(void);
-extern s32 func_80097FE0(void);
-
 void func_80078824(s32 a0, s32 a1, s16 *a2, s32 a3, s32 *a4, s32 a5, s32 a6)
 {
     s32 d;
@@ -565,7 +560,34 @@ void func_80078824(s32 a0, s32 a1, s16 *a2, s32 a3, s32 *a4, s32 a5, s32 a6)
         }
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/audio", func_800789D4);
+
+void func_800789D4(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 x, s32 y, s32 z)
+{
+    s32 idx;
+    s32 vol;
+    s32 *p;
+    s32 v;
+    s16 *ap;
+
+    if (a == 0 || rand() % a == 0)
+    {
+        idx = n >= 2 ? func_80078B90(n, mask, c) : 0;
+        vol = func_80086944(x, y, z);
+        ap = (s16 *)(idx * 2 + (s32)arr);
+        p = D_800CDC9C->p54;
+        x -= p[0x1F4 / 4];
+        y -= p[0x1F8 / 4];
+        z -= p[0x1FC / 4];
+        v = func_80074638(id, *ap, -1);
+        v = func_80077DA0(x * x + y * y + z * z, (s16)v);
+        func_80073464(id, *ap, (s16)v, (s16)vol);
+        if (n >= 2)
+        {
+            *mask |= 1 << idx;
+        }
+        D_800CD138 = D_800CDC9C->f60;
+    }
+}
 
 s32 func_80078B90(s32 n, s32 *mask, s32 c)
 {
@@ -925,13 +947,6 @@ void func_800795C4(void)
     func_80073464(0x4C4C4853, D_800C1CA0[v], -2, -2);
 }
 
-extern s32 D_800C15D8[][20];
-extern char D_800CD184[];
-extern char D_800CD188[];
-extern char D_800CD18C[];
-extern char D_800CD17C[];
-extern char D_80035530[];
-
 s32 func_80079614(void)
 {
     char tmp[64];
@@ -1012,39 +1027,6 @@ s32 func_8007987C(void)
     return 2;
 }
 
-typedef union Slot
-{
-    struct
-    {
-        u32 : 16;
-        u32 start : 11;
-        u32 : 5;
-    } hi;
-    struct
-    {
-        u32 : 27;
-        u32 count : 5;
-    } top;
-    struct
-    {
-        u32 : 17;
-        u32 count : 4;
-        u32 : 11;
-    } mid;
-    struct
-    {
-        u32 base : 11;
-        u32 : 21;
-    } lo;
-    u8 pad[0x64];
-} Slot;
-
-extern Slot D_800C1D08[];
-extern Slot D_800C1D0C[];
-extern Slot D_800C1D10[];
-
-extern s16 D_801F28E0[];
-
 INCLUDE_ASM(BLASTO_ASM "/audio", func_8007989C);
 
 s32 func_80079934(s32 a)
@@ -1078,7 +1060,6 @@ s32 func_80079974(s32 a)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/audio", func_800799B0);
-extern u8 D_801F28D8[];
 
 s16 *func_80079ABC(s32 i)
 {
@@ -1090,7 +1071,6 @@ s16 *func_80079ABC(s32 i)
     D_800CD1B8 += 2;
     return (s16 *)(D_801F28D8 + D_800CD1B8 * 4);
 }
-extern s16 D_801F28E2[];
 
 void func_80079B80(s32 i, s32 a, s32 b)
 {

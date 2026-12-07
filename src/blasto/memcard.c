@@ -505,11 +505,6 @@ s16 func_8009D914(CardDirEntry *entry, char *name, void *data, s32 size, s32 por
     return result;
 }
 
-extern void *func_80050E50(char *name);
-extern s32 func_8003C574(u32 *arg);
-extern u32 *func_8003C580(u32 *arg);
-extern void func_8009BC28(void *dst, void *src, s32 size);
-
 void func_8009DB0C(u8 *dst, char *name)
 {
     u32 out[5];

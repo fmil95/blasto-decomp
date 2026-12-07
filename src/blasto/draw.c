@@ -10,7 +10,6 @@ INCLUDE_ASM(BLASTO_ASM "/draw", func_8003EE40);
 INCLUDE_ASM(BLASTO_ASM "/draw", func_8003F114);
 INCLUDE_ASM(BLASTO_ASM "/draw", func_8003F728);
 INCLUDE_ASM(BLASTO_ASM "/draw", func_8003FBF8);
-extern void func_80087CB0(s32 a, s32 b, s32 c, s32 d);
 
 s32 func_80040038(u8 *o)
 {
@@ -35,8 +34,6 @@ s32 func_80040038(u8 *o)
     }
     return 0;
 }
-extern u8 *D_800CDC64;
-extern s32 func_80040038(u8 *p);
 
 s32 func_800400C0(void)
 {

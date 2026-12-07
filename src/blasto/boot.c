@@ -10,12 +10,6 @@ s32 D_800CDE20;
 
 struct XF_HDR *D_800CDC60;
 
-extern char D_800CD8F4[];
-extern char D_800362F0[];
-extern void func_8009C3A4(void);
-extern void func_8009C4A0(char *cmd);
-extern s32 func_8009C5FC(s32 size, u8 *dst, s32 mode, CdlLOC *pos);
-
 void func_8009C3AC(char *a0)
 {
     char buf[0x20];
@@ -50,6 +44,7 @@ void func_8009C3AC(char *a0)
     EnterCriticalSection();
     Exec(&D_800CDC60->exec, 1, 0);
 }
+
 void func_8009C4A0(char *name)
 {
     CdlFILE file;

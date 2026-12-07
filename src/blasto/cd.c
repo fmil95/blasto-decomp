@@ -218,7 +218,53 @@ void func_800526D0(s32 a, void (*fn)(s32, s32), s32 b, s32 c)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/cd", func_80052780);
+void func_80052780(char *a, void (*cb)(s32, s32), s32 b, s32 c, char *d, s32 e, s32 f, s32 g, s32 h)
+{
+    s32 job;
+    s32 size;
+    s32 buf;
+
+    if (a != 0)
+    {
+        job = func_80050BAC((s32)a, 0, 0, 1);
+        if (job == 0)
+        {
+            cb(0, b);
+            return;
+        }
+        size = func_80050B44(job);
+        if (g == 0)
+        {
+            if (f != 0)
+            {
+                if (D_801F20E0 != 0)
+                {
+                    buf = func_8009BD2C(size + 0x1000, 1, 1);
+                }
+                else
+                {
+                    buf = func_8009BD2C(size + 0x1000, 0, 1);
+                }
+            }
+            else
+            {
+                if (D_801F20E0 != 0)
+                {
+                    buf = func_8009BD2C(size, 1, 1);
+                }
+                else
+                {
+                    buf = func_8009BD2C(size, 0, 1);
+                }
+            }
+        }
+        else
+        {
+            buf = g;
+        }
+        func_80051B88(job, 0, size, cb, 0, b, buf, 0, h, d, e, 1, f);
+    }
+}
 
 void func_800528C8(void)
 {
@@ -359,12 +405,6 @@ s32 func_80052CA4(void)
     return 2;
 }
 
-extern u8 *D_800CDC6C;
-extern u8 *D_800CD228;
-extern u8 *D_800CCC74;
-
-#define NEXT14(p) (*(u8 **)((p) + 0x14))
-
 s32 func_80052CAC(u8 *a)
 {
     u8 *n;
@@ -410,17 +450,10 @@ s32 func_80052CAC(u8 *a)
     }
     return 0;
 }
+
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80052DB4);
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80052F70);
-extern char D_800CCE7C[];
-extern char D_80034DE8[];
-extern char D_800CCE80[];
-extern s32 D_800CCE08;
-extern s32 D_800CCE1C;
-extern s32 D_800CCE6C;
-extern void func_80052F70();
 extern void func_8009BEA4(char *a);
-extern s32 func_8009BD2C();
 
 void func_80052FC8(s32 name, u8 *a, char *b, s32 c, s32 d)
 {

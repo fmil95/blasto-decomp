@@ -112,4 +112,44 @@ void func_800A0194(void);
 u8 func_800A0614(u8 *buf, SaveHeader *hdr);
 void func_800A0688(s32 a0, s8 *a1);
 
+typedef struct SlotStat
+{
+    s8 type;
+    s8 pad1;
+    s8 status;
+    s8 pad3;
+} SlotStat;
+
+typedef struct Str14
+{
+    char c[14];
+} Str14;
+
+typedef struct Str18
+{
+    char c[18];
+} Str18;
+
+extern u8 *D_800CDC9C;
+extern s32 D_8001002C;
+extern s32 D_800CCCC4;
+extern u8 D_24700[];
+extern u8 *D_800CDCC4;
+extern u8 D_800C4CE8[];
+extern void (*D_800C4C94[])();
+extern SlotStat D_800CDBF0[];
+extern u8 D_8003635C[];
+extern u8 D_800364F4[];
+extern u8 D_8003650C[];
+extern u8 D_8003651C[];
+extern void func_800528C8();
+extern void func_800A1528();
+extern s16 func_800A15E8();
+extern void func_8009E078();
+extern void func_8009DE00();
+extern void *func_8009BD2C();
+extern SlotStat *func_8009CEAC();
+extern s32 func_8009E458();
+extern void func_800A07E0();
+
 #endif /* CARDAI_H */

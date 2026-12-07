@@ -110,4 +110,22 @@ s32 func_80067408(void);
 s32 func_80067458(void);
 s32 func_80067564(char *a);
 
+typedef struct Quad
+{
+    s32 a, b, c, d;
+} Quad;
+
+extern char D_800CD03C[];
+extern char D_800351D8[];
+extern char D_800351F4[];
+extern Slot D_800D11EF[];
+extern Slot D_800D11F8[];
+extern Slot D_800D11FA[];
+extern char D_80035200[];
+extern char D_80035224[];
+extern char D_80035240[];
+
+extern void func_8006A0E4(Quad q);
+extern void func_80052780(char *a, void *cb, void *b, s32 c, char *d, s32 e, s32 f, s32 g, s32 h);
+
 #endif /* BGROUND_H */
