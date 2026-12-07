@@ -6,6 +6,8 @@
 #include "asmpath.h"
 #include "sound.h"
 
+s16 D_800CD0D8;
+
 s16 D_800CD0F4;
 
 s16 D_800CD0F6;
@@ -318,7 +320,54 @@ s16 func_80074638(s32 id, s16 a, s16 b)
     return func_8007452C(p, a, b);
 }
 
-INCLUDE_ASM(BLASTO_ASM "/sound", func_80074698);
+void func_80074698(s32 on)
+{
+    s16 saved[3];
+    s32 i;
+    s32 j;
+    s32 n;
+    Bank *b;
+    BankEntry *e;
+    s32 type;
+
+    if (on == D_800CD0D8)
+    {
+        return;
+    }
+    if (on != 0)
+    {
+        for (i = 0; i < 3; i++)
+        {
+            saved[i] = D_800CDAC8[i];
+            D_800CDAC8[i] = 0;
+        }
+    }
+    for (i = 0; i < 16; i++)
+    {
+        b = (Bank *)D_801F8868[i];
+        if (b != NULL)
+        {
+            n = b->count;
+            e = b->entries;
+            for (j = 0; j < n; j++)
+            {
+                type = e[j].flags & 0x1F;
+                if ((type == 1 || type == 3) && e[j].vab_tone != -1)
+                {
+                    func_80073EAC((Bank *)D_801F8868[i], j, e[j].unk9, 0, 2);
+                }
+            }
+        }
+    }
+    if (on != 0)
+    {
+        for (i = 0; i < 3; i++)
+        {
+            D_800CDAC8[i] = saved[i];
+        }
+    }
+    D_800CD0D8 = on;
+}
 INCLUDE_ASM(BLASTO_ASM "/sound", func_80074808);
 
 void func_80074C68(s32 id, s16 a, s16 b, s16 c, s16 d)

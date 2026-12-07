@@ -119,4 +119,6 @@ extern s32 D_801F9B30;
 extern s16 D_801F9B1A;
 extern s32 D_801F9B1C;
 
+extern s16 D_800CDAC8[];
+
 #endif /* SOUND_H */
