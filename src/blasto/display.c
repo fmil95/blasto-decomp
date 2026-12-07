@@ -101,8 +101,6 @@ void func_800404DC(u_long *ot)
     D_800CCCC4 = D_800CCCC4 == 0;
 }
 
-extern s32 func_8005F568(VECTOR *a0, SVECTOR *a1, u8 *a2);
-
 void func_800405AC(VECTOR *dst, s32 unused, u8 *obj, SVECTOR *src)
 {
     SVECTOR copy;

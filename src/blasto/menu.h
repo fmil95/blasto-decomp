@@ -127,4 +127,20 @@ void *func_800A6110(void);
 void func_800A656C(void);
 s32 func_800A65D8(void);
 
+extern char D_80036E50[];
+extern char D_80036E64[];
+extern u8 D_801F4788[];
+extern s32 D_800100B8, D_800CCFC4, D_800CCFCC, D_800CDDEC;
+extern void func_8003EB94();
+extern void func_80071F8C();
+extern void func_8003AC8C();
+extern void func_8003F114();
+extern void func_80084794();
+extern void func_8008552C();
+extern void func_80088B58();
+extern void func_80066E14();
+extern void func_8006B7A0();
+extern void func_80073464();
+extern void func_80075468();
+
 #endif /* MENU_H */

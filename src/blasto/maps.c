@@ -143,8 +143,6 @@ void func_80092D94(POLY_FT4 *p, s32 x, s32 y, s32 u, s32 v, s32 h)
 
 INCLUDE_ASM(BLASTO_ASM "/maps", func_80092DF0);
 
-extern void func_8008B4F8(void);
-
 s16 D_800CD432;
 s16 D_800CD434;
 s16 D_800CD436;
@@ -153,7 +151,6 @@ s16 D_800CD51C;
 s16 D_800CD51E;
 s16 D_800CD520;
 s16 D_800CD522;
-extern void func_8008B4F8(void);
 
 void func_80093A8C(void)
 {

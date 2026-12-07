@@ -483,8 +483,6 @@ s32 func_8005E778(void)
     return 2;
 }
 
-#define PITCH() (func_80041810(v.vy, *(s16 *)(D_800CDC64 + 0x22E), 0x1000) / ARG(6))
-
 s32 func_8005E800(void)
 {
     VECTOR v = D_8003504C;
@@ -779,9 +777,7 @@ s32 func_8005F1FC(void)
 }
 
 extern u8 *func_8003F728(s32 a);
-extern u8 *func_80062D60(u8 *o, void *name, void *tbl, s32 c);
 extern void func_8004BE64(void);
-extern u8 D_800CCFB0[];
 
 u8 *func_8005F288(u8 *a0, void *a1, void *a2)
 {

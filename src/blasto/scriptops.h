@@ -22,8 +22,6 @@ typedef struct ListNode
 
 extern s32 func_80062904();
 
-extern void func_80062834();
-
 s32 func_80062988(void *list, s32 index);
 
 extern s32 *func_800629E4();
@@ -226,5 +224,10 @@ s32 func_80070AE4(void);
 s32 func_80070AFC(void);
 s32 func_80070B14(void);
 s32 func_80070B44(void);
+
+extern s16 D_801FB588[];
+extern s16 D_801F5988[];
+extern s16 D_801F598A[];
+extern s16 D_801F598C[];
 
 #endif /* SCRIPTOPS_H */

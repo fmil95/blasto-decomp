@@ -316,4 +316,54 @@ s16 func_800729C8(s32 i)
     return D_800CDAC8[i];
 }
 
-INCLUDE_ASM(BLASTO_ASM "/soundsys", func_800729E0);
+BankEntry *D_800CD0C4;
+
+s16 D_800CD0CC;
+
+s16 D_800CD108;
+
+s16 D_800CD10A;
+
+void func_800729E0(s32 cat, s16 vol)
+{
+    s16 left;
+    s16 right;
+    s16 j;
+    s32 v;
+    s32 k;
+    s16 n;
+    BankEntry *ent;
+    BankEntry *e;
+
+    D_800CDAC8[cat] = vol;
+    if (vol >= 0x80)
+    {
+        D_800CDAC8[cat] = 0x7F;
+    }
+    if (D_800CD0C4 != 0 && cat == D_800CD0C4[D_800CD0CC].unk12[0])
+    {
+        func_800739A8();
+    }
+    if (cat == 2)
+    {
+        v = D_800CD108 * 60 / 100;
+        func_80075BAC((s16)v < 0x80 ? v : 0x7F, D_800CD10A, &left, &right, cat);
+        SsSetSerialVol(0, left, right);
+    }
+    for (k = 0; k < 16; k++)
+    {
+        if (D_801F8868[k] != 0)
+        {
+            n = ((Bank *)D_801F8868[k])->count;
+            ent = ((Bank *)D_801F8868[k])->entries;
+            for (j = 0; j < n; j++)
+            {
+                e = (BankEntry *)(j * sizeof(BankEntry) + (s32)ent);
+                if (((e->flags & 0x1F) == 1 || (e->flags & 0x1F) == 3) && e->vab_tone != -1)
+                {
+                    func_80073EAC((Bank *)D_801F8868[k], j, e->unk9, 0, 2);
+                }
+            }
+        }
+    }
+}

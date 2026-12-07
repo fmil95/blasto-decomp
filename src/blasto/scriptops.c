@@ -40,11 +40,6 @@ s32 func_8006F574(void)
     return 2;
 }
 
-extern s16 D_801FB588[];
-extern s16 D_801F5988[];
-extern s16 D_801F598A[];
-extern s16 D_801F598C[];
-
 void func_8006F5A8(s32 a)
 {
     s32 i = 0;

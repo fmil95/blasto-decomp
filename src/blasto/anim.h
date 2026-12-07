@@ -49,10 +49,6 @@ void func_800516DC(s32);
 
 s32 func_8007B1D4(s32 *, s32, s32, s32, s32, s32);
 
-extern s16 D_801F28E0[];
-
-extern s16 D_801F28E2[];
-
 extern s16 D_801F28E4[];
 
 extern s16 D_801F28E6[];
@@ -226,5 +222,16 @@ s32 func_8007CAF4(void);
 s32 func_8007CB48(void);
 void func_8007CB94(void);
 u8 func_8007CBE4(s32 a);
+
+extern s32 D_801F4168;
+extern u8 D_801F3958[];
+extern char D_8003569C[];
+extern void func_8009BEA4(char *msg);
+typedef struct Row
+{
+    /* 0x00 */ s16 v[50];
+} Row;
+
+extern Row D_800C1CD8[];
 
 #endif /* ANIM_H */

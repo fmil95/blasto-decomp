@@ -34,11 +34,6 @@ s32 D_800CDD30;
 
 s32 D_800CDE00;
 
-extern char D_80034E14[];
-extern void func_8004DF88();
-extern void func_80085774();
-extern s32 func_8003DEC4();
-
 s16 func_800535FC(char *name)
 {
     s32 i;
@@ -205,10 +200,6 @@ void func_80053BF0(s32 a, s32 *b)
     }
     func_800529D8(func_80053AA0, a, (s32)b);
 }
-extern s32 D_800CCE0C;
-extern char D_800CCEA4[];
-extern s32 func_8003B5DC();
-extern s32 func_80053F34();
 
 void func_80053C3C(u8 *a, s32 *b, s32 *c)
 {
@@ -274,6 +265,7 @@ void func_80053C3C(u8 *a, s32 *b, s32 *c)
     c[2] = 0;
     D_800CCE0C++;
 }
+
 void func_80053E4C(s32 a, s32 *b)
 {
     b[5] = 0;
@@ -302,20 +294,6 @@ void func_80053E98(Handle *h)
         h->unk1C = func_80057D9C(h, 0x1F);
     }
 }
-
-extern char D_800CCEAC[];
-extern char D_800CCEB4[];
-extern char D_800CCEBC[];
-extern char D_800CCEC4[];
-extern char D_800CCEC8[];
-extern char D_800CCED0[];
-extern u8 *func_8003F728();
-extern void func_8004BE64();
-extern s32 func_8006308C();
-extern s32 func_80062C04();
-extern s32 func_80062D60();
-
-#define ACT(off, T) (*(T *)(e + (off)))
 
 s32 func_80053F34(h, mode, owner)
 Handle *h;
@@ -404,7 +382,157 @@ s32 owner;
     return 0;
 }
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800542FC);
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80054390);
+
+s32 func_80054390(Handle *h, LinkLv *lv)
+{
+    char buf[0x80];
+    Named *e;
+    s32 *item;
+    s32 *item2;
+    s32 i;
+    s32 s;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 dx;
+    s32 dy;
+    s32 dz;
+    u8 *c;
+    s32 cx;
+    s32 cy;
+    s32 cz;
+    s32 w;
+
+    if (h == NULL)
+    {
+        return 0;
+    }
+    if (h->unk18 != 0)
+    {
+        return h->unk18;
+    }
+    e = func_80054A9C((char *)&D_801FC458[h->sym]);
+    if (e == NULL)
+    {
+        return 0;
+    }
+    if (e->b9 == 3)
+    {
+        if (e->b8 != 1)
+        {
+            return 0;
+        }
+        for (i = 0; i < lv->src->count; i++)
+        {
+            if (strcmp((char *)e, lv->recs[i].name) == 0)
+            {
+                break;
+            }
+        }
+        if (i >= lv->src->count)
+        {
+            return 0;
+        }
+        e->b9 = 0;
+    }
+    if (e->b9 == 1)
+    {
+        return 0;
+    }
+    if (e->b9 == 0)
+    {
+        if (D_800CCE0C != 0)
+        {
+            return 0;
+        }
+        switch (e->b8)
+        {
+            case 0:
+                strcpy(buf, (char *)func_80052990(e, D_800CCED8));
+                e->b9 = 1;
+                item2 = func_8003C85C(D_800CCE08);
+                item2[0] = (s32)e;
+                w = func_80057D9C(h, 0x16);
+                func_80052780(buf, func_80053BF0, item2, 1, D_80034E70, 0x32A, 1, 0, w);
+                return 0;
+            case 1:
+                sprintf(buf, D_80034E7C, e);
+                for (i = 0; i < lv->src->count; i++)
+                {
+                    if (strcmp((char *)e, lv->recs[i].name) == 0)
+                    {
+                        break;
+                    }
+                }
+                if (i < lv->src->count)
+                {
+                    item = func_8003C85C(D_800CCE08);
+                    item[0] = (s32)h;
+                    item[1] = (s32)lv;
+                    item[2] = func_80057D9C(h, 0);
+                    item[3] = func_80057D9C(h, 1);
+                    item[4] = func_80057D9C(h, 2);
+                    e->b9 = 1;
+                    s = lv->recs[i].unk18;
+                    if (func_80057D9C(h, 0x16) != 0)
+                    {
+                        func_80051B88(lv->unk30, lv->recs[i].unk9C, s, func_80053E4C, 0, item, 0, 0,
+                                      func_80057D9C(h, 0x16), D_80034E70, 0x346, 0, 1);
+                    }
+                    else
+                    {
+                        func_80051B88(lv->unk30, lv->recs[i].unk9C, s, func_80053E4C, 0, item, 0, 0, func_800542FC,
+                                      D_80034E70, 0x34A, 0, 1);
+                    }
+                    return 0;
+                }
+                sprintf(buf, D_80034E7C, e);
+                e->b9 = 1;
+                item2 = func_8003C85C(D_800CCE08);
+                item2[0] = (s32)e;
+                w = func_80057D9C(h, 0x16);
+                func_80052780(buf, func_80053BF0, item2, 1, D_80034E70, 0x35B, 1, 0, w);
+                return 0;
+        }
+    }
+    if (func_8003DEC4(&D_801FC458[h->sym]) == 0)
+    {
+        e->b9 = 3;
+        return 0;
+    }
+    x = func_80057D9C(h, 0);
+    y = func_80057D9C(h, 1);
+    z = func_80057D9C(h, 2);
+    c = *(u8 **)((u8 *)D_800CDC9C + 0x54);
+    cx = *(s32 *)(c + 0x1F4);
+    dx = x - cx;
+    if (dx < 0)
+    {
+        dx = cx - x;
+    }
+    cy = *(s32 *)(c + 0x1F8);
+    dy = y - cy;
+    if (dy < 0)
+    {
+        dy = cy - y;
+    }
+    cz = *(s32 *)(c + 0x1FC);
+    dz = z - cz;
+    if (dz < 0)
+    {
+        dz = cz - z;
+    }
+    if (!(D_801FC458[h->sym].name[0] == 'P' && D_801FC458[h->sym].name[1] == 'U') &&
+        *(s32 *)((u8 *)D_800CDC9C + 0x320) == 0)
+    {
+        if (dx * dx + dz * dz + dy * dy <= 999999)
+        {
+            return 0;
+        }
+    }
+    func_80053F34(h, e->b8, lv);
+    return 0;
+}
 
 void func_800548FC(void)
 {
@@ -525,15 +653,6 @@ s32 func_80054B18(char *name)
     }
     return -1;
 }
-
-extern char D_800CCEDC[];
-extern char D_800CCEE4[];
-extern char D_800CCEEC[];
-extern char D_800CCEF0[];
-extern char D_800CCEF4[];
-extern char D_800CCEFC[];
-extern char D_800CCF04[];
-extern char D_80034E90[];
 
 void func_80054BAC(u8 *name, s32 kind)
 {
@@ -676,7 +795,75 @@ Handle *func_800551A8(List *list, char *name)
     return 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055234);
+s32 func_80055234(LinkLv *a, List *b)
+{
+    Handle *h;
+    s32 i;
+    s32 n;
+
+    n = 0;
+    for (i = 0; i < a->src->count; i++)
+    {
+        if ((u8)(a->recs[i].name[0] - 0x41) < 0x1A)
+        {
+            h = func_800551A8(b, a->recs[i].name);
+            if (h == NULL)
+            {
+                h = func_8009BDC0(0x20, 1);
+                h->sym = func_800535FC(a->recs[i].name);
+                h->sym2 = func_800535FC(a->recs[i].name2);
+                h->prev = b->head;
+                n++;
+                h->next = NULL;
+                if (h->prev != NULL)
+                {
+                    h->prev->next = h;
+                }
+                b->count++;
+                b->head = h;
+            }
+            else
+            {
+                func_800537A0(h->sym2);
+                h->sym2 = func_800535FC(a->recs[i].name2);
+            }
+            h->unk18 = 0;
+            h->unk1F = 0;
+            h->unkA = 4;
+            if (strncmp(D_801FC458[h->sym].name, D_800CCE94, 4) == 0 ||
+                strncmp(D_801FC458[h->sym].name, D_800CCE9C, 4) == 0)
+            {
+                if (func_80057D9C(h, strncmp(D_801FC458[h->sym].name, D_800CCE94, 4) == 0 ? 6 : 0x10) != 0)
+                {
+                    h->unkA = 2;
+                }
+                else
+                {
+                    h->unkA = 4;
+                }
+            }
+            if (a->recs[i].unkA8 >= 0x4E21)
+            {
+                h->unk1C = *(s32 *)((u8 *)D_800CDC9C + 0xA4) + 0x5520;
+            }
+            else
+            {
+                h->unk1C = a->unkA0 + 0x600 + a->recs[i].unkA8;
+            }
+            if (func_80057D9C(h, 0x1F) != 0)
+            {
+                h->unk1C = func_80057D9C(h, 0x1F);
+            }
+            func_80057E38(h, 0, a->recs[i].unk80 - a->unk68);
+            func_80057E38(h, 1, a->recs[i].unk84 - a->unk6C);
+            func_80057E38(h, 2, a->recs[i].unk88 - a->unk70);
+            h->unk1E = 1;
+            func_80057E38(h, 3, 0);
+            h->unk14 = 0;
+        }
+    }
+    return n;
+}
 
 void func_80055538(Tree *t)
 {
@@ -853,7 +1040,52 @@ void func_80055A34(void)
 {
 }
 
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055A3C);
+void func_80055A3C(s32 a, s32 mode)
+{
+    char buf[0x40];
+    s32 i = a;
+    s32 *p;
+    s32 off;
+
+    if (i < D_800CDCEC)
+    {
+        do
+        {
+            D_801F7400[i].b9 = 0;
+            D_801F7400[i].bA = 0;
+            if (mode == 1)
+            {
+                if (D_801F7400[i].b8 == 0)
+                {
+                    sprintf(buf, D_80034ECC, &D_801F7400[i]);
+                }
+                else
+                {
+                    sprintf(buf, D_80034EE4, &D_801F7400[i]);
+                }
+                func_80098AA8(buf);
+                off = func_800989D0(buf) - D_800CDE50;
+                p = D_800CDE40 + off / 4;
+                if (p != 0)
+                {
+                    D_801F7400[i].bA = 1;
+                    if (D_801F7400[i].b8 == 0)
+                    {
+                        func_8004DF88(p, &D_801F7400[i]);
+                    }
+                    else
+                    {
+                        func_80085774(p, &D_801F7400[i]);
+                    }
+                    D_801F7400[i].b9 = 2;
+                }
+            }
+            i++;
+        } while (i < D_800CDCEC);
+    }
+    func_80050D18(0, 0);
+    func_80050E50(0);
+}
 s32 func_80055BD4(void)
 {
     Handle *v;
@@ -974,10 +1206,6 @@ s32 func_80055D60(char *name)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055E20);
-extern char D_800CCF54[];
-extern char *D_800BFB50[];
-
-#define CTX_U16(off) (*(u16 *)((u8 *)D_800CDC9C + (off)))
 
 void func_80056410(void)
 {
@@ -1060,20 +1288,41 @@ void func_80057530(s32 a, s32 *b)
     }
     func_800529D8(func_80056738, a, (s32)b);
 }
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005757C);
+s32 D_800CDC14;
+
+void func_8005757C(char *a, s32 *b)
+{
+    s32 size;
+    s32 *item;
+
+    D_800CDC14 = func_80050BAC(func_80052990(a, D_800CCF5C), 0, 0, 1);
+    if (D_800CDC14 == 0)
+    {
+        func_8009B3A0();
+        b[0x84 / 4] = 1;
+        D_800CDC9C->unk2E0 = 0;
+        b[0x3C / 4] = (s32)func_80054904();
+        func_80055538((Tree *)b);
+        *(s32 *)b[0x3C / 4] = func_80055234((LinkLv *)b, (List *)b[0x3C / 4]);
+    }
+    else
+    {
+        size = func_80052C10(func_80052990(a, D_800CCF5C));
+        b[0x64 / 4] = (s32)func_8009BD2C(size + 0x1000, 1, 1);
+        item = func_8003C85C(D_800CCE08);
+        item[0] = (s32)b;
+        b[0x3C / 4] = 0;
+        func_80051B88(D_800CDC14, 0, size, func_80057530, 0, item, b[0x64 / 4], 0, 0, D_80034E70, 0xCCF, 0, 1);
+        func_8009B3A0();
+        func_800516DC(0);
+    }
+}
 
 s32 func_800576C4(void)
 {
     D_800CCF60 = ARG(0);
     return 2;
 }
-
-extern char D_800CCF64[];
-extern char D_800CCED8[];
-extern char D_80034E7C[];
-extern s32 func_80052990();
-extern void func_80052FC8();
-extern void func_80063528();
 
 s32 func_800576DC(void)
 {
@@ -1193,28 +1442,6 @@ u8 *func_80057A08(u8 *p)
     }
     return p;
 }
-
-typedef struct LinkPath
-{
-    char s[0x1A];
-} LinkPath;
-
-typedef struct LinkEnt
-{
-    /* 0x00 */ char name[12];
-    /* 0x0C */ char sub[12];
-    /* 0x18 */ s16 a;
-    /* 0x1A */ s16 b;
-} LinkEnt;
-
-extern LinkPath D_80034F08;
-extern char D_800CCF6C[];
-extern LinkEnt D_801FBE88[];
-extern s32 func_80050BAC();
-extern s32 func_80052C10();
-extern void func_80051168();
-extern void func_800512E8();
-extern s32 func_800579C4();
 
 void func_80057A44(void)
 {
@@ -1700,24 +1927,6 @@ s32 func_80059524(Body *self, s32 unused, s32 b)
     }
     return r;
 }
-typedef struct Face
-{
-    /* 0x00 */ s16 x;
-    /* 0x02 */ s16 y;
-    /* 0x04 */ s16 z;
-    /* 0x06 */ u16 bits;
-    /* 0x08 */ s16 ax;
-    /* 0x0A */ s16 ay;
-    /* 0x0C */ s16 az;
-    /* 0x0E */ u16 flags;
-    /* 0x10 */ s16 bx;
-    /* 0x12 */ s16 by;
-    /* 0x14 */ s16 bz;
-    /* 0x16 */ u16 pad16;
-    /* 0x18 */ s16 cx;
-    /* 0x1A */ s16 cy;
-    /* 0x1C */ s16 cz;
-} Face;
 
 void func_800595F4(Face *f)
 {

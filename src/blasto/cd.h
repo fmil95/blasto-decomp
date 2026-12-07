@@ -245,16 +245,12 @@ s32 func_80052A40();
 
 void func_800516DC(s32 a);
 
-extern char D_800CCE54[];
-
 void func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f, s32 g, s32 h, char *name, s32 line,
                    s32 i, s32 j);
 
 void func_8007CC08(void);
 
 extern char D_80034DCC[];
-
-FileBuf *func_8003C85C(s32 a);
 
 void func_8003C8CC(s32 a, void *b);
 
@@ -319,5 +315,22 @@ s32 func_800535DC(void);
 s32 func_800535E4(void);
 s32 func_800535EC(void);
 void func_800535F4(void);
+
+#define NEXT14(p) (*(u8 **)((p) + 0x14))
+
+extern u8 D_801F20E0[];
+extern u8 *D_800CDC6C;
+extern u8 *D_800CD228;
+extern char D_800CCE7C[];
+extern char D_80034DE8[];
+extern char D_800CCE80[];
+extern s32 D_800CCE1C;
+extern s32 D_800CCE6C;
+
+extern s32 func_8009BD2C();
+extern s32 func_8003DEC4();
+extern void func_80063528();
+extern u8 *func_80054A9C();
+extern void func_80052F70();
 
 #endif /* CD_H */

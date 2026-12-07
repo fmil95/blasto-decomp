@@ -39,9 +39,6 @@ u8 D_800CDD08;
 u8 D_800CDD10;
 s32 D_800CD924;
 u8 D_800CDBB8;
-extern s32 func_80061190(s32 a, s32 b);
-extern s32 func_8007798C(void);
-extern void func_80073464(s32 a, s32 b, s32 c, s32 d);
 
 s32 func_800A0D50(void)
 {

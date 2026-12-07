@@ -84,24 +84,6 @@ u8 D_800CDBA0;
 
 void *D_800CDDC8;
 
-extern u8 *D_800CDC9C;
-extern s32 D_8001002C;
-extern s32 D_800CCCC4;
-extern s32 D_800CDC18;
-extern u8 D_800D4178[];
-extern u8 D_24700[];
-extern u8 *D_800CDCC4;
-extern u8 *D_800CDD98;
-extern u8 D_800C4CE8[];
-extern void (*D_800C4C94[])();
-extern void func_800618E0();
-extern void func_800528C8();
-extern void func_800A1528();
-extern s16 func_800A15E8();
-extern void func_8009E078();
-extern void func_8009DE00();
-extern void *func_8009BD2C();
-
 s16 func_8009DBC8(u8 a0, u8 a1, s32 a2)
 {
     s16 state = 0;
@@ -214,18 +196,6 @@ void func_8009E2B8(s32 a0, s8 *done)
     *done = 1;
 }
 
-typedef struct SlotStat
-{
-    s8 type;
-    s8 pad1;
-    s8 status;
-    s8 pad3;
-} SlotStat;
-
-extern SlotStat D_800CDBF0[];
-extern u8 D_8003635C[];
-extern SlotStat *func_8009CEAC();
-extern s32 func_8009E458();
 void func_8009E340(s32 a0, u8 *a1, s16 *a2)
 {
     s16 x;
@@ -261,16 +231,6 @@ void func_8009E340(s32 a0, u8 *a1, s16 *a2)
     }
 }
 INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009E458);
-typedef struct Str14
-{
-    char c[14];
-} Str14;
-
-typedef struct Str18
-{
-    char c[18];
-} Str18;
-
 void func_8009E6A4(u8 *src, u8 *dst, u8 *a2)
 {
     s16 i;
@@ -303,6 +263,7 @@ void func_8009E6A4(u8 *src, u8 *dst, u8 *a2)
         func_8009B3A0();
     }
 }
+
 void func_8009E82C(s32 a0, s8 *a1, s16 *a2)
 {
     s16 x;
@@ -341,6 +302,7 @@ void func_8009E82C(s32 a0, s8 *a1, s16 *a2)
         func_80073464(func_8007798C(), 0, -2, -2);
     }
 }
+
 void func_8009E9A0(s32 a0, u8 *a1)
 {
     SlotStat *slot;
@@ -462,10 +424,6 @@ void func_8009F3B4(s32 a0, s8 *a1, s16 *a2)
         func_80073464(func_8007798C(), 0, -2, -2);
     }
 }
-extern u8 D_800364F4[];
-extern u8 D_8003650C[];
-extern u8 D_8003651C[];
-extern CardDirEntry D_801F3968[];
 
 void func_8009F538(s32 a0, s8 *a1, s16 *a2)
 {
@@ -605,7 +563,6 @@ void func_8009FD00(s32 a0, s8 *a1)
         *a1 = 0xD;
     }
 }
-extern void func_800A07E0();
 
 void func_8009FE68(s32 a0, s8 *a1, s32 a2)
 {
@@ -642,6 +599,7 @@ void func_8009FE68(s32 a0, s8 *a1, s32 a2)
         *a1 = 0xD;
     }
 }
+
 void func_800A0080(s32 a0, s8 *a1)
 {
     s16 x = D_800CDBAC;
@@ -720,8 +678,6 @@ void func_800A0688(s32 a0, s8 *a1)
         }
     }
 }
-
-extern s32 D_8001002C;
 
 s32 func_800A0788(void)
 {

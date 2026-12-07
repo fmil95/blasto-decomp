@@ -33,8 +33,6 @@ extern u8 *D_800CCE34;
 
 void func_8006371C();
 
-void func_80061F18(u8 *a0);
-
 u8 *func_800622F0(u8 *a0, char *a1);
 
 extern char D_800350B8[];
@@ -52,8 +50,6 @@ extern char D_800CE0A8[];
 extern char D_800CD000[];
 
 void func_800639D8(u8 *a0);
-
-s32 func_80062C04();
 
 typedef struct Block
 {
@@ -245,9 +241,6 @@ void *func_80063754(u8 *a, void *b, s32 c, s32 d, void *e, s32 f);
 
 void func_800647C0(Script *s, s32 a);
 
-void func_80062834();
-void *func_8003C85C(s32 pool);
-
 Obj *func_80062F0C(s32 a, void *b);
 
 extern s32 *func_80062F9C();
@@ -274,13 +267,8 @@ void func_8006659C(Entity *a);
 
 extern s32 D_800100B8;
 
-extern u8 *func_80061FF8(char *a0, char *a1);
-
-extern void func_800620D4(s32 a0, u8 *a1);
-
 u8 *func_80062114(char *a0, char *a1);
 void func_80062210(u8 *a0, ListNode *a1);
-u8 *func_80062294(char *a0);
 void func_80062474(u8 *a0);
 void func_80062520(u8 *a0, char *a1);
 void *func_80062610(ScriptNode *a0);
@@ -394,7 +382,6 @@ s32 func_80066840(void);
 s32 func_80066868(void);
 s32 func_800668AC(void);
 s32 func_800668D8(void);
-void func_80066900(s32 a);
 s32 func_80066A44(void);
 s32 func_80066AD8(void);
 s32 func_80066BF8(void);
@@ -406,8 +393,95 @@ s32 func_80066C4C(void);
 s32 func_80066C74(void);
 void func_80066D08(void);
 void func_800670F0(s32 a, LoadReq *b, LoadDone *c);
-void func_80067180(s32 a, s32 *b);
 
 extern volatile s32 D_800100BC;
+
+typedef struct Pair
+{
+    s32 v[2];
+} Pair;
+typedef struct ListBlock
+{
+    /* 0x00 */ struct ListBlock *next;
+    /* 0x04 */ struct ListBlock *prev;
+    /* 0x08 */ s32 count;
+    /* 0x0C */ s32 keys[8];
+    /* 0x2C */ s32 vals[8];
+} ListBlock;
+typedef struct SearchNode
+{
+    /* 0x00 */ u8 unk0[8];
+    /* 0x08 */ struct SearchNode *next;
+    /* 0x0C */ u8 unkC[0x14 - 0xC];
+    /* 0x14 */ struct SearchNode *child;
+    /* 0x18 */ u8 unk18[0x38 - 0x18];
+    /* 0x38 */ s32 key0;
+    /* 0x3C */ s32 key1;
+} SearchNode;
+typedef struct ScriptInst ScriptInst;
+struct ScriptInst
+{
+    /* 0x00 */ ScriptInst *next;
+    /* 0x04 */ ScriptInst *prev;
+    /* 0x08 */ ScriptInst *unk8;
+    /* 0x0C */ ScriptInst *unkC;
+    /* 0x10 */ ScriptInst *unk10;
+    /* 0x14 */ ScriptInst *unk14;
+    /* 0x18 */ ScriptInst **link;
+    /* 0x1C */ ScriptInst **unk1C;
+    /* 0x20 */ u8 unk20[0x28 - 0x20];
+    /* 0x28 */ ScriptInst *owner;
+    /* 0x2C */ u8 unk2C[0x32 - 0x2C];
+    /* 0x32 */ u16 unk32;
+    /* 0x34 */ u8 unk34[0x3C - 0x34];
+    /* 0x3C */ void *unk3C;
+    /* 0x40 */ s32 unk40;
+    /* 0x44 */ s32 unk44;
+    /* 0x48 */ u8 unk48[2];
+    /* 0x4A */ u16 unk4A;
+    /* 0x4C */ u8 *unk4C;
+    /* 0x50 */ u8 unk50[0x64 - 0x50];
+    /* 0x64 */ s32 unk64;
+    /* 0x68 */ u32 unk68;
+};
+typedef struct ScriptPair
+{
+    s32 a;
+    s32 b;
+} ScriptPair;
+typedef struct ScriptFlagBits
+{
+    s32 b0 : 1;
+    s32 b1 : 1;
+    s32 rest : 30;
+} ScriptFlagBits;
+typedef struct Quad
+{
+    s32 v[4];
+} Quad;
+typedef struct HpEntity
+{
+    /* 0x000 */ u8 unk0[0x3E4];
+    /* 0x3E4 */ s16 hp;
+} HpEntity;
+typedef struct EntityLink
+{
+    /* 0x00 */ u8 unk0[0x14];
+    /* 0x14 */ struct EntityLink *next;
+    /* 0x18 */ struct EntityLink *prev;
+    /* 0x1C */ u8 unk1C[0x28 - 0x1C];
+    /* 0x28 */ s32 unk28;
+    /* 0x2C */ u8 unk2C[0xA0 - 0x2C];
+    /* 0xA0 */ s16 unkA0;
+} EntityLink;
+
+extern s32 D_800CDD1C;
+extern u32 *D_800CDCC4;
+extern char D_80035190[];
+
+extern u8 *func_8003F728();
+extern void func_8004BE64();
+extern void func_8003FBF8();
+extern void func_8004FD0C();
 
 #endif /* PATHKERN_H */

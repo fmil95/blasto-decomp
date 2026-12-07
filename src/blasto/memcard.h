@@ -39,14 +39,12 @@ typedef struct Entry17
 
 extern Entry17 D_800C4BA4[];
 
-void func_8009CC44(void);
 s16 func_8009CD34(void);
 void func_8009CDA8(void);
 s16 func_8009CDF0(void);
 void func_8009CE64(void);
 s16 func_8009D060(s32 port);
 s16 func_8009D1AC(s32 port);
-extern CardDirEntry D_801F3968[];
 s16 func_8009D2B4(s32 port);
 s32 func_8009D3C4(s32 a0);
 s32 func_8009D408(s32 chan);
@@ -59,5 +57,10 @@ void func_8009D708(s32 port, u8 mode);
 s16 func_8009D80C(char *name, u8 *buf, s32 size, s32 port);
 s16 func_8009D914(CardDirEntry *entry, char *name, void *data, s32 size, s32 port);
 s32 func_8009DB70(s32 a0);
+
+extern void *func_80050E50(char *name);
+extern s32 func_8003C574(u32 *arg);
+extern u32 *func_8003C580(u32 *arg);
+extern void func_8009BC28(void *dst, void *src, s32 size);
 
 #endif /* MEMCARD_H */

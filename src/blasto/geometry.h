@@ -31,8 +31,6 @@ extern u8 *D_800CDC64;
 
 extern u8 *D_800CDC9C;
 
-extern s32 D_800CCD34;
-
 s32 func_80041B8C(void *a0, void *a1);
 
 void func_8004E1AC(s32 a0, s32 a1);
@@ -176,5 +174,11 @@ s32 func_800603EC(void);
 s32 func_8006043C(void);
 s32 func_800604C0(void);
 s32 func_8006054C(void);
+
+#define PITCH() (func_80041810(v.vy, *(s16 *)(D_800CDC64 + 0x22E), 0x1000) / ARG(6))
+
+extern u8 D_800CCFB0[];
+
+extern u8 *func_80062D60(u8 *o, void *name, void *tbl, s32 c);
 
 #endif /* GEOMETRY_H */

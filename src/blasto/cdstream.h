@@ -43,7 +43,6 @@ extern s16 D_800CE4A8[];
 extern s32 func_800513F0(s32 a, s32 b, s32 c);
 
 void func_80097D90(void);
-void func_80097E00(void);
 void func_80097E5C(s32 a0, s32 a1, s32 a2, s32 a3);
 void func_80097F38(void);
 void func_80097F70(void);

@@ -20,16 +20,6 @@ s16 D_800CD51C;
 s16 D_800CD51A;
 s16 D_800CD540;
 s32 D_800CD534;
-extern s32 D_800CD400;
-extern u8 D_800C42AC[];
-extern u8 D_800C42B0[];
-extern char D_800CD61C[];
-extern char D_800CD554[];
-extern s32 func_80062D60(void *a, char *b, char *c, s32 d);
-extern void func_80062E50(s32 a, s32 b, s32 c);
-extern void func_8008B460(void);
-extern s32 func_8007798C(void);
-extern void func_80073464(s32, s32, s32, s32);
 
 void func_800942EC(s32 id, s32 a, s32 flags)
 {
@@ -69,8 +59,6 @@ void func_800942EC(s32 id, s32 a, s32 flags)
     }
 }
 
-extern s32 func_8008DED0(u8 *a, u8 *b, s16 c, s32 d, s32 e);
-
 s32 func_80094430(void)
 {
     u8 *base = (u8 *)D_800CDC64;
@@ -82,9 +70,6 @@ s32 func_80094430(void)
     return 2;
 }
 #define FIELD(n, o, t) (*(t *)((u8 *)(n) + (o)))
-
-extern char *D_800C4800[];
-extern s32 func_80041B8C(void *a, void *b);
 
 s32 func_800944B8(void)
 {
@@ -352,12 +337,6 @@ s32 func_80095C48(void)
     return 2;
 }
 
-extern SVECTOR D_800CD654;
-extern s32 D_800CD150;
-extern s32 func_80097FE0();
-extern void func_80097F9C();
-extern void func_80083C44(s32, VECTOR *, s32, s32);
-
 void func_80095C94(u8 *a, s32 b)
 {
     VECTOR out;
@@ -403,9 +382,6 @@ s32 func_800961DC(void)
     return 2;
 }
 
-extern void func_80087A90();
-extern void func_80087CB0();
-
 s32 func_800962AC(void)
 {
     u32 c0 = *(u32 *)0x1F800008;
@@ -447,8 +423,6 @@ s32 func_800962AC(void)
     }
     return 2;
 }
-extern u8 *D_800CDD98;
-extern u8 *D_800CDCC4;
 
 void func_8009643C(s32 x, s32 y, s32 w, s32 h, s32 shift)
 {
@@ -467,9 +441,6 @@ void func_8009643C(s32 x, s32 y, s32 w, s32 h, s32 shift)
     SetSemiTrans(p, 1);
     addPrim((s32)D_800CDCC4 + 0x14, p);
 }
-extern s32 D_800CCD08;
-extern s32 D_800CCD34;
-extern s16 D_800CDD42;
 
 void func_80096514(void)
 {
@@ -525,7 +496,6 @@ void func_80096514(void)
     }
 }
 INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800966DC);
-extern char D_800CD4B8[];
 
 s32 func_800969EC(void)
 {

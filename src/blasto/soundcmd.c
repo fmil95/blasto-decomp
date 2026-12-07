@@ -24,7 +24,86 @@ s32 D_800CD800;
 
 s32 D_800CD804;
 
-INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_80098ED4);
+s32 D_800CD6F0;
+
+void func_80098ED4(s32 a, s32 b)
+{
+    s32 s0;
+    s32 s1 = 0;
+    s16 snd;
+    s32 r;
+    Outer *ctx;
+
+    if (D_800CD6DC != 0 && D_800CD150 != 0)
+    {
+        return;
+    }
+    r = D_800CCD08;
+    D_800CD6DC = 0;
+    if (r != 0)
+    {
+        return;
+    }
+    ctx = D_800CDC9C;
+    if (*(s16 *)((u8 *)ctx + 0x4E0) != 0 || *(s32 *)((u8 *)ctx + 0x328) != 0 || ctx->unk90 == 4 || D_800CD6C4 != 0)
+    {
+        return;
+    }
+    if (b > 0)
+    {
+        if (a == 0xC || a == 0x65)
+        {
+            if (a == 0x65)
+            {
+                snd = 0x23;
+                s0 = 5;
+            }
+            else
+            {
+                snd = (rand() & 1) ? 0x22 : 0x23;
+                s0 = 0xA;
+            }
+            if (func_80078480(s0, 0x6D646C67, &snd, 1, 0, 0, 0, 1, 0, 0, 0, 0x7F, 0) != -1)
+            {
+                D_800CD6F0 = D_800CDC9C->frame;
+                s0 = 0;
+            }
+            else if ((u32)(D_800CDC9C->frame - D_800CD6F0) >= 0x5B)
+            {
+                s1 = 1;
+                s0 = 1;
+            }
+        }
+        else
+        {
+            s0 = 1;
+        }
+        if (s0 != 0)
+        {
+            if (D_800CDC9C->unk54->unk3E4 >= 0xFA1)
+            {
+                if (func_80078480(0x14, 0x6D646C67, D_800C4974, 5, &D_800CD6E8, 0, 0, 1, 0, 0, 0, 0x7F, 0) != -1)
+                {
+                    s0 = 0;
+                }
+            }
+            if (s0 != 0)
+            {
+                func_80078824(2, 0x31306462, D_800C4968, 6, &D_800CD6E4, s1, 0);
+                D_800CD6E0 = D_800CDC9C->frame + 0x19;
+            }
+        }
+    }
+    else
+    {
+        if (func_80097FE0() != 0)
+        {
+            func_80097F9C();
+        }
+        func_80078480(1, 0x6D646C67, D_800C4980, 5, &D_800CD6EC, 0, 1, 1, 0, 0, 0, 0x7F, -100);
+        D_800CD6DC = 1;
+    }
+}
 
 s32 func_800991C0(void)
 {
@@ -172,9 +251,6 @@ void func_8009A178(void)
         D_800CD7FC = D_800CDC9C->frame;
     }
 }
-
-extern s32 D_800CD880;
-extern s32 D_800CD87C;
 
 s32 func_8009A2D4(void)
 {

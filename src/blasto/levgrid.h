@@ -340,8 +340,6 @@ s32 func_80041AA4(void *a, void *b);
 void func_8009BD9C(void *p);
 extern s32 *func_8009BD2C();
 
-s32 func_8004127C(s32 a, s32 b);
-
 s32 func_80053700(char *name);
 void func_800537A0(u8 id);
 void func_8005382C(void);
@@ -453,5 +451,132 @@ void func_80053C3C();
 void func_800A5778(void);
 u8 *func_8006CA64(s32 x, s32 y, Tree *t);
 void func_80056738();
+
+typedef struct LinkRec
+{
+    /* 0x00 */ u8 unk0[0x18];
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ u8 unk1C[0x80 - 0x1C];
+    /* 0x80 */ s32 unk80;
+    /* 0x84 */ s32 unk84;
+    /* 0x88 */ s32 unk88;
+    /* 0x8C */ u8 unk8C[0x94 - 0x8C];
+    /* 0x94 */ char name[8];
+    /* 0x9C */ s32 unk9C;
+    /* 0xA0 */ char name2[8];
+    /* 0xA8 */ s32 unkA8;
+    /* 0xAC */ u8 unkAC[0xB8 - 0xAC];
+} LinkRec;
+
+typedef struct LinkSrc
+{
+    /* 0x00 */ u8 unk0[0x34];
+    /* 0x34 */ s32 count;
+} LinkSrc;
+
+typedef struct LinkLv
+{
+    /* 0x00 */ u8 unk0[0x20];
+    /* 0x20 */ LinkSrc *src;
+    /* 0x24 */ u8 unk24[0x2C - 0x24];
+    /* 0x2C */ LinkRec *recs;
+    /* 0x30 */ s32 unk30;
+    /* 0x34 */ u8 unk34[0x68 - 0x34];
+    /* 0x68 */ s32 unk68;
+    /* 0x6C */ s32 unk6C;
+    /* 0x70 */ s32 unk70;
+    /* 0x74 */ u8 unk74[0xA0 - 0x74];
+    /* 0xA0 */ s32 unkA0;
+} LinkLv;
+
+typedef struct LinkPath
+{
+    char s[0x1A];
+} LinkPath;
+
+typedef struct LinkEnt
+{
+    /* 0x00 */ char name[12];
+    /* 0x0C */ char sub[12];
+    /* 0x18 */ s16 a;
+    /* 0x1A */ s16 b;
+} LinkEnt;
+
+typedef struct Face
+{
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 z;
+    /* 0x06 */ u16 bits;
+    /* 0x08 */ s16 ax;
+    /* 0x0A */ s16 ay;
+    /* 0x0C */ s16 az;
+    /* 0x0E */ u16 flags;
+    /* 0x10 */ s16 bx;
+    /* 0x12 */ s16 by;
+    /* 0x14 */ s16 bz;
+    /* 0x16 */ u16 pad16;
+    /* 0x18 */ s16 cx;
+    /* 0x1A */ s16 cy;
+    /* 0x1C */ s16 cz;
+} Face;
+
+#define ACT(off, T) (*(T *)(e + (off)))
+
+#define CTX_U16(off) (*(u16 *)((u8 *)D_800CDC9C + (off)))
+
+extern char D_80034E14[];
+extern char D_800CCEA4[];
+extern char D_800CCEAC[];
+extern char D_800CCEB4[];
+extern char D_800CCEBC[];
+extern char D_800CCEC4[];
+extern char D_800CCEC8[];
+extern char D_800CCED0[];
+extern char D_80034E70[];
+extern char D_80034E7C[];
+extern char D_800CCED8[];
+extern char D_800CCEDC[];
+extern char D_800CCEE4[];
+extern char D_800CCEEC[];
+extern char D_800CCEF0[];
+extern char D_800CCEF4[];
+extern char D_800CCEFC[];
+extern char D_800CCF04[];
+extern char D_80034E90[];
+extern char D_80034ECC[];
+extern char D_80034EE4[];
+extern s32 D_800CDE50;
+extern s32 *D_800CDE40;
+extern char D_800CCF54[];
+extern char D_800CCF5C[];
+extern char D_800CCF64[];
+extern LinkPath D_80034F08;
+extern char D_800CCF6C[];
+extern LinkEnt D_801FBE88[];
+
+extern void func_8004DF88();
+extern void func_80085774();
+extern s32 func_8003DEC4();
+extern s32 func_8003B5DC();
+extern s32 func_80053F34();
+extern u8 *func_8003F728();
+extern void func_8004BE64();
+extern s32 func_8006308C();
+extern s32 func_80062D60();
+extern s32 func_80052990();
+extern s32 func_800542FC();
+extern void func_80052780();
+extern void func_80051B88();
+extern s32 func_80098AA8();
+extern s32 func_800989D0();
+extern void func_80050D18();
+extern void func_80050E50();
+extern void func_80052FC8();
+extern void func_80063528();
+extern s32 func_80050BAC();
+extern s32 func_80052C10();
+extern void func_80051168();
+extern void func_800512E8();
 
 #endif /* LEVGRID_H */

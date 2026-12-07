@@ -11,30 +11,10 @@ u8 *D_800CCC74;
 
 u32 D_800CCC88;
 s32 D_800CCC8C;
-extern char D_80034AEC[];
-
-extern void func_8009BEA4(char *msg);
-
-typedef struct TexEntry
-{
-    /* 0x0 */ s16 x;
-    /* 0x2 */ s16 y;
-    /* 0x4 */ s16 z;
-    /* 0x6 */ u8 pad6[0x14 - 6];
-} TexEntry;
 
 Pool *D_800CDD0C;
 
 INCLUDE_ASM(BLASTO_ASM "/texture", func_8003D648);
-extern u8 D_801F47A8[];
-extern u8 D_801F47A9;
-extern u8 D_801F4089;
-extern u8 D_801F4107;
-extern u8 *D_801F43C8;
-extern u8 *D_801F43CC;
-extern u8 *D_801F43D0;
-extern u8 *D_801F43D4;
-extern void func_8003D648();
 
 void func_8003DAE0(void)
 {
@@ -224,41 +204,52 @@ void func_8003E158(void)
 {
 }
 
-INCLUDE_ASM(BLASTO_ASM "/texture", func_8003E160);
-typedef struct SndNode
+void func_8003E160(u8 *a, MATRIX *m, s32 flag)
 {
-    struct SndNode *next;
-    u8 pad4[0xC];
-    u32 f10;
-    u8 pad14[4];
-    s32 f18;
-    s32 f1C;
-    s32 f20;
-    s32 f24;
-    s32 f28;
-    s32 f2C;
-} SndNode;
+    MATRIX rot;
+    MATRIX tr;
+    VECTOR v;
+    long z;
 
-typedef struct SndOwner
-{
-    u8 pad0[0x24];
-    struct SndOwner *parent;
-    u8 pad28[0x438];
-    SndNode *list;
-} SndOwner;
-
-typedef struct SndGlobal
-{
-    u8 pad0[0x54];
-    SndOwner *cur;
-} SndGlobal;
+    tr = *m;
+    tr.m[0][1] = m->m[1][0];
+    tr.m[0][2] = m->m[2][0];
+    tr.m[1][2] = m->m[2][1];
+    tr.m[1][0] = m->m[0][1];
+    tr.m[2][0] = m->m[0][2];
+    tr.m[2][1] = m->m[1][2];
+    rot = tr;
+    SetRotMatrix(&rot);
+    if (flag != 0)
+    {
+        SetRotMatrix(m);
+    }
+    RotTrans((SVECTOR *)((u8 *)D_800CDC9C + 0xC8), &v, &z);
+    D_800D4148.m[0][0] = v.vx;
+    D_800D414A = v.vy;
+    D_800D414C = v.vz;
+    RotTrans((SVECTOR *)((u8 *)D_800CDC9C + 0xD0), &v, &z);
+    D_800D414E = v.vx;
+    D_800D4150 = v.vy;
+    D_800D4152 = v.vz;
+    RotTrans((SVECTOR *)((u8 *)D_800CDC9C + 0xD8), &v, &z);
+    D_800D4154 = v.vx;
+    D_800D4156 = v.vy;
+    D_800D4158 = v.vz;
+    if (a != NULL)
+    {
+        D_800D4154 = *(u16 *)(a + 0x368);
+        D_800D4156 = *(u16 *)(a + 0x36A);
+        D_800D4158 = *(u16 *)(a + 0x36C);
+        D_801F85DC = a[0x370];
+        D_801F85E2 = a[0x371];
+        D_801F85E8 = a[0x372];
+    }
+    SetLightMatrix(&D_800D4148);
+    SetColorMatrix(&D_801F85D8);
+}
 
 extern SndGlobal *D_800CDC9C;
-extern void func_8003CA10();
-extern void func_8007514C();
-extern s32 func_800752C4();
-extern void func_80078044();
-extern void func_800780B8();
 
 void func_8003E3A8(SndOwner *o)
 {
@@ -306,7 +297,41 @@ void func_8003E3A8(SndOwner *o)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/texture", func_8003E538);
+NameNode *func_8003E538(char *name, void *a)
+{
+    NameNode *n = func_8003C85C(D_800CDD0C);
+    char buf[0x40];
+    s32 *r;
+
+    strncpy(n->name, name, 8);
+    n->f18 = 1;
+    n->next = D_800CCC70;
+    if (D_800CCC70 != NULL)
+    {
+        D_800CCC70->prev = n;
+    }
+    D_800CCC70 = n;
+    if (a != NULL)
+    {
+        r = func_8003E838(a);
+        if (r == NULL)
+        {
+            ((TexW20 *)&n->f20)->x = 0;
+            ((TexW1C *)&n->f1C)->y = 0;
+            sprintf(buf, D_80034B00, n->name);
+            func_8009BF14(buf);
+        }
+        else
+        {
+            *(Tex3 *)&n->f1C = *(Tex3 *)r;
+        }
+    }
+    else
+    {
+        n->f28 = 1;
+    }
+    return n;
+}
 
 void func_8003E638(NameNode *n)
 {
@@ -380,7 +405,46 @@ void func_8003E808(s32 a, s32 *p)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/texture", func_8003E838);
-INCLUDE_ASM(BLASTO_ASM "/texture", func_8003EB94);
+
+void func_8003EB94(void)
+{
+    NameNode *n;
+    s32 *r;
+
+    for (n = D_800CCC70; n != NULL; n = n->next)
+    {
+        if (n->f28 == 2)
+        {
+            r = func_8003E838((void *)(n->f30 + n->f2C));
+            if (r == NULL)
+            {
+                ((TexW20 *)&n->f20)->x = 0;
+                ((TexW1C *)&n->f1C)->y = 0;
+                sprintf((char *)&D_800CDDC4, D_80034B00, n->name);
+                func_8009BF14((char *)&D_800CDDC4);
+            }
+            else
+            {
+                *(Tex3 *)&n->f1C = *(Tex3 *)r;
+            }
+            n->f28 = 0;
+            return;
+        }
+        if (n->f28 == 0)
+        {
+            if (n->f30 != 0)
+            {
+                func_8009BD9C((void *)n->f30);
+                n->f30 = 0;
+            }
+            if (n->f28 == 0 && n->f18 == 0)
+            {
+                func_8003E638(n);
+                return;
+            }
+        }
+    }
+}
 
 u8 *func_8003ECC0(char *name)
 {

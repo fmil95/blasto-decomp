@@ -22,6 +22,8 @@ typedef struct Pool
     /* 0xC */ PoolItem *free;
 } Pool;
 
+void *func_8003C85C();
+
 extern s32 D_800CCC94;
 
 typedef struct NameNode
@@ -186,5 +188,45 @@ typedef struct CardDirEntry
 } CardDirEntry;
 
 s32 func_800A1864();
+
+extern u8 *D_800CCC74;
+
+extern u8 D_800C42AC[];
+extern s32 D_800CD150;
+extern u8 *D_800CDD98;
+extern s32 D_800CCD08;
+extern s32 D_800CCD34;
+extern s16 D_801F28E0[];
+extern s16 D_801F28E2[];
+extern s32 D_800CDC18;
+extern u8 D_800D4178[];
+extern CardDirEntry D_801F3968[];
+extern char D_800CCE54[];
+extern s32 D_800CCE0C;
+
+void func_80066900(s32 a);
+s32 func_8004127C(s32 a, s32 b);
+s32 func_8008CD6C(void);
+void func_8008B460(void);
+void func_800738D0(void);
+void func_800754A4(void);
+void func_800754D4(void);
+s32 func_80079770(void);
+void func_80067180(s32 a, s32 *b);
+void func_8009CC44(void);
+void func_8009C3A4(void);
+void func_800618E0();
+void func_80097E00(void);
+void func_8008B4F8(void);
+s32 func_80062C04();
+void func_80097C60(void);
+u8 *func_80062294(char *a0);
+void func_80061F18(u8 *a0);
+u8 *func_80061FF8(char *a0, char *a1);
+void func_800620D4(s32 a0, u8 *a1);
+void func_80062834();
+void func_80073EAC(Bank *p, s16 a, s16 b, s16 c, s16 d);
+s32 func_800756CC(void);
+s32 func_8007574C(void);
 
 #endif /* BLASTO_H */

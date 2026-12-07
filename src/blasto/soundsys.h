@@ -17,15 +17,9 @@ typedef struct ChannelSlot
     u8 unk2[0x1A];
 } ChannelSlot; /* size 0x1C */
 
-s32 func_800756CC(void);
-
 void *func_8007600C(s32 a, s32 b, s32 c);
 
 void func_80076138(void *node);
-
-void func_80097E00(void);
-
-void func_80097C60(void);
 
 s32 func_800513FC(char *name);
 
@@ -43,8 +37,6 @@ extern s16 D_800CDAC8[];
 
 extern ChannelSlot D_801F9B1A[8];
 
-extern s32 func_8007574C(void);
-
 s32 func_80070C18(s32 flag);
 void func_80070DB8(void);
 void func_80070F40(s16 mode);
@@ -61,5 +53,7 @@ void func_80071CDC(Bank *bank);
 void func_80071DC0(Seq *seq);
 void func_8007295C(void);
 s16 func_800729C8(s32 i);
+
+void func_80075BAC(s16 vol, s32 angle, s16 *out0, s16 *out1, s16 ch);
 
 #endif /* SOUNDSYS_H */

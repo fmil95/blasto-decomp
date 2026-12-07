@@ -42,8 +42,6 @@ s16 func_8007452C(Bank *p, s16 a, s16 b);
 
 s16 func_80072BDC(Bank *p, s16 a, s16 b, s16 c);
 
-void func_80073EAC(Bank *p, s16 a, s16 b, s16 c, s16 d);
-
 void func_80074808(Bank *p, s16 a, s16 b, s16 c, s16 d);
 
 void func_80074CE4(Bank *p, s16 a, s16 b, s16 c, s16 d);
@@ -91,7 +89,6 @@ s16 func_80073464(s32 id, s16 a, s16 b, s16 c);
 void func_800734D8(Bank *bank, s16 idx, s16 vol, s16 pitch);
 void func_80073670(s32 id, s16 a, s16 b, s16 c);
 void func_800736D4(s32 pause);
-void func_800738D0(void);
 void func_800739A8(void);
 void func_800744B0(s32 id, s16 a, s16 b, s16 c, s16 d);
 s16 func_80074638(s32 id, s16 a, s16 b);
@@ -101,16 +98,12 @@ s16 func_800751C8(Bank *bank, s16 idx, s16 mode);
 s16 func_800752C4(s32 id, s16 a, s16 b);
 void func_80075324(Bank *bank, s32 idx);
 void func_80075468(s32 a, s16 b);
-void func_800754A4(void);
-void func_800754D4(void);
 void func_80075500(s16 type, s16 depth);
 Bank *func_800755B8(s32 id);
 Bank *func_80075600(s32 id);
 s32 func_80075648(void);
 s32 *func_80075680(s32 id);
-s32 func_800756CC(void);
 s32 func_80075704(s16 id);
-s32 func_8007574C(void);
 SoundFile *func_80075784(s32 id);
 void func_800757C4(Sound *snd, s16 vol, s16 pan);
 s16 func_80075B5C(s32 mask, s16 n);
@@ -119,5 +112,11 @@ Node *func_80076138(Node *n);
 void func_80076194(s32 *a, s16 b);
 void func_8007627C(void);
 void func_80076698(void *a);
+
+extern char D_80035368[];
+extern char D_80035384[];
+extern s32 D_801F9B30;
+extern s16 D_801F9B1A;
+extern s32 D_801F9B1C;
 
 #endif /* SOUND_H */

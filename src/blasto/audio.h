@@ -126,23 +126,15 @@ void func_800529D8(void *, s32, s32);
 
 void func_800766C0(void);
 
-s32 *func_8003C85C(s32);
-
 void func_80076F54(void);
 
 s16 func_80073464(s32, s16, s16, s32);
 
 void func_80097C30(u8);
 
-void func_800738D0(void);
-
 extern s32 D_800C1584;
 
 extern s32 D_800C1574;
-
-void func_800754A4(void);
-
-void func_800754D4(void);
 
 s32 func_80097C54(void);
 
@@ -207,12 +199,54 @@ s32 func_80079538(void);
 s32 func_80079560(void);
 void func_80079574(void);
 void func_800795C4(void);
-s32 func_80079770(void);
 s32 func_80079810(void);
 s32 func_80079834(void);
 s32 func_80079858(void);
 s32 func_8007987C(void);
 s32 func_80079934(s32 a);
 s32 func_80079974(s32 a);
+
+typedef union Slot
+{
+    struct
+    {
+        u32 : 16;
+        u32 start : 11;
+        u32 : 5;
+    } hi;
+    struct
+    {
+        u32 : 27;
+        u32 count : 5;
+    } top;
+    struct
+    {
+        u32 : 17;
+        u32 count : 4;
+        u32 : 11;
+    } mid;
+    struct
+    {
+        u32 base : 11;
+        u32 : 21;
+    } lo;
+    u8 pad[0x64];
+} Slot;
+
+extern char D_800CD1A8[];
+extern s32 D_800C15D8[][20];
+extern char D_800CD184[];
+extern char D_800CD188[];
+extern char D_800CD18C[];
+extern char D_800CD17C[];
+extern char D_80035530[];
+extern Slot D_800C1D08[];
+extern Slot D_800C1D0C[];
+extern Slot D_800C1D10[];
+extern u8 D_801F28D8[];
+
+extern void func_8009A4B0();
+extern void func_80097F9C(void);
+extern s32 func_80097FE0(void);
 
 #endif /* AUDIO_H */
