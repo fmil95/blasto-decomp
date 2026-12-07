@@ -233,7 +233,37 @@ s32 func_80068DB8(Grid *g, s32 x, s32 y)
     b = (g->cells + y0 * g->dims[0]) + x1;
     return b->unk0 + b->unk4 + *(u8 *)&b->unk8 * 12 - a->unk0;
 }
+#ifdef NON_MATCHING
+/* Counts the open cells in the 2x2 block at (x, y). The original's loop
+ * entry tests are folded to constants. */
+s32 func_80068E78(Grid *g, s32 x, s32 y)
+{
+    s32 n;
+    s32 xx;
+    s32 yy;
+
+    if (*(s32 *)((u8 *)g + 0x84) != 1)
+    {
+        return 0;
+    }
+    n = 0;
+    for (yy = y; yy < y + 2; yy++)
+    {
+        for (xx = x; xx < x + 2; xx++)
+        {
+            s32 row = yy * g->dims[0];
+
+            if ((g->cells + row + xx)->unk4 > 0x60 && ((s8 *)g->flags + row * 4)[xx * 4 + 3] == 0)
+            {
+                n++;
+            }
+        }
+    }
+    return n;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068E78);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068F54);
 
 void func_800694E0(s32 a, s32 *b)

@@ -416,12 +416,12 @@ void func_8005D1B8(MATRIX *rot)
     SVECTOR unused2;
     s32 a;
     s32 semi;
+    s32 x1;
     s32 y0;
     s32 y;
     s32 y1;
     s32 x2;
     s32 y2;
-    s32 x1;
     s32 x;
     s32 j;
     Particle *pt;
