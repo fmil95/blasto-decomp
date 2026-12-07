@@ -2255,7 +2255,28 @@ s32 func_8008B484(s32 v)
 
 u16 D_800CD526;
 
+#ifdef NON_MATCHING
+/* Counts both bytes of D_800CD526 down by one, stopping at 0. The original
+ * keeps the results in separate registers ($a1/$a0). */
+void func_8008B4BC(void)
+{
+    u32 v = D_800CD526;
+    u32 hi = v >> 8;
+    u32 lo = v & 0xFF;
+
+    if (hi != 0)
+    {
+        hi--;
+    }
+    if (lo != 0)
+    {
+        lo--;
+    }
+    D_800CD526 = lo | (hi << 8);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008B4BC);
+#endif
 void func_8008B4F8(void)
 {
     D_800CD438 = 0;

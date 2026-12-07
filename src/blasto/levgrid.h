@@ -534,6 +534,7 @@ extern char D_800CCEC4[];
 extern char D_800CCEC8[];
 extern char D_800CCED0[];
 extern char D_80034E70[];
+extern char D_80034EC0[];
 extern char D_80034E7C[];
 extern char D_800CCED8[];
 extern char D_800CCEDC[];

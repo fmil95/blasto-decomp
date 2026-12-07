@@ -202,7 +202,29 @@ Pool *func_8003C79C(s32 size, s32 count)
     return pool;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/objects", func_8003C85C);
+/* Takes an item from the pool's free list (cleared), or allocates one. */
+/* Takes an item from the pool's free list (cleared), or allocates one.
+ * The allocating path has no return: the original relies on $v0 still
+ * holding func_8009BDC0's result. */
+void *func_8003C85C(Pool *pool)
+{
+    PoolItem *item;
+
+    if (pool->free == NULL)
+    {
+        item = (PoolItem *)func_8009BDC0(pool->size, 1);
+    }
+    else
+    {
+        item = pool->free;
+        if ((pool->free = item->next) != NULL)
+        {
+            pool->free->prev = NULL;
+        }
+        func_800A67A4(item, 0, pool->size);
+        return item;
+    }
+}
 
 void func_8003C8CC(Pool *pool, PoolItem *item)
 {

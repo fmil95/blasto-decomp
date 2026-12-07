@@ -979,7 +979,20 @@ s32 func_80055888(char *name)
     return -1;
 }
 
+/* Fatal error stop: reports levgrid.c line 0x703 and resets the level state. */
+#ifdef NON_MATCHING
+/* Matches but for register names ($v0/$v1, $a0/$v1). */
+void func_80055908(void)
+{
+    *(s32 *)((u8 *)D_800CDC9C + 0x1C8) = 0;
+    *(s32 *)((u8 *)D_800CDC9C + 0x84) = 1;
+    func_80051440(D_80034E70, 0x703, D_80034EC0);
+    *(s32 *)((u8 *)D_800CDC9C + 0x184) = *(s32 *)((u8 *)D_800CDC9C + 0x260);
+    D_800CDC4C = -1;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055908);
+#endif
 
 void func_80055970(void)
 {
@@ -1432,7 +1445,16 @@ s32 func_800579BC(void)
     return 2;
 }
 
+#ifdef NON_MATCHING
+/* Whether *p ends a name: anything but a letter, a digit or '_'. The original
+ * computes the result straight into $v0. */
+s32 func_800579C4(u8 *p)
+{
+    return !((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || *p == '_');
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800579C4);
+#endif
 
 u8 *func_80057A08(u8 *p)
 {
