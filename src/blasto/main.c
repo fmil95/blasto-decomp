@@ -11,7 +11,30 @@ Pool *D_800CDF04;
 Pool *D_800CDC94;
 Pool *D_800CDD0C;
 
+#ifdef NON_MATCHING
+/* Clears both draw environments' background colour, then flips to the
+ * first buffer. The colour arguments are ignored. The original keeps
+ * D_801FB410 in a register for the second environment's stores. */
+void func_80037C1C(s32 r, s32 g, s32 b)
+{
+    u8 *e = D_801FB410;
+
+    D_801FB411 = 0;
+    D_801FB412 = 0;
+    D_801FB413 = 0;
+    e[0x5D] = 0;
+    e[0x5E] = 0;
+    e[0x5F] = 0;
+    e[0] = (D_800CCC98 == 0);
+    PutDrawEnv((DRAWENV *)(e - 0x18));
+    PutDispEnv(&D_801FB4C4);
+    DrawSync(0);
+    VSync(0);
+    D_800CCC98 = 1;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/main", func_80037C1C);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/main", func_80037CA4);
 INCLUDE_ASM(BLASTO_ASM "/main", func_800380C8);
 

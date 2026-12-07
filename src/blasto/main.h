@@ -58,7 +58,11 @@ extern void *func_80050E50(char *name);
 
 extern s32 *func_8003E838(void *a);
 
-extern void func_80037C1C(s32 x, s32 y, s32 w);
+extern void func_80037C1C(s32 r, s32 g, s32 b);
+
+extern u8 D_801FB411, D_801FB412, D_801FB413;
+extern DISPENV D_801FB4C4;
+extern s32 D_800CCC98;
 
 extern void func_80051440(u8 *a, s32 b, char *c);
 

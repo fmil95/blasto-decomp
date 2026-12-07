@@ -141,7 +141,18 @@ void func_8006885C(s32 a, s32 b)
     func_800529D8(func_800685F8, a, b);
 }
 
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006888C);
+/* Returns 1 if (x, y) is outside the grid or its cell is solid (0x60). */
+s32 func_8006888C(Grid *g, s32 x, s32 y)
+{
+    Cell12 *c;
+
+    if (x < 0 || y < 0 || x >= g->dims[0] || y >= g->dims[2] || (c = g->cells + y * g->dims[0], c + x)->unk4 == 0x60)
+    {
+        return 1;
+    }
+    return 0;
+}
+
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068910);
 
 s32 func_80068AE4(Grid *g, s32 x, s32 y)
