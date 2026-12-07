@@ -84,7 +84,39 @@ void func_80070DB8(void)
     D_800CD0C2 = 0x7F;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80070E18);
+void func_80070E18(s32 v)
+{
+    s32 k;
+    s16 *e = func_8007600C(0xB, 0, 100);
+
+    if (v == 0)
+    {
+        if (e != NULL)
+        {
+            func_80076138(e);
+        }
+        SsSetSerialVol(0, 0, 0);
+        return;
+    }
+    k = -0x7F;
+    if (e == NULL)
+    {
+        e = func_80075EB0(0xB, 0, 100);
+    }
+    if (v > -k)
+    {
+        e[7] = 1;
+        e[4] = abs(v / k);
+        e[5] = -1;
+        e[6] = e[4];
+    }
+    else
+    {
+        e[7] = 0;
+        e[5] = k / v;
+    }
+    e[8] = 0;
+}
 
 void func_80070F40(s16 mode)
 {

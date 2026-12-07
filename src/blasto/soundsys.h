@@ -20,6 +20,7 @@ typedef struct ChannelSlot
 void *func_8007600C(s32 a, s32 b, s32 c);
 
 void func_80076138(void *node);
+void *func_80075EB0(s32 a, s32 b, s32 c);
 
 s32 func_800513FC(char *name);
 
