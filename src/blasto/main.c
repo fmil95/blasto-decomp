@@ -470,7 +470,45 @@ Node *func_8003A460(char *name)
     return NULL;
 }
 
+#ifdef NON_MATCHING
+/* Applies a checkpoint record: camera angles, player position, timers and
+ * the music track. The original loads c->unk54 twice and keeps r in $t0. */
+void func_8003A4E0(Checkpoint *r)
+{
+    Owner *c;
+    s32 t;
+    s32 px;
+    s32 pz;
+    s32 old;
+    s32 idx;
+
+    if (r->valid != 0)
+    {
+        D_800CDC9C->rot32[0] = D_800CDC9C->rot[0] = r->rot[0];
+        D_800CDC9C->rot32[1] = D_800CDC9C->rot[1] = r->rot[1];
+        D_800CDC9C->rot32[2] = D_800CDC9C->rot[2] = r->rot[2];
+        D_800CDC9C->unk54->pos = r->pos;
+        c = D_800CDC9C;
+        t = r->unkA0;
+        px = c->unk54->pos.vx;
+        pz = c->unk54->pos.vz;
+        old = c->track;
+        c->unk2F8 = t;
+        c->unkA4 = t;
+        c->unkA8 = t + 7000;
+        c->unk2FC = 0x80;
+        c->unk300 = 0x80;
+        c->prevTrack = old;
+        idx = r->track;
+        c->track = idx;
+        D_800CDC40 = px;
+        D_800CDC44 = pz;
+        func_800671CC(D_800BFB2C[idx]);
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/main", func_8003A4E0);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/main", func_8003A5F0);
 s32 D_800CCC50;
 

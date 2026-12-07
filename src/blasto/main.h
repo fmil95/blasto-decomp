@@ -11,6 +11,10 @@
 
 extern char D_80034960[];
 
+extern s32 D_800CDC40, D_800CDC44;
+extern char *D_800BFB2C[];
+extern void func_800671CC(char *name);
+
 extern char D_8003496C[];
 
 typedef struct Node
@@ -22,13 +26,44 @@ typedef struct Node
     /* 0x7C */ s32 id7C;
 } Node;
 
+typedef struct OwnerBody
+{
+    /* 0x000 */ u8 pad0[0x1F4];
+    /* 0x1F4 */ VECTOR pos;
+} OwnerBody;
+
 typedef struct Owner
 {
-    /* 0x00 */ u8 pad0[0x48];
-    /* 0x48 */ struct Entry *list;
-    /* 0x4C */ u8 pad4C[0x54 - 0x4C];
-    /* 0x54 */ s32 unk54;
+    /* 0x000 */ u8 pad0[0x48];
+    /* 0x048 */ struct Entry *list;
+    /* 0x04C */ u8 pad4C[0x54 - 0x4C];
+    /* 0x054 */ OwnerBody *unk54;
+    /* 0x058 */ u8 pad58[0xA4 - 0x58];
+    /* 0x0A4 */ s32 unkA4;
+    /* 0x0A8 */ s32 unkA8;
+    /* 0x0AC */ u8 padAC[0x12C - 0xAC];
+    /* 0x12C */ s16 rot[3];
+    /* 0x132 */ u8 pad132[0x1C0 - 0x132];
+    /* 0x1C0 */ s32 track;
+    /* 0x1C4 */ s32 prevTrack;
+    /* 0x1C8 */ u8 pad1C8[0x2EC - 0x1C8];
+    /* 0x2EC */ s32 rot32[3];
+    /* 0x2F8 */ s32 unk2F8;
+    /* 0x2FC */ s32 unk2FC;
+    /* 0x300 */ s32 unk300;
 } Owner;
+
+/* Checkpoint record applied by func_8003A4E0. */
+typedef struct Checkpoint
+{
+    /* 0x000 */ u8 pad0[0xA0];
+    /* 0x0A0 */ s32 unkA0;
+    /* 0x0A4 */ u8 padA4[0x10C - 0xA4];
+    /* 0x10C */ s32 rot[3];
+    /* 0x118 */ s32 track;
+    /* 0x11C */ VECTOR pos;
+    /* 0x12C */ s32 valid;
+} Checkpoint;
 
 typedef struct Entry
 {
