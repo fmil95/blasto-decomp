@@ -28,6 +28,7 @@
 #define STR1 ((char *)0x1F800028)
 
 extern u8 *D_800CDC64;
+extern s16 D_800C1CD8[][50];
 
 extern u8 *D_800CDC9C;
 

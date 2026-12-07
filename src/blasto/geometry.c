@@ -990,7 +990,47 @@ s32 func_8005F990(void)
     return 1;
 }
 
+#ifdef NON_MATCHING
+s32 func_8005F9DC(void)
+{
+    u8 *o = D_800CDC64;
+    s16 *p;
+    s32 pos;
+    s32 i;
+    s16 t;
+
+    if (*(s32 *)(o + 0x284) == 3)
+    {
+        if (D_800CDEFC == 2)
+        {
+            *(s16 *)(o + 0x374) = ARG(0);
+        }
+        return 2;
+    }
+    if (D_800CDEFC != 2)
+    {
+        return 1;
+    }
+    *(s16 *)(o + 0x374) = ARG(0);
+    pos = *(s32 *)(o + 0x294) >> 8;
+    p = D_800C1CD8[*(s32 *)(o + 0x2B8)];
+    for (i = 0; i < 8; i++, p++)
+    {
+        t = *p % 1000;
+        if (t <= 0)
+        {
+            break;
+        }
+        if (pos >= t && pos < t + 5)
+        {
+            *(s16 *)(o + 0x374) = ARG(1);
+        }
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005F9DC);
+#endif
 
 s32 func_8005FB08(void)
 {
