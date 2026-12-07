@@ -220,7 +220,65 @@ void func_8007A5E0(s32 *a)
     a[0x2D0 / 4] = -1;
 }
 
+#ifdef NON_MATCHING
+s32 func_8007A5EC(s32 *a, s32 b, s32 d)
+{
+    s32 v;
+
+    if (b == 0)
+    {
+        a[0x2C0 / 4] = 0;
+        a[0x2C4 / 4] = 0;
+        *(s16 *)((u8 *)a + 0x384) = 0;
+        a[0x2C8 / 4] = *(s32 *)D_801F4134;
+        return 1;
+    }
+    if (b < 5)
+    {
+        if (a[0x2B8 / 4] == (b | (d << 16)))
+        {
+            if (D_801F4138[b][0] >= 0)
+            {
+                v = *(s32 *)(D_801F4134 + b * 16);
+                D_801F4138[b][0] = d;
+                a[0x2C4 / 4] = 0;
+                *(s16 *)((u8 *)a + 0x384) = 0;
+                a[0x2C8 / 4] = v;
+                a[0x2C0 / 4] = a[0x2B8 / 4];
+            }
+            return (u32)~D_801F4138[b][0] >> 31;
+        }
+        if (D_801F413C[b][0] != 0)
+        {
+            return -2;
+        }
+        return -1;
+    }
+    if (a[0x2B8 / 4] == (b | (d << 16)))
+    {
+        if (D_801F4138[b][0] >= 0)
+        {
+            v = *(s32 *)(D_801F4134 + b * 16);
+            D_801F4138[b][0] = d;
+            a[0x2C4 / 4] = 1;
+            *(s16 *)((u8 *)a + 0x384) = 0;
+            a[0x2C8 / 4] = v;
+            a[0x2C0 / 4] = a[0x2B8 / 4];
+        }
+        return (u32)~D_801F4138[b][0] >> 31;
+    }
+    if (D_801F413C[b][0] != 0)
+    {
+        return -2;
+    }
+    else
+    {
+        return -1;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/anim", func_8007A5EC);
+#endif
 
 void func_8007A734(void)
 {
