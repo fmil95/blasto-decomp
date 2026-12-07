@@ -221,30 +221,42 @@ void func_8007A5E0(s32 *a)
 }
 
 #ifdef NON_MATCHING
-s32 func_8007A5EC(s32 *a, s32 b, s32 d)
+typedef struct AnimObj
+{
+    u8 pad0[0x2B8];
+    s32 key;
+    s32 pad2BC;
+    s32 cur;
+    s32 loop;
+    s32 frame;
+    u8 pad2CC[0x384 - 0x2CC];
+    s16 time;
+} AnimObj;
+
+s32 func_8007A5EC(AnimObj *a, s32 b, s32 d)
 {
     s32 v;
 
     if (b == 0)
     {
-        a[0x2C0 / 4] = 0;
-        a[0x2C4 / 4] = 0;
-        *(s16 *)((u8 *)a + 0x384) = 0;
-        a[0x2C8 / 4] = *(s32 *)D_801F4134;
+        a->cur = 0;
+        a->loop = 0;
+        a->time = 0;
+        a->frame = *(s32 *)D_801F4134;
         return 1;
     }
     if (b < 5)
     {
-        if (a[0x2B8 / 4] == (b | (d << 16)))
+        if (a->key == (b | (d << 16)))
         {
             if (D_801F4138[b][0] >= 0)
             {
                 v = *(s32 *)(D_801F4134 + b * 16);
                 D_801F4138[b][0] = d;
-                a[0x2C4 / 4] = 0;
-                *(s16 *)((u8 *)a + 0x384) = 0;
-                a[0x2C8 / 4] = v;
-                a[0x2C0 / 4] = a[0x2B8 / 4];
+                a->loop = 0;
+                a->time = 0;
+                a->frame = v;
+                a->cur = a->key;
             }
             return (u32)~D_801F4138[b][0] >> 31;
         }
@@ -254,16 +266,16 @@ s32 func_8007A5EC(s32 *a, s32 b, s32 d)
         }
         return -1;
     }
-    if (a[0x2B8 / 4] == (b | (d << 16)))
+    if (a->key == (b | (d << 16)))
     {
         if (D_801F4138[b][0] >= 0)
         {
             v = *(s32 *)(D_801F4134 + b * 16);
             D_801F4138[b][0] = d;
-            a[0x2C4 / 4] = 1;
-            *(s16 *)((u8 *)a + 0x384) = 0;
-            a[0x2C8 / 4] = v;
-            a[0x2C0 / 4] = a[0x2B8 / 4];
+            a->loop = 1;
+            a->time = 0;
+            a->frame = v;
+            a->cur = a->key;
         }
         return (u32)~D_801F4138[b][0] >> 31;
     }
