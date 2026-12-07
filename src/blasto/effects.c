@@ -1871,7 +1871,29 @@ s32 func_8008A290(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008A2D0);
+/* Script command: centres a square box of side ARG(1) at (256, 120). */
+s32 func_8008A2D0(void)
+{
+    FxBox *p = (FxBox *)ARG(0);
+    s32 z = ARG(2);
+    s32 size = ARG(1);
+    Rgb4 col;
+    s32 s = size;
+
+    *(s32 *)&col = ARG(3);
+    size >>= 1;
+    p->unkE = z;
+    p->x = 0x100 - size;
+    p->h = s;
+    p->w = s;
+    p->y = 0x78 - size;
+    p->unk12 = size;
+    p->unk10 = size;
+    p->r = col.r;
+    p->g = col.g;
+    p->b = col.b;
+    return 2;
+}
 
 s32 func_8008A360(void)
 {

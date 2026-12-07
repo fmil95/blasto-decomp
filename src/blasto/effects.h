@@ -20,6 +20,14 @@ typedef struct Rgb4
 
 extern Rgb4 D_800CD238;
 
+/* Screen-space box set up by func_8008A2D0. */
+typedef struct FxBox
+{
+    /* 0x00 */ s16 x, y, w, h;
+    /* 0x08 */ u8 r, g, b, pad;
+    /* 0x0C */ s16 unkC, unkE, unk10, unk12;
+} FxBox;
+
 typedef struct Entry
 {
     /* 0x00 */ s32 pos[3];

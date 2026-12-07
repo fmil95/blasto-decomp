@@ -381,7 +381,29 @@ s32 owner;
     }
     return 0;
 }
+#ifdef NON_MATCHING
+/* Sound volume callback: louder the closer pos is to the player. Only the
+ * register allocation differs. */
+s32 func_800542FC(s32 unused, s32 *pos)
+{
+    Body *pl = D_800CDC9C->unk54;
+    s32 dx = abs(pos[2] - pl->unk1F4);
+    s32 dz = abs(pos[4] - pl->unk1FC);
+    s32 d;
+
+    if (dx < 0x59D9 && dz < 0x59D9)
+    {
+        d = (dz * dz + dx * dx) >> 24;
+        if (d < 7)
+        {
+            return 0x1F43 - d;
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800542FC);
+#endif
 
 s32 func_80054390(Handle *h, LinkLv *lv)
 {
