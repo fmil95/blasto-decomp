@@ -4,6 +4,7 @@
 
 #include "particle.h"
 #include <rand.h>
+#include <abs.h>
 #include "../engine/heap.h"
 #include "../engine/script.h"
 #include "display.h"
@@ -382,7 +383,311 @@ POLY_FT4 *func_8005D07C(ParticleDef *t, Emitter *e, Particle *p, s32 semi)
     return prim;
 }
 
+/* Updates and draws every particle emitter (rot: the camera rotation). */
+#ifdef NON_MATCHING
+/* Same frame and logic as the original. Differences left: e and def get each
+ * other's registers ($s2/$s3) and a few statements are scheduled differently
+ * (0xC14 bytes vs 0xC20). The unused locals pad the frame to the original 0xD0. */
+void func_8005D1B8(MATRIX *rot)
+{
+    DVECTOR sxy;
+    MATRIX m;
+    DVECTOR *xy;
+    s32 scale;
+    s32 dist;
+    s32 cx;
+    s32 y3;
+    s32 sn;
+    POLY_FT4 *prim;
+    long flag;
+    s32 v;
+    s32 c;
+    s32 w;
+    s32 sy;
+    s32 r;
+    s32 h;
+    Emitter *e;
+    s32 x3;
+    ParticleDef *def;
+    SVECTOR d;
+    VECTOR unused;
+    SVECTOR unused2;
+    s32 a;
+    s32 semi;
+    s32 y0;
+    s32 y;
+    s32 y1;
+    s32 x2;
+    s32 y2;
+    s32 x1;
+    s32 x;
+    s32 j;
+    Particle *pt;
+    s32 i;
+    s32 flags;
+    s32 sx;
+    u16 inRange;
+    long p;
+    s32 z;
+    s32 cy;
+    s32 x0;
+
+    if (D_80083940 == 0 || D_80083C04->unk164 != 0)
+    {
+        return;
+    }
+    xy = &sxy;
+    for (i = 0; i < 32; i++)
+    {
+        if (!((D_80083940 >> i) & 1))
+        {
+            continue;
+        }
+        e = &D_801BB690[i];
+        def = &D_8007A8D0[e->type];
+        if ((e->flags & 0x800) && (s16)func_8005C2B4(i, e, def) == 0)
+        {
+            continue;
+        }
+        pt = e->particles;
+        if (e->flags & 4)
+        {
+            e->flags &= ~4;
+        }
+        else
+        {
+            e->flags |= 4;
+        }
+        flags = def->flags;
+        e->retries++;
+        PFLAGS = flags;
+        semi = 0;
+        dist = e->unk2A;
+        if (PLAYER->unk27C <= PLAYER->unk1F8 && !(flags & 0x100))
+        {
+            semi = 1;
+        }
+        if (--e->unk28 == -1)
+        {
+            goto kill;
+        }
+        if ((flags & 0x100) && PLAYER->unk27C > PLAYER->unk1F8)
+        {
+            goto kill;
+        }
+        if ((flags & 0x200) && PLAYER->unk27C <= PLAYER->unk1F8)
+        {
+            goto kill;
+        }
+        if (e->flags & 0x1000)
+        {
+            if (PLAYER->unk27C > PLAYER->unk1F8)
+            {
+                goto kill;
+            }
+        }
+        else if (PLAYER->unk27C <= PLAYER->unk1F8)
+        {
+            goto kill;
+        }
+        if (ABS(d.vx = e->pos.vx - D_80083C04->unk14) > dist)
+        {
+            goto kill;
+        }
+        if (ABS(d.vy = e->pos.vy - D_80083C04->unk18) > dist)
+        {
+            goto kill;
+        }
+        if (ABS(d.vz = e->pos.vz - D_80083C04->unk1C) > dist)
+        {
+            goto kill;
+        }
+        PushMatrix();
+        RotTrans(&d, (VECTOR *)m.t, &flag);
+        SetRotMatrix(rot);
+        SetTransMatrix(&m);
+        z = RotTransPers(&d, (long *)xy, &p, &flag) >> 1;
+        PopMatrix();
+        if (z == 0)
+        {
+            goto kill;
+        }
+        scale = 0x3C000 / z;
+        if ((e->flags & 0x20) && z > 400)
+        {
+            e->flags &= ~0x20;
+            for (j = 0; j < e->count; j++)
+            {
+                pt[j].life = ((scale * (s16)pt[j].life) >> 12) + 2;
+                pt[j].life2 = ((scale * (s16)pt[j].life2) >> 12) + 2;
+            }
+            pt = e->particles;
+        }
+        z -= 32;
+        inRange = (u32)(z - 1) < 0x7CF;
+        for (j = 0; j < e->count; pt++, j++)
+        {
+            if (pt->unk2A != 0)
+            {
+                pt->unk2A--;
+                continue;
+            }
+            if (inRange)
+            {
+                prim = func_8005D07C(def, e, pt, semi);
+                x = ((scale * pt->unk10) >> 12) + xy->vx;
+                if (x > 0)
+                {
+                    y = ((scale * pt->unk12) >> 12) + xy->vy;
+                    if (y > 0)
+                    {
+                        if ((PFLAGS & 0x80) || (e->flags & 0x20))
+                        {
+                            w = ((scale * (s16)pt->life) >> 12) + 2;
+                            h = ((scale * (s16)pt->life2) >> 12) + 2;
+                        }
+                        else
+                        {
+                            w = (s16)pt->life;
+                            h = (s16)pt->life2;
+                        }
+                        if (PFLAGS & 4)
+                        {
+                            pt->unk0 += pt->unk8;
+                            a = pt->unk0 & 0xFF;
+                            c = D_801BC5C8[(a + 64) & 0xFF];
+                            sn = D_801BC5C8[a];
+                            cy = (c * h) >> 7;
+                            sx = (sn * w) >> 7;
+                            sy = (sn * h) >> 7;
+                            cx = (c * w) >> 7;
+                            x0 = x + sx;
+                            y0 = y - cy;
+                            x1 = x + cx;
+                            y1 = y + sy;
+                            x2 = x - cx;
+                            y2 = y - sy;
+                            if (PFLAGS & 2)
+                            {
+                                x3 = x2;
+                                y3 = y2;
+                            }
+                            else
+                            {
+                                x3 = x - sx;
+                                y3 = y + cy;
+                            }
+                            setXY4(prim, x0, y0, x1, y1, x2, y2, x3, y3);
+                        }
+                        else
+                        {
+                            w >>= 1;
+                            h >>= 1;
+                            setXY4(prim, x - w, y - h, x + w, y - h, x - w, y + h, x + w, y + h);
+                        }
+                        addPrim(D_80083C1C + ((z >> 1) & 0x7FF), prim);
+                    }
+                }
+            }
+            if (pt->size2 != 0 && e->retries >= pt->size2)
+            {
+                pt->size2 = e->retries + pt->size;
+                pt->unk10 = def->unk7 ? JITTER(def->unk7) : 0;
+                pt->unk12 = def->unk8 ? JITTER(def->unk8) : 0;
+                pt->unk22 = def->unk2 ? JITTER(def->unk2) : 0;
+                r = 0;
+                if (def->unk3 != 0)
+                {
+                    if (def->flags & 0x800)
+                    {
+                        r = -def->unk3 - rand() % ((def->unk3 >> 1) + 1);
+                    }
+                    else if (def->flags & 0x400)
+                    {
+                        r = -(rand() % def->unk3);
+                    }
+                    else
+                    {
+                        r = JITTER(def->unk3);
+                    }
+                }
+                pt->unk24 = r;
+                if (def->flags & 0x20)
+                {
+                    c = 0;
+                    if (def->colorJitter != 0)
+                    {
+                        c = JITTER(def->colorJitter);
+                    }
+                    pt->r = func_8005C624(def->r, c);
+                    pt->g = func_8005C624(def->g, c);
+                    pt->b = func_8005C624(def->b, c);
+                }
+            }
+            else
+            {
+                v = pt->unk24;
+                if (ABS(v) < def->unk4)
+                {
+                    if (PLAYER->unk27C > PLAYER->unk1F8 || (PFLAGS & 0x100))
+                    {
+                        v += def->unkE;
+                    }
+                    pt->unk24 = v;
+                }
+                if (semi && !(D_80083C04->frame & 3))
+                {
+                    pt->unk24 >>= 1;
+                    pt->unk22 >>= 1;
+                }
+                pt->unk12 += pt->unk24;
+                if (PFLAGS & 8)
+                {
+                    c = pt->unk10;
+                    r = rand();
+                    if (r & 1)
+                    {
+                        pt->unk10 = c;
+                    }
+                    else if (r & 2)
+                    {
+                        pt->unk10 = c - pt->unk22;
+                    }
+                    else
+                    {
+                        pt->unk10 = c + pt->unk22;
+                    }
+                }
+                else
+                {
+                    pt->unk10 += pt->unk22;
+                }
+                v = pt->unk22;
+                if (v != 0 && def->unkF != 0)
+                {
+                    if (ABS(v) < def->unkF)
+                    {
+                        pt->unk22 = 0;
+                    }
+                    else if (def->unkF < v)
+                    {
+                        pt->unk22 = v - def->unkF;
+                    }
+                    else
+                    {
+                        pt->unk22 = v + def->unkF;
+                    }
+                }
+            }
+        }
+        continue;
+kill:
+        func_8005C124(i, e, def);
+    }
+}
+#else
 INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/particle", func_8005D1B8);
+#endif
 
 /* Script commands. */
 s32 func_8005DDD8(void)

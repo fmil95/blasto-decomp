@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Set up (and optionally run) decomp-permuter for one NON_MATCHING function.
+
+    .venv/bin/python tools/permuter.py frontend func_8005D1B8
+    .venv/bin/python tools/permuter.py frontend func_8005D1B8 --run -j8
+
+The function must have C inside an `#ifdef NON_MATCHING` block (with the
+INCLUDE_ASM in the `#else`), so that both the C and the original assembly
+are known. This writes build/permute/<target>/<func>/:
+
+    base.c         the preprocessed source, other function bodies stripped
+    target.o       the original function, assembled from asm/.../<func>.s
+    compile.sh     the project's pipeline: cc1 -> dmpsx -> maspsx -> as
+    settings.toml  permuter settings
+
+and then either prints the command to start the permuter or, with --run,
+starts it (any arguments after --run go to permuter.py). Improvements are
+saved as output-<score>-<n>/ inside that directory; a score of 0 is a match.
+
+The permuter itself is the tools/decomp-permuter submodule
+(`git submodule update --init tools/decomp-permuter`).
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PERMUTER = ROOT / "tools" / "decomp-permuter"
+PYTHON = sys.executable
+
+# Same as tools/cc.sh, plus NON_MATCHING (use the C) and PERMUTER (drop INCLUDE_ASM).
+CPP_FLAGS = [
+    "-Iinclude", "-Ibuild/psyq/include", "-undef", "-Wall", "-Wno-endif-labels",
+    "-lang-c", "-fno-builtin", "-P",
+    "-D__GNUC__=2", "-Dmips", "-D__mips__", "-D__mips", "-Dpsx", "-D__psx__", "-D__psx",
+    "-D_PSYQ", "-D__EXTENSIONS__", "-D_MIPSEL", "-D_LANGUAGE_C", "-DLANGUAGE_C",
+    "-DINCLUDE_ASM_USE_MACRO_INC=1", "-DNON_MATCHING", "-DPERMUTER",
+]
+AS_FLAGS = ["-EL", "-Iinclude", "-march=r3000", "-mtune=r3000", "-no-pad-sections", "-G0"]
+
+
+def find_asm(target: str, func: str) -> Path:
+    hits = list((ROOT / "asm" / target / "nonmatchings").rglob(f"{func}.s"))
+    if not hits:
+        sys.exit(f"permuter: no asm/{target}/nonmatchings/**/{func}.s; "
+                 "is the function in an INCLUDE_ASM (run configure.py)?")
+    return hits[0]
+
+
+def ninja_vars(obj: str) -> dict[str, str]:
+    """The variables of the `build <obj>: cc ...` statement in build.ninja."""
+    lines = (ROOT / "build.ninja").read_text().splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith(f"build {obj}: cc "):
+            out = {}
+            for v in lines[i + 1:]:
+                m = re.match(r"^  (\w+) = (.*)$", v)
+                if not m:
+                    break
+                out[m.group(1)] = m.group(2)
+            return out
+    sys.exit(f"permuter: {obj} is not in build.ninja (run configure.py)")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("target", help="e.g. frontend, blasto")
+    ap.add_argument("func", help="e.g. func_8005D1B8")
+    ap.add_argument("--run", nargs=argparse.REMAINDER, help="start the permuter; the rest goes to permuter.py")
+    args = ap.parse_args()
+    os.chdir(ROOT)
+
+    if not (PERMUTER / "permuter.py").is_file():
+        sys.exit("permuter: run `git submodule update --init tools/decomp-permuter` first")
+
+    asm = find_asm(args.target, args.func)
+    rel = asm.parent.relative_to(ROOT / "asm" / args.target / "nonmatchings")
+    src = Path("src") / rel.with_suffix(".c")
+    if f"{args.func}(" not in src.read_text() or "NON_MATCHING" not in src.read_text():
+        sys.exit(f"permuter: {src} has no NON_MATCHING C for {args.func}")
+    v = ninja_vars(f"build/{args.target}/{src.with_suffix('.o')}")
+
+    out = ROOT / "build" / "permute" / args.target / args.func
+    out.mkdir(parents=True, exist_ok=True)
+
+    # base.c: preprocessed, with every other function body removed
+    base = out / "base.c"
+    cpp = ["mipsel-linux-gnu-cpp", *CPP_FLAGS, f"-DVERSION_{v['version']}", str(src)]
+    base.write_text(subprocess.run(cpp, check=True, capture_output=True, text=True).stdout)
+    subprocess.run([PYTHON, str(PERMUTER / "strip_other_fns.py"), str(base), args.func], check=True)
+
+    # target.o: the original function
+    tsrc = out / "target.s"
+    tsrc.write_text('.include "macro.inc"\n.set noat\n.set noreorder\n.section .text\n' + asm.read_text())
+    subprocess.run(["mipsel-linux-gnu-as", *AS_FLAGS, "-o", str(out / "target.o"), str(tsrc)], check=True)
+
+    # compile.sh <in.c> -o <out.o>: the cc1 half of tools/cc.sh
+    cc1 = shlex.join([f"{ROOT}/{v['cc1']}", "-quiet", "-mcpu=3000", "-mgas", "-msoft-float",
+                      "-fgnu-linker", f"-G{v['g']}", *v["cflags"].split()])
+    maspsx = shlex.join([PYTHON, f"{ROOT}/tools/maspsx/maspsx.py", f"--aspsx-version={v['aspsx']}",
+                         "--expand-div", "--use-comm-section", f"-G{v['g']}"])
+    comp = out / "compile.sh"
+    comp.write_text(
+        "#!/usr/bin/env bash\n"
+        "# Generated by tools/permuter.py\n"
+        "set -euo pipefail\n"
+        'in=$1 out=$3\n'
+        f"cd {shlex.quote(str(ROOT))}\n"
+        f'{cc1} < "$in" \\\n'
+        f"  | {shlex.quote(PYTHON)} tools/dmpsx.py \\\n"
+        f"  | {maspsx} \\\n"
+        f'  | mipsel-linux-gnu-as {" ".join(AS_FLAGS)} -o "$out"\n'
+    )
+    comp.chmod(0o755)
+    (out / "settings.toml").write_text(f'func_name = "{args.func}"\ncompiler_type = "gcc"\n')
+
+    # A first compile, so a broken setup fails here and not inside the permuter
+    subprocess.run([str(comp), str(base), "-o", str(out / "base.o")], check=True)
+
+    cmd = [PYTHON, str(PERMUTER / "permuter.py"), str(out)]
+    print(f"permuter: set up {out.relative_to(ROOT)}")
+    if args.run is None:
+        print("run it with:\n  " + shlex.join([*cmd, "-j8"]))
+        return
+    os.execv(PYTHON, [*cmd, *args.run])
+
+
+if __name__ == "__main__":
+    main()

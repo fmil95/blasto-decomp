@@ -12,7 +12,11 @@
 /* The game state. */
 typedef struct GameState
 {
-    /* 0x000 */ u8 unk0[0x54];
+    /* 0x000 */ u8 unk0[0x14];
+    /* 0x014 */ s32 unk14; /* camera position */
+    /* 0x018 */ s32 unk18;
+    /* 0x01C */ s32 unk1C;
+    /* 0x020 */ u8 unk20[0x54 - 0x20];
     /* 0x054 */ s32 unk54;
     /* 0x058 */ u8 unk58[0x60 - 0x58];
     /* 0x060 */ s32 frame;
