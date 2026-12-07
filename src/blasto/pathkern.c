@@ -34,6 +34,7 @@ s32 D_800CD02C;
 s32 D_800CCFEC;
 
 s32 D_800CDD94;
+s32 D_800CDEEC;
 
 s32 D_800CD00C;
 
@@ -2495,7 +2496,27 @@ void func_80066D08(void)
     D_800CDD94 = GetClut(0x300, 0) << 16;
 }
 
+#ifdef NON_MATCHING
+void func_80066D34(u32 *p, s32 idx, s32 v, s32 x, s32 y)
+{
+    s32 u = (idx & 0x20) << 1;
+    s32 tpage = (((idx + 0x200) & 0x3C0) >> 6) | 0xA0;
+    s32 u1;
+
+    p[3] = u | (v << 8) | D_800CDD94;
+    p[5] = (v << 8) | (tpage << 16) | (u != 0 ? 0x7F : 0x40);
+    p[7] = v != 0xE0 ? u | ((v + 0x20) << 8) : u | 0xFF00;
+    u1 = u != 0 ? 0x7F : 0x40;
+    p[9] = v != 0xE0 ? u1 | ((v + 0x20) << 8) : u1 | 0xFF00;
+    p[2] = (x & 0xFFFF) | (y << 16);
+    p[4] = ((x + 0x40) & 0xFFFF) | (y << 16);
+    p[6] = (x & 0xFFFF) | ((y + 0x20) << 16);
+    p[8] = ((x + 0x40) & 0xFFFF) | ((y + 0x20) << 16);
+    p[1] = D_800CDEEC;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066D34);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066E14);
 
 void func_800670F0(s32 a, LoadReq *b, LoadDone *c)
