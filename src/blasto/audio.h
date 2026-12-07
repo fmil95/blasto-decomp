@@ -86,7 +86,7 @@ s16 func_800752C4(s32, s32, s32);
 
 s16 func_800729C8(s32);
 
-s32 *func_8007989C();
+s32 *func_8007989C(s32 i, s32 id);
 
 void func_80073360(s32, s32, s32, s32, s32, s32);
 
@@ -203,8 +203,8 @@ s32 func_80079810(void);
 s32 func_80079834(void);
 s32 func_80079858(void);
 s32 func_8007987C(void);
-s32 func_80079934(s32 a);
-s32 func_80079974(s32 a);
+s32 func_80079934(s32 a, s32 id);
+s32 func_80079974(s32 a, s32 id);
 
 typedef union Slot
 {
@@ -230,6 +230,12 @@ typedef union Slot
         u32 base : 11;
         u32 : 21;
     } lo;
+    struct
+    {
+        u32 : 11;
+        u32 count : 6;
+        u32 : 15;
+    } num;
     u8 pad[0x64];
 } Slot;
 

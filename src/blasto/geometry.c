@@ -1055,7 +1055,33 @@ s32 func_8005FC64(void)
     return 1;
 }
 
+#ifdef NON_MATCHING
+/* Script test: is the player within ARG(2) (or 0x118) of the tagged point?
+ * The original keeps &buf out of a saved register. */
+s32 func_8005FCD0(void)
+{
+    s32 r = 0x118;
+    u8 *p;
+    u8 *self;
+    u8 unused[16];
+    u8 buf[16];
+
+    if (D_800CDEFC == 3)
+    {
+        r = ARG(2);
+    }
+    p = D_800CDC64;
+    self = p - 0x10;
+    func_80055978((self + SCRATCH0)[0xA8], buf, *(s32 *)(p + 0x38), self);
+    if (func_80041B8C(buf, p + 0x1E4) < r * r)
+    {
+        return 2;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005FCD0);
+#endif
 
 void func_8005FD60(void)
 {

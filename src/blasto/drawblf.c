@@ -185,7 +185,27 @@ s32 func_80068AE4(Grid *g, s32 x, s32 y)
 }
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068BC4);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068C98);
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068DB8);
+/* Compares the two diagonal corners of the 2x2 cell block holding (x, y). */
+s32 func_80068DB8(Grid *g, s32 x, s32 y)
+{
+    Cell12 *a;
+    Cell12 *b;
+    s32 x0;
+    s32 y0;
+    s32 x1;
+
+    if (*(s32 *)((u8 *)g + 0x84) != 1)
+    {
+        return 0;
+    }
+    y0 = y & ~1;
+    x0 = x & ~1;
+    x1 = x0 + 1;
+    a = (g->cells + y0 * g->dims[0]) + x0;
+    y0++;
+    b = (g->cells + y0 * g->dims[0]) + x1;
+    return b->unk0 + b->unk4 + *(u8 *)&b->unk8 * 12 - a->unk0;
+}
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068E78);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068F54);
 

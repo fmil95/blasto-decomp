@@ -137,9 +137,9 @@ void func_8007B478();
 
 extern u8 D_800C3BF0[];
 
-s32 func_80079934(s32);
+s32 func_80079934();
 
-s32 func_80079974(s32);
+s32 func_80079974();
 
 extern s32 *D_800CDC64;
 

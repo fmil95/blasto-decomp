@@ -1027,11 +1027,30 @@ s32 func_8007987C(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/audio", func_8007989C);
-
-s32 func_80079934(s32 a)
+#ifdef NON_MATCHING
+/* Finds the entry tagged id among sound i's entries. The original keeps the
+ * table base out of the loop's induction variable. */
+s32 *func_8007989C(s32 i, s32 id)
 {
-    s32 *p = func_8007989C(a);
+    s32 j;
+    s32 end;
+
+    for (j = D_800C1D08[i].hi.start, end = D_800C1D08[i].hi.start + D_800C1D10[i].num.count; j < end; j++)
+    {
+        if (*(u8 *)&D_801F28E0[j * 2] == id)
+        {
+            return (s32 *)&D_801F28E0[j * 2];
+        }
+    }
+    return 0;
+}
+#else
+INCLUDE_ASM(BLASTO_ASM "/audio", func_8007989C);
+#endif
+
+s32 func_80079934(s32 a, s32 id)
+{
+    s32 *p = func_8007989C(a, id);
     s32 v;
     if (p == 0)
     {
@@ -1044,9 +1063,9 @@ s32 func_80079934(s32 a)
     return v;
 }
 
-s32 func_80079974(s32 a)
+s32 func_80079974(s32 a, s32 id)
 {
-    s32 *p = func_8007989C(a);
+    s32 *p = func_8007989C(a, id);
     s32 v;
     if (p == 0)
     {

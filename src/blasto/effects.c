@@ -1513,7 +1513,29 @@ s32 func_80087B2C(s32 a)
     return e ? e->flags & 3 : 1;
 }
 
+#ifdef NON_MATCHING
+/* Darkens s's colour (0x21..0x23) by a * b / 128 per channel into d[4..6],
+ * clamped at 0. Only the register allocation differs. */
+void func_80087B64(u8 *s, s32 a, s32 b, u8 *d)
+{
+    s32 r = s[0x21];
+    s32 dr = a * r * b;
+    s32 g = s[0x22];
+    s32 dg = a * g * b;
+    s32 bl = s[0x23];
+    s32 db = a * bl * b;
+    s32 v;
+
+    v = r - (dr >> 7);
+    d[4] = v & (~v >> 31);
+    v = g - (dg >> 7);
+    d[5] = v & (~v >> 31);
+    v = bl - (db >> 7);
+    d[6] = v & (~v >> 31);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80087B64);
+#endif
 void func_80087C0C(u8 *src, u8 *dst)
 {
     dst[4] = src[0x21];

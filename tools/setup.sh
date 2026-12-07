@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup: Python venv, maspsx submodule, PsyQ gcc builds.
+# One-time setup: Python venv, maspsx submodule, PsyQ gcc 2.7.2 build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,7 +11,7 @@ python3 -m venv .venv
 
 git submodule update --init --recursive
 
-for v in 2.7.2 2.8.1; do
+for v in 2.7.2; do
     if [ ! -x "tools/gcc-$v/cc1" ]; then
         mkdir -p "tools/gcc-$v"
         curl -sSfL "https://github.com/decompals/old-gcc/releases/download/$OLD_GCC/gcc-$v-psx.tar.gz" \
