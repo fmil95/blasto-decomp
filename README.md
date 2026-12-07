@@ -33,7 +33,9 @@ The game code spans across six binaries (one executable and five overlays):
 | INIT2.EXE | Dongle checker | ![code](https://fmil95.github.io/blasto-decomp/badges/init2_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/init2_functions.svg) |
 | FRONTEND.EXE | Startup routine | ![code](https://fmil95.github.io/blasto-decomp/badges/frontend_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/frontend_functions.svg) |
 | BLASTO.EXE | 3D engine and gameplay logic | ![code](https://fmil95.github.io/blasto-decomp/badges/blasto_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/blasto_functions.svg) |
-| BABES.EXE | ??? (nearly identical to BLASTO.EXE) | ![code](https://fmil95.github.io/blasto-decomp/badges/babes_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/babes_functions.svg) |
+| BABES.EXE | Nearly identical to BLASTO.EXE* | ![code](https://fmil95.github.io/blasto-decomp/badges/babes_code.svg) ![functions](https://fmil95.github.io/blasto-decomp/badges/babes_functions.svg) |
+
+*BABES.EXE only removes some debug code from its main loop.
 
 ## Setup
 
