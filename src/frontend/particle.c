@@ -17,7 +17,7 @@
 #define SPRITE_IS_4BIT(s) (((s)->info & 0x3C00) == 0x1000)
 #define SPRITE_W(s, x)    ((x) = (s)->w, SPRITE_IS_4BIT(s) ? (x) * 2 : (x))
 
-#define PLAYER (*(Player **)D_80083C04->unk58)
+#define PLAYER (D_80083C04->unk58)
 
 /* Flags of the particle type being drawn, kept in the scratchpad. */
 #define PFLAGS (*(s32 *)0x1F800000)
@@ -385,14 +385,16 @@ POLY_FT4 *func_8005D07C(ParticleDef *t, Emitter *e, Particle *p, s32 semi)
 
 /* Updates and draws every particle emitter (rot: the camera rotation). */
 #ifdef NON_MATCHING
-/* Same frame and logic as the original. Differences left: e and def get each
- * other's registers ($s2/$s3) and a few statements are scheduled differently
- * (0xC14 bytes vs 0xC20). The unused locals pad the frame to the original 0xD0. */
+/* About 35 of 772 instructions differ (3 short of the original): the inRange
+ * reload, registers in the x/y and rotated-corner code, and the random drift
+ * keeps its value in $s0 where the original uses $t0. The unused locals pad
+ * the frame to the original 0xD0. */
 void func_8005D1B8(MATRIX *rot)
 {
     DVECTOR sxy;
     MATRIX m;
     DVECTOR *xy;
+    s32 i;
     s32 scale;
     s32 dist;
     s32 cx;
@@ -423,7 +425,6 @@ void func_8005D1B8(MATRIX *rot)
     s32 x;
     s32 j;
     Particle *pt;
-    s32 i;
     s32 flags;
     s32 sx;
     u16 inRange;
@@ -450,14 +451,7 @@ void func_8005D1B8(MATRIX *rot)
             continue;
         }
         pt = e->particles;
-        if (e->flags & 4)
-        {
-            e->flags &= ~4;
-        }
-        else
-        {
-            e->flags |= 4;
-        }
+        e->flags = (e->flags & 4) ? (e->flags & ~4) : (e->flags | 4);
         flags = def->flags;
         e->retries++;
         PFLAGS = flags;
@@ -516,10 +510,10 @@ void func_8005D1B8(MATRIX *rot)
         if ((e->flags & 0x20) && z > 400)
         {
             e->flags &= ~0x20;
-            for (j = 0; j < e->count; j++)
+            for (j = 0; j < e->count; j++, pt++)
             {
-                pt[j].life = ((scale * (s16)pt[j].life) >> 12) + 2;
-                pt[j].life2 = ((scale * (s16)pt[j].life2) >> 12) + 2;
+                pt->life = ((scale * (s16)pt->life) >> 12) + 2;
+                pt->life2 = ((scale * (s16)pt->life2) >> 12) + 2;
             }
             pt = e->particles;
         }
@@ -555,12 +549,12 @@ void func_8005D1B8(MATRIX *rot)
                         {
                             pt->unk0 += pt->unk8;
                             a = pt->unk0 & 0xFF;
-                            c = D_801BC5C8[(a + 64) & 0xFF];
+                            flags = D_801BC5C8[(a + 64) & 0xFF];
                             sn = D_801BC5C8[a];
-                            cy = (c * h) >> 7;
+                            cy = (flags * h) >> 7;
                             sx = (sn * w) >> 7;
                             sy = (sn * h) >> 7;
-                            cx = (c * w) >> 7;
+                            cx = (flags * w) >> 7;
                             x0 = x + sx;
                             y0 = y - cy;
                             x1 = x + cx;
@@ -631,9 +625,13 @@ void func_8005D1B8(MATRIX *rot)
                 {
                     if (PLAYER->unk27C > PLAYER->unk1F8 || (PFLAGS & 0x100))
                     {
-                        v += def->unkE;
+                        sn = v + def->unkE;
                     }
-                    pt->unk24 = v;
+                    else
+                    {
+                        sn = v;
+                    }
+                    pt->unk24 = sn;
                 }
                 if (semi && !(D_80083C04->frame & 3))
                 {
@@ -643,20 +641,21 @@ void func_8005D1B8(MATRIX *rot)
                 pt->unk12 += pt->unk24;
                 if (PFLAGS & 8)
                 {
-                    c = pt->unk10;
+                    x = pt->unk10;
                     r = rand();
                     if (r & 1)
                     {
-                        pt->unk10 = c;
+                        y3 = x;
                     }
                     else if (r & 2)
                     {
-                        pt->unk10 = c - pt->unk22;
+                        y3 = x - pt->unk22;
                     }
                     else
                     {
-                        pt->unk10 = c + pt->unk22;
+                        y3 = x + pt->unk22;
                     }
+                    pt->unk10 = y3;
                 }
                 else
                 {

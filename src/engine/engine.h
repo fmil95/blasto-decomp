@@ -18,7 +18,8 @@ typedef struct GameState
     /* 0x01C */ s32 unk1C;
     /* 0x020 */ u8 unk20[0x54 - 0x20];
     /* 0x054 */ s32 unk54;
-    /* 0x058 */ u8 unk58[0x60 - 0x58];
+    /* 0x058 */ struct Player *unk58; /* the player (FRONTEND: particle.c) */
+    /* 0x05C */ s32 unk5C;
     /* 0x060 */ s32 frame;
     /* 0x064 */ u8 unk64[0x70 - 0x64];
     /* 0x070 */ s32 stickX; /* analog sticks */
