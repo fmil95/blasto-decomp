@@ -192,15 +192,33 @@ void func_80053A98(void)
 }
 
 #ifdef NON_MATCHING
-void func_80053AA0(u8 *buf, s32 *cmd, s32 *st)
+typedef struct LoadState
+{
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    s32 state;
+} LoadState;
+
+typedef struct LoadCmd
+{
+    u8 *obj;
+    s32 unk4;
+    s32 unk8;
+    s32 unkC;
+    s32 unk10;
+    s32 offset;
+} LoadCmd;
+
+void func_80053AA0(u8 *buf, LoadCmd *cmd, LoadState *st)
 {
     u8 *e;
-    s32 off = cmd[5];
+    s32 off = cmd->offset;
     u8 *r;
 
-    if (cmd[0] == 0)
+    if (cmd->obj == NULL)
     {
-        if (st[3] == 0)
+        if (st->state == 0)
         {
             func_8009BD9C(buf);
             func_8003C8CC(D_800CCE08, cmd);
@@ -208,7 +226,7 @@ void func_80053AA0(u8 *buf, s32 *cmd, s32 *st)
         }
         return;
     }
-    e = (u8 *)cmd[0];
+    e = cmd->obj;
     if (buf == NULL)
     {
         e[9] = 3;
@@ -232,9 +250,9 @@ void func_80053AA0(u8 *buf, s32 *cmd, s32 *st)
         func_80085774(buf + off, e);
     }
     e[9] = 2;
-    st[3] = 2;
+    st->state = 2;
+    cmd->obj = NULL;
     D_800CCE0C++;
-    cmd[0] = 0;
 }
 #else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80053AA0);
