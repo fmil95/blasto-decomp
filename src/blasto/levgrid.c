@@ -2271,4 +2271,23 @@ void func_8005D828(Tree *t, s32 id)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005D8A4);
+/* Script command: kills every actor tagged with ARG(0) and clears that
+ * tag's level flag. */
+s32 func_8005D8A4(void)
+{
+    Flags *f;
+
+    func_8005D828(D_800CDC9C->unk44, ARG(0));
+    if ((u32)ARG(0) < 0x200)
+    {
+        if (ARG(0) != 0 && (f = D_800CDC64->unk38) != 0)
+        {
+            f->flags[ARG(0)] = 0;
+        }
+    }
+    else
+    {
+        func_8009B3A0();
+    }
+    return 2;
+}

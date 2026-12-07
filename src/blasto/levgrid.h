@@ -254,7 +254,16 @@ typedef struct Ctx
 
 register Script *script asm("s7");
 
-#define ARG(i) (((s32 *)0x1F800000)[(i) * 7 + 2])
+/* Script call arguments in the scratchpad (same layout as scriptapi.h). */
+typedef struct ScriptArg
+{
+    /* 0x00 */ s32 type;
+    /* 0x04 */ void *ptr;
+    /* 0x08 */ s32 value;
+    /* 0x0C */ u8 unkC[0x1C - 0xC];
+} ScriptArg; /* size 0x1C */
+
+#define ARG(i) (((ScriptArg *)0x1F800000)[i].value)
 
 extern s32 D_800CDC4C;
 
