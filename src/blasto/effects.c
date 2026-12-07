@@ -878,7 +878,57 @@ void func_80085AE4(u8 *o)
     }
 }
 
+#ifdef NON_MATCHING
+s32 func_80085CE4(void)
+{
+    Rgb4 col;
+    u8 *h;
+    u8 *q;
+    s32 i;
+    s32 n;
+
+    col.r = ARG(0);
+    col.g = ARG(1);
+    col.b = ARG(2);
+    if (D_800CDC64 - 0x10 != NULL && *(u8 **)(D_800CDC64 + 0x54) != NULL)
+    {
+        h = *(u8 **)(D_800CDC64 + 0x64);
+        if (h == NULL)
+        {
+            h = *(u8 **)(*(u8 **)(D_800CDC64 + 0x54) + 0x58);
+            if (h == NULL)
+            {
+                return 2;
+            }
+        }
+        q = h + *(s32 *)(h + 0x74);
+        for (i = 0; i < 20; i++)
+        {
+            for (n = ((s32 *)(h + 0x1C))[i]; n > 0; n--)
+            {
+                if (D_800CDEFC >= 4 && ARG(3) != 0)
+                {
+                    q[0x23] |= 2;
+                    if (ARG(3) == 2)
+                    {
+                        goto next;
+                    }
+                }
+                if (i == 1 || i == 3)
+                {
+                    col.cd = q[0x23];
+                    *(s32 *)(q + 0x28) = *(s32 *)(q + 0x24) = *(s32 *)(q + 0x20) = *(s32 *)&col;
+                }
+next:
+                q += D_800BFCD4[i];
+            }
+        }
+    }
+    return 2;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80085CE4);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80085E34);
 
 void func_80086430(u8 *o)
