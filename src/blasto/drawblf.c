@@ -399,7 +399,7 @@ s32 func_800699A0(s32 unused, s32 *args)
         dx = x - dx;
         dy *= dy;
         dx *= dx;
-        return 0x1F46 - (dy + dx);
+        return 0x1F46 - (dx + dy);
     }
     return 0;
 }
