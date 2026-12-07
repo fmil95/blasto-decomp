@@ -1057,14 +1057,14 @@ s32 func_8005FC64(void)
 
 #ifdef NON_MATCHING
 /* Script test: is the player within ARG(2) (or 0x118) of the tagged point?
- * The original keeps &buf out of a saved register. */
+ * Only buf's stack slot differs (0x10 here, 0x20 in the original). */
 s32 func_8005FCD0(void)
 {
     s32 r = 0x118;
     u8 *p;
+    u8 buf[16];
     u8 *self;
     u8 unused[16];
-    u8 buf[16];
 
     if (D_800CDEFC == 3)
     {
