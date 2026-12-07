@@ -133,7 +133,9 @@ extern void func_80085534();
 extern void func_80054F94();
 extern void func_80077EA4(s32 a, s32 b, s32 c, s32 d);
 extern s16 func_80074638();
-extern void func_8003C710();
+extern void func_8003C710(s32 level, s32 col, s32 bit, s32 *x, s32 *y);
+
+extern u8 D_800BFD88[];
 extern u8 *func_80054A9C();
 
 #endif /* OBJECTS_H */

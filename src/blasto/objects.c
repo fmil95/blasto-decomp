@@ -170,7 +170,15 @@ void func_8003C608(void)
     ot[1] = (ot[1] & 0xFF000000) | ((u32)b & 0xFFFFFF);
 }
 
-INCLUDE_ASM(BLASTO_ASM "/objects", func_8003C710);
+/* Converts a (level, column, bit) triple into the VRAM x/y of its tile. */
+void func_8003C710(s32 level, s32 col, s32 bit, s32 *x, s32 *y)
+{
+    s32 v = ((col << 2) | D_800BFD88[bit]) << ((3 - level) * 2);
+    s32 px = (((v >> 6) & 3) << 7) + 0x200;
+
+    *x = px + (((v >> 4) & 1) << 6) + (((v >> 2) & 1) << 5) + ((v & 1) << 4);
+    *y = (((v >> 8) & 1) << 8) + (((v >> 5) & 1) << 7) + (((v >> 3) & 1) << 6) + (((v >> 1) & 1) << 5);
+}
 
 Pool *func_8003C79C(s32 size, s32 count)
 {
