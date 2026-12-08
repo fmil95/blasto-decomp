@@ -32,7 +32,195 @@ s16 D_800CD992;
 
 s16 D_800CD994;
 
+#ifdef NON_MATCHING
+typedef struct CardSlot
+{
+    s8 type;
+    s8 status;
+    s8 pad2;
+    s8 pad3;
+} CardSlot;
+
+extern CardSlot D_800CDBF0[];
+s32 D_800CDCFC;
+s16 D_800CDEB4;
+char *D_800CD914;
+char *D_800CD920;
+s16 D_800CDBB4;
+u8 D_800CDBE8;
+extern s32 D_80010018;
+extern s32 D_8001001C;
+extern s32 D_80010020;
+extern s32 D_80010024;
+extern u16 D_800100B2;
+extern s32 D_8001002C;
+extern s32 D_80010028;
+extern u16 D_800100B4;
+extern u16 D_800100AC;
+extern char D_800CD978[];
+extern char D_800CD980[];
+extern char D_800CD984[];
+extern void *func_8009BD2C(s32 size, s32 a, s32 b);
+extern s16 func_8009D80C(CardDirEntry *e, u8 *buf, s32 size, s32 port);
+extern s16 func_8009D914(CardDirEntry *e, char *name, u8 *buf, s32 size, s32 port);
+extern void func_8009DB0C(u8 *icon, char *name);
+extern void func_8009BD9C(void *p);
+void func_800A0C7C(SaveHeader *h);
+
+void func_800A07E0(s32 port, s8 *mode)
+{
+    char fname[0x20];
+    char name[0x70];
+    u8 *out;
+    u8 isNew;
+    CardDirEntry *e;
+    u8 *buf;
+    u8 *old;
+    u8 *h;
+    SaveHeader *rec;
+    u8 *icon;
+    s32 size;
+    u8 blocks;
+    s16 r;
+
+    isNew = 0;
+    D_800CDCFC += 4 - (D_800CDCFC & 3);
+    strcpy(fname, D_800CD914);
+    e = D_801F3968;
+    if (e->unk18 != 0xAAAAA)
+    {
+        while (strcmp(e->name, fname) != 0)
+        {
+            e++;
+            if (e->unk18 == 0xAAAAA)
+            {
+                break;
+            }
+        }
+        if (e->unk18 != 0xAAAAA)
+        {
+            goto found;
+        }
+    }
+    e = NULL;
+    isNew = 1;
+    if (D_800CDBF0[port != 0].status <= 0)
+    {
+        *mode = 7;
+        return;
+    }
+found:
+    if (e != NULL)
+    {
+        buf = func_8009BD2C(e->unk18, 0, 1);
+        old = func_8009BD2C(e->unk18 + 0x24 + D_800CDCFC, 0, 1);
+        if (func_8009D80C(e, buf, e->unk18, port) < 0)
+        {
+            *mode = 1;
+            return;
+        }
+        h = (buf + 0x200);
+        func_8009BC28(old, buf, 0x200);
+        func_8009BC28(old + 0x200, h, 0x2C);
+        h = (old + 0x200);
+        func_800A0C7C((SaveHeader *)(old + 0x22C));
+        icon = old;
+        out = old;
+        rec = (SaveHeader *)(old + 0x22C);
+        *(s32 *)(h + 4) = 1;
+        h[0xC] = *(u16 *)((u8 *)rec + 0x1E);
+        h[0xD] = *(u16 *)((u8 *)rec + 0x1E);
+        *(s32 *)h = *(s32 *)((u8 *)rec + 0x14) + 0x2C;
+    }
+    else
+    {
+        old = NULL;
+        buf = func_8009BD2C(D_800CDCFC + 0x250, 0, 1);
+        h = (buf + 0x200);
+        *(s32 *)h = 0x2C;
+        rec = (SaveHeader *)(h + *(s32 *)h);
+        icon = buf;
+        out = buf;
+        *(s32 *)(h + 4) = 0;
+        *(u32 *)(h + 0x28) = 0xBABEFACE;
+        h[0xC] = D_800CDEB4;
+        h[0x26] = 0;
+        h[0x27] = 1;
+        h[0xE] = 0;
+        h[0xD] = D_800CDEB4;
+        func_800A0C7C(rec);
+        *(s32 *)h += *(s32 *)((u8 *)rec + 0x14);
+        (*(s32 *)(h + 4))++;
+    }
+    *(s32 *)(h + 8) = 9;
+    *(s16 *)(h + 0x1C) = D_80010018;
+    *(s16 *)(h + 0x1E) = D_8001001C;
+    *(s16 *)(h + 0x20) = D_80010020;
+    *(s16 *)(h + 0x22) = D_80010024;
+    h[0x24] = D_800100B2;
+    h[0x25] = D_8001002C;
+    h[0x27] = D_80010028;
+    if (h[0x26] == 0)
+    {
+        h[0x26] = D_800100B4;
+    }
+    if (h[0xE] == 0)
+    {
+        h[0xE] = D_800100AC;
+    }
+    func_8009BC28(h + 0xF, (void *)0x80010030, 0xC);
+    size = *(s32 *)h + 0x200;
+    if (size & 0x7F)
+    {
+        size = ((size >> 7) + 1) << 7;
+    }
+    blocks = size / 0x2000 + 1;
+    if (!(size & 0x1FFF))
+    {
+        blocks = size / 0x2000;
+    }
+    if (blocks < 2)
+    {
+        blocks = 1;
+    }
+    if (isNew)
+    {
+        bzero(icon, 0x200);
+        icon[0] = 'S';
+        icon[1] = 'C';
+        icon[2] = 0x11;
+        icon[3] = blocks;
+        strcpy(name, func_80052990(D_800CD978, D_800CD980));
+        func_8009DB0C(icon, name);
+    }
+    strcpy(name, D_800CD920);
+    strcat(name, D_800CD984);
+    strcat(name, D_800C4BA4[D_800CDEB4]);
+    func_800A25D8((u8 *)name, icon + 4);
+    r = func_8009D914(e, fname, out, size, port);
+    if (r >= 0)
+    {
+        *mode = 0x11;
+        D_800CDBB4 = 1;
+    }
+    else if (r == -12)
+    {
+        *mode = 7;
+        D_800CDBE8 = 1;
+    }
+    else
+    {
+        *mode = 1;
+    }
+    if (old != NULL)
+    {
+        func_8009BD9C(old);
+    }
+    func_8009BD9C(buf);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/text", func_800A07E0);
+#endif
 s16 D_800CDEB4;
 u8 *D_800CDCBC;
 s32 D_800CDCFC;
