@@ -449,12 +449,6 @@ typedef struct ScriptPair
     s32 a;
     s32 b;
 } ScriptPair;
-typedef struct ScriptFlagBits
-{
-    s32 b0 : 1;
-    s32 b1 : 1;
-    s32 rest : 30;
-} ScriptFlagBits;
 typedef struct Quad
 {
     s32 v[4];
@@ -474,6 +468,26 @@ typedef struct EntityLink
     /* 0x2C */ u8 unk2C[0xA0 - 0x2C];
     /* 0xA0 */ s16 unkA0;
 } EntityLink;
+typedef struct NodeGroup
+{
+    /* 0x00 */ u8 unk0[0x14];
+    /* 0x14 */ struct NodeGroup *next;
+    /* 0x18 */ struct NodeGroup *prev;
+    /* 0x1C */ char name[8];
+    /* 0x24 */ s32 unk24;
+    /* 0x28 */ Node *unk28;
+    /* 0x2C */ u8 unk2C[0x5C - 0x2C];
+    /* 0x5C */ Game9C *unk5C;
+    /* 0x60 */ u8 unk60[0xA4 - 0x60];
+} NodeGroup;
+typedef struct GroupNode
+{
+    /* 0x00 */ u8 unk0[0x3C];
+    /* 0x3C */ NodeGroup *parent;
+    /* 0x40 */ Node *next;
+    /* 0x44 */ Node *prev;
+} GroupNode;
+extern char D_800CCFF8[];
 
 extern s32 D_800CDD1C;
 extern u32 *D_800CDCC4;

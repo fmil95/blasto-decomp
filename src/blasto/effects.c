@@ -23,6 +23,7 @@ s16 D_800CD51C;
 s16 D_800CD51E;
 s16 D_800CD520;
 s16 D_800CD522;
+s16 D_800CD528;
 s32 D_800CD52C;
 s32 D_800CD530;
 s32 D_800CD534;
@@ -30,6 +31,7 @@ s32 D_800CD538;
 s32 D_800CD53C;
 s16 D_800CD540;
 s16 D_800CD542;
+s32 D_800CD548;
 
 s32 func_80081E8C(void)
 {
@@ -541,16 +543,36 @@ void func_80083758(void)
     D_800CD2E0 = 0;
 }
 
-#ifdef NON_MATCHING
-/* Steps the colour at c + 0x18 towards 0 (d > 0) or up to 255 (d <= 0) and
- * copies it into out[4..6]. The original stores each channel once, after
- * the branches. */
 #define FADE(f)                                                                                                        \
     t = *(s16 *)(c + (f));                                                                                             \
-    *(s16 *)(c + (f)) = (d > 0) ? ((d < t) ? t - d : 0) : ((d < t - 0xFF) ? t : t - d);
+    if (d > 0)                                                                                                         \
+    {                                                                                                                  \
+        if (d >= t)                                                                                                    \
+        {                                                                                                              \
+            r = 0;                                                                                                     \
+        }                                                                                                              \
+        else                                                                                                           \
+        {                                                                                                              \
+            r = t - d;                                                                                                 \
+        }                                                                                                              \
+        *(s16 *)(c + (f)) = r;                                                                                         \
+    }                                                                                                                  \
+    else                                                                                                               \
+    {                                                                                                                  \
+        if (d < t - 0xFF)                                                                                              \
+        {                                                                                                              \
+            r = t;                                                                                                     \
+        }                                                                                                              \
+        else                                                                                                           \
+        {                                                                                                              \
+            r = t - d;                                                                                                 \
+        }                                                                                                              \
+        *(s16 *)(c + (f)) = r;                                                                                         \
+    }
 void func_800837D0(u8 *c, u8 *out, s32 d)
 {
     s32 t;
+    s32 r;
 
     FADE(0x18);
     FADE(0x1A);
@@ -560,9 +582,6 @@ void func_800837D0(u8 *c, u8 *out, s32 d)
     out[6] = *(s16 *)(c + 0x1C);
 }
 #undef FADE
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_800837D0);
-#endif
 
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80083890);
 
@@ -1701,8 +1720,132 @@ u8 *func_80087DEC(u8 *a, u8 *b)
     return p;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80087E74);
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008810C);
+s32 func_80087E74(FxEnt *e, FxDef *def, s32 *flags)
+{
+    u8 *t = func_8003ECC0((char *)def->name);
+    s32 u;
+    s32 c;
+    s32 cx;
+    s32 b;
+    s16 w;
+    s32 cols;
+    s32 rows;
+
+    if (t)
+    {
+        u = *(u16 *)(t + 2) & 0x3F;
+        e->u = (*(s32 *)(t + 4) & 0x3C00) == 0x1000 ? u << 2 : u << 1;
+        e->v = t[4];
+        e->tpage = GetTPage((*(s32 *)(t + 4) & 0x3C00) != 0x1000, (def->flags & 0x1000) ? 2 : 1,
+                            *(u16 *)(t + 2) & 0x3C0, *(s32 *)(t + 4) & 0x100);
+        c = (*(u32 *)(t + 8) >> 8) & 0xFFF;
+        if (c & 0xF00)
+        {
+            cx = ((c >> 8) << 6) + 0x2C0;
+        }
+        else
+        {
+            cx = 0x300;
+        }
+        e->clut = GetClut(cx, t[9]);
+        e->unk20 = 0;
+        e->unk1F = 0;
+        cols = D_800C3F7C[e->kind].w;
+        rows = D_800C3F7C[e->kind].h;
+        if (cols >= 2)
+        {
+            b = t[0];
+            if ((*(s32 *)(t + 4) & 0x3C00) == 0x1000)
+            {
+                w = (b << 1) / cols;
+            }
+            else
+            {
+                w = b / cols;
+            }
+        }
+        else
+        {
+            b = t[0];
+            if ((*(s32 *)(t + 4) & 0x3C00) == 0x1000)
+            {
+                w = b << 1;
+            }
+            else
+            {
+                w = b;
+            }
+        }
+        e->cellW = w;
+        if (rows >= 2)
+        {
+            e->cellH = t[1] / rows;
+        }
+        else
+        {
+            e->cellH = t[1];
+        }
+        *flags &= ~0x800;
+        e->unk10 = 0;
+        return 1;
+    }
+    *flags |= 0x800;
+    if (e->unk10++ >= 0x3D)
+    {
+        if (def->flags & 0x10)
+        {
+            *flags |= 1;
+        }
+        else
+        {
+            *flags |= 0x400;
+        }
+    }
+    return 0;
+}
+
+s32 func_8008810C(s32 a, s32 *v, u8 *b)
+{
+    FxDef *def = &D_800C3F7C[a];
+    s32 i = 0;
+    s32 one = 1;
+    FxEnt *e;
+
+    for (; i < 0x3E; i++)
+    {
+        if (!(i >= 0x20 ? ((one << (i - 0x20)) & D_800CD3E0) : ((one << i) & D_800CD3DC)))
+        {
+            e = &D_800D2FD8[i];
+            e->kind = a;
+            e->pos[0] = v[0];
+            e->pos[1] = v[1];
+            e->pos[2] = v[2];
+            if (def->name == 0)
+            {
+                break;
+            }
+            e->scale = one;
+            e->life = 0x20;
+            e->w = def->tw;
+            e->h = def->th;
+            e->flags = ((def->flags & 0x820) != 0) << 4;
+            if (D_800C3F7C[e->kind].h * D_800C3F7C[e->kind].w < 2 && (def->flags & 0x100))
+            {
+                e->flags |= 0x10;
+            }
+            e->unk10 = 0;
+            e->owner = b;
+            e->gen++;
+            e->gen &= 3;
+            func_80087C30((u8 *)e, 0x80, 0x80, 0x80);
+            func_8003E738(def->name);
+            func_80087E74(e, def, &e->flags);
+            func_80087D14(i);
+            return (i + 1) | (e->gen << 6);
+        }
+    }
+    return 0;
+}
 
 void func_80088318(u32 tp, s32 depth)
 {
@@ -2409,28 +2552,22 @@ s32 func_8008B484(s32 v)
 
 u16 D_800CD526;
 
-#ifdef NON_MATCHING
-/* Counts both bytes of D_800CD526 down by one, stopping at 0. The original
- * keeps the results in separate registers ($a1/$a0). */
 void func_8008B4BC(void)
 {
-    u32 v = D_800CD526;
-    u32 hi = v >> 8;
-    u32 lo = v & 0xFF;
+    s16 hi = D_800CD526 >> 8;
+    s16 lo;
 
     if (hi != 0)
     {
         hi--;
     }
+    lo = D_800CD526 & 0xFF;
     if (lo != 0)
     {
         lo--;
     }
     D_800CD526 = lo | (hi << 8);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008B4BC);
-#endif
 void func_8008B4F8(void)
 {
     D_800CD438 = 0;
@@ -2620,7 +2757,139 @@ void func_8008BB14(void)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008BB7C);
+s32 func_8008BB7C(s32 id)
+{
+    s16 other = id != 1;
+    s32 n;
+    u8 *t;
+    s32 idx;
+    s32 next;
+    s32 inRange;
+    s32 *p;
+    s32 now;
+    s32 flags;
+    s32 k;
+    s32 h;
+    s32 *base;
+    u8 *g;
+    s32 lo;
+
+    if (other)
+    {
+        n = D_800CD51E;
+    }
+    else
+    {
+        n = D_800CD51C;
+    }
+    t = &D_800C42AC[id * 0x28];
+    func_8008BB14();
+    if (!other)
+    {
+        if (D_800CD51C < 0)
+        {
+            return 0;
+        }
+        base = (s32 *)D_800D0D70;
+        idx = D_800CD548;
+        g = D_800CDC9C;
+        next = idx + 1;
+        inRange = next < 4;
+        p = base;
+        if (inRange)
+        {
+            p = &base[next];
+        }
+        now = *(s32 *)(g + 0x60);
+        if (now - *p < 0xF)
+        {
+            return 0;
+        }
+        if (D_800100B8 & 0x40)
+        {
+            n = 0xF;
+        }
+        base[idx] = now;
+        D_800CD548 = next;
+        if (!inRange)
+        {
+            D_800CD548 = 0;
+        }
+        D_800CD51C = -t[6];
+    }
+    else
+    {
+        D_800CD51E = -t[6];
+    }
+    flags = (D_800CD528 << 24) | ((D_800100B8 & 4) ? 0x20000 : (u8)D_800CD434 << 16);
+    lo = id & 0xFF;
+    if (t[5] != 0)
+    {
+        n = flags | (((n / t[5]) & 0xFF) << 8) | lo;
+    }
+    else
+    {
+        n = flags | lo;
+    }
+    if (other)
+    {
+        if (id == 0x1E)
+        {
+            D_800CD436 -= 0x14;
+        }
+        else if (id == 0x1F)
+        {
+            D_800CD436 -= 0xA;
+        }
+        else
+        {
+            D_800CD436--;
+        }
+        if (D_800CD432 == 4)
+        {
+            k = func_8008B424() - 1;
+            if (k > 0)
+            {
+                D_800CD436 -= k;
+            }
+        }
+        D_800CD540 = 0x55;
+        if (D_800CD436 <= 0)
+        {
+            if ((D_800100B8 & 0x2000) || (D_800CD51A != 0 && D_800CD432 != 7))
+            {
+                if (D_800CD432 < 7)
+                {
+                    D_800CD432++;
+                }
+                else
+                {
+                    D_800CD432 = 2;
+                }
+                if (D_800CD432 == 5)
+                {
+                    D_800CD432++;
+                }
+                func_8008B6E4(D_800CD432, 0, 1);
+                h = *(s32 *)(D_800CDC9C + 0x54);
+                D_800CD51A = 0;
+                D_800CD432 = 0;
+                func_80062D60(h, D_800CD558, D_800CD554, 0);
+            }
+            else
+            {
+                D_800CD51A = 0;
+                if (D_800CD432 != 0)
+                {
+                    func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD558, D_800CD554, 0);
+                }
+                D_800CD432 = 0;
+                D_800CD51C = -2;
+            }
+        }
+    }
+    return n;
+}
 void func_8008BECC(void)
 {
     char buf[24];
@@ -2751,7 +3020,129 @@ s32 func_8008CD6C(void)
     return 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008CDB0);
+void func_8008CDB0(u8 *o)
+{
+    SVECTOR sv;
+    s32 depth;
+    s32 z;
+    s32 t;
+    s32 v;
+    s32 i;
+    s32 r;
+    s32 odd;
+    s32 x;
+    s32 y;
+    u8 *g;
+    u8 *f;
+
+    sv.vz = 0;
+    sv.vx = 0;
+    if (*(s16 *)(o + 0x20E) == 0)
+    {
+        v = -((*(s16 *)(o + 0x206) >> 1) + (*(s16 *)(o + 0x206) >> 2));
+    }
+    else
+    {
+        v = 0;
+    }
+    sv.vy = v;
+    depth = func_800910FC((s32)o, (s16 *)&sv, (long *)&sv);
+    if (depth == 0)
+    {
+        return;
+    }
+    z = depth >> 2;
+    for (i = 0; i < 4; i++)
+    {
+        g = D_800CDD98;
+        g[3] = 6;
+        D_800CDD98[7] = 0x30;
+        *(s16 *)(g + 8) = sv.vx;
+        D_800CDD98 += 0x1C;
+        r = 3 - i;
+        *(s16 *)(g + 0xA) = sv.vy;
+        x = sv.vx;
+        if (!(i & 1))
+        {
+            x += (i - 1) * 22;
+        }
+        *(s16 *)(g + 0x10) = x;
+        y = sv.vy;
+        if (!(r & 1))
+        {
+            y += (r - 1) * 11;
+        }
+        *(s16 *)(g + 0x12) = y;
+        t = sv.vx;
+        if (!(r & 1))
+        {
+            *(s16 *)(g + 0x18) = t + (r - 1) * 22;
+        }
+        else
+        {
+            *(s16 *)(g + 0x18) = t;
+        }
+        t = sv.vy;
+        if (!(i & 1))
+        {
+            *(s16 *)(g + 0x1A) = t + (r - 2) * 11;
+        }
+        else
+        {
+            *(s16 *)(g + 0x1A) = t;
+        }
+        g[4] = 0;
+        g[5] = 0;
+        g[6] = 0;
+        g[0xC] = 0x50;
+        g[0xD] = 0x50;
+        g[0xE] = 0x50;
+        g[0x14] = 0x50;
+        g[0x15] = 0x50;
+        g[0x16] = 0x50;
+        g[7] |= 2;
+        addPrim((s32)D_800CDCC4 + ((z + 1) & 0x7FF) * 4, g);
+        f = D_800CDD98;
+        f[3] = 4;
+        D_800CDD98[7] = 0x20;
+        D_800CDD98 += 0x14;
+        if (!(i & 1))
+        {
+            x -= (i - 1) * 4;
+        }
+        if (i & 1)
+        {
+            y += ((i - 2) * 4) >> 1;
+        }
+        if (!(i & 1))
+        {
+            *(s16 *)(f + 8) = x + (i - 1) * 8;
+        }
+        else
+        {
+            *(s16 *)(f + 8) = x - 6;
+        }
+        *(s16 *)(f + 0xA) = (i & 1) ? y + (i - 2) * -4 : y + 3;
+        *(s16 *)(f + 0xC) = (i & 1) ? x + 6 : x + (i - 1) * 8;
+        *(s16 *)(f + 0xE) = (i & 1) ? y + (i - 2) * -4 : y - 3;
+        odd = i & 1;
+        *(s16 *)(f + 0x10) = x;
+        if (!odd)
+        {
+            *(s16 *)(f + 0x10) = x + (i - 1) * -6;
+        }
+        *(s16 *)(f + 0x12) = y;
+        if (odd)
+        {
+            *(s16 *)(f + 0x12) = y + (((i - 2) * 8) >> 1);
+        }
+        f[4] = 0x32;
+        f[5] = 0x32;
+        f[6] = 0xC8;
+        f[7] |= 2;
+        addPrim((s32)D_800CDCC4 + (z & 0x7FF) * 4, f);
+    }
+}
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D12C);
 s32 D_800CD5B4;
 s32 D_800CD5B8;
@@ -2955,7 +3346,46 @@ u8 *func_8008DC60(s32 *a, VECTOR *out, s32 id, s32 off)
     }
     return best;
 }
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008DED0);
+u8 *func_8008DED0(s32 *a, s32 *b, s16 c, s16 mask, s32 mode)
+{
+    u8 *best = 0;
+    s32 bestDist;
+    u8 *e;
+    s32 dist;
+    VECTOR v;
+
+    func_80087050(b, c);
+    bestDist = 0x27BC86AA;
+    for (e = *(u8 **)(D_800CDC9C + 0x44); e != 0; e = *(u8 **)(e + 0x14))
+    {
+        if ((*(s32 *)(e + 0x110) & mask) != 0 && *(s16 *)(e + 0x3E4) > 0 && *(s16 *)(e + 0x470) == 0)
+        {
+            if (mode != 2 || func_8008B484((s32)e) != 0)
+            {
+                func_80087128(a, (s32 *)(e + 0x1F4), (s32 *)&v);
+                dist = func_80086EC4((s32 *)&v);
+                if (dist < bestDist)
+                {
+                    v.vy = 0;
+                    if (func_80087050((s32 *)&v, c) != 0)
+                    {
+                        if (mode == 1)
+                        {
+                            bestDist = dist;
+                            best = e;
+                        }
+                        else if (func_80041B8C(&v, b) < ((v.vx * v.vx + v.vz * v.vz) >> 1))
+                        {
+                            bestDist = dist;
+                            best = e;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return best;
+}
 
 void func_8008E060(u8 *o, s32 k, s32 a, s32 b)
 {

@@ -333,4 +333,24 @@ extern void func_80063528();
 extern u8 *func_80054A9C();
 extern void func_80052F70();
 
+typedef struct LoadReq
+{
+    u8 *owner;
+    void (*fn)();
+    char *name;
+    s32 unkC;
+    s32 tag;
+    s32 offset;
+} LoadReq;
+
+typedef struct LoadJob
+{
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    s32 unkC;
+} LoadJob;
+
+void func_80052DB4(u8 *data, LoadReq *req, LoadJob *job);
+
 #endif /* CD_H */

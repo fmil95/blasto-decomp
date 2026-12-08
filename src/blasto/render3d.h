@@ -55,9 +55,15 @@ typedef struct Shape
     /* 0x00 */ u8 pad0[0x14];
     /* 0x14 */ struct Shape *prev;
     /* 0x18 */ struct Shape *next;
-    /* 0x1C */ u8 pad1C[0x3C - 0x1C];
+    /* 0x1C */ char name[0x18];
+    /* 0x34 */ s32 f34;
+    /* 0x38 */ s32 f38;
     /* 0x3C */ s32 count;
-    /* 0x40 */ u8 pad40[0x54 - 0x40];
+    /* 0x40 */ s32 f40;
+    /* 0x44 */ s32 f44;
+    /* 0x48 */ s32 f48;
+    /* 0x4C */ s32 f4C;
+    /* 0x50 */ s32 f50;
     /* 0x54 */ void *mem54;
     /* 0x58 */ u8 pad58[0x60 - 0x58];
     /* 0x60 */ ShapeEnt *ents;
@@ -70,5 +76,13 @@ extern u8 D_800BFD24[];
 
 extern void func_8003DC64();
 extern void func_8003C8CC();
+
+extern char D_800CCDDC[];
+extern s32 D_800CD8D8;
+extern u8 *D_800CDC9C;
+void *func_8009BD2C(s32 size, s32 a, s32 b);
+void *func_8009BDC0(s32 size, s32 a);
+void func_8004DAAC(u8 *ents, u8 *data, s32 count, s32 b, s32 c);
+void func_8004DA68();
 
 #endif /* RENDER3D_H */

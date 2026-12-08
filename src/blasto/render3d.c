@@ -54,7 +54,77 @@ void func_8004DE64(Shape *n)
     func_8003C8CC(D_800CD2E4, n);
 }
 
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004DF88);
+s16 D_800CDDB8;
+
+Shape *func_8004DF88(u8 *data, char *name)
+{
+    char buf[0x68];
+    u8 *h = data;
+    Shape *n;
+    u8 *p;
+    u8 *q;
+    s32 i;
+    s32 j;
+    s32 size;
+
+    if (strcmp(D_800CCDDC, name) == 0)
+    {
+        return NULL;
+    }
+    if (*(s32 *)(h + 0xC) != 0x103)
+    {
+        return NULL;
+    }
+    if (*(s32 *)h != 0xBADCAFE)
+    {
+        return NULL;
+    }
+    n = func_8003C85C(D_800CD2E4);
+    n->f48 = *(s32 *)((u8 *)D_800CDC9C + 0x170);
+    size = *(s32 *)(h + 0x14) - *(s32 *)(h + 0x70);
+    D_800CD8D8 = 1;
+    n->mem54 = func_8009BD2C(size, 0, 1);
+    D_800CD8D8 = 0;
+    if (n == NULL)
+    {
+        func_8009BD9C(0);
+        return NULL;
+    }
+    func_8009BC28((s32)n->mem54, (s32)h, *(s32 *)(h + 0x14) - *(s32 *)(h + 0x70));
+    h = n->mem54;
+    n->f40 = *(s32 *)(h + 4);
+    n->prev = (Shape *)D_800CCC74;
+    if (D_800CCC74 != NULL)
+    {
+        ((Shape *)D_800CCC74)->next = n;
+    }
+    D_800CCC74 = (u8 *)n;
+    strcpy(n->name, name);
+    n->count = *(s32 *)(h + 0x68);
+    if (*(s32 *)(h + 0x68) != 0)
+    {
+        n->ents = func_8009BDC0(*(s32 *)(h + 0x68) * 0x28, 1);
+        func_8004DAAC((u8 *)n->ents, data, *(s32 *)(h + 0x68), *(s32 *)(h + 0x6C), 0);
+    }
+    i = 0;
+    q = h;
+    p = h + *(s32 *)(h + 0x90);
+    do
+    {
+        n->f34 += ((s32 *)q)[6 + i];
+        j = 0;
+        while (j < ((s32 *)q)[6 + i])
+        {
+            j++;
+            (p + D_800BFE04[i])[3] = D_800BFD24[i];
+            p += D_800BFDB4[i];
+        }
+        i++;
+    } while (i < 20);
+    func_8004DA68(h, n);
+    n->f4C = D_800CDDB8;
+    return n;
+}
 
 void func_8004E1AC(u8 *p, u32 flags)
 {

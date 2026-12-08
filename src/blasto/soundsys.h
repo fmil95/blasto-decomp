@@ -8,7 +8,6 @@
 #include "blasto.h"
 #include <libsnd.h>
 #include <libspu.h>
-#include "scriptapi.h"
 
 /* One slot of the channel table at D_801F9B1A. */
 typedef struct ChannelSlot

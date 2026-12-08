@@ -589,4 +589,22 @@ extern s32 func_80052C10();
 extern void func_80051168();
 extern void func_800512E8();
 
+typedef struct LoadState
+{
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    s32 state;
+} LoadState;
+
+typedef struct LoadCmd
+{
+    u8 *obj;
+    s32 unk4;
+    s32 unk8;
+    s32 unkC;
+    s32 unk10;
+    s32 offset;
+} LoadCmd;
+
 #endif /* LEVGRID_H */

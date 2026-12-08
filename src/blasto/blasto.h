@@ -196,7 +196,13 @@ extern s32 D_800CD150;
 extern u8 *D_800CDD98;
 extern s32 D_800CCD08;
 extern s32 D_800CCD34;
-extern s16 D_801F28E0[];
+typedef struct SndEntry
+{
+    u32 id : 8;
+    u32 a : 12;
+    u32 b : 12;
+} SndEntry;
+extern SndEntry D_801F28E0[];
 extern s16 D_801F28E2[];
 extern s32 D_800CDC18;
 extern u8 D_800D4178[];

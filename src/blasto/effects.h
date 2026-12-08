@@ -321,6 +321,7 @@ s32 func_8008B404(void);
 s32 func_8008B424(void);
 s32 func_8008B484(s32 v);
 void func_8008B6E4(s32 a, s32 b, s32 c);
+s32 func_8008BB7C(s32 id);
 void func_8008B76C(void);
 s32 func_8008B8B8(u32 i);
 s32 func_8008B8EC(s32 a, s32 *b, s32 c, s32 d, s32 e, s32 f);
@@ -420,5 +421,49 @@ extern u32 D_800CDC08;
 extern s32 D_800CD5D0[];
 extern Quad D_801F4878[];
 extern s32 D_800CD5F4[];
+
+typedef struct FxEnt
+{
+    s32 pos[3];
+    s32 flags;
+    u16 unk10;
+    s16 unk12;
+    s32 scale : 16;
+    s32 life : 10;
+    s32 gen : 6;
+    s16 cellW;
+    s16 cellH;
+    u8 kind;
+    u8 u;
+    u8 v;
+    u8 unk1F;
+    u8 unk20;
+    u8 rgb[3];
+    u8 *owner;
+    u8 pad28[6];
+    u16 tpage;
+    u8 pad30[6];
+    u16 clut;
+    u8 pad38[6];
+    s16 w;
+    u8 pad40[6];
+    s16 h;
+} FxEnt;
+
+typedef struct FxDef
+{
+    u8 w;
+    u8 h;
+    u8 tw;
+    u8 th;
+    s32 unk4[2];
+    s32 name;
+    s32 flags;
+} FxDef;
+
+extern FxDef D_800C3F7C[];
+extern FxEnt D_800D2FD8[];
+s32 func_80087E74(FxEnt *e, FxDef *def, s32 *flags);
+u8 *func_8003ECC0(char *name);
 
 #endif /* EFFECTS_H */

@@ -220,23 +220,8 @@ void func_8007A5E0(s32 *a)
     a[0x2D0 / 4] = -1;
 }
 
-#ifdef NON_MATCHING
-typedef struct AnimObj
-{
-    u8 pad0[0x2B8];
-    s32 key;
-    s32 pad2BC;
-    s32 cur;
-    s32 loop;
-    s32 frame;
-    u8 pad2CC[0x384 - 0x2CC];
-    s16 time;
-} AnimObj;
-
 s32 func_8007A5EC(AnimObj *a, s32 b, s32 d)
 {
-    s32 v;
-
     if (b == 0)
     {
         a->cur = 0;
@@ -251,6 +236,8 @@ s32 func_8007A5EC(AnimObj *a, s32 b, s32 d)
         {
             if (D_801F4138[b][0] >= 0)
             {
+                s32 v;
+
                 v = *(s32 *)(D_801F4134 + b * 16);
                 D_801F4138[b][0] = d;
                 a->loop = 0;
@@ -270,6 +257,8 @@ s32 func_8007A5EC(AnimObj *a, s32 b, s32 d)
     {
         if (D_801F4138[b][0] >= 0)
         {
+            s32 v;
+
             v = *(s32 *)(D_801F4134 + b * 16);
             D_801F4138[b][0] = d;
             a->loop = 1;
@@ -288,9 +277,6 @@ s32 func_8007A5EC(AnimObj *a, s32 b, s32 d)
         return -1;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/anim", func_8007A5EC);
-#endif
 
 void func_8007A734(void)
 {
@@ -299,7 +285,7 @@ void func_8007A734(void)
 s32 func_8007A73C(char *name)
 {
     char buf[32];
-    u8 *e = &D_800C1CB0;
+    u8 *e = (u8 *)D_800C1CB0;
     s32 i;
 
     if (name == 0)
@@ -776,14 +762,59 @@ s32 func_8007B454(s32 *a, s32 b)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/anim", func_8007B478);
-INCLUDE_ASM(BLASTO_ASM "/anim", func_8007B818);
+s32 func_8007B818(char *name)
+{
+    AnimSet *e;
+    s32 i;
+    s32 j;
+
+    for (i = 0; D_800C1CB0[i].name[0] != 0; i++)
+    {
+        if (strncmp(D_800C1CB0[i].name, name, 8) == 0)
+        {
+            break;
+        }
+    }
+    if (i >= 0x51)
+    {
+        func_8009B3A0();
+        return 0;
+    }
+    if (D_800C1CB0[i].name[0] == 0)
+    {
+        e = &D_800C1CB0[i];
+        func_800A67A4(e, 0, sizeof(AnimSet));
+        strncpy(e->name, name, 8);
+        e->f38 = e->f3A = e->f3C = 0xC8;
+        e->f59 = 0xC;
+        e->f61 = 0;
+        e->f40 = 0x200;
+        e->f42 = 0x1000;
+        e->f44 = 0x200;
+        e->f52 = 0x1B58;
+        e->f56 = 0xBB8;
+        e->f54 = 0x3A98;
+        e->f5C = 0x1C7;
+        e->f48 = 0x100;
+        e->f4A = 0x55;
+        for (j = 1; j >= 0; j--)
+        {
+            e->sub[j].f4 = 0;
+        }
+        e->f62 = 0;
+        e->f58 = 0;
+        e->f5B = 0;
+        e->f50 = 0;
+    }
+    return i;
+}
 
 s32 func_8007B9D4(void)
 {
     s32 i = 0x1EDC;
     do
     {
-        (&D_800C1CB0)[i] = 0;
+        ((u8 *)D_800C1CB0)[i] = 0;
         i -= 0x64;
     } while (i >= 0);
     return 2;
@@ -1032,7 +1063,7 @@ s32 func_8007C2F8(s32 *a, s32 b)
     {
         if (b < (s32)((D_800C1CF8[i].g >> 17) & 0xF))
         {
-            return D_801F28E0[(b * 2 + (D_800C1CF8[i].f & 0x7FF)) * 2];
+            return ((s16 *)D_801F28E0)[(b * 2 + (D_800C1CF8[i].f & 0x7FF)) * 2];
         }
     }
     return 0;

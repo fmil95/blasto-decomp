@@ -1027,26 +1027,26 @@ s32 func_8007987C(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
-/* Finds the entry tagged id among sound i's entries. The original keeps the
- * table base out of the loop's induction variable. */
 s32 *func_8007989C(s32 i, s32 id)
 {
     s32 j;
     s32 end;
+    s32 off;
+    u8 *p;
 
-    for (j = D_800C1D08[i].hi.start, end = D_800C1D08[i].hi.start + D_800C1D10[i].num.count; j < end; j++)
+    j = D_800C1D08[i].hi.start;
+    end = D_800C1D08[i].hi.start + D_800C1D10[i].num.count;
+    for (off = j * 4; j < end; j++, off += 4)
     {
-        if (*(u8 *)&D_801F28E0[j * 2] == id)
+        if (*((u8 *)D_801F28E0 + off) == id)
         {
-            return (s32 *)&D_801F28E0[j * 2];
+            p = (u8 *)D_801F28E0;
+            p += off;
+            return (s32 *)p;
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/audio", func_8007989C);
-#endif
 
 s32 func_80079934(s32 a, s32 id)
 {
@@ -1078,24 +1078,18 @@ s32 func_80079974(s32 a, s32 id)
     return v;
 }
 
-#ifdef NON_MATCHING
-/* Appends an entry to sound i's list. This version gets an unused stack
- * frame and indexes the table through a pointer. */
 void func_800799B0(s32 i, s32 id, s32 a, s32 b)
 {
-    if (D_800C1D10[i].num.count == 0)
+    if (D_800C1D08[i].num8.count == 0)
     {
         D_800C1D08[i].hi.start = D_800CD1B8;
     }
-    ((SndEntry *)D_801F28E0)[D_800CD1B8].id = id;
-    ((SndEntry *)D_801F28E0)[D_800CD1B8].a = a;
-    ((SndEntry *)D_801F28E0)[D_800CD1B8].b = b;
+    D_801F28E0[D_800CD1B8].id = id;
+    D_801F28E0[D_800CD1B8].a = a;
+    D_801F28E0[D_800CD1B8].b = b;
     D_800CD1B8++;
-    D_800C1D10[i].num.count++;
+    D_800C1D08[i].num8.count++;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/audio", func_800799B0);
-#endif
 
 s16 *func_80079ABC(s32 i)
 {
@@ -1127,6 +1121,6 @@ void func_80079B80(s32 i, s32 a, s32 b)
     D_800C1D08[i].top.count++;
     D_800CD1B8++;
 store:
-    D_801F28E0[idx * 2] = a;
+    ((s16 *)D_801F28E0)[idx * 2] = a;
     D_801F28E2[idx * 2] = b;
 }

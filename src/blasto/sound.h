@@ -8,7 +8,6 @@
 #include "blasto.h"
 #include <libsnd.h>
 #include <libspu.h>
-#include "scriptapi.h"
 
 /* A playing sound: a set of voices (bits of voiceMask) taken from a bank. */
 typedef struct Sound
@@ -120,5 +119,9 @@ extern s16 D_801F9B1A;
 extern s32 D_801F9B1C;
 
 extern s16 D_800CDAC8[];
+
+s32 func_800513F0();
+void func_80097D90(void);
+void func_80097E5C();
 
 #endif /* SOUND_H */

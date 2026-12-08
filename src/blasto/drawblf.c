@@ -374,7 +374,6 @@ void func_80069954(s32 a, s32 *b)
     func_800529D8(func_80069804, a, (s32)b);
 }
 
-#ifdef NON_MATCHING
 s32 func_800699A0(s32 unused, s32 *args)
 {
     s32 x;
@@ -397,15 +396,12 @@ s32 func_800699A0(s32 unused, s32 *args)
         dx = (*(s32 *)(player + 0x1F4) + *(s32 *)(n + 0x68) - *(s32 *)(g + 0xC)) / *(s32 *)(g + 0x18);
         dy = y - dy;
         dx = x - dx;
-        dy *= dy;
-        dx *= dx;
-        return 0x1F46 - (dx + dy);
+        d = dy * dy + dx * dx;
+        d = 0x1F46 - d;
+        return d;
     }
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_800699A0);
-#endif
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069AC4);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069CD8);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069F2C);
@@ -442,10 +438,6 @@ s32 func_8006CA4C(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
-/* Returns the 52-byte tile record for (x, y) in a 10x10 repeating block, or
- * 0 if obj is not a live grid or (x, y) is outside it. One add is scheduled
- * differently. */
 u8 *func_8006CA64(s32 x, s32 y, u8 *obj)
 {
     Grid *g = (Grid *)obj;
@@ -468,11 +460,12 @@ u8 *func_8006CA64(s32 x, s32 y, u8 *obj)
     {
         return 0;
     }
-    return *(u8 **)g->unk28 + ((x + 1000) % 10 + (y + 1000) % 10 * 10) * 52;
+    x += 1000;
+    y += 1000;
+    x %= 10;
+    y %= 10;
+    return *(u8 **)g->unk28 + (x + y * 10) * 52;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006CA64);
-#endif
 
 s32 func_8006CB70(void)
 {

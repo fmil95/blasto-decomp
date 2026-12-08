@@ -1024,7 +1024,32 @@ s32 func_800643BC(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800643E4);
+s32 func_800643E4(void)
+{
+    s32 t = SCRIPT_ARG(0);
+    s32 v;
+
+    if (t > 0x7FFF)
+    {
+        v = 0x7FFF;
+    }
+    else
+    {
+        v = t;
+    }
+    if (script->flags & 4)
+    {
+        script->flags &= ~4;
+        return 2;
+    }
+    script->unk30 = v;
+    if ((s16)v == 0)
+    {
+        return 2;
+    }
+    script->flags |= 4;
+    return 1;
+}
 
 s32 func_8006445C(void)
 {
@@ -2152,7 +2177,7 @@ s32 func_80066228(void)
             p->hp = -SCRIPT_ARG(0);
             if (D_800CDEFC >= 2)
             {
-                func_8006371C(p, 2, 0);
+                func_8006371C((u8 *)p, 2, 0);
                 r = (u8 *)func_80062D60((s32)p, 0x1F800028, (s32)D_800CD008, 0);
                 if (r != NULL)
                 {
@@ -2162,7 +2187,7 @@ s32 func_80066228(void)
         }
         else
         {
-            func_8006371C(p, 5, 0);
+            func_8006371C((u8 *)p, 5, 0);
         }
     }
     return 2;
@@ -2267,7 +2292,7 @@ void func_8006659C(Entity *e)
 
     if (a->unkA0 != 0)
     {
-        func_8006371C(a, 2, 0);
+        func_8006371C((u8 *)a, 2, 0);
         return;
     }
     func_80063878((u8 *)a);
@@ -2290,7 +2315,41 @@ void func_8006659C(Entity *e)
     }
     func_8009BD9C(a);
 }
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_8006665C);
+s32 func_8006665C(void *a, s32 b, u8 *c, void *d)
+{
+    GroupNode *n = (GroupNode *)c;
+
+    if (n->parent != NULL)
+    {
+        return (s32)n->parent;
+    }
+    if ((n->parent = (NodeGroup *)func_8006651C(a, b)) == NULL)
+    {
+        strncpy((n->parent = (NodeGroup *)func_8009BDC0(0xA4, 1))->name, a, 8);
+        n->parent->unk24 = b;
+        if ((n->parent->next = (NodeGroup *)D_800CDC9C->unk50) != NULL)
+        {
+            n->parent->next->prev = n->parent;
+        }
+        D_800CDC9C->unk50 = (Entity *)n->parent;
+        n->parent->unk5C = D_800CDC9C;
+        if (d != NULL && *(u8 *)d != 0)
+        {
+            func_80062D60((s32)n->parent, (s32)d, (s32)D_800CCFF8, 0);
+        }
+        script->result = -1;
+    }
+    else
+    {
+        script->result = 0;
+    }
+    if ((n->next = n->parent->unk28) != NULL)
+    {
+        n->next->prev = (Node *)n;
+    }
+    n->parent->unk28 = (Node *)n;
+    return (s32)n->parent;
+}
 
 void func_800667A0(Node *n)
 {
@@ -2489,7 +2548,23 @@ s32 func_80066C74(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066CA0);
+s32 func_80066CA0(void)
+{
+    s32 n;
+    s32 ok;
+
+    script->result = 1;
+    n = SCRIPT_ARG(0);
+    ok = n < 32;
+    n = 1 << n;
+    if (!ok)
+    {
+        return 2;
+    }
+    script->result = D_800100BC & n;
+    D_800100BC |= 1 << SCRIPT_ARG(0);
+    return 2;
+}
 
 void func_80066D08(void)
 {

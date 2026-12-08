@@ -6,6 +6,8 @@
 #include "asmpath.h"
 #include "maps.h"
 
+s16 D_800CD544;
+
 void func_80092920(s32 *obj, u8 *cam)
 {
     POLY_F4 poly;
@@ -119,7 +121,26 @@ void func_80092B98(s32 n, s32 *obj)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/maps", func_80092D44);
+s32 func_80092D44(void)
+{
+    s32 n;
+    u8 *cam;
+    s32 v;
+
+    n = SCRIPT_ARG(0);
+    n &= 0xF;
+    if ((u32)n < 9)
+    {
+        cam = *(u8 **)(D_800CDC9C + 0x488);
+        if (cam != NULL)
+        {
+            v = *(s32 *)(cam + 0x78);
+            D_800CD544 = n + 1;
+            *(s16 *)(D_800CDC9C + 0x6E) = v + 1;
+        }
+    }
+    return 2;
+}
 
 void func_80092D94(POLY_FT4 *p, s32 x, s32 y, s32 u, s32 v, s32 h)
 {

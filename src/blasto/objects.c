@@ -210,7 +210,6 @@ Pool *func_8003C79C(s32 size, s32 count)
     return pool;
 }
 
-/* Takes an item from the pool's free list (cleared), or allocates one. */
 /* Takes an item from the pool's free list (cleared), or allocates one.
  * The allocating path has no return: the original relies on $v0 still
  * holding func_8009BDC0's result. */

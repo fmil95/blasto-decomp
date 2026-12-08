@@ -152,7 +152,17 @@ s32 func_8005DD94(void)
     OUT_VEC(3, p->vz);
     return 2;
 }
-INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005DEE0);
+s32 func_8005DEE0(void)
+{
+    s32 r = ((ScriptFlagBits *)&script->flags)->b1;
+
+    script->result = r;
+    if (r != 0)
+    {
+        return 2;
+    }
+    return 1;
+}
 
 s32 func_8005DF08(void)
 {
