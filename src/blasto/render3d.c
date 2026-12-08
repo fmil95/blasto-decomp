@@ -21,7 +21,145 @@ Pool *D_800CDC2C;
 extern void func_8003D4CC();
 extern void func_8009BD9C();
 
+#ifdef NON_MATCHING
+typedef struct TexEnt
+{
+    /* 0x00 */ u32 w : 8;
+    u32 h : 8;
+    u32 x : 10;
+    u32 pad0 : 6;
+    /* 0x04 */ u32 y : 10;
+    u32 mode : 4;
+    u32 pad1 : 18;
+    /* 0x08 */ u32 v : 8;
+    u32 clut : 12;
+    u32 pad2 : 12;
+    /* 0x0C */ u32 cx : 10;
+    u32 cy : 10;
+    u32 mode2 : 4;
+    u8 flags;
+    /* 0x10 */ u8 u0;
+    /* 0x11 */ u8 v0;
+    /* 0x12 */ u8 w0;
+    /* 0x13 */ u8 h0;
+    /* 0x14 */ u16 tpage;
+    /* 0x16 */ u16 clutid;
+    /* 0x18 */ u16 count;
+    /* 0x1A */ u8 pad1A[0x28 - 0x1A];
+} TexEnt;
+
+typedef struct TexDesc
+{
+    /* 0x0 */ u16 w;
+    /* 0x2 */ s16 h;
+    /* 0x4 */ s16 mode;
+    /* 0x6 */ s16 idx;
+    /* 0x8 */ s32 off;
+} TexDesc;
+
+extern TexEnt D_800D11E0[];
+extern s32 func_8003DCDC(void);
+extern s32 func_8003DBF8(void);
+extern s32 func_8003D648();
+
+void func_8004DAAC(u8 *ents, u8 *data, s32 count, s32 b, s32 name)
+{
+    TexEnt *e;
+    u8 *pix;
+    RECT rect;
+    s32 cx;
+    s32 i;
+    s32 u;
+    s32 x;
+    s32 t;
+    s16 w;
+    s32 n;
+    u8 *src;
+    TexDesc *base;
+
+    base = (TexDesc *)(data + b);
+    for (i = 0; i < count; i++)
+    {
+        if (name != 0)
+        {
+            e = &D_800D11E0[(*(s16 **)((u8 *)name + 0x5C))[base[i].idx]];
+        }
+        else
+        {
+            e = &((TexEnt *)ents)[base[i].idx];
+        }
+        if (!(e->flags & 1))
+        {
+            e->flags = (e->flags & ~1) | 2;
+            if (name != 0)
+            {
+                e->clut = func_8003DCDC();
+            }
+            else
+            {
+                e->clut = func_8003DBF8();
+            }
+            e->mode = base[i].mode;
+            x = (s16)base[i].w;
+            if (base[i].mode == 4)
+            {
+                x = (s16)base[i].w >> 1;
+            }
+            if (!func_8003D648(x, base[i].h, e))
+            {
+                func_8003DC64(e->clut);
+                continue;
+            }
+            e->tpage = GetTPage(base[i].mode != 4, 1, e->x & 0x3C0, e->y & 0x300);
+            e->clutid = GetClut((e->clut & 0xF00) ? ((e->clut >> 8) << 6) + 0x2C0 : 0x300, ((u8 *)e)[9]);
+            cx = 0x300;
+            if (e->clut & 0xF00)
+            {
+                cx = ((e->clut >> 8) << 6) + 0x2C0;
+            }
+            e->cx = cx;
+            e->cy = ((u8 *)e)[9];
+            t = e->x & 0x3F;
+            if (base[i].mode == 4)
+            {
+                u = t << 2;
+            }
+            else
+            {
+                u = t << 1;
+            }
+            e->flags |= 1;
+            e->u0 = u;
+            e->v0 = ((u8 *)e)[4];
+            e->count = 0;
+            e->w0 = base[i].w;
+            e->h0 = base[i].h;
+            e->mode2 = base[i].mode;
+            pix = base[i].off + (u8 *)&base[i];
+            x = (s16)base[i].w;
+            rect.w = base[i].mode == 4 ? x >> 2 : x >> 1;
+            rect.h = base[i].h;
+            rect.x = e->x;
+            rect.y = e->y;
+            LoadImage(&rect, (u_long *)pix);
+            rect.x = e->cx;
+            rect.y = e->cy;
+            rect.w = name != 0 ? 0x40 : 0x100;
+            rect.h = 1;
+            n = (s16)base[i].w * base[i].h;
+            src = pix + n;
+            if (base[i].mode == 4)
+            {
+                src = pix + (n >> 1);
+            }
+            LoadImage(&rect, (u_long *)src);
+        }
+        e->count++;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004DAAC);
+#endif
 
 void func_8004DE64(Shape *n)
 {
