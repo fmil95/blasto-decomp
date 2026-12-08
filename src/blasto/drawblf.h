@@ -154,7 +154,28 @@ typedef struct Grid
     s32 unk9C;
     u8 unkA0[0x104 - 0xA0];
     s32 unk104;
+    s32 unk108;
 } Grid;
+
+/* An image entry in a BLF file's directory. */
+typedef struct BlfImage
+{
+    /* 0x00 */ s16 w;
+    /* 0x02 */ s16 h;
+    /* 0x04 */ s16 mode;
+    /* 0x06 */ s16 unk6;
+    /* 0x08 */ s32 offset;
+} BlfImage; /* size 0xC */
+
+/* A loaded BLF file. */
+typedef struct BlfFile
+{
+    /* 0x00 */ u8 *base;
+    /* 0x04 */ u8 unk4[0x14];
+    /* 0x18 */ s32 pos;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ s32 dir;
+} BlfFile;
 
 typedef struct BlfCmd
 {
@@ -188,6 +209,8 @@ typedef struct BlfItem
 } BlfItem; /* size 0x34 */
 
 extern void func_80069CD8(BlfItem *o, s32 a, Grid *g, s32 b);
+extern void func_80069954(s32 a, s32 *b);
+extern s32 func_800699A0(s32 unused, s32 *args);
 extern s32 D_800CD044;
 extern s32 func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f, s32 g, s32 h, char *name,
                          s32 line, s32 i, s32 j);

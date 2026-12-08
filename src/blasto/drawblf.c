@@ -156,6 +156,7 @@ s32 func_8006888C(Grid *g, s32 x, s32 y)
 s32 D_800CD044;
 s32 D_800CD048;
 s32 D_800CD05C;
+s32 D_800CD060;
 
 void func_80068910(Grid *g, s32 x, s32 y)
 {
@@ -363,6 +364,8 @@ INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069530);
 s32 D_800CD074;
 s32 D_800CD078;
 s32 D_800CD090;
+s32 D_800CD094;
+s32 D_800CD098;
 
 void func_80069804(s32 a, BlfCmd *b)
 {
@@ -454,7 +457,59 @@ s32 func_800699A0(s32 unused, s32 *args)
     }
     return 0;
 }
+#ifdef NON_MATCHING
+void func_80069AC4(Grid *g, BlfFile *file, BlfFlag *f, s32 x, s32 y, s32 first, s32 last)
+{
+    s32 *p;
+    BlfImage *dir;
+    BlfImage *e;
+    s32 start;
+    s32 size;
+    s32 n;
+    u8 *buf;
+
+    D_800CD094 = first;
+    D_800CD098 = last;
+    if (f == NULL)
+    {
+        return;
+    }
+    if ((f->w >> 24) != 6)
+    {
+        return;
+    }
+    f->w = (f->w & 0xFFFFFF) | 0x8000000;
+    p = func_8003C85C(D_800CCE08);
+    p[0] = (s32)f;
+    p[1] = x;
+    p[2] = y;
+    p[3] = g->unk7C;
+    p[5] = 0;
+    g->unk108++;
+    D_800CD060++;
+    dir = (BlfImage *)(file->base + file->dir);
+    start = dir[first].offset;
+    e = &dir[last];
+    n = e->w * e->h;
+    size = e->offset + ((e->mode == 4) ? n >> 1 : n);
+    if (e->mode == 4)
+    {
+        size += 0x20;
+    }
+    else
+    {
+        size += 0x80;
+    }
+    size -= start;
+    buf = func_8009BD2C(size + 0x1000, 0, 1);
+    f->w = (f->w & 0xFF000000) | ((u32)buf & 0xFFFFFF);
+    func_80051B88(g->unk30, file->pos + start, size, func_80069954, 0, (s32)p, (f->w & 0xFFFFFF) | 0x80000000, 0,
+                  (s32)func_800699A0, D_8003526C, 0x659, 0, 1);
+    D_800CD074++;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069AC4);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069CD8);
 #ifdef NON_MATCHING
 s32 func_80069F2C(BlfItem *o, s32 a, Grid *g)
