@@ -296,7 +296,76 @@ s32 func_80082698(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80082728);
+s32 func_80082728(void)
+{
+    s32 cnt;
+    u8 *p;
+    VECTOR n;
+    VECTOR out;
+    VECTOR v[3];
+
+    cnt = ARG(1);
+    script->result = 0;
+    for (p = *(u8 **)(D_800CDC64 + 0x5C); p; p = *(u8 **)p)
+    {
+        if (p[0x46] == ARG(0) && --cnt == -1)
+        {
+            script->result = -1;
+            v[0].vx = v[0].vy = v[0].vz = 0;
+            v[1].vx = *(s16 *)(p + 0x20) - *(s16 *)(p + 0x18);
+            v[1].vy = *(s16 *)(p + 0x22) - *(s16 *)(p + 0x1A);
+            v[1].vz = *(s16 *)(p + 0x24) - *(s16 *)(p + 0x1C);
+            v[2].vx = *(s16 *)(p + 0x28) - *(s16 *)(p + 0x18);
+            v[2].vy = *(s16 *)(p + 0x2A) - *(s16 *)(p + 0x1A);
+            v[2].vz = *(s16 *)(p + 0x2C) - *(s16 *)(p + 0x1C);
+            n.vx = (v[0].vy - v[1].vy) * (v[0].vz + v[1].vz);
+            n.vy = (v[0].vz - v[1].vz) * (v[0].vx + v[1].vx);
+            n.vz = (v[0].vx - v[1].vx) * (v[0].vy + v[1].vy);
+            n.vx += (v[1].vy - v[2].vy) * (v[1].vz + v[2].vz);
+            n.vy += (v[1].vz - v[2].vz) * (v[1].vx + v[2].vx);
+            n.vz += (v[1].vx - v[2].vx) * (v[1].vy + v[2].vy);
+            n.vx += (v[2].vy - v[0].vy) * (v[2].vz + v[0].vz);
+            n.vy += (v[2].vz - v[0].vz) * (v[2].vx + v[0].vx);
+            n.vz += (v[2].vx - v[0].vx) * (v[2].vy + v[0].vy);
+            if ((u32)(n.vx + 0x8000) > 0x10000 || (u32)(n.vy + 0x8000) > 0x10000 || (u32)(n.vz + 0x8000) > 0x10000)
+            {
+                n.vx >>= 12;
+                n.vy >>= 12;
+                n.vz >>= 12;
+            }
+            VectorNormal(&n, &out);
+            out.vx = -out.vx;
+            out.vy = -out.vy;
+            out.vz = -out.vz;
+            if (ARGS[2].type == 2)
+            {
+                *(s16 *)ARGS[2].ptr = out.vx;
+            }
+            else
+            {
+                *(s32 *)ARGS[2].ptr = out.vx;
+            }
+            if (ARGS[3].type == 2)
+            {
+                *(s16 *)ARGS[3].ptr = out.vy;
+            }
+            else
+            {
+                *(s32 *)ARGS[3].ptr = out.vy;
+            }
+            if (ARGS[4].type == 2)
+            {
+                *(s16 *)ARGS[4].ptr = out.vz;
+            }
+            else
+            {
+                *(s32 *)ARGS[4].ptr = out.vz;
+            }
+            return 2;
+        }
+    }
+    return 2;
+}
 
 s32 func_80082A08(void)
 {
