@@ -173,7 +173,104 @@ void func_800A2F0C(void)
 {
 }
 
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2F14);
+void func_800A2F14(void)
+{
+    POLY_FT3 *f;
+    POLY_F4 *g;
+    s32 k;
+
+    SetPriority(&D_800CE610[D_800CDC18], 0, 1);
+    SetPriority(&D_800CE628[D_800CDC18], 0, 0);
+    addPrim(D_800CDCC4 + 0x1FFC, &D_800CE610[D_800CDC18]);
+    addPrim(D_800CDCC4 + 4, &D_800CE628[D_800CDC18]);
+    if (D_800CDC9C->unk174 != 0)
+    {
+        k = D_800CDC9C->unk174 * 4;
+        if (k >= 0x100)
+        {
+            k = 0xFF;
+        }
+        f = (POLY_FT3 *)D_800CDD98;
+        setPolyFT3((POLY_FT3 *)D_800CDD98);
+        f->x0 = -5;
+        f->y0 = -5;
+        f->x1 = -5;
+        f->y1 = -5;
+        f->x2 = -5;
+        f->y2 = -5;
+        D_800CDD98 += sizeof(POLY_FT3);
+        f->tpage = GetTPage(0, 1, 0, 0);
+        addPrim(D_800CDCC4 + 4, f);
+        g = (POLY_F4 *)D_800CDD98;
+        setPolyF4((POLY_F4 *)D_800CDD98);
+        g->x0 = 0;
+        g->y0 = 0;
+        g->x1 = 0x200;
+        g->y1 = 0;
+        g->x2 = 0;
+        g->y2 = 0xF0;
+        g->x3 = 0x200;
+        g->y3 = 0xF0;
+        D_800CDD98 += sizeof(POLY_F4);
+        g->r0 = k;
+        g->g0 = k;
+        g->b0 = k;
+        SetSemiTrans(g, 1);
+        AddPrim(D_800CDCC4 + 4, g);
+        f = (POLY_FT3 *)D_800CDD98;
+        setPolyFT3((POLY_FT3 *)D_800CDD98);
+        f->x0 = -5;
+        f->y0 = -5;
+        f->x1 = -5;
+        f->y1 = -5;
+        f->x2 = -5;
+        f->y2 = -5;
+        D_800CDD98 += sizeof(POLY_FT3);
+        f->tpage = GetTPage(0, 2, 0, 0);
+        addPrim(D_800CDCC4 + 4, f);
+    }
+    if (D_800CDC9C->unk14C != 0 && D_800CDC9C->unk15A == 0)
+    {
+        f = (POLY_FT3 *)D_800CDD98;
+        setPolyFT3((POLY_FT3 *)D_800CDD98);
+        f->x0 = -5;
+        f->y0 = -5;
+        f->x1 = -5;
+        f->y1 = -5;
+        f->x2 = -5;
+        f->y2 = -5;
+        D_800CDD98 += sizeof(POLY_FT3);
+        f->tpage = GetTPage(0, 1, 0, 0);
+        addPrim(D_800CDCC4 + 4, f);
+        g = (POLY_F4 *)D_800CDD98;
+        setPolyF4((POLY_F4 *)D_800CDD98);
+        D_800CDD98 += sizeof(POLY_F4);
+        g->r0 = D_800CDC9C->unk144;
+        g->g0 = D_800CDC9C->unk146;
+        g->b0 = D_800CDC9C->unk148;
+        g->x0 = 0;
+        g->y0 = 0;
+        g->x1 = 0x200;
+        g->y1 = 0;
+        g->x2 = 0;
+        g->y2 = 0xF0;
+        g->x3 = 0x200;
+        g->y3 = 0xF0;
+        SetSemiTrans(g, 1);
+        AddPrim(D_800CDCC4 + 4, g);
+        f = (POLY_FT3 *)D_800CDD98;
+        setPolyFT3((POLY_FT3 *)D_800CDD98);
+        f->x0 = -5;
+        f->y0 = -5;
+        f->x1 = -5;
+        f->y1 = -5;
+        f->x2 = -5;
+        f->y2 = -5;
+        D_800CDD98 += sizeof(POLY_FT3);
+        f->tpage = GetTPage(0, D_800CDC9C->unk14A, 0, 0);
+        addPrim(D_800CDCC4 + 4, f);
+    }
+}
 void func_800A3440(s32 r, s32 g, s32 b, u16 *c, s16 *d)
 {
     POLY_G3 *p;

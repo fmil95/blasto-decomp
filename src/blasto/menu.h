@@ -73,7 +73,13 @@ typedef struct Outer
     s16 unk13E;
     s16 unk140;
     s16 unk142;
-    u8 unk144[0x15C - 0x144];
+    s16 unk144;
+    s16 unk146;
+    s16 unk148;
+    s16 unk14A;
+    s16 unk14C;
+    u8 unk14E[0x15A - 0x14E];
+    s16 unk15A;
     s16 unk15C;
     s16 unk15E;
     u8 unk160[0x164 - 0x160];
@@ -83,7 +89,8 @@ typedef struct Outer
     u8 unk16C[0x16E - 0x16C];
     u16 unk16E;
     s32 unk170;
-    u8 unk174[0x260 - 0x174];
+    s16 unk174;
+    u8 unk176[0x260 - 0x176];
     s32 unk260;
     u8 unk264[0x430 - 0x264];
     u8 unk430[0x40];
@@ -267,5 +274,9 @@ extern void func_800A14BC(s32 r, s32 g, s32 b);
 extern char *func_800A2760(s32 n);
 extern void func_80062D60(void *a, char *b, char *c, s32 d);
 void func_8009BC28(void *dst, void *src, s32 size);
+
+void SetPriority(void *p, s32 pbc, s32 pbw);
+extern DR_MODE D_800CE610[];
+extern DR_MODE D_800CE628[];
 
 #endif /* MENU_H */
