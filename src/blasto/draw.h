@@ -9,8 +9,142 @@
 #include "psyq.h"
 #include "scriptapi.h"
 
-struct DObj;
-extern void func_8003FBF8(struct DObj *a, s32 b);
+typedef struct DSub
+{
+    u8 unk0[0x1C];
+    u8 unk1C[0x38 - 0x1C];
+    s16 unk38;
+    u8 unk3A[0x48 - 0x3A];
+    s32 unk48;
+    u8 unk4C[0x54 - 0x4C];
+    struct DAnim *unk54;
+    struct DModel *unk58;
+} DSub;
+
+/* A model's placement entry. */
+typedef struct DEnt
+{
+    u8 unk0[0xE];
+    u16 unkE;
+    u8 unk10[0x16 - 0x10];
+    u8 unk16;
+} DEnt;
+
+typedef struct DModel
+{
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+    u8 unkC[0x1C - 0xC];
+    s32 count[20];
+    u8 unk6C[0x74 - 0x6C];
+    s32 unk74;
+    u8 unk78[0x94 - 0x78];
+    char name[1];
+} DModel;
+
+typedef struct DAnim
+{
+    u8 unk0[0x90];
+    s32 unk90;
+} DAnim;
+
+typedef struct DMap
+{
+    u8 unk0[0x50];
+    u8 *unk50;
+} DMap;
+
+typedef struct DCnt
+{
+    u8 unk0[0x14];
+    s32 unk14;
+} DCnt;
+
+typedef struct DObj
+{
+    u8 unk0[0x14];
+    struct DObj *next;
+    struct DObj *prev;
+    struct DObj *unk1C;
+    struct DObj *unk20;
+    struct DObj *parent;
+    struct DObj *child;
+    u8 unk2C[0x38 - 0x2C];
+    u8 *unk38;
+    u8 unk3C[0x48 - 0x3C];
+    DMap *unk48;
+    u8 unk4C[0x50 - 0x4C];
+    DCnt *unk50;
+    u8 unk54[0x64 - 0x54];
+    DSub *unk64;
+    struct DGame *unk68;
+    void *unk6C;
+    void *unk70;
+    void *unk74;
+    void *unk78;
+    void **unk7C;
+    u8 unk80[0xC8 - 0x80];
+    s32 unkC8;
+    s32 unkCC;
+    u8 unkD0[0xE8 - 0xD0];
+    s32 unkE8;
+    s32 unkEC;
+    u8 unkF0[0x104 - 0xF0];
+    s32 unk104;
+    u8 unk108[0x204 - 0x108];
+    s16 unk204;
+    s16 unk206;
+    s16 unk208;
+    s16 unk20A;
+    u8 unk20C[0x20E - 0x20C];
+    s16 unk20E;
+    u8 unk210[0x254 - 0x210];
+    s16 unk254;
+    s16 unk256;
+    s16 unk258;
+    u8 unk25A[0x284 - 0x25A];
+    s32 unk284;
+    u8 unk288[0x2C8 - 0x288];
+    s32 unk2C8;
+    u8 unk2CC[0x368 - 0x2CC];
+    s16 unk368;
+    s16 unk36A;
+    s16 unk36C;
+    u8 unk36E[0x370 - 0x36E];
+    u8 unk370;
+    u8 unk371;
+    u8 unk372;
+    u8 unk373;
+    s32 unk374;
+    u8 unk378[0x3EC - 0x378];
+    s16 unk3EC;
+    u8 unk3EE[0x3F0 - 0x3EE];
+    s32 unk3F0;
+    u8 unk3F4[0x45C - 0x3F4];
+    s32 unk45C;
+    s32 unk460;
+    u8 unk464[0x470 - 0x464];
+    s16 unk470;
+    u8 unk472[0x482 - 0x472];
+    s16 unk482;
+    u8 unk484[0x48C - 0x484];
+    s16 unk48C;
+} DObj;
+
+typedef struct DGame
+{
+    u8 unk0[0x44];
+    DObj *unk44;
+    DObj *unk48;
+    u8 unk4C[0x54 - 0x4C];
+    void *unk54;
+    u8 unk58[0x170 - 0x58];
+    s32 unk170;
+} DGame;
+
+extern DGame *D_800CDC9C;
+extern void func_8003FBF8(DObj *a, s32 b);
 
 extern u8 *D_800CDC64;
 
