@@ -143,7 +143,81 @@ s16 func_8009DBC8(u8 a0, u8 a1, s32 a2)
     D_800CD954 = 0;
     return D_800CDBB4;
 }
-INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009DE00);
+void func_8009DE00(s8 *a0)
+{
+    if (D_800CDB90 == 0)
+    {
+        return;
+    }
+    if (func_80061190(0, 0x1000) != 0)
+    {
+        func_80073464(func_8007798C(), 0, -2, -2);
+        if (D_800CDB80 != 0)
+        {
+            D_800CDB80 = 0;
+            D_800CDB88 = 1;
+            D_800CDB98 = D_800CDB94 - 1;
+        }
+        else if (D_800CDB84 != 0)
+        {
+            D_800CDB80 = 1;
+            D_800CDB84 = 0;
+            D_800CDB98 = D_800CDB94 + 1;
+        }
+        else if (D_800CDB88 != 0)
+        {
+            D_800CDB84 = 1;
+            D_800CDB88 = 0;
+        }
+    }
+    else if (func_80061190(0, 0x4000) != 0)
+    {
+        func_80073464(func_8007798C(), 0, -2, -2);
+        if (D_800CDB80 != 0)
+        {
+            D_800CDB80 = 0;
+            D_800CDB84 = 1;
+            D_800CDB98 = D_800CDB94 - 1;
+        }
+        else if (D_800CDB84 != 0)
+        {
+            D_800CDB88 = 1;
+            D_800CDB84 = 0;
+        }
+        else if (D_800CDB88 != 0)
+        {
+            D_800CDB80 = 1;
+            D_800CDB88 = 0;
+            D_800CDB98 = D_800CDB94 + 1;
+        }
+    }
+    else if (func_80061190(0, 0x40) != 0 && D_800CDB84 != 0)
+    {
+        if (D_800CDD08 != 0 || D_800CDD10 != 0)
+        {
+            D_8001002C ^= 1;
+            func_80073464(func_8007798C(), 0, -2, -2);
+        }
+    }
+    else if (func_80061190(0, 0x40) != 0 && D_800CDB80 != 0 && D_800CDB8C == 0)
+    {
+        if (D_800CDB9C == 0)
+        {
+            D_800CDB8C = 1;
+            func_80073464(func_8007798C(), 0, -2, -2);
+        }
+    }
+    else if (func_80061190(0, 0x40) != 0 && D_800CDB88 != 0)
+    {
+        *a0 = 0xD;
+        func_80073464(func_8007798C(), 0, -2, -2);
+    }
+    else if (func_80061190(0, 0x10) != 0 && D_800CDB8C == 0)
+    {
+        *a0 = 0xD;
+        func_80073464(func_8007798C(), 0, -2, -2);
+    }
+}
 void func_8009E078(void *state)
 {
     POLY_F4 unused; /* leftover local that only sizes the frame */
