@@ -38,7 +38,9 @@ typedef struct Owner
     /* 0x048 */ struct Entry *list;
     /* 0x04C */ u8 pad4C[0x54 - 0x4C];
     /* 0x054 */ OwnerBody *unk54;
-    /* 0x058 */ u8 pad58[0xA4 - 0x58];
+    /* 0x058 */ u8 pad58[0x60 - 0x58];
+    /* 0x060 */ s32 frame;
+    /* 0x064 */ u8 pad64[0xA4 - 0x64];
     /* 0x0A4 */ s32 unkA4;
     /* 0x0A8 */ s32 unkA8;
     /* 0x0AC */ u8 padAC[0x12C - 0xAC];
@@ -56,12 +58,20 @@ typedef struct Owner
     /* 0x2F8 */ s32 unk2F8;
     /* 0x2FC */ s32 unk2FC;
     /* 0x300 */ s32 unk300;
+    /* 0x304 */ u8 pad304[0x30C - 0x304];
+    /* 0x30C */ s32 unk30C;
 } Owner;
 
 /* Checkpoint record applied by func_8003A4E0. */
 typedef struct Checkpoint
 {
-    /* 0x000 */ u8 pad0[0xA0];
+    /* 0x000 */ u8 pad0[0x14];
+    /* 0x014 */ struct Checkpoint *next;
+    /* 0x018 */ u8 pad18[0x78 - 0x18];
+    /* 0x078 */ s32 id78;
+    /* 0x07C */ u8 pad7C[0x84 - 0x7C];
+    /* 0x084 */ s32 unk84;
+    /* 0x088 */ u8 pad88[0xA0 - 0x88];
     /* 0x0A0 */ s32 unkA0;
     /* 0x0A4 */ u8 padA4[0x10C - 0xA4];
     /* 0x10C */ s32 rot[3];
@@ -244,5 +254,13 @@ extern void func_8006B390();
 extern void func_8009BD9C();
 extern void *func_8009BDC0(s32 size, s32 n);
 extern void func_800A5588(Obj *o);
+
+/* A colour passed by value (the background colour, see bground.c). */
+typedef struct BgColor
+{
+    s32 r, g, b, pad;
+} BgColor;
+
+void func_8006A0E4(BgColor c);
 
 #endif /* MAIN_H */
