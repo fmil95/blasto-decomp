@@ -55,6 +55,9 @@ extern void func_800A0E5C(void);
 extern u8 D_800364D4[];
 extern u8 D_800364E0[];
 extern u8 D_801F88E8[];
+extern u8 D_801FB4E0[];
+extern s16 func_8009D674(CardDirEntry *e, s32 port, void *buf);
+void func_8009E6A4(u8 *src, u8 *dst, u8 *a2);
 extern u8 D_8003637C[];
 extern u8 D_8003638C[];
 extern u8 D_800C5251[];
@@ -152,7 +155,7 @@ extern POLY_F4 D_800CE568[2];
 extern void func_8009DE00();
 extern void *func_8009BD2C();
 extern SlotStat *func_8009CEAC();
-extern s32 func_8009E458();
+extern s16 func_8009E458(s32 port, u8 mode);
 extern void func_800A07E0();
 
 #endif /* CARDAI_H */

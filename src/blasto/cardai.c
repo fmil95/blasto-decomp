@@ -54,6 +54,8 @@ struct SaveBuf *D_800CDB74;
 
 char *D_800CD914;
 
+char *D_800CD930;
+
 s8 D_800CDBA8;
 
 u8 D_800CDB70;
@@ -250,7 +252,69 @@ void func_8009E340(s32 a0, u8 *a1, s16 *a2)
         *a1 = 2;
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009E458);
+s16 func_8009E458(s32 port, u8 mode)
+{
+    CardDirEntry *e;
+    u8 *dst;
+    s16 n;
+    u8 idx;
+    s16 len;
+    u8 *buf;
+
+    idx = 0;
+    e = D_801F3968;
+    dst = D_801F88E8;
+    n = 0;
+    len = strlen(D_800CD914);
+    buf = D_800CDDC8;
+    if (mode != 9)
+    {
+        while (e->unk18 != 0xAAAAA)
+        {
+            if (strncmp(e->name, D_800CD914, len) == 0)
+            {
+                D_801FB4E0[n++] = idx;
+                break;
+            }
+            e++;
+            idx++;
+        }
+        if (n > 0)
+        {
+            func_800A0E5C();
+            func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 7, D_800CD930);
+            func_800A0E5C();
+            func_800A0E5C();
+            if (func_8009D674(e, port, buf) >= 0)
+            {
+                func_8009E6A4(buf + 4, dst, (u8 *)e);
+            }
+        }
+    }
+    else
+    {
+        while (e->unk18 != 0xAAAAA)
+        {
+            func_800A0E5C();
+            func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 7, D_800CD930);
+            func_800A0E5C();
+            func_800A0E5C();
+            if (func_8009D674(e, port, buf) >= 0)
+            {
+                func_8009E6A4(buf + 4, dst, (u8 *)e);
+                buf += 0x200;
+                dst += 0x21;
+            }
+            if (strncmp(e->name, D_800CD914, len) == 0)
+            {
+                D_801FB4E0[n++] = idx;
+            }
+            e++;
+            idx++;
+        }
+    }
+    return n;
+}
 void func_8009E6A4(u8 *src, u8 *dst, u8 *a2)
 {
     s16 i;
