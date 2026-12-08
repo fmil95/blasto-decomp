@@ -159,7 +159,7 @@ extern Seq *D_801F5970[6];
 
 extern SoundFile *D_801F5930[6];
 
-void func_80073B0C(s32, s16, s32, s16, s32);
+void func_80073B0C(s32 bank, s16 idx, s16 vol, s16 speed, s16 mode);
 
 s32 func_80079364(char *);
 

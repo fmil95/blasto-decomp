@@ -324,7 +324,109 @@ void func_800739A8(void)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/sound", func_80073B0C);
+void func_80073B0C(s32 bank, s16 idx, s16 vol, s16 speed, s16 mode)
+{
+    BankEntry *e;
+    BankEntry *ent;
+    s16 *n;
+    s16 diff;
+    s16 stop;
+    s16 d2;
+
+    if (idx == -1 || bank == 0)
+    {
+        return;
+    }
+    e = ((Bank *)bank)->entries;
+    if (vol == -1)
+    {
+        vol = e[idx].unkC;
+    }
+    stop = vol == -3;
+    if (stop)
+    {
+        vol = 0;
+    }
+    if (D_800CD0C4 == 0)
+    {
+        e[idx].unk9 = vol;
+        return;
+    }
+    if (speed == 0)
+    {
+        n = func_8007600C(10, bank, idx);
+        if (n != 0)
+        {
+            func_80076138((Node *)n);
+        }
+        e[idx].unk9 = vol;
+        func_800739A8();
+        if (stop)
+        {
+            func_800738D0();
+        }
+        return;
+    }
+    ent = (BankEntry *)(idx * 0x18 + (s32)e);
+    diff = vol - ent->unk9;
+    if (diff == 0)
+    {
+        return;
+    }
+    n = func_8007600C(10, bank, idx);
+    if (mode == 3 && n != 0)
+    {
+        d2 = vol - n[8];
+        if (d2 == 0)
+        {
+            ent->unk9 = vol;
+            func_800739A8();
+            if (stop)
+            {
+                func_800738D0();
+            }
+            func_80076138((Node *)n);
+            return;
+        }
+        speed = abs(diff * speed / d2);
+        if (speed <= 0)
+        {
+            speed = 1;
+        }
+    }
+    if (n == 0)
+    {
+        n = (s16 *)func_80075EB0(10, bank, idx);
+    }
+    if (speed > abs(diff))
+    {
+        n[4] = abs(speed / diff);
+        n[7] = 1;
+        n[6] = n[4];
+        if (vol < e[idx].unk9)
+        {
+            n[5] = -1;
+        }
+        else
+        {
+            n[5] = 1;
+        }
+    }
+    else
+    {
+        n[7] = 0;
+        n[5] = diff / speed;
+    }
+    n[8] = vol;
+    if (stop)
+    {
+        n[10] = 1;
+    }
+    else
+    {
+        n[10] = 0;
+    }
+}
 INCLUDE_ASM(BLASTO_ASM "/sound", func_80073EAC);
 
 void func_800744B0(s32 id, s16 a, s16 b, s16 c, s16 d)

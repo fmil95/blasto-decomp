@@ -68,6 +68,8 @@ typedef struct Node
     struct Node *next;
 } Node;
 
+Node *func_80075EB0();
+
 typedef struct
 {
     s16 a;
