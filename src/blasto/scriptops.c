@@ -26,7 +26,55 @@ void func_8006F2EC(void)
 {
 }
 
-INCLUDE_ASM(BLASTO_ASM "/scriptops", func_8006F2F4);
+s32 func_8006F2F4(s32 x, s32 z)
+{
+    VECTOR v;
+    s32 r;
+    u8 *g;
+    u8 *info;
+    s32 gx;
+    s32 gz;
+    s32 px;
+    s32 pz;
+    s32 i;
+    s32 j;
+    u8 *c;
+    u8 *p;
+
+    for (r = 0; r <= 0; r++)
+    {
+        for (g = D_800CDC6C; g != NULL; g = *(u8 **)(g + 0x14))
+        {
+            if (*(s32 *)(g + 0x84) != 1)
+            {
+                continue;
+            }
+            px = x + *(s32 *)(g + 0x68);
+            pz = z + *(s32 *)(g + 0x70);
+            v.vx = px;
+            v.vy = 0;
+            v.vz = pz;
+            info = *(u8 **)(g + 0x20);
+            gz = (v.vz - *(s32 *)(info + 0x14)) / *(s32 *)(info + 0x20);
+            gx = (v.vx - *(s32 *)(info + 0xC)) / *(s32 *)(info + 0x18);
+            for (j = gz - r; j <= gz + r; j++)
+            {
+                for (i = gx - r; i <= gx + r; i++)
+                {
+                    c = func_8006CA64(i, j, g);
+                    if (c != NULL && *(s16 *)(c + 0x24) == i && *(s16 *)(c + 0x28) == j &&
+                        (*(s16 *)(c + 0xC) != 0 || *(s16 *)(c + 0x12) != 0))
+                    {
+                        p = *(u8 **)c + (*(s16 *)(c + 0x8) * 0x2C + 0x60) + *(s16 *)(c + 0xE) * 0x20 +
+                            *(s16 *)(c + 0xA) * 0x38 + *(s16 *)(c + 0x10) * 0x20;
+                        return *(s16 *)(p + 0xA) - *(s32 *)(g + 0x6C);
+                    }
+                }
+            }
+        }
+    }
+    return 0xFFFFFF;
+}
 
 s32 func_8006F540(void)
 {

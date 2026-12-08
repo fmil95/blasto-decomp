@@ -11,6 +11,8 @@
 #include "scriptapi.h"
 
 s32 func_8006F2F4(s32 a, s32 b);
+extern u8 *D_800CDC6C;
+extern u8 *func_8006CA64(s32 x, s32 y, u8 *obj);
 
 /* A node of a script variable's list (see func_80062988). */
 typedef struct ListNode
