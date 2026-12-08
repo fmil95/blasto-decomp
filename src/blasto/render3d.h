@@ -85,4 +85,26 @@ void *func_8009BDC0(s32 size, s32 a);
 void func_8004DAAC(u8 *ents, u8 *data, s32 count, s32 b, s32 c);
 void func_8004DA68();
 
+/* A lit vertex record: position, three normals and a colour. */
+typedef struct LitVert
+{
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 z;
+    /* 0x06 */ s16 pad;
+    /* 0x08 */ SVECTOR n[3];
+    /* 0x20 */ u8 r;
+    /* 0x21 */ u8 g;
+    /* 0x22 */ u8 b;
+    /* 0x23 */ u8 code;
+} LitVert; /* size 0x24 */
+
+typedef struct S32x3
+{
+    s32 v[3];
+} S32x3;
+
+extern S32x3 D_80034D1C; /* {1, 3, 16} */
+extern u8 D_800BFD34[];
+
 #endif /* RENDER3D_H */

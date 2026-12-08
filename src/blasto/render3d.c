@@ -164,7 +164,79 @@ void func_8004E1AC(u8 *p, u32 flags)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E24C);
+LitVert *func_8004E24C(u8 *a, s32 semi, s32 r, s32 g, s32 b, s32 f)
+{
+    S32x3 idx;
+    u8 *h;
+    LitVert *src;
+    LitVert *dst;
+    LitVert *buf;
+    s32 reuse;
+    s32 i;
+    s32 j;
+    s32 k;
+    u8 code;
+    u8 cr;
+    u8 cg;
+    u8 cb;
+
+    idx = D_80034D1C;
+    h = *(u8 **)(*(u8 **)(a + 0x64) + 0x54);
+    if (h == NULL)
+    {
+        return NULL;
+    }
+    src = (LitVert *)(h + *(s32 *)(h + 0x90));
+    if (*(u8 **)(a + 0xA4) != NULL)
+    {
+        h = *(u8 **)(*(u8 **)(a + 0xA4) + 0x54);
+        src = (LitVert *)(h + *(s32 *)(*(u8 **)(*(u8 **)(a + 0x64) + 0x54) + 0x90));
+    }
+    reuse = 0;
+    if (*(LitVert **)(a + 0x78) == NULL)
+    {
+        buf = func_8009BD2C((((s32 *)h)[7] + ((s32 *)h)[9] + ((s32 *)h)[22]) * sizeof(LitVert), 0, 1);
+        dst = buf;
+        *(LitVert **)(a + 0x78) = buf;
+    }
+    else
+    {
+        buf = *(LitVert **)(a + 0x78);
+        dst = buf;
+        reuse = 1;
+    }
+    for (i = 0; i < 3; i++)
+    {
+        k = idx.v[i];
+        for (j = 0; j < ((s32 *)h)[6 + k]; j++)
+        {
+            if (!reuse)
+            {
+                dst->x = src->x;
+                dst->y = src->y;
+                dst->z = src->z;
+                dst->n[0] = src->n[0];
+                dst->n[1] = src->n[1];
+                dst->n[2] = src->n[2];
+            }
+            cr = src->r + (((r - src->r) * f) >> 8);
+            cg = src->g + (((g - src->g) * f) >> 8);
+            cb = src->b + (((b - src->b) * f) >> 8);
+            dst->r = cr;
+            dst->g = cg;
+            dst->b = cb;
+            code = D_800BFD34[0];
+            if (semi)
+            {
+                code |= 2;
+            }
+            dst->code = code;
+            dst++;
+            src = (LitVert *)((u8 *)src + D_800BFDB4[k]);
+        }
+    }
+    return buf;
+}
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E4F4);
 
 s32 func_8004EDD0(s8 *p)

@@ -207,7 +207,7 @@ extern void func_800529D8();
 
 void func_80061F94(void *a);
 
-s32 func_8004E24C(u8 *a, s32 b, s32 c, s32 d, s32 e, s32 f);
+void *func_8004E24C(u8 *a, s32 semi, s32 r, s32 g, s32 b, s32 f);
 
 typedef struct Slot
 {
