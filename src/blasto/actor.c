@@ -804,7 +804,42 @@ s32 func_8004BB00(Actor *a, s32 *v)
     }
     return 0;
 }
-INCLUDE_ASM(BLASTO_ASM "/actor", func_8004BBC8);
+void func_8004BBC8(u8 *a, u8 *t, s32 *v, s32 *out0, s32 *out1, s32 *jitter)
+{
+    s32 d;
+
+    switch ((s32)t)
+    {
+        case 0:
+            *out0 = csqrt(((*(s32 *)(a + 0x1F4) - v[0]) * (*(s32 *)(a + 0x1F4) - v[0]) +
+                           (*(s32 *)(a + 0x1FC) - v[2]) * (*(s32 *)(a + 0x1FC) - v[2])) >>
+                          12);
+            *out0 = func_80041C48(*(s32 *)(a + 0x1F8) - v[1], -abs(*out0));
+            *out1 = func_80041C48(*(s32 *)(a + 0x1F4) - v[0], *(s32 *)(a + 0x1FC) - v[2]);
+            break;
+        case 1:
+            *out0 = -v[0] & 0xFFF;
+            *out1 = v[1];
+            break;
+        default:
+            *out0 = csqrt(((*(s32 *)(a + 0x1F4) - *(s32 *)(t + 0x1F4)) * (*(s32 *)(a + 0x1F4) - *(s32 *)(t + 0x1F4)) +
+                           (*(s32 *)(a + 0x1FC) - *(s32 *)(t + 0x1FC)) * (*(s32 *)(a + 0x1FC) - *(s32 *)(t + 0x1FC))) >>
+                          12);
+            *out0 = func_80041C48(*(s32 *)(a + 0x1F8) -
+                                      (*(s32 *)(t + 0x1F8) - (s16) * (u16 *)(t + 0x206) / 2 + *(s16 *)(t + 0x20E)),
+                                  -abs(*out0));
+            *out1 = func_80041C48(*(s32 *)(a + 0x1F4) - *(s32 *)(t + 0x1F4), *(s32 *)(a + 0x1FC) - *(s32 *)(t + 0x1FC));
+            if (*(s16 *)(a + 0x3E6) != 0 && *(s16 *)((u8 *)D_800CDC9C + 0x4DE) != 0)
+            {
+                if ((*(s32 *)((u8 *)D_800CDC9C + 0x60) & 0x1F) == 0)
+                {
+                    *jitter = rand() % 1024 - 0x200;
+                }
+                *out1 = (*out1 + *jitter) & 0xFFF;
+            }
+            break;
+    }
+}
 
 void func_8004BE14(u8 *p)
 {
