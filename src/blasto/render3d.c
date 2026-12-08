@@ -5,6 +5,16 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "render3d.h"
+#include <inline_c.h>
+
+u8 *D_800CDE90;
+
+s32 D_800CDD90;
+
+u8 *D_800CDCE8;
+
+extern s32 D_800CCD38;
+extern s32 func_8004EEDC();
 
 Pool *D_800CDC2C;
 
@@ -243,7 +253,53 @@ void func_8004FD04(void)
 {
 }
 
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004FD0C);
+s32 func_8004FD0C(u8 *o, MATRIX *mat, s32 c)
+{
+    u8 *x = *(u8 **)(o + 0x64);
+    u8 *d = *(u8 **)(x + 0x54);
+    u8 *e;
+    s32 saved;
+    MATRIX m;
+    s32 r;
+
+    if (x == NULL)
+    {
+        return 0;
+    }
+    e = d + *(s32 *)(d + 0x9C);
+    D_800CDE90 = d;
+    D_800CDD90 = 1;
+    D_800CDCE8 = o;
+    PushMatrix();
+    if (c <= 0)
+    {
+        if (o == *(u8 **)(D_800CDC9C + 0x54))
+        {
+            saved = *(s16 *)(o + 0x23E);
+            *(s16 *)(o + 0x23E) = D_800CCD38;
+            RotMatrixYXZ((SVECTOR *)(o + 0x23C), mat);
+            *(s16 *)(o + 0x23E) = saved;
+        }
+        else
+        {
+            RotMatrixYXZ((SVECTOR *)(o + 0x23C), mat);
+        }
+        mat->t[0] = *(s32 *)(o + 0x1F4);
+        mat->t[1] = *(s32 *)(o + 0x1F8);
+        mat->t[2] = *(s32 *)(o + 0x1FC);
+        PopMatrix();
+        return 1;
+    }
+    RotMatrixYXZ((SVECTOR *)(o + 0x23C), &m);
+    m.t[0] = *(s32 *)(o + 0x1F4);
+    m.t[1] = *(s32 *)(o + 0x1F8);
+    m.t[2] = *(s32 *)(o + 0x1FC);
+    gte_SetRotMatrix(&m);
+    gte_SetTransMatrix(&m);
+    r = func_8004EEDC(&m, e, e, o, mat, c);
+    PopMatrix();
+    return r;
+}
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004FE88);
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8005045C);
 s32 func_80050AEC(void)
