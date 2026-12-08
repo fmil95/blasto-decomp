@@ -102,9 +102,12 @@ typedef struct BlfNode
 {
     /* 0x00 */ u8 pad0[0x14];
     /* 0x14 */ struct BlfNode *next;
-    /* 0x18 */ u8 pad18[0x78 - 0x18];
+    /* 0x18 */ u8 pad18[0x30 - 0x18];
+    /* 0x30 */ s32 unk30;
+    /* 0x34 */ u8 pad34[0x78 - 0x34];
     /* 0x78 */ s32 type;
-    /* 0x7C */ u8 pad7C[0x88 - 0x7C];
+    /* 0x7C */ s32 unk7C;
+    /* 0x80 */ u8 pad80[0x88 - 0x80];
     /* 0x88 */ s32 val;
 } BlfNode;
 
@@ -248,5 +251,21 @@ extern u8 D_800CDEA5[]; /* background colour g, b (r is D_800CDEA4) */
 extern u8 D_800CDEA6[];
 
 void func_8006A0E4(BgColor c);
+
+extern char D_800CD07C[];
+extern char D_800CD080[];
+extern char D_800CD088[];
+extern char D_80035278[];
+extern char D_80035284[];
+extern char D_80035290[];
+extern char D_8003529C[];
+extern char D_800352A8[];
+extern char D_800352B4[];
+extern char *func_80052990(char *a, char *b);
+extern s32 func_80050BAC(char *name, s32 a, s32 b, s32 c);
+extern void func_80076698(char *name);
+extern void func_80076C94(char *name);
+extern void func_80076C68(char *name);
+extern void func_800516DC(s32 a);
 
 #endif /* DRAWBLF_H */

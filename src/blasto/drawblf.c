@@ -49,7 +49,60 @@ void func_80067F78(s32 a, s32 *b)
     func_800529D8(func_8006788C, a, (s32)b);
 }
 
+#ifdef NON_MATCHING
+void func_80067FC4(BlfNode *o)
+{
+    char buf[0x60];
+    s32 *p;
+    u8 *data;
+
+    sprintf(buf, func_80052990(D_800BFB50[o->type], D_800CD07C));
+    *(s32 *)((u8 *)D_800CDC9C + 0x310) = 0;
+    o->unk30 = func_80050BAC(buf, 0, 0, 1);
+    data = (u8 *)((s32 *)D_801F7300)[o->type] + 0x6C;
+    p = func_8003C85C(D_800CCE08);
+    p[0] = o->unk7C;
+    func_80051B88(o->unk30, 0, (s32)data, (void (*)(s32, s32))func_80067F78, 0, (s32)p, 0, 0, (s32)func_80067880,
+                  D_8003526C, 0x1F0, 0, 1);
+    func_800516DC(0);
+    if (strcmp(D_800BFB50[o->type], D_800CD080) == 0)
+    {
+        goto load;
+    }
+    if (strcmp(D_800BFB50[D_800CDC6C->type], D_80035278) == 0)
+    {
+        goto music;
+    }
+    if (*(s32 *)((u8 *)D_800CDC9C + 0x2E0) != 0 && strcmp(D_800BFB50[o->type], D_800CD088) == 0)
+    {
+        func_80076698(D_80035284);
+        goto music;
+    }
+    if (strcmp(D_800BFB50[D_800CDC6C->type], D_80035290) == 0)
+    {
+load:
+        func_80076698(D_800BFB50[o->type]);
+music:
+        func_80076C94(D_800BFB50[o->type]);
+        return;
+    }
+    if (strcmp(D_800BFB50[D_800CDC6C->type], D_8003529C) == 0 ||
+        strcmp(D_800BFB50[D_800CDC6C->type], D_800352A8) == 0 || strcmp(D_800BFB50[D_800CDC6C->type], D_800352B4) == 0)
+    {
+        func_80076698(D_800BFB50[o->type]);
+        func_80076C94(D_800BFB50[o->type]);
+        func_8009B3A0();
+    }
+    else
+    {
+        func_8009B3A0();
+        func_80076698(D_800BFB50[o->type]);
+        func_80076C68(D_800BFB50[o->type]);
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80067FC4);
+#endif
 
 void func_8006833C(s32 a)
 {
