@@ -38,9 +38,14 @@ typedef struct Outer
     u8 unk124[0x15C - 0x124];
     s16 unk15C;
     s16 unk15E;
-    u8 unk160[0x166 - 0x160];
+    u8 unk160[0x164 - 0x160];
+    s16 unk164;
     s16 unk166;
-    u8 unk168[0x480 - 0x168];
+    u8 unk168[0x16E - 0x168];
+    u16 unk16E;
+    u8 unk170[0x260 - 0x170];
+    s32 unk260;
+    u8 unk264[0x480 - 0x264];
     s32 unk480;
 } Outer;
 
@@ -48,7 +53,7 @@ extern Outer *D_800CDC9C;
 
 extern s16 D_800100B0;
 
-extern u8 D_800C4CE8;
+extern u8 D_800C4CE8[];
 
 extern void func_80056410(void);
 
@@ -155,6 +160,14 @@ extern u8 D_801F6F08[];
 extern u16 D_801F4220[];
 extern s16 D_800100B2;
 extern u8 *D_800CDCC4;
+extern s32 D_800CDE80[2];
+extern s32 D_800CDC08[2];
+extern char D_800CD9B4[];
+extern char D_800CD9BC[];
+extern char D_800CD9C4[];
+extern void func_800A14BC(s32 r, s32 g, s32 b);
+extern char *func_800A2760(s32 n);
+extern void func_80062D60(void *a, char *b, char *c, s32 d);
 void func_8009BC28(void *dst, void *src, s32 size);
 
 #endif /* MENU_H */

@@ -58,7 +58,62 @@ loop:
 #else
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A27C4);
 #endif
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2A04);
+s32 D_800CDBD8;
+
+void func_800A2A04(void)
+{
+    char buf[0x50];
+    Outer *p;
+    u16 f;
+    s32 n;
+    char *s;
+    s32 y;
+
+    p = D_800CDC9C;
+    f = p->unk16E;
+    n = (f & 0x3F) - 1;
+    if (!(f & 0x680))
+    {
+        D_800CDBD8 = 0;
+        func_80062D60(p, (p->unk16E & 0x40) ? D_800CD9B4 : D_800CD9BC, D_800CD9C4, 0);
+        D_800CDC9C->unk164 = 0;
+        D_800CDC9C->unk16E |= 0x200;
+        return;
+    }
+    if (f & 0x200)
+    {
+        p->unk164 = 0;
+        return;
+    }
+    s = func_800A2760(n);
+    if (!(D_800CDC9C->unk16E & 0x40))
+    {
+        func_800A1528(D_800C4CE8[0], 1, 0x1400, 1, 1, 1);
+        func_800A14BC(0xFF, 0xA0, 0x40);
+        func_800A23B0(0x100, 0x84, (s32)s, 0);
+        s += strlen(s) + 1;
+        func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
+        for (y = 0x9C; *s != 0; y += 0x10)
+        {
+            func_800A14BC(0xC8, 0xA0, 0x64);
+            func_800A23B0(0x100, y, (s32)s, 0);
+            s += strlen(s) + 1;
+            func_800A1528(D_800C4CE8[0], 1, 0xE00, 1, 1, 1);
+        }
+        if (D_800CDBD8++ >= 0x97)
+        {
+            D_800CDC9C->unk16E = 0;
+            D_800CDC9C->unk164 = 0;
+            D_800CDC08[0] = D_800CDE80[0];
+            return;
+        }
+    }
+    else
+    {
+        D_800CDC9C->unk260 = -2;
+    }
+    D_800CDC9C->unk16E |= 0x80;
+}
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2C3C);
 
 void func_800A2F0C(void)
@@ -162,7 +217,7 @@ s32 func_800A515C(void)
     s32 i;
     s32 t;
 
-    func_800A1528(D_800C4CE8, 1, 0x1000, 1, 1, 1);
+    func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
     t = ARG(2) / 32;
     func_800A14BC(t, t, t);
     dst = buf;
@@ -233,7 +288,7 @@ s32 func_800A53D0(void)
     char buf[256];
     s32 v;
 
-    func_800A1528(D_800C4CE8, 1, 0x1000, 1, 1, 1);
+    func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
     v = *(s32 *)0x1F800040;
     func_800A14BC(v * 255 / 100, v * 160 / 100, v * 64 / 100);
     sprintf(buf, D_80036E50, *(s32 *)0x1F800008);
