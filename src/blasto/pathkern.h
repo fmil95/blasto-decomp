@@ -504,6 +504,9 @@ extern char D_800CCFF8[];
 
 extern s32 D_800CDD1C;
 extern u32 *D_800CDCC4;
+extern char *D_800BFB2C[];
+extern char D_800CD034[];
+extern u8 D_800C09AC[];
 extern char D_80035190[];
 
 extern u8 *func_8003F728();

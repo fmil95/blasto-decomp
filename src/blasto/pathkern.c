@@ -2645,7 +2645,81 @@ void func_80066D34(u32 *p, s32 idx, s32 v, s32 x, s32 y)
 #else
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066D34);
 #endif
+#ifdef NON_MATCHING
+void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
+{
+    s32 i;
+    s32 j;
+    s32 row;
+    u8 *tbl;
+    u8 *t;
+    s32 col;
+    s32 y0;
+    s32 x0;
+    u32 c;
+    u32 k;
+    s32 u;
+    s32 v;
+    s32 vv;
+    s32 tp;
+    u32 *ot;
+    u32 *w;
+
+    if (strcmp(D_800BFB2C[D_800CD02C], D_800CD034) == 0)
+    {
+        return;
+    }
+    if (*(s32 *)(*(u8 **)((u8 *)D_800CDC9C + 0x54) + 0x27C) < *(s32 *)(*(u8 **)((u8 *)D_800CDC9C + 0x58) + 0x1F8))
+    {
+        return;
+    }
+    k = *(s32 *)((u8 *)D_800CDC9C + 0x2FC);
+    D_800CDEEC = 0x2C000000 | (k << 16) | (k << 8) | k;
+    ot = (u32 *)((u8 *)D_800CDCC4 + 0x1F80);
+    for (i = 0; i < 9; i++)
+    {
+        row = i + (y >> 5);
+        tbl = D_800C09AC + D_800CD02C * 0x60;
+        t = tbl;
+        if (row >= 3)
+        {
+            t = tbl + 0x50;
+            if (row - 3 < 6)
+            {
+                t = tbl + (row - 3) * 16;
+            }
+        }
+        y0 = (i << 5) - (y & 0x1F);
+        col = ((x >> 6) + *(s32 *)((u8 *)D_800CDC9C + 0x1E0)) & 0xF;
+        for (j = 0; j < 9; j++)
+        {
+            w = (u32 *)D_800CDD98;
+            setPolyFT4((POLY_FT4 *)D_800CDD98);
+            D_800CDD98 += sizeof(POLY_FT4);
+            c = t[col];
+            k = (c & 3) << 5;
+            v = c >> 2;
+            u = (k & 0x20) << 1;
+            w[3] = u | (v << 13) | D_800CDD94;
+            x0 = (j << 6) - (x & 0x3F);
+            vv = v << 5;
+            tp = ((k >> 6) | 8) | 0xA0;
+            w[5] = (v << 13) | ((tp << 16) | (u ? 0x7F : 0x40));
+            w[7] = u | (vv == 0xE0 ? 0xFF00 : (vv + 0x20) << 8);
+            w[9] = (u ? 0x7F : 0x40) | (vv == 0xE0 ? 0xFF00 : (vv + 0x20) << 8);
+            w[2] = (x0 & 0xFFFF) | (y0 << 16);
+            w[4] = ((x0 + 0x40) & 0xFFFF) | (y0 << 16);
+            w[6] = (x0 & 0xFFFF) | ((y0 + 0x20) << 16);
+            w[8] = ((x0 + 0x40) & 0xFFFF) | ((y0 + 0x20) << 16);
+            w[1] = D_800CDEEC;
+            addPrim(ot + t[col], w);
+            col = (col + 1) & 0xF;
+        }
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066E14);
+#endif
 
 void func_800670F0(s32 a, LoadReq *b, LoadDone *c)
 {
