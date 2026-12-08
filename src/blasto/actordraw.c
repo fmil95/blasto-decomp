@@ -440,8 +440,8 @@ s32 func_800961DC(void)
         }
         e->unk2C = ((t * 0x168) >> 12) - 0x1E;
     }
-    func_80095D6C(base, t, 1, (u8 *)base + 0x3F8);
-    func_80095D6C(base, t, -1, (u8 *)base + 0x408);
+    func_80095D6C((Pushed *)base, t, 1, (s32 *)((u8 *)base + 0x3F8));
+    func_80095D6C((Pushed *)base, t, -1, (s32 *)((u8 *)base + 0x408));
     return 2;
 }
 

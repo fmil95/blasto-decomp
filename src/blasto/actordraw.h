@@ -44,6 +44,8 @@ typedef struct Outer
     s16 unk166;
     u8 unk168[0x480 - 0x168];
     s32 unk480;
+    u8 unk484[0x4E0 - 0x484];
+    s16 unk4E0;
 } Outer;
 
 extern Outer *D_800CDC9C;
@@ -113,7 +115,36 @@ typedef struct Entity
 
 extern Entity *func_8003EDE4(s32 a, s32 b);
 
-extern void func_80095D6C(void *base, s32 a, s32 b, void *c);
+/* An object pushed around by a moving platform. */
+typedef struct Pushed
+{
+    u8 unk0[0x1C];
+    struct Pushed *unk1C;
+    u8 unk20[0x24 - 0x20];
+    s32 unk24;
+    u8 unk28[0x110 - 0x28];
+    s32 unk110;
+    u8 unk114[0x1F4 - 0x114];
+    s32 unk1F4;
+    s32 unk1F8;
+    s32 unk1FC;
+    u8 unk200[0x206 - 0x200];
+    s16 unk206;
+    u8 unk208[0x224 - 0x208];
+    s32 unk224;
+    s32 unk228;
+    s32 unk22C;
+    u8 unk230[0x2B4 - 0x230];
+    s32 unk2B4;
+    u8 unk2B8[0x384 - 0x2B8];
+    s16 unk384;
+    u8 unk386[0x39C - 0x386];
+    s32 unk39C;
+    u8 unk3A0[0x3E4 - 0x3A0];
+    s16 unk3E4;
+} Pushed;
+
+extern void func_80095D6C(Pushed *a, s32 force, s32 mode, s32 *dir);
 
 s32 func_80094F4C(void);
 s32 func_80095800(void);
