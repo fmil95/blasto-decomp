@@ -476,7 +476,116 @@ s32 func_800A15E8(s16 a0)
     return (D_800CD988[a0]->unk10 * D_800CDBC0 * 16) >> 16;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/text", func_800A163C);
+s16 func_800A163C(s32 a)
+{
+    u8 *s;
+    u8 *f;
+    s32 w;
+    s16 skip;
+    s32 i;
+    s32 cw;
+    u8 c;
+    s16 prop;
+    s32 scale;
+
+    s = (u8 *)a;
+    w = 0;
+    if (D_800CD98C == NULL)
+    {
+        return 0;
+    }
+    while ((c = *s++) != 0)
+    {
+        f = D_800CD98C;
+        skip = 0;
+        if (c == '%')
+        {
+            while ((u8)(*s++ - '0') < 10)
+            {
+            }
+            s--;
+            switch (*s)
+            {
+                case 'C':
+                case 'D':
+                case 'F':
+                case 'J':
+                case 'S':
+                case 'U':
+                case 'X':
+                case 'c':
+                case 'd':
+                case 'f':
+                case 'j':
+                case 's':
+                case 'u':
+                case 'x':
+                    s++;
+                    skip = 1;
+                    break;
+            }
+        }
+        if (c == '~')
+        {
+            switch (*s)
+            {
+                case 'C':
+                case 'c':
+                    for (i = 0; i < 4; i++)
+                    {
+                        if (*s == 0)
+                        {
+                            break;
+                        }
+                        s++;
+                    }
+                    skip = 1;
+                    break;
+                case 'I':
+                case 'i':
+                    s++;
+                    skip = 1;
+                    break;
+                case 'J':
+                case 'j':
+                    s++;
+                    if (*s == '-')
+                    {
+                        s++;
+                    }
+                    for (i = 0; i < 2; i++)
+                    {
+                        if (*s == 0)
+                        {
+                            break;
+                        }
+                        s++;
+                    }
+                    skip = 1;
+                    break;
+            }
+        }
+        if (!skip)
+        {
+            if (D_800CD990 != 0)
+            {
+                if (c == ' ')
+                {
+                    w += (*(s16 *)(f + 0x12) * D_800CDBC0) >> 12;
+                }
+                else
+                {
+                    w += ((*(f + ((c - *(s16 *)(f + 0x16)) << 2) + 0x22) + *(s16 *)(f + 0x14)) * D_800CDBC0) >> 12;
+                }
+            }
+            else
+            {
+                w += (*(s16 *)(f + 0xE) * D_800CDBC0) >> 12;
+            }
+        }
+    }
+    return w;
+}
 
 s32 func_800A180C(s32 a0, s32 a1, u8 a2)
 {
