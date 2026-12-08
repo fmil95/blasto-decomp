@@ -126,7 +126,7 @@ extern u8 D_801F47A8[];
 extern u8 D_801F47A9;
 extern u8 D_801F4089;
 extern u8 D_801F4107;
-extern u8 *D_801F43C8;
+extern u8 *D_801F43C8[];
 extern u8 *D_801F43CC;
 extern u8 *D_801F43D0;
 extern u8 *D_801F43D4;

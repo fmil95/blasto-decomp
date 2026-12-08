@@ -25,7 +25,7 @@ void func_8003DAE0(void)
     u8 pad[0x60];
 
     c = 0xF;
-    D_801F43C8 = D_801F47A8;
+    D_801F43C8[0] = D_801F47A8;
     D_801F43CC = D_801F47A8 + 2;
     D_801F43D0 = D_801F47A8 + 0xA;
     D_801F43D4 = D_801F47A8 + 0x2A;
