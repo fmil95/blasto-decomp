@@ -14,7 +14,214 @@ s32 D_800CCC8C;
 
 Pool *D_800CDD0C;
 
+#ifdef NON_MATCHING
+extern char D_80034AC4[];
+extern u8 D_800BFD88[];
+extern void func_8003C710(s32 level, s32 col, s32 bit, s32 *x, s32 *y);
+
+s32 func_8003D648(s32 w, s32 h, TexInfo *t)
+{
+    s32 level;
+    s32 n;
+    s32 m3;
+    s32 m4;
+    s32 b3;
+    s32 b4;
+    s32 ow;
+    s32 oh;
+    s32 bit;
+    s32 i;
+    s32 j;
+    s32 k;
+    u8 c;
+    s32 x;
+    s32 y;
+
+    level = 0;
+    n = 0;
+    m3 = 0;
+    m4 = 0;
+    b3 = 0;
+    b4 = 0;
+    ow = w;
+    oh = h;
+    if (w <= 32)
+    {
+        w = 32;
+    }
+    else if (w <= 64)
+    {
+        w = 64;
+    }
+    else
+    {
+        w = 128;
+    }
+    if (h <= 32)
+    {
+        h = 32;
+    }
+    else if (h <= 64)
+    {
+        h = 64;
+    }
+    else
+    {
+        h = 128;
+    }
+    if (w == h * 2)
+    {
+        m3 = 3;
+        m4 = 0xC;
+        b3 = 1;
+        b4 = 4;
+    }
+    else if (w * 2 == h)
+    {
+        m3 = 5;
+        m4 = 0xA;
+        b3 = 1;
+        b4 = 2;
+    }
+    else if (w < h)
+    {
+        w = h;
+    }
+    else
+    {
+        h = w;
+    }
+    bit = 0xF;
+    if (w == 128 || h == 128)
+    {
+        level = 1;
+        n = 8;
+    }
+    if (w == 64 || h == 64)
+    {
+        level = 2;
+        n = 32;
+    }
+    if (w == 32 || h == 32)
+    {
+        level = 3;
+        n = 128;
+    }
+    for (i = 0; i < n; i++)
+    {
+        c = D_801F43C8[level][i];
+        if ((c & bit) == bit)
+        {
+            continue;
+        }
+        if (m3 != 0)
+        {
+            if (!(c & m3))
+            {
+                bit = m3;
+            }
+            else if (!(c & m4))
+            {
+                bit = m4;
+                b3 = b4;
+            }
+            else
+            {
+                continue;
+            }
+        }
+        else
+        {
+            bit = 1;
+            for (j = 0; j < 4; j++)
+            {
+                if (!(c & bit))
+                {
+                    break;
+                }
+                bit <<= 1;
+            }
+            b3 = bit;
+        }
+        D_801F43C8[level][i] |= bit;
+        func_8003C710(level, i, b3, &x, &y);
+        if (t != NULL)
+        {
+            t->x = x;
+            t->level = level;
+            t->bit = bit;
+            t->w = ow;
+            t->h = oh;
+            t->y = y;
+            t->col = i;
+            t->u = (x & 0x3F) << 1;
+            t->v = y;
+        }
+        return 1;
+    }
+    for (i = level - 1, n >>= 2; i >= 0; i--, n >>= 2)
+    {
+        for (j = 0; j < n; j++)
+        {
+            c = D_801F43C8[i][j];
+            if ((c & bit) == bit)
+            {
+                continue;
+            }
+            bit = 1;
+            for (k = 0; k < 4; k++)
+            {
+                if (!(c & bit))
+                {
+                    break;
+                }
+                bit <<= 1;
+            }
+            for (i++; i <= level; i++)
+            {
+                D_801F43C8[i - 1][j] |= bit;
+                j <<= 2;
+                j |= D_800BFD88[bit];
+                bit = 1;
+                D_801F43C8[i][j] = 0;
+            }
+            if (m3 != 0)
+            {
+                bit = m3;
+            }
+            else
+            {
+                b3 = bit;
+            }
+            D_801F43C8[level][j] |= bit;
+            func_8003C710(level, j, b3, &x, &y);
+            if (t != NULL)
+            {
+                t->x = x;
+                t->y = y;
+                t->col = j;
+                t->level = level;
+                t->bit = bit;
+                t->h = oh;
+                t->w = ow;
+                t->u = (x & 0x3F) << 1;
+                t->v = y;
+            }
+            return 1;
+        }
+    }
+    {
+        char buf[0x60];
+
+        sprintf(buf, D_80034AC4, w);
+        func_8009BEA4(buf);
+        D_800CCC8C = 1;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/texture", func_8003D648);
+#endif
 
 void func_8003DAE0(void)
 {
