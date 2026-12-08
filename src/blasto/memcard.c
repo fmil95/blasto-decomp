@@ -135,7 +135,83 @@ void func_8009CE64(void)
     TestEvent(D_800CDB54);
 }
 
-INCLUDE_ASM(BLASTO_ASM "/memcard", func_8009CEAC);
+CardSlot *func_8009CEAC(s32 port)
+{
+    CardSlot *s;
+    s16 r;
+    u8 again;
+    s32 freeBlocks;
+    s32 i;
+
+    again = 1;
+    VSync(0);
+    VSync(0);
+    VSync(0);
+    i = port != 0;
+    s = &D_800CDBF0[i];
+    r = func_8009D408(port);
+    if (r == 1 || r == -3)
+    {
+        s->unk0 = r;
+        r = func_8009D060(port);
+        switch (r)
+        {
+            case -2:
+                s->unk0 = 0;
+                s->status = r;
+                s->unk1 = -1;
+                break;
+            case -4:
+                s->status = r;
+                s->unk1 = -1;
+                break;
+            case 1:
+                s->status = r;
+                do
+                {
+                    VSync(0);
+                    r = func_8009D538(D_801F3968, port, &freeBlocks);
+                    if (r >= 0)
+                    {
+                        again = 0;
+                        s->unk1 = freeBlocks;
+                        s->unk3 = r;
+                    }
+                    else
+                    {
+                        switch (r)
+                        {
+                            case -2:
+                                again = 0;
+                                s->unk0 = 0;
+                                s->status = r;
+                                s->unk1 = -1;
+                                break;
+                            case -5:
+                                again = 0;
+                                s->status = r;
+                                s->unk1 = -1;
+                                break;
+                            case -3:
+                                func_8009D1AC(port);
+                                break;
+                            default:
+                                again = 0;
+                                break;
+                        }
+                    }
+                } while (again);
+                break;
+        }
+    }
+    else
+    {
+        s->status = -2;
+        s->unk0 = r;
+        s->unk1 = -1;
+    }
+    return s;
+}
 s16 func_8009D060(s32 port)
 {
     u8 buf[0x80];
@@ -259,7 +335,7 @@ s32 func_8009D3C4(s32 a0)
     return -4;
 }
 
-s32 func_8009D408(s32 chan)
+s16 func_8009D408(s32 chan)
 {
     s16 r;
 

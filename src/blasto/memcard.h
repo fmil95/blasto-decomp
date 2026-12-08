@@ -47,7 +47,7 @@ s16 func_8009D060(s32 port);
 s16 func_8009D1AC(s32 port);
 s16 func_8009D2B4(s32 port);
 s32 func_8009D3C4(s32 a0);
-s32 func_8009D408(s32 chan);
+s16 func_8009D408(s32 chan);
 s32 func_8009D484(s32 chan);
 void func_8009D500(s32 a0);
 s16 func_8009D538(CardDirEntry *dir, s32 port, s32 *freeBlocks);
