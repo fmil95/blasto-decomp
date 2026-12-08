@@ -146,7 +146,9 @@ typedef struct Grid
     u8 unk28[0x30 - 0x28];
     s32 unk30;
     Cell12 *cells;
-    u8 unk38[0x7C - 0x38];
+    u8 unk38[0x5C - 0x38];
+    s16 *unk5C;
+    u8 unk60[0x7C - 0x60];
     s32 unk7C;
     u8 unk80[0x9C - 0x80];
     s32 unk9C;
@@ -215,10 +217,15 @@ typedef struct BlfItem
     /* 0x26 */ s16 unk26;
     /* 0x28 */ s16 y;
     /* 0x2A */ s16 unk2A;
-    /* 0x2C */ u8 unk2C[8];
+    /* 0x2C */ u8 *unk2C;
+    /* 0x30 */ void *unk30;
 } BlfItem; /* size 0x34 */
 
 extern void func_80069CD8(BlfItem *o, s32 a, Grid *g, s32 b);
+extern u8 D_800D11E0[];
+void func_8003DC64(u32 v);
+void func_800816AC(void *a);
+void func_800811A8(u8 *a);
 s32 func_80069F2C(BlfItem *o, s32 a, Grid *g, s32 unused);
 void func_8006ADDC(Grid *g);
 extern char D_800352C0[];
