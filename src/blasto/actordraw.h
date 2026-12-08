@@ -145,6 +145,8 @@ extern void func_80083C44(s32, VECTOR *, s32, s32);
 extern void func_80087A90();
 extern void func_80087CB0();
 extern u8 *D_800CDCC4;
+extern MATRIX D_801F4788;
+s32 func_800871A8(s32 *a, s16 *b, long *sxy);
 extern s16 D_800CDD42;
 extern char D_800CD4B8[];
 

@@ -136,7 +136,70 @@ s32 func_8009465C(void)
     }
     return 2;
 }
+#ifdef NON_MATCHING
+s32 func_80094714(void)
+{
+    s32 radius;
+    s32 flag;
+    s32 pos[3];
+    DVECTOR sxy;
+    s32 otz;
+    s32 dx;
+    s32 dy;
+    s32 i;
+    s32 off;
+    POLY_G3 *p;
+
+    radius = ARG(0);
+    flag = radius & 0x80000000;
+    if (flag)
+    {
+        radius &= 0x7FFFFFFF;
+    }
+    pos[0] = ARG(1);
+    pos[1] = ARG(2);
+    pos[2] = ARG(3);
+    PushMatrix();
+    SetRotMatrix(&D_801F4788);
+    otz = func_800871A8(pos, NULL, (long *)&sxy);
+    if (otz != 0)
+    {
+        dx = (radius * rsin(0)) >> 12;
+        dy = (radius * rsin(0x400)) >> 13;
+        i = 0;
+        off = otz & 0x1FFC;
+        for (; i < 8; i++)
+        {
+            p = (POLY_G3 *)D_800CDD98;
+            setPolyG3((POLY_G3 *)D_800CDD98);
+            p->x0 = sxy.vx;
+            p->y0 = sxy.vy;
+            p->x1 = sxy.vx + dx;
+            p->y1 = sxy.vy + dy;
+            D_800CDD98 += sizeof(POLY_G3);
+            dx = (radius * rsin((i + 1) * 0x200 - 1)) >> 12;
+            p->x2 = sxy.vx + dx;
+            dy = (radius * rsin(((i + 3) * 0x200 - 1) & 0xFFF)) >> 13;
+            p->y2 = sxy.vy + dy;
+            if (flag)
+            {
+                setRGB0(p, 0, 0, 0xF0);
+            }
+            else
+            {
+                setRGB0(p, 0xF0, 0xAA, 0);
+            }
+            setRGB1(p, 0, 0, 0);
+            setRGB2(p, 0, 0, 0);
+            SetSemiTrans(p, 1);
+            addPrim((u32 *)D_800CDCC4 + (off >> 2), p);
+        }
+    }
+    PopMatrix();
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80094714);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/actordraw", func_8009497C);
 INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800949C0);
 s32 func_80094EA8(void)
