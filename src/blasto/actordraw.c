@@ -417,7 +417,127 @@ void func_80095C94(u8 *a, s32 b)
     func_80095A90((s32)a, &v, 1, &out, b);
     func_80083C44(2, &out, 0x10, 0);
 }
-INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80095D6C);
+extern void func_8007A8A4();
+extern void func_8006371C();
+
+void func_80095D6C(Pushed *a, s32 force, s32 mode, s32 *dir)
+{
+    Pushed *e;
+    s32 d;
+    s32 hit;
+    s32 h;
+    s32 dx;
+    s32 dz;
+    s32 t;
+    s32 lo;
+    s32 v;
+
+    d = 0x29A;
+    if (a->unk39C < 0xA3)
+    {
+        return;
+    }
+    for (e = (Pushed *)D_800CDC9C->unk48; e != NULL; e = e->unk1C)
+    {
+        hit = 0;
+        if (e->unk24 != 0 || !(e->unk110 & 0x4803) || e->unk3E4 <= 0)
+        {
+            continue;
+        }
+        h = (a->unk206 >> 2) * 3;
+        if ((e->unk1F8 - a->unk1F8 >= 0 ? e->unk1F8 - a->unk1F8 : a->unk1F8 - e->unk1F8) < h)
+        {
+            dx = dir[0];
+            dz = dir[2];
+            if (abs(dx) > abs(dz))
+            {
+                t = a->unk1FC - e->unk1FC;
+                lo = a->unk1F4;
+                if (lo < dx)
+                {
+                    if (abs(t) < 3000)
+                    {
+                        v = e->unk1F4;
+                        if (v < dx && lo < v)
+                        {
+                            d = v - lo;
+                            hit = 1;
+                            e->unk224 -= mode * ((((40 - ((abs(d) * 0x1040) >> 18)) * force) * 12) >> 12);
+                        }
+                    }
+                }
+                else
+                {
+                    if (abs(t) < 3000)
+                    {
+                        v = e->unk1F4;
+                        if (dx < v && v < lo)
+                        {
+                            d = v - lo;
+                            hit = 1;
+                            e->unk224 += mode * ((((40 - ((abs(d) * 0x1040) >> 18)) * force) * 12) >> 12);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                t = a->unk1F4 - e->unk1F4;
+                lo = a->unk1FC;
+                if (lo < dz)
+                {
+                    if (abs(t) < 3000)
+                    {
+                        v = e->unk1FC;
+                        if (v < dz && lo < v)
+                        {
+                            d = v - lo;
+                            hit = 1;
+                            e->unk22C -= mode * ((((40 - ((abs(d) * 0x1040) >> 18)) * force) * 12) >> 12);
+                        }
+                    }
+                }
+                else
+                {
+                    if (abs(t) < 3000)
+                    {
+                        v = e->unk1FC;
+                        if (dz < v && v < lo)
+                        {
+                            d = v - lo;
+                            hit = 1;
+                            e->unk22C += mode * ((((40 - ((abs(d) * 0x1040) >> 18)) * force) * 12) >> 12);
+                        }
+                    }
+                }
+            }
+        }
+        if (mode == 1 && hit && abs(d) < 300)
+        {
+            if (e == (Pushed *)D_800CDC9C->unk54)
+            {
+                if (D_800CCD08 == 0 && D_800CDC9C->unk4E0 == 0)
+                {
+                    e->unk3E4 = 0;
+                    func_8007A8A4(e, 0xF);
+                    func_8004127C(0, 0xF);
+                    e->unk2B4 = 0;
+                    e->unk22C = 0;
+                    e->unk228 = 0;
+                    e->unk224 = 0;
+                    e->unk384 = 0;
+                    func_80095C94((u8 *)e, 0x12);
+                }
+            }
+            else
+            {
+                func_8006371C(e, 5, a);
+                e->unk3E4 = 0;
+                func_8006371C(e, 2, a);
+            }
+        }
+    }
+}
 
 s32 func_800961DC(void)
 {
