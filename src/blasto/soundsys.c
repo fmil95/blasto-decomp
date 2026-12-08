@@ -260,7 +260,73 @@ void func_800714F0(u32 *p)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071508);
+
+#ifdef NON_MATCHING
+void func_80071A7C(void)
+{
+    s32 i;
+    s16 j;
+    Bank *bank;
+    u8 count;
+    BankEntry *entries;
+    s32 type;
+
+    if (D_800CD0C4 != 0)
+    {
+        func_800738D0();
+    }
+    for (i = 0; i < 16; i++)
+    {
+        bank = (Bank *)D_801F8868[i];
+        if (bank != NULL)
+        {
+            count = bank->count;
+            entries = bank->entries;
+            for (j = 0; j < count; j++)
+            {
+                type = entries[j].flags & 0x1F;
+                if ((type == 1 || type == 3) && entries[j].vab_tone != -1)
+                {
+                    func_80075324((Bank *)D_801F8868[i], j);
+                }
+            }
+        }
+    }
+    i = 0;
+    if (D_801F5970[i] != NULL)
+    {
+        if (D_801F5970[i]->isSep == 0)
+        {
+            SsSeqStop(D_801F5970[i]->handle);
+            SsSetMarkCallback(D_801F5970[i]->handle, 0, 0);
+            SsSeqClose(D_801F5970[i]->handle);
+        }
+        else
+        {
+            for (j = 0; j < D_801F5970[i]->count; j++)
+            {
+                SsSepStop(D_801F5970[i]->handle, j);
+                SsSetMarkCallback(D_801F5970[i]->handle, j, 0);
+            }
+            SsSepClose(D_801F5970[i]->handle);
+        }
+        D_801F5970[i] = NULL;
+    }
+    SsUtAllKeyOff(0);
+    for (i = 0; i < 16; i++)
+    {
+        if (D_801F8868[i] != NULL)
+        {
+            SsVabClose(((Bank *)D_801F8868[i])->vab);
+            D_801F8868[i] = NULL;
+        }
+    }
+    SsEnd();
+    SsStart();
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071A7C);
+#endif
 
 void func_80071CDC(Bank *bank)
 {

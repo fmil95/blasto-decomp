@@ -28,6 +28,7 @@ Bank *func_800755B8(s32 id);
 void func_80071A7C(void);
 
 void func_80075324(Bank *p, s32 v);
+extern BankEntry *D_800CD0C4;
 
 Bank *func_80071038(Bank *bank, u8 *data, s32 size);
 
