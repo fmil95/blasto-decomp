@@ -97,7 +97,41 @@ s32 func_800944B8(void)
     script->result = (s32)best;
     return 2;
 }
-INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800945B4);
+s16 func_800945B4(u8 a)
+{
+    switch (a)
+    {
+        case 'S':
+            return 1;
+        case 'N':
+            return 7;
+        case 'X':
+            return 5;
+        case 'F':
+            return 3;
+        case 'H':
+            return 4;
+        case 'R':
+            return 2;
+        case 'C':
+            return 6;
+        case 'M':
+            return 8;
+        case 'J':
+            return 0x18;
+        case 'G':
+            return 0x19;
+        case 'V':
+            return 0x13;
+        case 'E':
+            return 0x14;
+        case 'I':
+            return 0x16;
+        case 'Z':
+            return 0x17;
+    }
+    return 0x29A;
+}
 s32 func_8009465C(void)
 {
     u8 *inner = (u8 *)D_800CDC9C->unk54;
