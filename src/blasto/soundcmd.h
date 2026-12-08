@@ -46,6 +46,8 @@ typedef struct Outer
     s16 unk166;
     u8 unk168[0x480 - 0x168];
     s32 unk480;
+    u8 unk484[0x4E2 - 0x484];
+    s16 unk4E2;
 } Outer;
 
 extern Outer *D_800CDC9C;
