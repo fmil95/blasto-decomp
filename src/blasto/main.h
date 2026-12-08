@@ -43,7 +43,12 @@ typedef struct Owner
     /* 0x0A8 */ s32 unkA8;
     /* 0x0AC */ u8 padAC[0x12C - 0xAC];
     /* 0x12C */ s16 rot[3];
-    /* 0x132 */ u8 pad132[0x1C0 - 0x132];
+    /* 0x132 */ u8 pad132[0x144 - 0x132];
+    /* 0x144 */ s16 fadeR;
+    /* 0x146 */ s16 fadeG;
+    /* 0x148 */ s16 fadeB;
+    /* 0x14A */ s16 fadeMode;
+    /* 0x14C */ u8 pad14C[0x1C0 - 0x14C];
     /* 0x1C0 */ s32 track;
     /* 0x1C4 */ s32 prevTrack;
     /* 0x1C8 */ u8 pad1C8[0x2EC - 0x1C8];

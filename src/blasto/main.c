@@ -35,7 +35,67 @@ void func_80037C1C(s32 r, s32 g, s32 b)
 #else
 INCLUDE_ASM(BLASTO_ASM "/main", func_80037C1C);
 #endif
+#ifdef NON_MATCHING
+typedef struct FadeTab
+{
+    u8 c[8][4];
+} FadeTab;
+
+extern FadeTab D_80034890;
+typedef struct DrPrio
+{
+    u_long tag;
+    u_long code[2];
+} DrPrio;
+
+extern DrPrio D_800CDF38[2];
+extern DrPrio D_800CDF50[2];
+extern void SetPriority(DrPrio *p, s32 pbc, s32 pbw);
+
+void func_80037CA4(s32 idx)
+{
+    FadeTab tab;
+    POLY_FT4 *p;
+
+    tab = D_80034890;
+    D_800CDC9C->fadeR = tab.c[idx][0];
+    D_800CDC9C->fadeG = tab.c[idx][1];
+    D_800CDC9C->fadeB = tab.c[idx][2];
+    D_800CDC9C->fadeMode = 1;
+    SetPriority(&D_800CDF38[D_800CDC18], 0, 1);
+    SetPriority(&D_800CDF50[D_800CDC18], 0, 0);
+    addPrim(D_800CDCC4 + 0x1FFC, &D_800CDF38[D_800CDC18]);
+    addPrim(D_800CDCC4 + 4, &D_800CDF50[D_800CDC18]);
+
+    p = (POLY_FT4 *)D_800CDD98;
+    setlen(p, 9);
+    ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
+    D_800CDD98 += 0x28;
+    p->r0 = D_800CDC9C->fadeR;
+    p->g0 = D_800CDC9C->fadeG;
+    p->b0 = D_800CDC9C->fadeB;
+    SetSemiTrans(p, 1);
+    p->tpage = GetTPage(2, D_800CDC9C->fadeMode, 0, 0x100 - (D_800CDC18 << 8));
+    setXY4(p, -4, -2, 0x100, -2, -4, 0x102, 0x100, 0x102);
+    setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
+    addPrim(D_800CDCC4 + 4, p);
+
+    p = (POLY_FT4 *)D_800CDD98;
+    setlen(p, 9);
+    ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
+    D_800CDD98 += 0x28;
+    p->r0 = D_800CDC9C->fadeR;
+    p->g0 = D_800CDC9C->fadeG;
+    p->b0 = D_800CDC9C->fadeB;
+    SetSemiTrans(p, 1);
+    p->tpage = GetTPage(2, D_800CDC9C->fadeMode, 0x100, 0x100 - (D_800CDC18 << 8));
+    setXY4(p, 0x100, -2, 0x204, -2, 0x100, 0x102, 0x204, 0x102);
+    setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
+    AddPrim(D_800CDCC4 + 4, p);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/main", func_80037CA4);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/main", func_800380C8);
 
 void func_800385A0(CdlFILE *fp, char *name)
