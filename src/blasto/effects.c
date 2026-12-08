@@ -2909,7 +2909,31 @@ void func_8008B988(s32 a, s32 b)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008BA34);
+extern char D_800357AC[];
+extern char D_800357B8[];
+extern char D_800357C4[];
+
+s32 func_8008BA34(void)
+{
+    s32 o;
+
+    o = (s32)(D_800CDC64 - 0x10);
+    switch (*(s32 *)0x1F800008)
+    {
+        case 13:
+        case 14:
+        case 17:
+            func_8003D328(o, (s32)D_800357AC);
+            func_8003D328(o, (s32)D_800357B8);
+            break;
+        case 15:
+        case 19:
+            func_8003D328(o, (s32)D_800357C4);
+            func_8003D328(o, (s32)D_800357B8);
+            break;
+    }
+    return 2;
+}
 
 void func_8008BAC8(s32 a, s16 b)
 {
