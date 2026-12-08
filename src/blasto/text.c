@@ -122,7 +122,66 @@ void func_800A1180(s16 a0, s32 a1)
     D_800CD99C = 0;
 }
 
+#ifdef NON_MATCHING
+void func_800A11CC(FontTex *out, char *name, u32 *data)
+{
+    char buf[0x68];
+    TIM_IMAGE tim;
+    u8 loaded;
+    NameNode *n;
+    s32 c;
+    s32 slot;
+    u32 *tex;
+    s32 cx;
+
+    loaded = 0;
+    if (data == NULL)
+    {
+        strcpy(buf, func_80052990(name, D_800CD9A0));
+        tex = func_80050E50(buf);
+        loaded = 1;
+    }
+    else
+    {
+        tex = data;
+    }
+    func_8003C574(tex);
+    func_8003C580((u32 *)&tim);
+    if (tim.prect->w < 0x80 && tim.prect->h < 0x80)
+    {
+        n = func_8003E538(name, tex);
+        out->tpage = getTPage(tim.mode & 3, 0, (s32)(n->f1C >> 16), (s32)n->f20);
+        c = ((u32)n->f24 >> 8) & 0xFFF;
+        out->clut = getClut(((c & 0xF00) ? ((c >> 8) << 6) + 0x2C0 : 0x300), (c & 0xFF));
+        out->u = ((((s32)(n->f1C >> 16)) & 0x3FF) % 64) << (2 - (tim.mode & 3));
+        out->slot = -1;
+        out->node = n;
+        out->v = (u8)n->f20;
+    }
+    else
+    {
+        slot = func_8003DBF8();
+        tim.crect->x = 0x300;
+        tim.crect->y = slot & 0xFF;
+        out->tpage = getTPage(tim.mode & 3, 0, tim.prect->x, tim.prect->y);
+        out->clut = getClut(tim.crect->x, tim.crect->y);
+        out->u = (s16)(tim.prect->x % 64) << (2 - (tim.mode & 3));
+        out->slot = slot;
+        out->node = NULL;
+        out->v = (u8)tim.prect->y;
+        LoadClut(tim.caddr, tim.crect->x, tim.crect->y);
+        DrawSync(0);
+        LoadImage(tim.prect, tim.paddr);
+        DrawSync(0);
+    }
+    if (loaded)
+    {
+        func_80050E50(NULL);
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/text", func_800A11CC);
+#endif
 
 void func_800A14A0(void)
 {

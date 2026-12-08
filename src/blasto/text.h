@@ -43,6 +43,26 @@ typedef struct Item
 
 extern Item *D_800CD988[];
 
+/* A font texture loaded by func_800A11CC. */
+typedef struct FontTex
+{
+    /* 0x00 */ NameNode *node;
+    /* 0x04 */ u8 pad4;
+    /* 0x05 */ s8 slot;
+    /* 0x06 */ u16 tpage;
+    /* 0x08 */ u16 clut;
+    /* 0x0A */ s16 u;
+    /* 0x0C */ s16 v;
+} FontTex;
+
+extern char D_800CD9A0[];
+extern char *func_80052990(char *a, char *b);
+extern void *func_80050E50(char *name);
+extern NameNode *func_8003E538(char *name, void *a);
+extern s32 func_8003DBF8(void);
+extern s32 func_8003C574(u32 *arg);
+extern u32 *func_8003C580(u32 *arg);
+
 extern u8 D_800CDE09;
 
 extern u8 D_800CDE0A;
