@@ -133,13 +133,25 @@ typedef struct Cell12
     s32 unk8;
 } Cell12;
 
+/* One entry of a grid's flag table. */
+typedef union BlfFlag
+{
+    u32 w;
+    s8 b[4];
+} BlfFlag;
+
 typedef struct Grid
 {
     u8 unk0[0x20];
     s32 *dims;
     u8 *flags;
-    u8 unk28[0x34 - 0x28];
+    u8 unk28[0x30 - 0x28];
+    s32 unk30;
     Cell12 *cells;
+    u8 unk38[0x7C - 0x38];
+    s32 unk7C;
+    u8 unk80[0x104 - 0x80];
+    s32 unk104;
 } Grid;
 
 typedef struct BlfCmd
@@ -157,6 +169,10 @@ extern void func_800676A4(u8 *item);
 extern void *func_8009BD2C(s32 size, s32 a, s32 b);
 extern u8 *func_8003B5A0(s32 id);
 extern u8 *func_8006CA64(s32 x, s32 y, u8 *obj);
+extern u32 func_8009B56C(void);
+extern char D_8003526C[];
+extern s32 func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f, s32 g, s32 h, char *name,
+                         s32 line, s32 i, s32 j);
 
 /* A colour passed by value (the background colour, see bground.c). */
 typedef struct BgColor

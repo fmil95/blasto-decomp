@@ -153,7 +153,82 @@ s32 func_8006888C(Grid *g, s32 x, s32 y)
     return 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068910);
+s32 D_800CD044;
+s32 D_800CD048;
+s32 D_800CD05C;
+
+s32 D_800CD044;
+s32 D_800CD048;
+s32 D_800CD05C;
+
+s32 D_800CD044;
+s32 D_800CD048;
+s32 D_800CD05C;
+
+s32 D_800CD044;
+s32 D_800CD048;
+s32 D_800CD05C;
+
+s32 D_800CD044;
+s32 D_800CD048;
+s32 D_800CD05C;
+
+s32 D_800CD044;
+s32 D_800CD048;
+s32 D_800CD05C;
+
+s32 D_800CD044;
+s32 D_800CD048;
+s32 D_800CD05C;
+
+void func_80068910(Grid *g, s32 x, s32 y)
+{
+    s32 idx;
+    BlfFlag *f;
+    Cell12 *c;
+    s32 h;
+    s32 base;
+    s32 *p;
+
+    idx = y * g->dims[0];
+    f = (BlfFlag *)g->flags + idx + x;
+    if (f == NULL)
+    {
+        return;
+    }
+    c = g->cells + idx + x;
+    if (c == NULL)
+    {
+        return;
+    }
+    if ((u32)(c->unk4 - 0x61) > 0x7A0BF)
+    {
+        return;
+    }
+    if (f->b[3] != 0)
+    {
+        return;
+    }
+    h = c->unk4 + *(u8 *)&c->unk8 * 12;
+    if ((s32)func_8009B56C() < h * 2)
+    {
+        return;
+    }
+    base = c->unk0;
+    f->w = (f->w & 0xFFFFFF) | 0x2000000;
+    p = func_8003C85C(D_800CCE08);
+    p[0] = (s32)f;
+    p[1] = x;
+    p[2] = y;
+    p[3] = g->unk7C;
+    p[4] = 0;
+    func_8006CA64(x, y, (u8 *)g);
+    g->unk104 += 1;
+    D_800CD044++;
+    D_800CD048++;
+    D_800CD05C++;
+    func_80051B88(g->unk30, base, h, func_8006885C, 0, (s32)p, 0, 0, (s32)func_800683B0, D_8003526C, 0x3E6, 0, 0);
+}
 
 s32 func_80068AE4(Grid *g, s32 x, s32 y)
 {
