@@ -568,7 +568,7 @@ void func_8006127C(void)
     do
     {
         D_800CE07A[i] = 0xFF;
-        D_800CE058[i] = 0xFF;
+        ((u8 *)D_800CE058)[i] = 0xFF;
         i++;
     } while (i < 0x22);
     D_801F4060[4] = -0x7F;
@@ -585,17 +585,17 @@ s32 func_800613E0(s32 port)
 {
     s32 i = port * 0x22;
 
-    if (D_800CE058[i] == 0)
+    if (((u8 *)D_800CE058)[i] == 0)
     {
-        if (D_800CE058[i + 1] == 0x41)
+        if (((u8 *)D_800CE058)[i + 1] == 0x41)
         {
             return 2;
         }
-        if (D_800CE058[i + 1] == 0x12)
+        if (((u8 *)D_800CE058)[i + 1] == 0x12)
         {
             return 1;
         }
-        if (D_800CE058[i + 1] == 0x73)
+        if (((u8 *)D_800CE058)[i + 1] == 0x73)
         {
             return 3;
         }
@@ -647,7 +647,81 @@ s32 func_80061448(s32 val, s32 port)
     }
     return val;
 }
-INCLUDE_ASM(BLASTO_ASM "/pad", func_80061578);
+s32 D_800CDDF0;
+s32 D_800CDDF4;
+s32 D_800CDDF8;
+s32 D_800CDDFC;
+extern s32 D_800CDCD0[];
+extern s32 D_800CDCE0[];
+extern s32 D_80010008;
+extern void func_8009B3A0(void);
+
+s32 func_80061578(s32 port)
+{
+    s32 buttons;
+    s32 v;
+    s32 bits[5];
+
+    if (port == 1 && func_800613E0(0) != 0)
+    {
+        return 0;
+    }
+    func_80060FF4(port, &D_800CE09C);
+    switch (func_800613E0(port))
+    {
+        case 2:
+            buttons = (D_800CE058[port][2] << 8) + D_800CE058[port][3];
+            F9C(0x70) = 0;
+            F9C(0x78) = 0;
+            F9C(0x74) = 0;
+            F9C(0x7C) = 0;
+            return buttons ^ 0xFFFF;
+        case 1:
+            D_800CDCD0[port] = (&D_800CE09C)[0];
+            D_800CDCE0[port] = (&D_800CE09C)[1];
+            return (&D_800CE09C)[2];
+        case 4:
+            bits[0] = D_800CE058[port][3] & 2;
+            bits[1] = D_800CE058[port][3] & 0x10;
+            bits[2] = D_800CE058[port][3] & 0x80;
+            bits[3] = D_800CE058[port][3] & 4;
+            bits[4] = D_800CE058[port][3] & 8;
+            D_800CE058[port][3] &= 0x61;
+            D_800CE058[port][3] |= bits[2] >> 6;
+            D_800CE058[port][3] |= bits[4] << 1;
+            D_800CE058[port][3] |= bits[3] << 5;
+            D_800CE058[port][3] |= bits[0] << 1;
+            D_800CE058[port][3] |= bits[1] >> 1;
+            func_8009B3A0();
+        case 3:
+            buttons = (D_800CE058[port][2] << 8) + D_800CE058[port][3];
+            v = D_800CE058[port][6] - 0x80;
+            D_800CDDF0 = v;
+            F9C(0x70) = func_80061448(v, 0);
+            v = 0x80 - D_800CE058[port][7];
+            D_800CDDF8 = v;
+            F9C(0x74) = func_80061448(v, 1);
+            func_8009B3A0();
+            func_8009B3A0();
+            v = D_800CE058[port][4] - 0x80;
+            D_800CDDF4 = v;
+            F9C(0x78) = func_80061448(v, 2);
+            v = 0x80 - D_800CE058[port][5];
+            D_800CDDFC = v;
+            F9C(0x7C) = func_80061448(v, 3);
+            if (D_80010008 != 0)
+            {
+                F9C(0x70) = 0;
+                F9C(0x78) = 0;
+                F9C(0x74) = 0;
+                F9C(0x7C) = 0;
+            }
+            return buttons ^ 0xFFFF;
+        case 0:
+            break;
+    }
+    return 0;
+}
 #ifdef NON_MATCHING
 s32 D_800CDE80[2];
 s32 D_800CDC08[2];

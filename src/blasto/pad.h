@@ -65,7 +65,7 @@ s32 func_80050F08(char *a0);
 
 void func_8006371C();
 
-extern u8 D_800CE058[];
+extern u8 D_800CE058[2][0x22];
 
 extern u8 D_800CE07A[];
 

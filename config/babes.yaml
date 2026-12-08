@@ -60,6 +60,8 @@ segments:
       - [0xB24, rodata, rodata_B24]
       - [0xEEC, .rodata, blasto/levgrid]
       - [0xF00, rodata, rodata_F00]
+      - [0x105C, .rodata, blasto/pad]
+      - [0x1070, rodata, rodata_1070]
       - [0x1678, .rodata, blasto/anim]
       - [0x16D4, rodata, rodata_16D4]
       - [0x1914, .rodata, blasto/effects]
