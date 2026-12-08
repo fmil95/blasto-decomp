@@ -70,7 +70,7 @@ segments:
       - [0x195C, .rodata, blasto/effects]
       - [0x1978, rodata, rodata_1978]
       - [0x1DEC, .rodata, blasto/actordraw]
-      - [0x1E4C, rodata, rodata_1E4C]
+      - [0x1EB0, rodata, rodata_1EB0]
       - [0x212C, .rodata, blasto/soundcmd]
       - [0x2188, rodata, rodata_2188]
       - [0x26C0, .rodata, blasto/text]

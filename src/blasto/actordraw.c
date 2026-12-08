@@ -19,6 +19,7 @@ s16 D_800CD436;
 s16 D_800CD51E;
 s16 D_800CD51C;
 s16 D_800CD51A;
+s16 D_800CD434;
 s16 D_800CD540;
 s32 D_800CD534;
 
@@ -242,7 +243,185 @@ s32 func_8009497C(void)
     ResetSpadStack();
     return 2;
 }
-INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800949C0);
+s32 func_800949C0(void)
+{
+    s32 mode;
+    s32 sel;
+    s32 snd;
+    s32 flag;
+    s32 r;
+    s32 v;
+    s32 x;
+    s32 y;
+    u8 *self;
+    u8 *par;
+    u8 *inner;
+    u8 *p;
+
+    flag = 1;
+    snd = 0;
+    self = (u8 *)D_800CDC64;
+    script->result = 0x29A;
+    mode = ARG(0);
+    par = (u8 *)Parent(D_800CDC64);
+    if (mode != 0)
+    {
+        if (mode == 4)
+        {
+            func_800927A0();
+            return 2;
+        }
+        if (mode == 3)
+        {
+            sel = *(s16 *)(self + 0x384);
+        }
+        else
+        {
+            sel = func_800945B4(((Actor *)self)->unk54->unk1E);
+            script->result = sel;
+            if (mode == 1)
+            {
+                func_80073464(0x78666D61, 0x2F, -2, -2);
+            }
+            return 2;
+        }
+    }
+    else
+    {
+        sel = func_800945B4(((Actor *)self)->unk54->unk1E);
+    }
+    switch (sel)
+    {
+        case 1:
+            if (D_800CD434 < 2)
+            {
+                D_800CD434++;
+                func_80062E50(func_80062D60(D_800CDC9C, D_800CD60C, D_800CD5AC, 0), 1, 1);
+                D_800CD51C = -D_800C42DA;
+            }
+            func_800942EC(1, 0, 0);
+            script->result = 0x29A;
+            break;
+        case 2:
+        case 3:
+        case 4:
+        case 6:
+        case 7:
+            D_800CD51A = 0;
+            script->result = D_800CD432 == sel ? 0x29A : sel;
+            func_800942EC(sel, *(s16 *)(par + 0x398), *(s16 *)(par + 0x39A));
+            break;
+        case 5:
+            script->result = sel;
+            x = *(s16 *)(par + 0x398);
+            y = *(s16 *)(par + 0x39A);
+            D_800CD51A = 0;
+            func_800942EC(sel, x, y);
+            break;
+        case 8:
+            D_800CD51A = 0;
+            script->result = D_800CD432 == sel ? 0x46 : sel;
+            func_800942EC(sel, *(s16 *)(par + 0x398), *(s16 *)(par + 0x39A));
+            break;
+        case 19:
+            script->result = 0x29A;
+            r = func_8003ED60(par);
+            if (r == 2 || (D_800100B8 & 0x80))
+            {
+                D_800CD430 = 1;
+                if (D_800CDC9C->unk4E0 != 0)
+                {
+                    D_800CD542 = 0x1F40;
+                }
+                else
+                {
+                    *(s16 *)((u8 *)D_800CDC9C->unk54 + 0x3E4) = 0x1F40;
+                }
+            }
+            else if (D_800CDC9C->unk4E0 != 0)
+            {
+                D_800CD542 = (r + 1) * 3000;
+            }
+            else
+            {
+                *(u16 *)((u8 *)D_800CDC9C->unk54 + 0x3E4) += (r + 1) * 3000;
+                v = *(s16 *)((u8 *)D_800CDC9C->unk54 + 0x3E4);
+                if (D_800CD430 != 0 ? v > 0x1F40 : v > 0x1770)
+                {
+                    *(s16 *)((u8 *)D_800CDC9C->unk54 + 0x3E4) = D_800CD430 != 0 ? 0x1F40 : 0x1770;
+                }
+            }
+done19:
+            D_800CD400 = 0x46;
+            snd = 0x2F;
+            break;
+        case 20:
+            func_80062D60(D_800CDC9C, D_800CD63C, D_800CD5AC, 0);
+            snd = 0x2F;
+            if (func_8003ED60(par) == 3)
+            {
+                D_800CDC9C->unk4E2 += 2;
+            }
+            else
+            {
+                D_800CDC9C->unk4E2++;
+            }
+            script->result = 0x29A;
+            break;
+        case 21:
+            snd = 0x2F;
+            script->result = 0x29A;
+            break;
+        case 24:
+            snd = 0x2F;
+            script->result = 0x18;
+            break;
+        case 25:
+            p = *(u8 **)((u8 *)D_800CDC9C->unk54 + 0x364);
+            if (p == 0)
+            {
+                goto fail;
+            }
+            snd = 0x2F;
+            script->result = 0x19;
+            *(s16 *)(p + 0x396) = 0xBB8;
+            break;
+        case 22:
+            inner = (u8 *)D_800CDC9C->unk54;
+            if (*(s16 *)(inner + 0x3E4) <= 0 || (*(s32 *)(inner + 0xC8) & 0x2000))
+            {
+fail:
+                flag = 0;
+                script->result = 0x45;
+                break;
+            }
+            func_80062D60(inner, D_800CD644, D_800CD554, 0);
+            snd = 0x2F;
+            script->result = 0x29A;
+            break;
+        case 23:
+            func_80062D60(D_800CDC9C->unk54, D_800CD64C, D_800CD554, 0);
+            snd = 0x2F;
+            script->result = 0x29A;
+            break;
+        default:
+            script->result = 0x29A;
+            flag = 0;
+            break;
+    }
+    if (!(*(u16 *)(par + 0x39A) & 4))
+    {
+        if (flag)
+        {
+            func_8009927C(sel);
+        }
+        if (snd)
+        {
+            func_80073464(0x78666D61, snd, -2, -2);
+        }
+    }
+    return 2;
+}
 s32 func_80094EA8(void)
 {
     s32 v;

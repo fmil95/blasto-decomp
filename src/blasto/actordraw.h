@@ -98,6 +98,16 @@ s32 func_8008E160(s32 a, s32 b, s32 c, Rect3 *r);
 extern s16 func_800945B4(u8 a);
 s32 func_80094714(void);
 s32 func_80094F70(void);
+extern char D_800CD60C[];
+extern char D_800CD5AC[];
+extern char D_800CD63C[];
+extern char D_800CD644[];
+extern char D_800CD64C[];
+extern u8 D_800C42DA;
+extern s32 D_800100B8;
+extern void func_800927A0(void);
+extern s32 func_8003ED60(void *a);
+extern void func_8009927C(s32 a);
 
 extern s32 func_80063918(void *a, s32 b);
 
