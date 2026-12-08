@@ -516,7 +516,45 @@ void func_80052A38(s32 *p)
     *p = 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/cd", func_80052A40);
+s32 func_80052A40(void)
+{
+    s32 i;
+    s32 n = 0;
+    s32 t;
+
+    if (D_800CCE28 != 0)
+    {
+        func_80051628();
+    }
+    for (i = 0; i < 0x20; i++)
+    {
+        if (D_801F3CE8[i].unk0 != NULL && D_801F3CE8[i].unk10 == 0)
+        {
+            if (D_800CDC9C != NULL)
+            {
+                t = D_800CDC9C->unk60;
+                if (t != 0 && t == D_801F3CE8[i].unk14)
+                {
+                    continue;
+                }
+                D_801F3CE8[i].unk14 = t;
+            }
+            n++;
+            if (D_801F3CE8[i].unkC != 0)
+            {
+                (&D_801F3CE8[i])->unkC = D_801F3CE8[i].unkC - 1;
+            }
+            D_801F3CE8[i].unk10 = 1;
+            ((void (*)(s32, s32, Entry24 *))D_801F3CE8[i].unk0)(D_801F3CE8[i].unk4, D_801F3CE8[i].unk8, &D_801F3CE8[i]);
+            D_801F3CE8[i].unk10 = 0;
+            if (D_801F3CE8[i].unkC == 0)
+            {
+                func_80052A38((s32 *)&D_801F3CE8[i]);
+            }
+        }
+    }
+    return n;
+}
 
 s32 func_80052BB8(void)
 {
