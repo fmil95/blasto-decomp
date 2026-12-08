@@ -1806,7 +1806,54 @@ void func_800589C4(void)
 {
 }
 
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800589CC);
+Handle *func_800589CC(void *a, s32 b)
+{
+    u8 *o;
+    s32 n;
+    Tree *t;
+    s32 x;
+    s32 y;
+
+    o = a;
+    n = 0;
+    t = NULL;
+    x = 0;
+    y = 0;
+    switch (b)
+    {
+        case 0:
+            return *(Handle **)(o + 0x114);
+        case 1:
+            n = *(s32 *)(o + 0x118);
+            x = *(s16 *)(o + 0x126);
+            y = *(s16 *)(o + 0x12E);
+            t = *(Tree **)(o + 0x138);
+            break;
+        case 2:
+            n = *(s32 *)(o + 0x11C);
+            x = *(s16 *)(o + 0x128);
+            y = *(s16 *)(o + 0x130);
+            t = *(Tree **)(o + 0x13C);
+            break;
+        case 3:
+            n = *(s32 *)(o + 0x120);
+            x = *(s16 *)(o + 0x12A);
+            y = *(s16 *)(o + 0x132);
+            t = *(Tree **)(o + 0x140);
+            break;
+        case 4:
+            n = *(s32 *)(o + 0xD8);
+            x = *(s16 *)(o + 0x126);
+            y = *(s16 *)(o + 0x12E);
+            t = *(Tree **)(o + 0x138);
+            break;
+    }
+    if (n > 0)
+    {
+        n = func_80058A8C(t, x, y, n);
+    }
+    return (Handle *)n;
+}
 s32 func_80058A8C(Tree *t, s32 x, s32 y, s32 off)
 {
     s32 r = 0;

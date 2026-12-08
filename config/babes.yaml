@@ -54,6 +54,8 @@ segments:
     bss_size: 0x12F040
     subsegments:
       - [0x800, rodata, rodata]
+      - [0xEEC, .rodata, blasto/levgrid]
+      - [0xF00, rodata, rodata_F00]
       - [0x1914, .rodata, blasto/effects]
       - [0x1930, rodata, rodata_1930]
       - [0x1DA4, .rodata, blasto/actordraw]
