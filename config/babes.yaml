@@ -64,7 +64,7 @@ segments:
       - [0x199c4, c, blasto/render3d]
       - [0x1cac4, c, blasto/filename]
       - [0x1d258, c, blasto/cd]
-      - [0x1ee88, c, blasto/cdload]
+      - [0x1ebbc, c, blasto/cdload]
       - [0x1f514, c, blasto/levgrid]
       - [0x29848, c, blasto/geometry]
       - [0x2c498, c, blasto/pad]
