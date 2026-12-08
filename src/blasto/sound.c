@@ -684,7 +684,110 @@ void func_80074698(s32 on)
     }
     D_800CD0D8 = on;
 }
-INCLUDE_ASM(BLASTO_ASM "/sound", func_80074808);
+void func_80074808(Bank *p, s16 a, s16 b, s16 c, s16 d)
+{
+    BankEntry *e;
+    BankEntry *ent;
+    s16 *n;
+    s16 i;
+    s32 r;
+    s16 voice;
+    s16 v[4];
+
+    if (a == -1)
+    {
+        return;
+    }
+    if (p->count - 1 < a)
+    {
+        func_8009BEA4(D_80035390, D_800CD114, D_800353C0, 0x8A3);
+        return;
+    }
+    e = p->entries;
+    if (b == -1)
+    {
+        b = e[a].unkE;
+    }
+    ent = (BankEntry *)(a * 0x18 + (s32)e);
+    if ((ent->flags & 0x1F) == 0xB)
+    {
+        for (i = 0; i < ent->unk5; i++)
+        {
+            if (e[i + a + 1].vab_tone == -1)
+            {
+                func_80074808(p, a + (s16)(i + 1), b, 1, 0);
+            }
+        }
+        return;
+    }
+    switch (ent->flags & 0x1F)
+    {
+        case 0:
+            ent->unkA = b;
+            break;
+        case 1:
+            if (ent->vab_tone == -1)
+            {
+                ent->unkA = b;
+                break;
+            }
+            if (d == 0)
+            {
+                ent->unkA = b;
+                func_80075BAC(ent->unk9, b, &v[0], &v[1], ent->unk12[0]);
+                for (i = 0; i < e[a].vab_tone; i++)
+                {
+                    voice = func_80075B5C(*(s32 *)&e[a].unk12[2], i);
+                    func_800758C0((u8 *)D_801F8868[e[a].unk2], e[a].unk5, i, v[0], v[1], (u16 *)&v[2], (u16 *)&v[3]);
+                    SsUtSetDetVVol(voice, v[2], v[3]);
+                }
+                break;
+            }
+            r = func_80075E40(c, ent->unkA, b);
+            if ((s16)r == 0)
+            {
+                break;
+            }
+            n = (s16 *)func_80075EB0(3, p, a);
+            if (d > abs((s16)r))
+            {
+                n[5] = c;
+                n[4] = abs(d / (s16)r);
+                n[7] = 1;
+                n[6] = n[4];
+            }
+            else
+            {
+                n[7] = 0;
+                n[5] = (s16)r / d;
+            }
+            n[8] = b;
+            n[9] = -r;
+            break;
+        case 2:
+            if (b == ent->unkA)
+            {
+                break;
+            }
+            r = func_80075E40(c, ent->unkA, b);
+            n = (s16 *)func_80075EB0(2, p, a);
+            if (d > abs((s16)r))
+            {
+                n[5] = c;
+                n[4] = abs(d / (s16)r);
+                n[7] = 1;
+                n[6] = n[4];
+            }
+            else
+            {
+                n[7] = 0;
+                n[5] = (s16)r / d;
+            }
+            n[8] = b;
+            n[9] = -r;
+            break;
+    }
+}
 
 void func_80074C68(s32 id, s16 a, s16 b, s16 c, s16 d)
 {

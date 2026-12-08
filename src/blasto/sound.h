@@ -129,4 +129,7 @@ void func_80097E5C();
 extern char D_8003532C[];
 extern char D_8003535C[];
 
+extern char D_80035390[];
+extern char D_800353C0[];
+
 #endif /* SOUND_H */
