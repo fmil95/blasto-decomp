@@ -2115,7 +2115,125 @@ s32 func_8005999C(s32 *a, s32 *b, s16 *m, s16 *out)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80059A3C);
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005A940);
+s32 D_800CDEF4;
+s32 D_800CDEF8;
+
+s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri)
+{
+    s32 t;
+    s32 n;
+    s32 u;
+    s32 v;
+    s32 ou;
+    s32 ov;
+    s32 au;
+    s32 bu;
+    s32 cu;
+    s32 av;
+    s32 bv;
+    s32 cv;
+    s32 pu;
+    s32 pv;
+    s32 lim;
+    s32 nx;
+    s32 nz;
+
+    t = abs(p[1]) + abs(p[0]);
+    n = 0;
+    if (t != 0)
+    {
+        t = (-p[0] << 12) / t;
+    }
+    out[0] = *(s32 *)0x1F800010 + ((dir[0] * t) >> 12);
+    out[1] = *(s32 *)0x1F800014 + ((dir[1] * t) >> 12);
+    out[2] = *(s32 *)0x1F800018 + ((dir[2] * t) >> 12);
+    nx = tri[0];
+    ou = tri[1];
+    t = abs(nx);
+    if (t > abs(ou))
+    {
+        nz = tri[2];
+        if (abs(nz) < t)
+        {
+            u = 1;
+            v = 2;
+            ou = 0;
+            ov = D_800CDEF8;
+            t = nx;
+        }
+        else
+        {
+            u = 0;
+            v = 1;
+            ou = D_800CDEF4;
+            ov = 0;
+            t = nz;
+        }
+    }
+    else
+    {
+        t = tri[2];
+        if (abs(t) < abs(ou))
+        {
+            u = 2;
+            t = ou;
+            ou = D_800CDEF8;
+            ov = D_800CDEF4;
+            v = 0;
+        }
+        else
+        {
+            u = 0;
+            v = 1;
+            ou = D_800CDEF4;
+            ov = 0;
+        }
+    }
+    if (t > 0)
+    {
+        t = u;
+        u = v;
+        v = t;
+        t = ou;
+        ou = ov;
+        ov = t;
+    }
+    lim = 0x1000;
+    bu = tri[8 + u] - ou;
+    au = tri[4 + u] - ou;
+    t = bu - au;
+    pv = out[v];
+    av = tri[4 + v] - ov;
+    bv = tri[8 + v] - ov;
+    pu = out[u];
+    if (t * (pv - av) + (av - bv) * (pu - au) <= lim)
+    {
+        n++;
+    }
+    cu = tri[12 + u] - ou;
+    cv = tri[12 + v] - ov;
+    if ((cu - bu) * (pv - bv) + (bv - cv) * (pu - bu) <= lim)
+    {
+        n++;
+    }
+    if ((au - cu) * (pv - cv) + (cv - av) * (pu - cu) <= lim)
+    {
+        n++;
+    }
+    if (n == 3)
+    {
+        t = abs(p[1]) + abs(p[0]);
+        if (t != 0)
+        {
+            t = (-p[0] * 3950) / t;
+        }
+        out[0] = *(s32 *)0x1F800010 + ((dir[0] * t) >> 12);
+        out[1] = *(s32 *)0x1F800014 + ((dir[1] * t) >> 12);
+        out[2] = *(s32 *)0x1F800018 + ((dir[2] * t) >> 12);
+        return 1;
+    }
+    return 0;
+}
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005AD00);
 
 s32 func_8005B46C(s32 a, s32 b, s32 c, s32 d)
