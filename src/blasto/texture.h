@@ -106,11 +106,13 @@ typedef struct TexInfo
     u32 pad0 : 6;
     /* 0x4 */ u32 y : 10;
     u32 mode : 4;
-    u32 pad1 : 10;
+    u32 pad1 : 2;
+    u32 col : 8;
     u32 u : 8;
     /* 0x8 */ u32 v : 8;
     u32 clut : 12;
-    u32 pad2 : 12;
+    u32 level : 4;
+    u32 bit : 8;
 } TexInfo;
 
 extern TexInfo D_800CDFE8;
