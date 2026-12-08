@@ -20,6 +20,8 @@ s16 D_800CD51E;
 s16 D_800CD51C;
 s16 D_800CD51A;
 s16 D_800CD434;
+
+s32 D_800CD438;
 s16 D_800CD540;
 s32 D_800CD534;
 
@@ -904,7 +906,100 @@ void func_80096514(void)
         func_8009643C(w, y + 0x51, 0, 0xA, 0);
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800966DC);
+s32 func_800966DC(void)
+{
+    char buf[0x28];
+    s32 id;
+    s32 t;
+    s32 hidden;
+    s32 k;
+    u8 *c;
+    u8 *o;
+    u8 *a;
+    s32 f;
+    s32 n;
+    s16 m;
+
+    script->result = 1;
+    id = ARG(0);
+    t = ARG(1);
+    hidden = *(s16 *)((u8 *)D_800CDC9C + 0x164) == 0;
+    func_800A1528(D_800C4CE8[0], 1, 0x1400, 1, 1, 1);
+    if (id == 1 && hidden)
+    {
+        c = &D_800C429C[D_800CD434 * 4];
+        k = t < 25 ? (t << 14) >> 12 : 100;
+        func_800A14BC((c[0] * k * 40) >> 12, (c[1] * k * 40) >> 12, (c[2] * k * 40) >> 12);
+        sprintf(buf, D_80035910, D_800CD434 + 1);
+        func_800A23B0(0x100, 0x5F, buf, 0);
+    }
+    else if (id == 0x29A && hidden)
+    {
+        k = t < 25 ? (t << 14) >> 12 : 100;
+        func_800A14BC((k * 9200) >> 12, (k * 2400) >> 12, (k * 2760) >> 12);
+        func_800A23B0(0x100, 0x28, D_8003592C, 0);
+    }
+    else
+    {
+        f = D_800CDC9C->frame;
+        if (D_800CD438 == f)
+        {
+            D_800CD438 = f + 2;
+        }
+        else if (D_800CD438 == f + 1)
+        {
+            D_800CD438 = 0;
+            script->result = 0;
+        }
+        else if (t >= 3)
+        {
+            D_800CD438 = f;
+        }
+        if (t == 0x29A)
+        {
+            o = func_8003F728(0, D_800C4804[id]);
+            if (o != 0)
+            {
+                func_80062D60(o, D_800CD694, D_800CD554, 0);
+                *(s16 *)(o + 0x258) = 0x400;
+                *(s16 *)(o + 0x254) = 0x400;
+                *(s16 *)(o + 0x394) = id;
+                *(s16 *)(o + 0x256) = 0x200;
+                if (!hidden)
+                {
+                    *(s16 *)(o + 0x484) = 1;
+                }
+            }
+        }
+        else
+        {
+            a = (u8 *)D_800CDC64;
+            if (hidden)
+            {
+                *(s16 *)(a + 0x474) = 0;
+                if (t < 25)
+                {
+                    m = t * 40;
+                    *(s16 *)(a + 0x248) = m;
+                    *(s16 *)(a + 0x244) = m;
+                    *(s16 *)(a + 0x246) = m >> 1;
+                    n = t * 5;
+                }
+                else
+                {
+                    n = 0x7D;
+                }
+                func_800A14BC(n, n * 2, n);
+                func_800A23B0(0x100, 0x50, D_800C4820[id], 0);
+            }
+            else
+            {
+                *(s16 *)(a + 0x474) = 1;
+            }
+        }
+    }
+    return 2;
+}
 
 s32 func_800969EC(void)
 {

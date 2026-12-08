@@ -194,4 +194,16 @@ s32 func_800871A8(s32 *a, s16 *b, long *sxy);
 extern s16 D_800CDD42;
 extern char D_800CD4B8[];
 
+extern u8 D_800C4CE8[];
+extern u8 D_800C429C[];
+extern char D_80035910[];
+extern char D_8003592C[];
+extern s32 D_800C4804[];
+extern char *D_800C4820[];
+extern char D_800CD694[];
+extern void func_800A1528(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f);
+extern void func_800A14BC(s32 r, s32 g, s32 b);
+extern void func_800A23B0(s32 x, s32 y, char *s, s32 d);
+extern u8 *func_8003F728(s32 a, s32 b);
+
 #endif /* ACTORDRAW_H */
