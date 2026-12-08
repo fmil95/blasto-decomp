@@ -143,4 +143,17 @@ extern void func_8006B7A0();
 extern void func_80073464();
 extern void func_80075468();
 
+typedef struct U16x3
+{
+    u16 v[3];
+} U16x3;
+
+extern U16x3 D_800CDA4C;
+extern U16x3 D_800CDA54;
+extern u8 D_800C5218[];
+extern u8 D_801F6F08[];
+extern u16 D_801F4220[];
+extern s16 D_800100B2;
+void func_8009BC28(void *dst, void *src, s32 size);
+
 #endif /* MENU_H */

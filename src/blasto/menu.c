@@ -281,4 +281,55 @@ s32 func_800A65D8(void)
     return 2;
 }
 
+#ifdef NON_MATCHING
+void func_800A65EC(void)
+{
+    U16x3 a;
+    U16x3 b;
+    u8 map[8];
+    s16 i;
+    u8 j;
+    u8 v;
+    u16 w;
+
+    a = D_800CDA4C;
+    b = D_800CDA54;
+    func_8009BC28(map, (void *)0x80010030, 8);
+    v = map[0];
+    map[0] = map[3];
+    map[3] = v;
+    for (i = 0; i < 0x100; i++)
+    {
+        v = 0;
+        for (j = 0; j < 8; j++)
+        {
+            if ((i >> j) & 1)
+            {
+                v |= D_800C5218[map[j]];
+            }
+        }
+        D_801F6F08[i] = v;
+    }
+    for (i = 0; i < 7; i++)
+    {
+        w = 0;
+        for (j = 0; j < 3; j++)
+        {
+            if ((i >> j) & 1)
+            {
+                if (D_800100B2 == 0)
+                {
+                    w |= a.v[j];
+                }
+                else if (D_800100B2 == 1)
+                {
+                    w |= b.v[j];
+                }
+            }
+        }
+        D_801F4220[i] = w;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A65EC);
+#endif
