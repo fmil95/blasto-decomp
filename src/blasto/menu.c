@@ -6,7 +6,58 @@
 #include "asmpath.h"
 #include "menu.h"
 
+#ifdef NON_MATCHING
+void func_800A27C4(s32 h)
+{
+    POLY_FT3 *ft;
+    POLY_G4 *g;
+    s32 i;
+    s32 y0;
+    s32 y1;
+    s32 x;
+    s32 c;
+
+    i = 0;
+    x = 0xC;
+    c = 0x5A;
+    ft = (POLY_FT3 *)D_800CDD98;
+    setPolyFT3((POLY_FT3 *)D_800CDD98);
+    D_800CDD98 += sizeof(POLY_FT3);
+    SetSemiTrans(ft, 1);
+    setXY3(ft, -10, -10, -10, -10, -10, -10);
+    ft->tpage = GetTPage(0, 1, 0, 0);
+    AddPrim(D_800CDCC4 + 0xC, ft);
+    y0 = (0xF0 - h) / 2;
+    y1 = y0 + h;
+loop:
+    i++;
+    {
+        g = (POLY_G4 *)D_800CDD98;
+        setPolyG4((POLY_G4 *)D_800CDD98);
+        D_800CDD98 += sizeof(POLY_G4);
+        SetSemiTrans(g, 1);
+        setRGB0(g, c, 0x1E, c);
+        setRGB1(g, 0x1E, c, c);
+        setRGB2(g, c, c, 0x1E);
+        setRGB3(g, c, 0x1E, c);
+        setXY4(g, x, y0, 0x1F4, y0, x, y1, 0x1F4, y1);
+        AddPrim(D_800CDCC4 + 0xC, g);
+    }
+    if (i < 1)
+    {
+        goto loop;
+    }
+    ft = (POLY_FT3 *)D_800CDD98;
+    setPolyFT3((POLY_FT3 *)D_800CDD98);
+    D_800CDD98 += sizeof(POLY_FT3);
+    SetSemiTrans(ft, 1);
+    setXY3(ft, -10, -10, -10, -10, -10, -10);
+    ft->tpage = GetTPage(0, 0, 0, 0);
+    AddPrim(D_800CDCC4 + 0xC, ft);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A27C4);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2A04);
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2C3C);
 
