@@ -15,7 +15,57 @@ typedef struct Owner
     /* 0x48 */ struct Entry *list;
     /* 0x4C */ u8 pad4C[0x54 - 0x4C];
     /* 0x54 */ s32 unk54;
+    /* 0x58 */ u8 pad58[0x60 - 0x58];
+    /* 0x60 */ s32 unk60;
+    /* 0x64 */ u8 pad64[0x90 - 0x64];
+    /* 0x90 */ s32 unk90;
+    /* 0x94 */ u8 pad94[0x184 - 0x94];
+    /* 0x184 */ s32 unk184;
+    /* 0x188 */ u8 pad188[0x1F0 - 0x188];
+    /* 0x1F0 */ VECTOR unk1F0;
+    /* 0x200 */ u8 pad200[0x260 - 0x200];
+    /* 0x260 */ s32 unk260;
+    /* 0x264 */ u8 pad264[0x328 - 0x264];
+    /* 0x328 */ s32 unk328;
+    /* 0x32C */ u8 pad32C[0x474 - 0x32C];
+    /* 0x474 */ s32 unk474;
+    /* 0x478 */ u8 pad478[0x4E0 - 0x478];
+    /* 0x4E0 */ s16 unk4E0;
 } Owner;
+
+typedef struct ActBody
+{
+    /* 0x000 */ u8 pad0[0x60];
+    /* 0x060 */ s32 unk60;
+    /* 0x064 */ u8 pad64[0x154 - 0x64];
+    /* 0x154 */ s16 unk154;
+    /* 0x156 */ u8 pad156[0x1E4 - 0x156];
+    /* 0x1E4 */ s32 unk1E4;
+    /* 0x1E8 */ s32 unk1E8;
+    /* 0x1EC */ s32 unk1EC;
+    /* 0x1F0 */ u8 pad1F0[0x1F4 - 0x1F0];
+    /* 0x1F4 */ VECTOR unk1F4;
+    /* 0x204 */ u8 pad204[0x224 - 0x204];
+    /* 0x224 */ s32 unk224;
+    /* 0x228 */ s32 unk228;
+    /* 0x22C */ s32 unk22C;
+    /* 0x230 */ u8 pad230[0x2B4 - 0x230];
+    /* 0x2B4 */ s32 unk2B4;
+    /* 0x2B8 */ u8 pad2B8[0x2C4 - 0x2B8];
+    /* 0x2C4 */ s32 unk2C4;
+    /* 0x2C8 */ u8 pad2C8[0x31C - 0x2C8];
+    /* 0x31C */ s32 unk31C;
+    /* 0x320 */ u8 pad320[0x350 - 0x320];
+    /* 0x350 */ s16 unk350;
+    /* 0x352 */ s16 unk352;
+    /* 0x354 */ s16 unk354;
+    /* 0x356 */ u8 pad356[0x364 - 0x356];
+    /* 0x364 */ u8 *unk364;
+    /* 0x368 */ u8 pad368[0x384 - 0x368];
+    /* 0x384 */ s16 unk384;
+    /* 0x386 */ u8 pad386[0x484 - 0x386];
+    /* 0x484 */ s16 unk484;
+} ActBody;
 
 typedef struct Entry
 {

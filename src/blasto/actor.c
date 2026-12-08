@@ -231,7 +231,109 @@ s32 func_80040CE8(void)
     ((Ring *)D_800CDC9C)->head = (((Ring *)D_800CDC9C)->head + 1) & 0xF;
     return 1;
 }
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80040DA0);
+s32 D_800CCCCC;
+s32 D_800CCD0C;
+s32 D_800CCCE4;
+s32 D_800CCD00;
+s32 D_800CCCD0;
+s32 D_800CDC78;
+s32 D_800CDE78;
+extern u8 *D_800CDC6C;
+extern char D_800CCD60[];
+extern s32 func_80060B98(void);
+extern void func_80060D08(void);
+extern void func_8008B584(void);
+s32 func_80040BCC(u8 *a, s32 *out);
+
+#define BODY ((ActBody *)D_800CDC9C->unk54)
+
+void func_80040DA0(s32 a)
+{
+    s32 v[3];
+    ActBody *b;
+    u8 *p;
+    u8 *q;
+    s32 found;
+    s32 n;
+
+    if (D_800CDC9C->unk474 == 0)
+    {
+        D_800CDC9C->unk260 = D_800CDC9C->unk184;
+    }
+    b = BODY;
+    D_800CCCCC = 0;
+    D_800CCD0C = 1;
+    if (b->unk60 == 0 && (q = b->unk364) != NULL && D_800CDC78 != 0x0FFFFFFF)
+    {
+        if (*(s16 *)(q + 0x396) < 0x5DC)
+        {
+            *(s16 *)(q + 0x396) = 0x5DC;
+        }
+        BODY->unk1F4.vy = BODY->unk1E8 = D_800CDC78;
+    }
+    else if (func_80040BCC((u8 *)BODY, v) != 0 && (a & 0x4E) && D_800CDC9C->unk90 != 4)
+    {
+        BODY->unk1E4 = v[0];
+        BODY->unk1E8 = v[1];
+        BODY->unk1EC = v[2];
+        BODY->unk1F4.vx = v[0];
+        BODY->unk1F4.vy = v[1];
+        BODY->unk1F4.vz = v[2];
+    }
+    if (BODY->unk364 != NULL)
+    {
+        found = 0;
+        for (p = D_800CDC6C; p != NULL; p = *(u8 **)(p + 0x14))
+        {
+            if (*(s32 *)(p + 0x84) == 1 && strcmp(D_800BFB50[*(s32 *)(p + 0x78)], D_800CCD60) == 0)
+            {
+                found = 1;
+            }
+        }
+        if (found)
+        {
+            *(s16 *)(BODY->unk364 + 0x396) = 0x2EE;
+            BODY->unk1F4 = D_800CDC9C->unk1F0;
+        }
+    }
+    D_800CCD00 = BODY->unk1F4.vy;
+    BODY->unk484 = 0;
+    BODY->unk350 = BODY->unk352 = BODY->unk354 = 0;
+    BODY->unk31C = 0;
+    D_800CDE78 = D_800CDC9C->unk60 + 0x1E;
+    BODY->unk154 = 0;
+    BODY->unk2B4 = BODY->unk384 = 0;
+    D_800CCCE4 = 0;
+    D_800CCD08 = 0;
+    BODY->unk224 = BODY->unk22C = 0;
+    BODY->unk228 = 1;
+    func_80060B98();
+    func_80060D08();
+    D_800CDC9C->unk328 = 0;
+    func_8008B584();
+    b = BODY;
+    if (b->unk2C4 == 1)
+    {
+        switch (D_800CDC9C->unk90)
+        {
+            case 4:
+                n = 3;
+                break;
+            case 3:
+                n = 2;
+                break;
+            default:
+                n = b->unk60 != 0;
+                break;
+        }
+        func_8007A3B4(n, 0);
+        func_8007A5EC(D_800CDC9C->unk54, n, 0);
+    }
+    func_80040750(0);
+    D_800CCCD0 = -1;
+}
+
+#undef BODY
 
 void func_80041130(void)
 {
