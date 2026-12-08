@@ -164,7 +164,96 @@ Bank *func_80070FB0(Bank *bank, u8 *addr, u32 size)
     return 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071038);
+Bank *func_80071038(Bank *bank, u8 *data, s32 size)
+{
+    BankEntryWords tmp[69];
+    s32 i;
+    s32 vab;
+    s32 off;
+    s32 hdr;
+    s32 n;
+    BankEntry *e;
+    s32 r;
+    s32 t;
+
+    if (bank->vab == -1)
+    {
+        for (r = 8; r < 16; r++)
+        {
+            if (D_801F8868[r] == 0)
+            {
+                break;
+            }
+        }
+        if (r == 16)
+        {
+            return 0;
+        }
+        bank->vab = r;
+    }
+    vab = bank->vab;
+    if (D_800C1514[vab] == 0)
+    {
+        return 0;
+    }
+    off = (s32)bank->entries;
+    n = bank->count;
+    hdr = bank->unk0;
+    e = (BankEntry *)((u8 *)bank + off);
+    for (i = 0; i < n; i++)
+    {
+        tmp[i] = ((BankEntryWords *)e)[i];
+    }
+    bank->unk0 = 0x56414270;
+    bank->entries = (BankEntry *)7;
+    r = SsVabOpenHeadSticky((u8 *)bank, bank->vab, D_800C1514[bank->vab]);
+    if (r == -1)
+    {
+        return 0;
+    }
+    bank->vab = r;
+    if (size == 0)
+    {
+        r = SsVabTransBody(data, (s16)r);
+    }
+    else
+    {
+        r = SsVabTransBodyPartly(data, size, (s16)r);
+    }
+    D_800CD0EC = bank;
+    bank->unk0 = hdr;
+    bank->entries = e;
+    D_800CD0E8 = bank->vab;
+    for (i = 0; i < n; i++)
+    {
+        ((BankEntryWords *)e)[i] = tmp[i];
+        t = e[i].flags & 0x1F;
+        if (t != 7 && t != 8 && t != 9 && t != 10)
+        {
+            e[i].unk2 = vab;
+            if (t != 2)
+            {
+                e[i].unk3 = e[i].unk7;
+            }
+        }
+    }
+    if (r == -1)
+    {
+        bank->entries = (BankEntry *)off;
+        D_800CD0E8 = r;
+        D_800CD0EC = 0;
+        return 0;
+    }
+    if (size == 0)
+    {
+        return bank;
+    }
+    if (r >= 0)
+    {
+        return bank;
+    }
+    return 0;
+}
 
 s16 func_800712D0(void)
 {

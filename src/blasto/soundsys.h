@@ -57,4 +57,11 @@ s16 func_800729C8(s32 i);
 
 void func_80075BAC(s16 vol, s32 angle, s16 *out0, s16 *out1, s16 ch);
 
+/* A bank entry copied as words. */
+extern u32 D_800C1514[];
+typedef struct BankEntryWords
+{
+    s32 w[6];
+} BankEntryWords;
+
 #endif /* SOUNDSYS_H */
