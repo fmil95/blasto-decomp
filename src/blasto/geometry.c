@@ -58,7 +58,23 @@ s32 func_8005DA00(void)
     return 2;
 }
 
+#ifdef NON_MATCHING
+void func_8005DA28(u8 *a)
+{
+    *(s16 *)(a + 0x204) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk0;
+    *(s16 *)(a + 0x206) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk2;
+    *(s16 *)(a + 0x208) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk4;
+    *(s16 *)(a + 0x20A) = ((*(s16 *)(a + 0x206) - *(s16 *)(a + 0x20E)) * 2906) / 4096;
+    *(s32 *)(a + 0x158) = (&D_800C1CE8[*(s32 *)(a + 0x2C8)].pos)->x;
+    *(s32 *)(a + 0x15C) = (&D_800C1CE8[*(s32 *)(a + 0x2C8)].pos)->y;
+    *(s32 *)(a + 0x160) = (&D_800C1CE8[*(s32 *)(a + 0x2C8)].pos)->z;
+    *(s16 *)(a + 0x154) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk21;
+    *(s16 *)(a + 0x3E4) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk14;
+    *(s16 *)(a + 0x3E6) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk16;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005DA28);
+#endif
 
 s32 func_8005DBEC(void)
 {

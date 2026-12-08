@@ -46,6 +46,30 @@ extern char D_8003505C[];
 
 extern void func_8009BF14(char *msg);
 
+typedef struct ShapePos
+{
+    s16 x;
+    s16 y;
+    s16 z;
+} ShapePos;
+
+typedef struct ShapeDef
+{
+    /* 0x00 */ s16 unk0;
+    /* 0x02 */ s16 unk2;
+    /* 0x04 */ s16 unk4;
+    /* 0x06 */ s16 unk6;
+    /* 0x08 */ ShapePos pos;
+    /* 0x0E */ s16 unkE[3];
+    /* 0x14 */ s16 unk14;
+    /* 0x16 */ s16 unk16;
+    /* 0x18 */ u8 unk18[9];
+    /* 0x21 */ u8 unk21;
+    /* 0x22 */ u8 unk22[0x42];
+} ShapeDef; /* size 0x64 */
+
+extern ShapeDef D_800C1CE8[];
+
 void func_8005DA28(u8 *a0);
 
 extern VECTOR D_8003504C;
