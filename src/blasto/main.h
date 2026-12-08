@@ -263,4 +263,24 @@ typedef struct BgColor
 
 void func_8006A0E4(BgColor c);
 
+extern s32 D_800CDCEC;
+extern s32 D_800100B8;
+extern s32 D_80010008;
+char *func_80098B8C(char *path);
+char *func_80098C70(char *s);
+char *func_80098CD0(char *path);
+extern char *D_800BFC1C[];
+extern char D_800348B0[];
+extern char D_800348CC[];
+extern char D_800348E0[];
+extern char D_800348F4[];
+extern char D_80034904[];
+extern char D_8003491C[];
+extern char D_80034934[];
+extern char D_8003494C[];
+extern char D_800CCBD8[];
+extern char D_800CCBDC[];
+extern char D_800CCBE0[];
+extern char D_800CCBEC[];
+
 #endif /* MAIN_H */

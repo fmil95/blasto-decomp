@@ -10,6 +10,8 @@ Pool *D_800CDE4C;
 Pool *D_800CDF04;
 Pool *D_800CDC94;
 Pool *D_800CDD0C;
+s32 D_800CDE50;
+s32 *D_800CDE40;
 
 #ifdef NON_MATCHING
 /* Clears both draw environments' background colour, then flips to the
@@ -96,7 +98,125 @@ void func_80037CA4(s32 idx)
 #else
 INCLUDE_ASM(BLASTO_ASM "/main", func_80037CA4);
 #endif
-INCLUDE_ASM(BLASTO_ASM "/main", func_800380C8);
+void func_800380C8(void)
+{
+    char buf[0x80];
+    char *p;
+    s32 *q;
+    s32 size;
+    char *best;
+    s32 h;
+    s32 i;
+
+    best = 0;
+    h = D_800CDCEC;
+    sprintf(buf, D_800348B0);
+    size = 0;
+    p = buf;
+    do
+    {
+        size += func_80098AA8(p) + 4;
+        p = func_80098B8C(p);
+    } while (p != 0);
+    size += 0x2800;
+    D_800CDE50 = func_800989D0(buf);
+    D_800CDE40 = func_80050D18(buf, size);
+    sprintf(buf, D_800348B0);
+    p = buf;
+    do
+    {
+        q = D_800CDE40 + (func_800989D0(p) - D_800CDE50) / 4;
+        if (strcmp(func_80098C70(p), (char *)D_800CCBD4) == 0)
+        {
+            func_8003E538(func_80098CD0(p), q);
+        }
+        if (strcmp(func_80098C70(p), D_800CCBD8) == 0)
+        {
+            func_80054BAC((u8 *)func_80098CD0(p), 1);
+        }
+        if (strcmp(func_80098C70(p), D_800CCBDC) == 0)
+        {
+            func_80054BAC((u8 *)func_80098CD0(p), 0);
+        }
+        if (strcmp(func_80098C70(p), D_800CCBE0) == 0)
+        {
+            func_8006833C((s32)q);
+        }
+        p = func_80098B8C(p);
+    } while (p != 0);
+    func_80055A3C(h, 1);
+    func_80050D18(0, 0);
+    func_80050E50(0);
+    h = D_800CDCEC;
+    sprintf(buf, D_800348CC);
+    p = buf;
+    do
+    {
+        if (strcmp(func_80098C70(p), D_800CCBDC) == 0)
+        {
+            func_80054BAC((u8 *)func_80098CD0(p), 0);
+        }
+        p = func_80098B8C(p);
+    } while (p != 0);
+    sprintf(buf, D_800348E0);
+    p = buf;
+    do
+    {
+        if (strcmp(func_80098C70(p), D_800CCBD8) == 0)
+        {
+            func_80054BAC((u8 *)func_80098CD0(p), 1);
+        }
+        p = func_80098B8C(p);
+    } while (p != 0);
+    func_80055A3C(h, 0);
+    func_80057A44();
+    size = 0;
+    func_80050E50(0);
+    func_80050D18(0, 0);
+    for (i = 0; D_800BFC1C[i] != 0; i++)
+    {
+        sprintf(buf, D_800348F4, D_800BFC1C[i]);
+        if (best == 0 || strcmp(best, D_800BFC1C[i]) > 0)
+        {
+            best = D_800BFC1C[i];
+        }
+        size += func_80098AA8(buf);
+    }
+    sprintf(buf, D_800348F4, best);
+    D_800CDE50 = func_800989D0(buf);
+    D_800CDE40 = func_80050D18(buf, size);
+    for (i = 0; D_800BFC1C[i] != 0; i++)
+    {
+        sprintf(buf, D_800348F4, D_800BFC1C[i]);
+        func_80098AA8(buf);
+        q = D_800CDE40 + (func_800989D0(buf) - D_800CDE50) / 4;
+        if (q != 0)
+        {
+            func_80062520((u8 *)q, D_800BFC1C[i]);
+        }
+    }
+    func_800A656C();
+    if (D_800100B8 & 0x200)
+    {
+        sprintf(buf, D_80034904);
+    }
+    else if (*(s32 *)((u8 *)D_800CDC9C + 0x480) == 1)
+    {
+        sprintf(buf, D_8003491C);
+    }
+    else
+    {
+        sprintf(buf, D_80034934);
+    }
+    func_8004DF88(func_80050E50(buf), D_800CCBE4);
+    if (D_80010008 != 0)
+    {
+        sprintf(buf, D_8003494C);
+        func_8003E538(D_800CCBEC, func_80050E50(buf));
+    }
+    func_80050E50(0);
+    func_80050D18(0, 0);
+}
 
 void func_800385A0(CdlFILE *fp, char *name)
 {
