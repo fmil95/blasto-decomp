@@ -101,7 +101,43 @@ s32 func_800A0D50(void)
     }
     return 0;
 }
-INCLUDE_ASM(BLASTO_ASM "/text", func_800A0E5C);
+void func_800A0E5C(void)
+{
+    POLY_FT3 *t;
+    POLY_G4 *g;
+
+    func_800A5258();
+    t = (POLY_FT3 *)D_800CDD98;
+    setPolyFT3((POLY_FT3 *)D_800CDD98);
+    D_800CDD98 += sizeof(POLY_FT3);
+    SetSemiTrans(t, 1);
+    setXY3(t, -10, -10, -10, -10, -10, -10);
+    t->tpage = GetTPage(0, 1, 0, 0);
+    addPrim((u_long *)D_800CDCC4 + 2, t);
+    g = (POLY_G4 *)D_800CDD98;
+    setPolyG4((POLY_G4 *)D_800CDD98);
+    D_800CDD98 += sizeof(POLY_G4);
+    SetSemiTrans(g, 1);
+    setXY4(g, 0, 0, 0x200, 0, 0, 0xF0, 0x200, 0xF0);
+    setRGB0(g, 0x60, 0x28, 0x28);
+    setRGB1(g, 0x60, 0x28, 0x28);
+    setRGB2(g, 0x60, 0x60, 0x28);
+    setRGB3(g, 0x60, 0x28, 0x60);
+    addPrim((u_long *)D_800CDCC4 + 2, g);
+    t = (POLY_FT3 *)D_800CDD98;
+    setPolyFT3((POLY_FT3 *)D_800CDD98);
+    D_800CDD98 += sizeof(POLY_FT3);
+    SetSemiTrans(t, 1);
+    setXY3(t, -10, -10, -10, -10, -10, -10);
+    t->tpage = GetTPage(0, 2, 0, 0);
+    addPrim((u_long *)D_800CDCC4 + 2, t);
+    func_800404DC((u_long *)(D_800D4178 + (D_800CCCC4 << 13) + 0x2000) - 1);
+    ClearOTagR((u_long *)(D_800D4178 + (D_800CCCC4 << 13)), 0x800);
+    D_800CDCC4 = D_800D4178 + (D_800CCCC4 << 13);
+    D_800CDC18 = D_800CCCC4;
+    func_800A14A0();
+    D_800CDD98 = (u8 *)0x80010100 + (s32)D_24700 / 2 * D_800CCCC4;
+}
 
 void func_800A1180(s16 a0, s32 a1)
 {
