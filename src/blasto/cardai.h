@@ -81,6 +81,11 @@ extern u8 D_80036448[];
 extern u8 D_80036528[];
 
 extern u8 D_80036368[];
+extern u8 D_80036538[];
+extern u8 D_80036548[];
+extern u8 D_8003655C[];
+extern u8 D_80036350[];
+extern s32 func_8009D3C4(s32 a0);
 
 extern u8 D_80036568[];
 

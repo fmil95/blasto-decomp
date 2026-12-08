@@ -589,7 +589,46 @@ s16 func_8009F7A0(CardDirEntry *entry, s32 port, s16 *state)
     return result;
 }
 
+#ifdef NON_MATCHING
+void func_8009F8B4(s32 a0, s8 *a1)
+{
+    s8 r;
+
+    if (func_800A0788() & 0xFF)
+    {
+        *a1 = 2;
+        return;
+    }
+    func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 6, D_80036528);
+    func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 7, D_80036368, (a0 >> 4) + 1);
+    func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 8, D_80036538);
+    D_800CDB90 = 0;
+    func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 10, D_80036548);
+    func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 11, D_800CD940);
+    if (D_800CDB8C != 0 || (D_800CDBA0 != 0 && func_80061190(0, 0x40) != 0))
+    {
+        func_80073464(func_8007798C(), 0, -2, -2);
+        func_800A0E5C();
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 6, D_8003655C);
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 7, D_80036350);
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 9, D_800CD974, D_800CD94C);
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 10, D_800CD974, D_800CD950);
+        func_800A0E5C();
+        func_800A0E5C();
+        r = ((s16)func_8009D3C4(a0) == 1) ? 5 : 6;
+        D_800CDB90 = 0;
+        *a1 = r;
+        return;
+    }
+    if (func_80061190(0, 0x10) != 0)
+    {
+        *a1 = 0xD;
+        func_80073464(func_8007798C(), 0, -2, -2);
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009F8B4);
+#endif
 
 void func_8009FB2C(s32 a0, s8 *a1)
 {
