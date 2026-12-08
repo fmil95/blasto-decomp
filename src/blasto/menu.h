@@ -49,13 +49,18 @@ typedef struct Outer
     u8 unk160[0x164 - 0x160];
     s16 unk164;
     s16 unk166;
-    u8 unk168[0x16E - 0x168];
+    s32 unk168;
+    u8 unk16C[0x16E - 0x16C];
     u16 unk16E;
     s32 unk170;
     u8 unk174[0x260 - 0x174];
     s32 unk260;
-    u8 unk264[0x480 - 0x264];
+    u8 unk264[0x430 - 0x264];
+    u8 unk430[0x40];
+    u8 unk470[0x480 - 0x470];
     s32 unk480;
+    u8 unk484[0x4E2 - 0x484];
+    s16 unk4E2;
 } Outer;
 
 extern Outer *D_800CDC9C;
@@ -125,10 +130,46 @@ extern s32 D_80010104;
 
 extern s32 D_80010108;
 
+/* Saved-game record at 0x80010100, restored by func_800A617C. */
+typedef struct SaveObj
+{
+    /* 0x0 */ u8 unk0[8];
+    /* 0x8 */ s16 unk8;
+    /* 0xA */ s16 unkA;
+    /* 0xC */ s32 unkC;
+} SaveObj;
+
 typedef struct Header
 {
-    u8 unk0[0xC50];
-    u32 unkC50;
+    /* 0x000 */ u32 magic;
+    /* 0x004 */ u32 version;
+    /* 0x008 */ u32 size;
+    /* 0x00C */ s32 unkC;
+    /* 0x010 */ s32 unk10;
+    /* 0x014 */ u8 unk14[0x40];
+    /* 0x054 */ Rec6 unk54[0x20];
+    /* 0x114 */ s32 unk114[0xC0];
+    /* 0x414 */ u32 unk414[0xF0];
+    /* 0x7D4 */ u8 unk7D4[0x3C8];
+    /* 0xB9C */ Rec4 unkB9C[0x20];
+    /* 0xC1C */ s32 unkC1C;
+    /* 0xC20 */ s32 unkC20;
+    /* 0xC24 */ s32 unkC24;
+    /* 0xC28 */ VECTOR unkC28;
+    /* 0xC38 */ SVECTOR unkC38;
+    /* 0xC40 */ s32 unkC40;
+    /* 0xC44 */ u8 unkC44[0xC48 - 0xC44];
+    /* 0xC48 */ s32 unkC48;
+    /* 0xC4C */ s32 unkC4C;
+    /* 0xC50 */ u32 unkC50;
+    /* 0xC54 */ s32 unkC54;
+    /* 0xC58 */ s32 unkC58;
+    /* 0xC5C */ s32 unkC5C;
+    /* 0xC60 */ s32 unkC60;
+    /* 0xC64 */ s32 unkC64;
+    /* 0xC68 */ s32 unkC68;
+    /* 0xC6C */ u8 unkC6C[0xC0];
+    /* 0xD2C */ SaveObj unkD2C[1];
 } Header;
 
 extern s32 D_800CCFCC;
