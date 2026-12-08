@@ -593,7 +593,126 @@ void func_8003A4E0(Checkpoint *r)
 #else
 INCLUDE_ASM(BLASTO_ASM "/main", func_8003A4E0);
 #endif
+#ifdef NON_MATCHING
+extern s32 D_800CD030;
+extern char D_8003480C[];
+extern char D_800CCB7C[];
+extern void func_80040CE8(void);
+
+void func_8003A5F0(void)
+{
+    Checkpoint *c;
+    Checkpoint *n;
+    BgColor saved;
+    s32 idx;
+    BgColor col;
+
+    if (D_800CDC6C == NULL || ((Checkpoint *)D_800CDC6C)->unk84 != 1)
+    {
+        return;
+    }
+    if (D_800CDC9C->frame >= 0x79)
+    {
+        if (D_800CDC9C->unk2F8 - D_800CDC9C->unk30C >= D_800CDC9C->unkA4)
+        {
+            D_800CDC9C->unkA4 += D_800CDC9C->unk30C;
+        }
+        if (D_800CDC9C->unkA4 >= D_800CDC9C->unk2F8 + D_800CDC9C->unk30C)
+        {
+            D_800CDC9C->unkA4 -= D_800CDC9C->unk30C;
+        }
+        n = (Checkpoint *)D_800CDC6C;
+        c = n;
+        if (n->next != NULL && n->valid == 0)
+        {
+            c = n->next;
+        }
+        if (c->valid != 0)
+        {
+            if (c == (Checkpoint *)D_800CDC6C && D_800CDC9C->frame < 0x14)
+            {
+                D_800CDC9C->unk54->pos = c->pos;
+                D_800CDC40 = D_800CDC9C->unk54->pos.vx;
+                D_800CDC44 = D_800CDC9C->unk54->pos.vz;
+                func_80040CE8();
+            }
+            D_800CDC9C->rot32[0] = c->rot[0];
+            D_800CDC9C->rot32[1] = c->rot[1];
+            D_800CDC9C->rot32[2] = c->rot[2];
+            D_800CDC9C->unk2F8 = c->unkA0;
+            if (c == (Checkpoint *)D_800CDC6C)
+            {
+                D_800CDC9C->unk300 = 0x80;
+            }
+            D_800CDC9C->prevTrack = D_800CDC9C->track;
+            idx = c->track;
+            D_800CDC9C->track = idx;
+            func_800671CC(D_800BFB2C[idx], idx);
+        }
+        else
+        {
+            if (c->id78 == 0x1A)
+            {
+                D_800CDC9C->unk2FC = 0;
+            }
+            D_800CDC9C->rot32[0] = 0;
+            D_800CDC9C->rot32[1] = 0;
+            D_800CDC9C->rot32[2] = 0;
+            D_800CDC9C->unk300 = 0;
+            D_800CDC9C->unk2F8 = 0xDAC;
+        }
+        if (D_800CD030 != 0)
+        {
+            D_800CDC9C->unk300 = 0;
+        }
+        if (D_800CDC9C->unk2FC < D_800CDC9C->unk300)
+        {
+            D_800CDC9C->unk2FC++;
+        }
+        if (D_800CDC9C->unk2FC > D_800CDC9C->unk300)
+        {
+            D_800CDC9C->unk2FC--;
+        }
+        if (func_8003A460(D_8003480C) != NULL && func_8003A460(D_800CCB7C) != NULL)
+        {
+            D_800CDC9C->unk2FC = 0;
+        }
+        if (D_800CDC9C->rot[0] < D_800CDC9C->rot32[0])
+        {
+            D_800CDC9C->rot[0]++;
+        }
+        if (D_800CDC9C->rot[1] < D_800CDC9C->rot32[1])
+        {
+            D_800CDC9C->rot[1]++;
+        }
+        if (D_800CDC9C->rot[2] < D_800CDC9C->rot32[2])
+        {
+            D_800CDC9C->rot[2]++;
+        }
+        if (D_800CDC9C->rot32[0] < D_800CDC9C->rot[0])
+        {
+            D_800CDC9C->rot[0]--;
+        }
+        if (D_800CDC9C->rot32[1] < D_800CDC9C->rot[1])
+        {
+            D_800CDC9C->rot[1]--;
+        }
+        if (D_800CDC9C->rot32[2] < D_800CDC9C->rot[2])
+        {
+            D_800CDC9C->rot[2]--;
+        }
+        memset(&col, 0, sizeof(col));
+        col.r = D_800CDC9C->rot[0];
+        col.g = D_800CDC9C->rot[1];
+        col.b = D_800CDC9C->rot[2];
+        saved = col;
+        func_8006A0E4(saved);
+    }
+    D_800CDC9C->unkA8 = D_800CDC9C->unkA4 + 7000;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/main", func_8003A5F0);
+#endif
 s32 D_800CCC50;
 
 Obj *func_8003AA70(s32 id)
