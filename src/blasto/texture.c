@@ -404,7 +404,74 @@ void func_8003E808(s32 a, s32 *p)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/texture", func_8003E838);
+s32 *func_8003E838(void *data)
+{
+    TIM_IMAGE tim;
+    RECT rect;
+    s32 mode;
+    s32 clut;
+    s32 cx;
+
+    func_8003C574(data);
+    func_8003C580((u32 *)&tim);
+    rect = *tim.prect;
+    tim.prect = &rect;
+    mode = 4;
+    if ((tim.mode & 7) == 1)
+    {
+        mode = 8;
+    }
+    D_800CDFE8.mode = mode;
+    if (rect.x == 0 && rect.y == 0)
+    {
+        if (mode == 4)
+        {
+            clut = (u16)func_8003DCDC();
+        }
+        else
+        {
+            clut = (u16)func_8003DBF8();
+        }
+        D_800CDFE8.clut = clut;
+        if (!func_8003D648(tim.prect->w * 2, tim.prect->h, &D_800CDFE8))
+        {
+            func_8003DCBC(clut);
+            return NULL;
+        }
+        tim.prect->x = D_800CDFE8.x;
+        tim.prect->y = D_800CDFE8.y;
+        tim.crect->x = (clut & 0xF00) ? ((clut >> 8) << 6) + 0x2C0 : 0x300;
+        tim.crect->y = clut & 0xFF;
+        LoadImage(tim.prect, tim.paddr);
+        if (mode != 4)
+        {
+            LoadClut(tim.caddr, (D_800CDFE8.clut & 0xF00) ? ((D_800CDFE8.clut >> 8) << 6) + 0x2C0 : 0x300,
+                     ((u8 *)&D_800CDFE8)[9]);
+        }
+        else
+        {
+            LoadClut2(tim.caddr, (D_800CDFE8.clut & 0xF00) ? ((D_800CDFE8.clut >> 8) << 6) + 0x2C0 : 0x300,
+                      ((u8 *)&D_800CDFE8)[9]);
+        }
+    }
+    else
+    {
+        D_800CDFE8.x = tim.prect->x;
+        D_800CDFE8.y = tim.prect->y;
+        D_800CDFE8.u = (tim.prect->x & 0x3F) << 1;
+        D_800CDFE8.v = tim.prect->y;
+        cx = tim.prect->w * 2;
+        D_800CDFE8.w = (mode == 4) ? cx >> 1 : cx;
+        D_800CDFE8.h = tim.prect->h;
+        D_800CDFE8.clut = tim.crect->y;
+        LoadImage(tim.prect, tim.paddr);
+        if (!(tim.mode & 2))
+        {
+            LoadClut(tim.caddr, tim.crect->x, tim.crect->y);
+        }
+    }
+    return (s32 *)&D_800CDFE8;
+}
 
 void func_8003EB94(void)
 {

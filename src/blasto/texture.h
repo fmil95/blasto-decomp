@@ -97,6 +97,28 @@ typedef struct Tex3
     s32 c;
 } Tex3;
 
+/* The texture descriptor filled in by func_8003E838. */
+typedef struct TexInfo
+{
+    /* 0x0 */ u32 w : 8;
+    u32 h : 8;
+    u32 x : 10;
+    u32 pad0 : 6;
+    /* 0x4 */ u32 y : 10;
+    u32 mode : 4;
+    u32 pad1 : 10;
+    u32 u : 8;
+    /* 0x8 */ u32 v : 8;
+    u32 clut : 12;
+    u32 pad2 : 12;
+} TexInfo;
+
+extern TexInfo D_800CDFE8;
+s32 func_8003DCDC(void);
+s32 func_8003DBF8(void);
+s32 func_8003C574(u32 *arg);
+u32 *func_8003C580(u32 *arg);
+
 extern char D_80034AEC[];
 extern u8 D_801F47A8[];
 extern u8 D_801F47A9;
@@ -124,7 +146,7 @@ extern char D_80034B00[];
 extern s32 D_800CDDC4;
 
 extern void func_8009BEA4(char *msg);
-extern void func_8003D648();
+extern s32 func_8003D648();
 extern void func_8003CA10();
 extern void func_8007514C();
 extern s32 func_800752C4();
