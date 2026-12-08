@@ -269,7 +269,7 @@ void func_8009E2A0(s16 a0, u8 *a1, s32 a2)
     D_800CDBE8 = 0;
 }
 
-void func_8009E2B8(s32 a0, s8 *done)
+void func_8009E2B8(s32 a0, s8 *done, s16 *state)
 {
     s16 r;
 

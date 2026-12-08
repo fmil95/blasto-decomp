@@ -110,7 +110,7 @@ extern s16 func_8009D914(CardDirEntry *entry, char *name, void *data, s32 size, 
 void func_8009E250(s32 a0, s8 *a1, s16 *a2);
 void func_8009E298(void);
 void func_8009E2A0(s16 a0, u8 *a1, s32 a2);
-void func_8009E2B8(s32 a0, s8 *done);
+void func_8009E2B8(s32 a0, s8 *done, s16 *state);
 void func_8009EAB4(s32 a0, s8 *a1);
 s16 func_8009F7A0(CardDirEntry *entry, s32 port, s16 *state);
 void func_8009FB2C(s32 a0, s8 *a1);
