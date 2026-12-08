@@ -123,6 +123,7 @@ typedef struct FileBuf
     /* 0x00 */ u8 unk0[0x40];
     /* 0x40 */ CdlFILE file;
     /* 0x58 */ s32 unk58;
+    /* 0x5C */ s32 unk5C;
 } FileBuf;
 
 typedef struct Level
@@ -245,8 +246,8 @@ s32 func_80052A40();
 
 void func_800516DC(s32 a);
 
-void func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f, s32 g, s32 h, char *name, s32 line,
-                   s32 i, s32 j);
+s32 func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f, s32 g, s32 h, char *name, s32 line,
+                  s32 i, s32 j);
 
 void func_8007CC08(void);
 

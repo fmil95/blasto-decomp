@@ -240,7 +240,68 @@ Node *func_80051A1C(s32 a, s32 b, s32 c, s32 size, s32 e, s32 f, s32 g, s32 buf,
     func_800516DC(0);
     return node;
 }
+#ifdef NON_MATCHING
+s32 func_80051B88(s32 fh, s32 off, s32 size, void (*fn)(s32, s32), s32 d, s32 e, s32 buf, s32 g, s32 h, char *name,
+                  s32 line, s32 close, s32 align)
+{
+    s32 cur;
+    s32 ofs;
+    s32 n;
+    s32 p;
+    s32 sec;
+
+    if (fh == 0)
+    {
+        *(s32 *)-1 = 0;
+    }
+    if (off == -1)
+    {
+        off = ((FileBuf *)fh)->unk58;
+    }
+    cur = buf;
+    if (size == 0)
+    {
+        for (;;)
+        {
+        }
+    }
+    if (CdPosToInt(&((FileBuf *)fh)->file.pos) + (off + ((FileBuf *)fh)->unk5C) / 2048 == D_800CCE3C)
+    {
+        if (cur == 0)
+        {
+            buf = func_8009BD2C(align ? size + 0x1000 : size, 0, 1);
+            cur = buf;
+        }
+        p = off + ((FileBuf *)fh)->unk5C;
+        sec = p / 2048;
+        ofs = p - sec * 2048;
+        p += size;
+        n = (sec == (p - 1) / 2048 ? ofs + size : 0x800) - ofs;
+        func_8009BC28(buf, D_801F20E0 + ofs, n);
+        if ((off + ((FileBuf *)fh)->unk5C) / 2048 == (off + ((FileBuf *)fh)->unk5C + size - 1) / 2048)
+        {
+            if (fn != NULL)
+            {
+                fn(cur, e);
+            }
+            ((FileBuf *)fh)->unk58 += size;
+            if (close != 0)
+            {
+                func_800512E8(&fh);
+            }
+            return 0;
+        }
+        buf += n;
+        off += n;
+        size -= n;
+    }
+    func_80051A1C(2, fh, off, size, (s32)fn, d, e, buf, cur, g, h, (s32)name, line, close, align);
+    func_800516DC(0);
+    return 0;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80051B88);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80051E0C);
 
 void func_800520AC(s32 a)
