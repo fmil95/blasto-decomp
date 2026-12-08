@@ -145,13 +145,13 @@ typedef struct Level
 
 typedef struct Node
 {
-    /* 0x00 */ u8 unk0[4];
+    /* 0x00 */ s32 id;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ NodeSrc *unk8;
     /* 0x0C */ s32 unkC;
     /* 0x10 */ s32 unk10;
     /* 0x14 */ void (*unk14)(s32, s32);
-    /* 0x18 */ u8 unk18[4];
+    /* 0x18 */ s32 unk18;
     /* 0x1C */ void (*unk1C)(s32, s32);
     /* 0x20 */ s32 unk20;
     /* 0x24 */ s32 unk24;
@@ -159,7 +159,7 @@ typedef struct Node
     /* 0x2C */ s32 unk2C;
     /* 0x30 */ s32 unk30;
     /* 0x34 */ struct Node *next;
-    /* 0x38 */ u8 unk38[4];
+    /* 0x38 */ s32 unk38;
     /* 0x3C */ s32 unk3C;
     /* 0x40 */ s32 unk40;
     /* 0x44 */ s32 unk44;

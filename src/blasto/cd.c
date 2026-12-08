@@ -18,6 +18,10 @@ s32 D_800CCE3C;
 
 s32 D_800CDC2C;
 
+s32 D_800CCE04;
+
+s32 D_800CCE6C;
+
 void func_80051340(void)
 {
     CdInit();
@@ -70,7 +74,61 @@ void func_80051440(char *file, s32 line, char *func)
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80051488);
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80051628);
 INCLUDE_ASM(BLASTO_ASM "/cd", func_800516DC);
-INCLUDE_ASM(BLASTO_ASM "/cd", func_80051A1C);
+Node *func_80051A1C(s32 a, s32 b, s32 c, s32 size, s32 e, s32 f, s32 g, s32 buf, s32 cur, s32 h, s32 i, s32 j, s32 k,
+                    s32 l, s32 align)
+{
+    Node *node;
+    Node *p;
+
+    EnterCriticalSection();
+    node = func_8003C85C(D_800CCE04);
+    if (D_800CCE34 == NULL)
+    {
+        D_800CCE34 = node;
+        if (buf == 0)
+        {
+            if (align)
+            {
+                buf = func_8009BD2C(size + 0x1000, 0, 1);
+            }
+            else
+            {
+                buf = func_8009BD2C(size, 0, 1);
+            }
+            cur = buf;
+        }
+    }
+    else
+    {
+        p = D_800CCE34;
+        while (p->next != NULL)
+        {
+            p = p->next;
+        }
+        p->next = node;
+    }
+    node->next = NULL;
+    node->unk4 = a;
+    node->unk8 = (NodeSrc *)b;
+    node->unkC = c;
+    node->unk10 = size;
+    node->unk14 = (void (*)(s32, s32))e;
+    node->unk18 = f;
+    node->unk1C = (void (*)(s32, s32))h;
+    node->unk20 = i;
+    node->unk24 = g;
+    node->unk28 = 0;
+    node->unk30 = buf;
+    node->unk2C = cur;
+    node->unk38 = 0;
+    node->unk3C = align;
+    node->unk44 = l;
+    node->id = D_800CCE6C;
+    func_8009BC28((s32)node + 0x48, (s32)node, 0x48);
+    ExitCriticalSection();
+    func_800516DC(0);
+    return node;
+}
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80051B88);
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80051E0C);
 
