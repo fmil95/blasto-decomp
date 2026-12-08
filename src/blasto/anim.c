@@ -1359,7 +1359,55 @@ s32 func_8007C700(void)
     return 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/anim", func_8007C718);
+extern Entry D_801F5328[];
+extern Entry D_801F5628[];
+extern Entry D_800D0D80[];
+extern Entry D_801F1A10[];
+extern Entry D_801F9840[];
+extern Entry D_801F44E0[];
+extern Entry D_800CD6C8[];
+extern Entry D_800CD6CC[];
+extern Entry D_800CD6D0[];
+
+s32 func_8007C718(void)
+{
+    s32 id;
+
+    id = *(s32 *)0x1F800008;
+    D_800CDE3C = 0;
+    func_8009B3A0();
+    switch (id)
+    {
+        case 0:
+            D_800CDE88 = D_801F5328;
+            break;
+        case 1:
+            D_800CDE88 = D_801F5628;
+            break;
+        case 2:
+            D_800CDE88 = D_800D0D80;
+            break;
+        case 3:
+            D_800CDE88 = D_801F1A10;
+            break;
+        case 4:
+            D_800CDE88 = D_801F9840;
+            break;
+        case 5:
+            D_800CDE88 = D_801F44E0;
+            break;
+        case 6:
+            D_800CDE88 = D_800CD6C8;
+            break;
+        case 7:
+            D_800CDE88 = D_800CD6CC;
+            break;
+        case 8:
+            D_800CDE88 = D_800CD6D0;
+            break;
+    }
+    return 2;
+}
 s32 func_8007C800(void)
 {
     s32 x;
