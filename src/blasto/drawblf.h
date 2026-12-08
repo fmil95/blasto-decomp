@@ -150,7 +150,9 @@ typedef struct Grid
     Cell12 *cells;
     u8 unk38[0x7C - 0x38];
     s32 unk7C;
-    u8 unk80[0x104 - 0x80];
+    u8 unk80[0x9C - 0x80];
+    s32 unk9C;
+    u8 unkA0[0x104 - 0xA0];
     s32 unk104;
 } Grid;
 
@@ -171,6 +173,22 @@ extern u8 *func_8003B5A0(s32 id);
 extern u8 *func_8006CA64(s32 x, s32 y, u8 *obj);
 extern u32 func_8009B56C(void);
 extern char D_8003526C[];
+extern void func_800A67A4(void *dst, s32 c, s32 n);
+extern void func_8009B3A0();
+/* A placed item tracked on a grid cell. */
+typedef struct BlfItem
+{
+    /* 0x00 */ void *buf;
+    /* 0x04 */ u8 unk4[0x20];
+    /* 0x24 */ s16 x;
+    /* 0x26 */ s16 unk26;
+    /* 0x28 */ s16 y;
+    /* 0x2A */ s16 unk2A;
+    /* 0x2C */ u8 unk2C[8];
+} BlfItem; /* size 0x34 */
+
+extern void func_80069CD8(BlfItem *o, s32 a, Grid *g, s32 b);
+extern s32 D_800CD044;
 extern s32 func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f, s32 g, s32 h, char *name,
                          s32 line, s32 i, s32 j);
 

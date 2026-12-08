@@ -157,30 +157,6 @@ s32 D_800CD044;
 s32 D_800CD048;
 s32 D_800CD05C;
 
-s32 D_800CD044;
-s32 D_800CD048;
-s32 D_800CD05C;
-
-s32 D_800CD044;
-s32 D_800CD048;
-s32 D_800CD05C;
-
-s32 D_800CD044;
-s32 D_800CD048;
-s32 D_800CD05C;
-
-s32 D_800CD044;
-s32 D_800CD048;
-s32 D_800CD05C;
-
-s32 D_800CD044;
-s32 D_800CD048;
-s32 D_800CD05C;
-
-s32 D_800CD044;
-s32 D_800CD048;
-s32 D_800CD05C;
-
 void func_80068910(Grid *g, s32 x, s32 y)
 {
     s32 idx;
@@ -385,6 +361,7 @@ void func_800694E0(s32 a, s32 *b)
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069530);
 
 s32 D_800CD074;
+s32 D_800CD078;
 s32 D_800CD090;
 
 void func_80069804(s32 a, BlfCmd *b)
@@ -479,7 +456,77 @@ s32 func_800699A0(s32 unused, s32 *args)
 }
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069AC4);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069CD8);
+#ifdef NON_MATCHING
+s32 func_80069F2C(BlfItem *o, s32 a, Grid *g)
+{
+    s32 x;
+    s32 y;
+    BlfFlag *f;
+    s32 v;
+    u8 k;
+    s32 t;
+
+    if (o == NULL)
+    {
+        goto bad;
+    }
+    x = o->x;
+    y = o->y;
+    if (x == -1 && y == -1)
+    {
+        return 2;
+    }
+    f = (BlfFlag *)g->flags + y * g->dims[0] + x;
+    v = f->w;
+    if ((v >> 24) == 0)
+    {
+        o->x = -1;
+        o->y = -1;
+        return 2;
+    }
+    k = v >> 24;
+    if (k == 6)
+    {
+        f->w = v & 0xFFFFFF;
+        if (o->buf != NULL)
+        {
+            D_800CD078--;
+            func_8009BD9C(o->buf);
+            o->buf = NULL;
+        }
+        func_800A67A4(o, 0, 0x34);
+        o->x = -1;
+        o->y = -1;
+        D_800CD044--;
+        g->unk9C--;
+        return 1;
+    }
+    if (k == 4)
+    {
+        if (o->x == -1 && o->y == -1)
+        {
+            goto found;
+        }
+        t = ((BlfFlag *)g->flags + o->y * g->dims[0] + o->x)->b[3];
+        if ((u8)t == k)
+        {
+            goto found;
+        }
+        if (t != 0)
+        {
+            func_8009B3A0();
+        }
+    }
+bad:
+    func_8009B3A0();
+    return 0;
+found:
+    func_80069CD8(o, a, g, 0);
+    return 1;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069F2C);
+#endif
 u8 D_800CDEA4; /* background colour r */
 
 /* Sets the background colour. */

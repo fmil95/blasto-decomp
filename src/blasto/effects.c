@@ -1442,8 +1442,6 @@ s32 func_80087584(s32 a, s32 b)
     return 1;
 }
 
-s32 D_800CD300;
-
 void func_800875E0(void)
 {
     s32 i = 0;
@@ -2297,14 +2295,6 @@ s32 D_800CD400;
 s32 D_800CD404;
 s32 D_800CD410;
 
-s32 D_800CD400;
-s32 D_800CD404;
-s32 D_800CD410;
-
-s32 D_800CD400;
-s32 D_800CD404;
-s32 D_800CD410;
-
 void func_8008AEC0(void)
 {
     u8 c[3];
@@ -2388,7 +2378,6 @@ void func_8008AEC0(void)
         D_800CD400 = 0;
     }
 }
-s32 D_800CD404;
 s32 D_800CD414;
 s32 D_800CD418;
 s32 D_800CD41C;
