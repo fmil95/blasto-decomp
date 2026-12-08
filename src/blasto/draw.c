@@ -69,7 +69,159 @@ void func_8003EE40(void)
     }
 }
 INCLUDE_ASM(BLASTO_ASM "/draw", func_8003F114);
-INCLUDE_ASM(BLASTO_ASM "/draw", func_8003F728);
+typedef struct DTree
+{
+    u8 unk0[0x2C];
+    u8 *unk2C;
+} DTree;
+
+extern s32 D_800CDE4C;
+extern void *func_8003C85C();
+extern DSub *func_8003DEC4();
+extern s32 func_8007A73C();
+extern DTree *func_80057800();
+extern s32 func_80080D58();
+extern s32 func_80080DD0();
+extern void func_80081358();
+extern s32 D_800BFCD4[];
+
+DObj *func_8003F728(DObj *parent, char *name)
+{
+    DObj *o;
+    DSub *sub;
+    DModel *m;
+    DTree *t;
+    DEnt *e;
+    s32 idx;
+    s32 k;
+    s32 j;
+    s32 r;
+
+    o = func_8003C85C(D_800CDE4C);
+    sub = func_8003DEC4(name);
+    if (name == NULL || name[0] == 0)
+    {
+        o->unk2C8 = -1;
+    }
+    else
+    {
+        o->unk2C8 = func_8007A73C(name);
+    }
+    o->unk50 = NULL;
+    o->unk64 = sub;
+    if (D_800CDC9C->unk54 != NULL && parent == NULL)
+    {
+        o->unk284 = 0x118;
+    }
+    if (o->unk64 != NULL && o->unk64->unk58 != NULL)
+    {
+        o->unk284 = 0;
+    }
+    o->unk68 = D_800CDC9C;
+    o->unk482 = 3;
+    o->unk104 = 1234567890;
+    o->unk254 = 0x1000;
+    o->unk256 = 0x1000;
+    o->unk258 = 0x1000;
+    o->unk370 = 0x80;
+    o->unk371 = 0x80;
+    o->unk372 = 0x80;
+    o->unk36C = 0x7D00;
+    o->unkC8 = 0;
+    o->unkE8 = 0;
+    o->unkEC = 0;
+    o->unk368 = 0;
+    o->unk36A = 0;
+    o->unk460 = 0;
+    o->unk48C = -1;
+    if (sub != NULL)
+    {
+        if (sub->unk58 != NULL)
+        {
+            m = sub->unk58;
+            o->unk204 = m->unk0;
+            o->unk206 = m->unk4;
+            o->unk208 = m->unk8;
+            idx = func_800550F8(m->name);
+            if (idx != 0 && (t = func_80057800(m->name)) != NULL)
+            {
+                o->unk20A = *(s32 *)(t->unk2C + idx * 0xB8 - 0x10);
+            }
+            if (o->unk20A == 0)
+            {
+                o->unkC8 = 2;
+                if ((m->unk0 >= m->unk4 && m->unk0 >= m->unk8))
+                {
+                    o->unk20A = m->unk0;
+                }
+                else if (m->unk4 >= m->unk0 && m->unk4 >= m->unk8)
+                {
+                    o->unk20A = m->unk4;
+                }
+                else if (m->unk8 >= m->unk4 && m->unk8 >= m->unk0)
+                {
+                    o->unk20A = m->unk8;
+                }
+            }
+            o->unk20E = m->unk4 / 2;
+            o->unk64->unk38++;
+            o->unk6C = (u8 *)sub->unk58 + sub->unk58->unk74;
+            e = o->unk6C;
+            for (k = 0; k < 20; k++)
+            {
+                for (j = 0; j < m->count[k]; j++)
+                {
+                    if (e->unkE >> 10)
+                    {
+                        r = func_80080D58((s16)e->unkE >> 10, e->unk16, o, func_80057800(name));
+                        if (r == 0)
+                        {
+                            r = func_80080DD0((s16)e->unkE >> 10, e->unk16, 0, 0, o, func_80057800(name));
+                            if (r == 0)
+                            {
+                                goto next;
+                            }
+                        }
+                        func_80081358(r, k, e, 0);
+                    }
+next:
+                    e = (DEnt *)((u8 *)e + D_800BFCD4[k]);
+                }
+            }
+        }
+        if (sub->unk54 != NULL)
+        {
+            o->unk64->unk38++;
+            o->unk6C = (u8 *)sub->unk54 + sub->unk54->unk90;
+        }
+    }
+    if (parent != NULL)
+    {
+        o->next = parent->child;
+        if (parent->child != NULL)
+        {
+            parent->child->prev = o;
+        }
+        parent->child = o;
+        o->parent = parent;
+    }
+    else
+    {
+        o->next = D_800CDC9C->unk44;
+        if (D_800CDC9C->unk44 != NULL)
+        {
+            D_800CDC9C->unk44->prev = o;
+        }
+        D_800CDC9C->unk44 = o;
+    }
+    if ((o->unk1C = D_800CDC9C->unk48) != NULL)
+    {
+        D_800CDC9C->unk48->unk20 = o;
+    }
+    D_800CDC9C->unk48 = o;
+    o->unk6C = NULL;
+    return o;
+}
 extern s32 D_800CDE4C;
 extern s32 D_800CCC80;
 extern void func_8006371C();
