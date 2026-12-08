@@ -516,7 +516,94 @@ s16 func_80078204(s32 *a, s32 b, s32 c)
     return func_80073464(b, c, -2, -2);
 }
 
-INCLUDE_ASM(BLASTO_ASM "/audio", func_80078260);
+s16 D_800CD1AE;
+extern u8 *func_80083364(s32 *p);
+extern void func_80074C68(s32, s32, s32, s32, s32);
+
+s16 func_80078260(s32 *o, s32 b, s32 flags)
+{
+    s32 kind;
+    s32 n;
+    s32 v;
+    s32 *p;
+    s32 r;
+
+    kind = flags & 0xF;
+    if (kind == 0 || kind == 10 || kind == 6 || kind == 4)
+    {
+        if (o != NULL)
+        {
+            v = *(s16 *)((u8 *)o + 0x48C);
+        }
+        else
+        {
+            v = D_800CD1AE;
+        }
+        if (v == -1)
+        {
+            kind = D_800C15F4[D_800CD164][3];
+        }
+        else
+        {
+            kind = v;
+        }
+    }
+    p = o;
+    if (p == NULL)
+    {
+        p = D_800CDC9C->p54;
+    }
+    if (D_800CD164 == 8 && (*(u16 *)(func_80083364(p) + 0xE) & 0x200) && kind == 11)
+    {
+        kind = 3;
+    }
+    switch (kind)
+    {
+        case 0:
+        case 1:
+        case 2:
+            n = 0x30;
+            break;
+        case 12:
+        case 13:
+            n = 0xA;
+            break;
+        case 8:
+        case 9:
+            n = 0xF;
+            break;
+        case 5:
+        case 7:
+            n = 0x14;
+            break;
+        case 3:
+            n = 0x19;
+            break;
+        case 14:
+        default:
+            return -1;
+    }
+    n += (flags >> 8) - 1;
+    if (o != NULL)
+    {
+        func_80078044(o, b, n, 0);
+    }
+    else
+    {
+        func_800744B0(b, (s16)n, -1, 0, 0);
+        func_80074C68(b, (s16)n, -1, 1, 0);
+    }
+    r = func_80073464(b, n, -2, -2);
+    if (o != NULL && kind != 5 && kind != 7)
+    {
+        *(s16 *)((u8 *)o + 0x48C) = kind;
+    }
+    else if (o == NULL && kind != 5 && kind != 7)
+    {
+        D_800CD1AE = kind;
+    }
+    return r;
+}
 #ifdef NON_MATCHING
 s32 D_800CD13C;
 
