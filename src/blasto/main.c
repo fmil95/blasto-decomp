@@ -587,7 +587,7 @@ void func_8003A4E0(Checkpoint *r)
         c->track = idx;
         D_800CDC40 = px;
         D_800CDC44 = pz;
-        func_800671CC(D_800BFB2C[idx]);
+        func_800671CC(D_800BFB2C[idx], idx);
     }
 }
 #else

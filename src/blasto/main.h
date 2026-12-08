@@ -13,7 +13,7 @@ extern char D_80034960[];
 
 extern s32 D_800CDC40, D_800CDC44;
 extern char *D_800BFB2C[];
-extern void func_800671CC(char *name);
+extern void func_800671CC(char *name, s32 id);
 
 extern char D_8003496C[];
 
