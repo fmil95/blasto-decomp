@@ -6,7 +6,16 @@
 #include "asmpath.h"
 #include "cd.h"
 
-INCLUDE_ASM(BLASTO_ASM "/cdload", func_80052F70);
+void func_80052F70(s32 a, s32 *b)
+{
+    b[5] = 0;
+    if (D_800CCE34 != NULL)
+    {
+        b[5] = D_800CCE34->unk40;
+        b[4] = *(s32 *)D_800CCE34;
+    }
+    func_800529D8(func_80052DB4, a, (s32)b);
+}
 extern void func_8009BEA4(char *a);
 
 void func_80052FC8(s32 name, u8 *a, char *b, s32 c, s32 d)
@@ -38,7 +47,8 @@ void func_80052FC8(s32 name, u8 *a, char *b, s32 c, s32 d)
     func_80050B44(job);
     a[0x13] = D_800CCE6C;
     D_800CCE1C = *(s32 *)((u8 *)D_800CDC9C + 0x60);
-    func_80051B88(job, 0, func_80050B44(job), func_80052F70, 0, (s32)node, 0, 0, d, D_800CCE80, 0xC8, 1, 1);
+    func_80051B88(job, 0, func_80050B44(job), (void (*)(s32, s32))func_80052F70, 0, (s32)node, 0, 0, d, D_800CCE80,
+                  0xC8, 1, 1);
     D_800CCE6C++;
     if (D_800CCE6C == 0x100)
     {

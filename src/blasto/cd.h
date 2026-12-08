@@ -331,7 +331,6 @@ extern s32 func_8009BD2C();
 extern s32 func_8003DEC4();
 extern void func_80063528();
 extern u8 *func_80054A9C();
-extern void func_80052F70();
 
 typedef struct LoadReq
 {
@@ -352,5 +351,7 @@ typedef struct LoadJob
 } LoadJob;
 
 void func_80052DB4(u8 *data, LoadReq *req, LoadJob *job);
+void func_80052F70(s32 a, s32 *b);
+extern Node *D_800CCE34;
 
 #endif /* CD_H */
