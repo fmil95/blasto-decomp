@@ -75,7 +75,89 @@ void func_80051440(char *file, s32 line, char *func)
     }
 }
 
+#ifdef NON_MATCHING
+void func_80051488(void)
+{
+    Node *best;
+    Node *bestPrev = NULL;
+    Node *prev = NULL;
+    Node *p;
+    Node *old;
+    s32 bestPri;
+    s32 pri;
+    s32 size;
+
+    p = D_800CCE34;
+    if (p == NULL)
+    {
+        return;
+    }
+    best = p->next;
+    func_8003C8CC(D_800CCE04, p);
+    D_800CCE34 = best;
+    if (best == NULL)
+    {
+        return;
+    }
+    bestPri = 0;
+    for (p = best; p != NULL; p = p->next)
+    {
+        pri = 0;
+        if (p->unk20 > 0)
+        {
+            if (p != D_800CCE34)
+            {
+                pri = p->unk20;
+                if (pri < bestPri)
+                {
+                    goto next;
+                }
+            }
+            bestPri = pri;
+            best = p;
+            bestPrev = prev;
+        }
+next:
+        if (p->unk20 < 0)
+        {
+            if (p != D_800CCE34)
+            {
+                pri = ((s32(*)(s32, s32))p->unk20)(0, p->unk24);
+                if (pri < bestPri)
+                {
+                    goto skip;
+                }
+            }
+            bestPri = pri;
+            best = p;
+            bestPrev = prev;
+        }
+skip:
+        prev = p;
+    }
+    if (best != D_800CCE34)
+    {
+        if (bestPrev != NULL)
+        {
+            bestPrev->next = best->next;
+        }
+        old = D_800CCE34;
+        D_800CCE34 = best;
+        best->next = old;
+    }
+    if (D_800CCE34 != NULL && D_800CCE34->unk30 == 0 && (size = D_800CCE34->unk10) != 0)
+    {
+        if (D_800CCE34->unk3C != 0)
+        {
+            size += 0x1000;
+        }
+        D_800CCE34->unk30 = func_8009BD2C(size, 0, 1);
+        D_800CCE34->unk2C = D_800CCE34->unk30;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80051488);
+#endif
 void func_80051628(void)
 {
     Node *next = D_800CCE34->next;
