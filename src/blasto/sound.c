@@ -1047,7 +1047,107 @@ void func_8007627C(void)
     func_80070C18(1);
 }
 
+#ifdef NON_MATCHING
+s32 D_800CD160;
+s32 D_800CD164;
+s8 D_800CD14C;
+s32 D_800CDE34;
+s32 D_800CDD9C;
+extern s32 D_800C1590[];
+extern s32 D_800C1574;
+extern s32 D_800C15B8[][20];
+extern s32 *D_800C1554[8];
+extern s32 D_801F20B0[];
+extern char D_80035504[];
+
+void func_8007629C(s32 a)
+{
+    s32 *st;
+    s32 i;
+    s32 j;
+    s32 found;
+    s32 k;
+
+    st = D_800C1590;
+    if (st[0] != 0)
+    {
+        st[5] = 1;
+        st[6] = a;
+        return;
+    }
+    if (D_800C1574 != 0)
+    {
+        D_800CD160 = a;
+        return;
+    }
+    D_800CD160 = 0;
+    st[1] = a;
+    D_800CD14C = 0;
+    if (a == -1)
+    {
+        func_8009BF14(D_80035504);
+        return;
+    }
+    func_800754D4();
+    if (D_800CD164 != -1)
+    {
+        for (i = 0; i < D_800C15B8[D_800CD164][8]; i++)
+        {
+            found = 0;
+            for (j = 0; j < D_800C15B8[st[1]][8]; j++)
+            {
+                if (D_800C15B8[D_800CD164][i] == D_800C15B8[st[1]][j])
+                {
+                    found = 1;
+                    break;
+                }
+            }
+            if (!found)
+            {
+                k = func_80079418(D_800C15B8[D_800CD164][i]);
+                if (k >= 0 && D_800C1554[k] != NULL)
+                {
+                    func_80071CDC(D_800C1554[k]);
+                    func_8003C8CC(D_800CDD9C, D_800C1554[k]);
+                    D_800C1554[k] = NULL;
+                }
+            }
+        }
+        D_800CDE34 = 0;
+        for (i = 0; i < D_800C15B8[D_800C1590[1]][8]; i++)
+        {
+            found = 0;
+            for (j = 0; j < D_800C15B8[D_800CD164][8]; j++)
+            {
+                if (D_800C15B8[D_800CD164][j] == D_800C15B8[D_800C1590[1]][i])
+                {
+                    found = 1;
+                    break;
+                }
+            }
+            if (!found)
+            {
+                D_801F20B0[D_800CDE34++] = D_800C15B8[D_800C1590[1]][i];
+            }
+        }
+    }
+    else
+    {
+        D_800CDE34 = D_800C15B8[D_800C1590[1]][8];
+        for (i = 0; i < D_800CDE34; i++)
+        {
+            D_801F20B0[i] = D_800C15B8[D_800C1590[1]][i];
+        }
+    }
+    if (D_800CDE34 != 0)
+    {
+        D_800C1590[0] = 1;
+        func_80076BF8(0, 0);
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/sound", func_8007629C);
+#endif
 
 void func_80076698(void *a)
 {
