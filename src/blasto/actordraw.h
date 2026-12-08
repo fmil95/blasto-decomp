@@ -46,6 +46,7 @@ typedef struct Outer
     s32 unk480;
     u8 unk484[0x4E0 - 0x484];
     s16 unk4E0;
+    s16 unk4E2;
 } Outer;
 
 extern Outer *D_800CDC9C;
@@ -95,6 +96,8 @@ typedef struct Rect3
 s32 func_8008E160(s32 a, s32 b, s32 c, Rect3 *r);
 
 extern s16 func_800945B4(u8 a);
+s32 func_80094714(void);
+s32 func_80094F70(void);
 
 extern s32 func_80063918(void *a, s32 b);
 

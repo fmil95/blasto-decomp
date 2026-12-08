@@ -5,6 +5,7 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "actordraw.h"
+#include "spadstack.h"
 
 static inline Hdr16 *Parent(Hdr16 *h)
 {
@@ -234,7 +235,13 @@ s32 func_80094714(void)
 #else
 INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80094714);
 #endif
-INCLUDE_ASM(BLASTO_ASM "/actordraw", func_8009497C);
+s32 func_8009497C(void)
+{
+    SetSpadStack(SPAD_STACK_TOP);
+    func_80094714();
+    ResetSpadStack();
+    return 2;
+}
 INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800949C0);
 s32 func_80094EA8(void)
 {
@@ -275,7 +282,13 @@ s32 func_80094F4C(void)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80094F70);
-INCLUDE_ASM(BLASTO_ASM "/actordraw", func_800957BC);
+s32 func_800957BC(void)
+{
+    SetSpadStack(SPAD_STACK_TOP);
+    func_80094F70();
+    ResetSpadStack();
+    return 2;
+}
 
 s32 func_80095800(void)
 {

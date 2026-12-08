@@ -5,6 +5,7 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "effects.h"
+#include "spadstack.h"
 #include <inline_c.h>
 
 s32 D_800CD2E0;
@@ -3346,7 +3347,39 @@ void func_8008CDB0(u8 *o)
         addPrim((s32)D_800CDCC4 + (z & 0x7FF) * 4, f);
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D12C);
+u8 *D_800CDB00;
+u8 *D_800CDB00;
+void func_8008D12C(void)
+{
+    s32 i;
+    u8 **p;
+    MATRIX m;
+
+    if (func_8008B424() == 0)
+    {
+        return;
+    }
+    PushMatrix();
+    SetRotMatrix(&D_801F4788);
+    for (i = 0, p = (u8 **)D_801F4858; i < 3; i++, p++)
+    {
+        D_800CDB00 = *p;
+        if (D_800CDB00 != 0)
+        {
+            if (*(s16 *)(D_800CDB00 + 0x470) != 0)
+            {
+                *p = 0;
+            }
+            else if (*(s16 *)(D_800CDB00 + 0x47E) != 0)
+            {
+                SetSpadStack(SPAD_STACK_TOP);
+                func_8008CDB0(D_800CDB00);
+                ResetSpadStack();
+            }
+        }
+    }
+    PopMatrix();
+}
 s32 D_800CD5B4;
 s32 D_800CD5B8;
 
