@@ -126,4 +126,7 @@ s32 func_800513F0();
 void func_80097D90(void);
 void func_80097E5C();
 
+extern char D_8003532C[];
+extern char D_8003535C[];
+
 #endif /* SOUND_H */

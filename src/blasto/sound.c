@@ -427,7 +427,163 @@ void func_80073B0C(s32 bank, s16 idx, s16 vol, s16 speed, s16 mode)
         n[10] = 0;
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/sound", func_80073EAC);
+void func_80073EAC(Bank *p, s16 a, s16 vol, s16 c, s16 d)
+{
+    BankEntry *e;
+    BankEntry *ent;
+    s16 i;
+    s16 *n = 0;
+    s16 diff;
+    s16 stop;
+    s16 d2;
+    s16 v[2];
+    s32 x;
+    s32 y;
+
+    if (a == -1)
+    {
+        return;
+    }
+    if (p->count - 1 < a)
+    {
+        func_8009BEA4(D_8003532C, D_800CD114, D_8003535C, 0x764);
+        return;
+    }
+    e = p->entries;
+    if (vol == -1)
+    {
+        vol = e[a].unkC;
+    }
+    stop = vol == -3;
+    if (stop)
+    {
+        vol = 0;
+    }
+    ent = (BankEntry *)(a * 0x18 + (s32)e);
+    if ((ent->flags & 0x1F) == 0xB)
+    {
+        for (i = 0; i < e[a].unk5; i++)
+        {
+            if (e[i + a + 1].vab_tone == -1)
+            {
+                func_80073EAC(p, a + (s16)(i + 1), vol, 0, 2);
+            }
+        }
+        return;
+    }
+    switch (ent->flags & 0x1F)
+    {
+        case 0:
+            ent->unk9 = vol;
+            break;
+        case 1:
+            D_800CD0D8 = 0;
+            if (ent->vab_tone == -1)
+            {
+                ent->unk9 = vol;
+                break;
+            }
+            if (c == 0)
+            {
+                n = func_8007600C(4, p, a);
+                if (n != 0)
+                {
+                    func_80076138((Node *)n);
+                }
+                ent->unk9 = vol;
+                func_80075BAC(vol & 0xFF, ent->unkA, &v[0], &v[1], ent->unk12[0]);
+                func_800757C4((Sound *)ent, v[0], v[1]);
+                if (stop)
+                {
+                    func_80075324(p, a);
+                }
+                break;
+            }
+            diff = vol - ent->unk9;
+            if (diff == 0)
+            {
+                break;
+            }
+            n = func_8007600C(4, p, a);
+            if (d == 3 && n != 0)
+            {
+                d2 = vol - n[8];
+                if (d2 == 0)
+                {
+                    ent->unk9 = vol;
+                    func_80075BAC(vol & 0xFF, ent->unkA, &v[0], &v[1], ent->unk12[0]);
+                    func_800757C4((Sound *)ent, v[0], v[1]);
+                    func_80076138((Node *)n);
+                    if (stop)
+                    {
+                        func_80075324(p, a);
+                    }
+                    break;
+                }
+                c = abs(diff * c / d2);
+                if (c <= 0)
+                {
+                    c = 1;
+                }
+            }
+            if (n == 0)
+            {
+                n = (s16 *)func_80075EB0(4, p, a);
+            }
+            if (c > abs(diff))
+            {
+                n[4] = abs(c / diff);
+                n[7] = 1;
+                n[6] = n[4];
+                if (vol < e[a].unk9)
+                {
+                    n[5] = -1;
+                }
+                else
+                {
+                    n[5] = 1;
+                }
+            }
+            else
+            {
+                n[7] = 0;
+                n[5] = diff / c;
+            }
+            n[8] = vol;
+            if (stop)
+            {
+                n[10] = 1;
+            }
+            else
+            {
+                n[10] = 0;
+            }
+            break;
+        case 2:
+            x = vol * D_800CDAC8[ent->unk12[0]] / 127;
+            y = ent->unk9 * D_800CDAC8[ent->unk12[0]] / 127;
+            if (x == y)
+            {
+                break;
+            }
+            if (ent->unk4 == -1)
+            {
+                SsSeqSetCrescendo(ent->unk3, x - y, c);
+            }
+            else
+            {
+                SsSepSetCrescendo(ent->unk3, ent->unk4, x - y, c);
+            }
+            e[a].unk9 = vol;
+            if (stop)
+            {
+                n = (s16 *)func_80075EB0(9, p, a);
+                n[7] = 1;
+                n[6] = c;
+            }
+            break;
+    }
+}
 
 void func_800744B0(s32 id, s16 a, s16 b, s16 c, s16 d)
 {
