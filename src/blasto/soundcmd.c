@@ -119,7 +119,88 @@ void func_800991F8(void)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_8009927C);
+s16 D_800CD72C;
+s32 D_800CD728;
+extern u8 D_800C49B4[];
+extern u8 D_800C49A8[];
+extern u8 D_800C4998[];
+extern u8 D_800C49C4[];
+extern u8 D_800C49D0[];
+extern u8 D_800CD710[];
+extern u8 D_800CD71C[];
+extern u8 D_800CD704;
+extern u8 D_800CD700;
+extern u8 D_800CD6FC;
+extern u8 D_800CD70C;
+extern u8 D_800CD708;
+extern u8 D_800CD718;
+extern u8 D_800CD724;
+
+void func_8009927C(s32 a)
+{
+    s16 snd;
+
+    if (D_800CDC9C->unk90 == 4 || D_800CD6E0 > D_800CDC9C->frame)
+    {
+        return;
+    }
+    D_800CD6DC = 0;
+    switch (a)
+    {
+        case 1:
+            func_80078480(2, 0x6D646C67, D_800C49B4, 7, &D_800CD704, 0, 0, 1, 0, 0, 0, 0x7F, 1);
+            break;
+        case 5:
+            if (D_800CD72C == 0)
+            {
+                D_800CD72C = 1;
+                func_80073360(0x6D646C67, 0x4A, 0x7F, 0, 0, 1);
+            }
+            break;
+        case 3:
+            func_80078480(2, 0x6D646C67, D_800C49A8, 6, &D_800CD700, 0, 0, 1, 0, 0, 0, 0x7F, 1);
+            break;
+        case 2:
+        case 4:
+        case 7:
+            func_80078480(2, 0x6D646C67, D_800C4998, 8, &D_800CD6FC, 0, 0, 1, 0, 0, 0, 0x7F, 1);
+            break;
+        case 19:
+            if (D_800CDC9C->unk54->unk3E4 < 1500)
+            {
+                func_80078480(1, 0x6D646C67, D_800CD710, 3, &D_800CD70C, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+            }
+            else
+            {
+                func_80078480(3, 0x6D646C67, D_800C49C4, 5, &D_800CD708, 0, 0, 1, 0, 0, 0, 0x7F, 1);
+            }
+            break;
+        case 20:
+            if (D_800CDC9C->unk54->unk3E4 < 1500 && D_800CDC9C->unk4E2 < 2)
+            {
+                func_80078480(2, 0x6D646C67, D_800CD710, 3, &D_800CD70C, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+            }
+            else
+            {
+                func_80078480(3, 0x6D646C67, D_800CD71C, 4, &D_800CD718, 0, 0, 1, 0, 0, 0, 0x7F, 1);
+            }
+            break;
+        case 22:
+            func_80078480(1, 0x6D646C67, D_800CD71C, 4, &D_800CD718, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+            break;
+        case 23:
+            if (D_800CD728 == 0)
+            {
+                snd = 0x109;
+                D_800CD728 = func_80078480(1, 0x6D646C67, &snd, 1, 0, 0, 1, 1, 0, 0, 0, 0x7F, 1) + 1;
+            }
+            else
+            {
+                func_80078480(2, 0x6D646C67, D_800C49D0, 5, &D_800CD724, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+            }
+            break;
+    }
+}
 
 s32 func_800995C4(void)
 {
