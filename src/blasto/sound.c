@@ -704,12 +704,84 @@ void func_800757C4(Sound *snd, s16 vol, s16 pan)
     {
         s16 voice = func_80075B5C(snd->voiceMask, i);
 
-        func_800758C0(D_801F8868[snd->bank], snd->unk5, snd->unk6 + i, vol, pan, &left, &right);
+        func_800758C0((u8 *)D_801F8868[snd->bank], snd->unk5, snd->unk6 + i, vol, pan, (u16 *)&left, (u16 *)&right);
         SsUtSetDetVVol(voice, left, right);
     }
 }
 
+#ifdef NON_MATCHING
+void func_800758C0(u8 *vh, s16 prog, s16 tone, s16 vol, s16 pan, u16 *outL, u16 *outR)
+{
+    s16 lvl;
+    s16 pos;
+    u8 *tb;
+    u8 *prg;
+    u32 vl;
+    u32 vr;
+
+    if (pan < vol)
+    {
+        lvl = vol;
+        if (vol == 0)
+        {
+            vol = 1;
+        }
+        pos = (pan << 6) / vol;
+    }
+    else
+    {
+        lvl = pan;
+        if (pan == 0)
+        {
+            pan = 1;
+        }
+        pos = 127 - (vol * 63) / pan;
+    }
+    prg = vh + 0x20 + prog * 16;
+    vr = vh[0x18] * 43;
+    vr = vr * prg[1] / 127;
+    tb = vh + 0x20 + 0x800 + *(s32 *)(prg + 8) * 0x200;
+    vr = vr * tb[tone * 32 + 2] / 127;
+    vr = vr * lvl / 127;
+    if (vh[0x19] <= 64)
+    {
+        vl = vr;
+        vr = vr * vh[0x19] / 64;
+    }
+    else
+    {
+        vl = vr * (127 - vh[0x19]) / 64;
+    }
+    if ((vh + 0x20)[prog * 16 + 4] <= 64)
+    {
+        vr = vr * (vh + 0x20)[prog * 16 + 4] / 64;
+    }
+    else
+    {
+        vl = vl * (127 - (vh + 0x20)[prog * 16 + 4]) / 64;
+    }
+    if (tb[tone * 32 + 3] <= 64)
+    {
+        vr = vr * tb[tone * 32 + 3] / 64;
+    }
+    else
+    {
+        vl = vl * (127 - tb[tone * 32 + 3]) / 64;
+    }
+    if (pos <= 64)
+    {
+        vr = vr * pos / 64;
+    }
+    else
+    {
+        vl = vl * (127 - pos) / 64;
+    }
+    *outL = vl;
+    *outR = vr;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/sound", func_800758C0);
+#endif
 
 s16 func_80075B5C(s32 mask, s16 n)
 {

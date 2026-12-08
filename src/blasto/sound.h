@@ -31,7 +31,7 @@ extern u8 D_801F7240[];
 
 void func_80075BAC(s16 vol, s16 angle, s16 *out0, s16 *out1, s16 ch);
 
-void func_800758C0(s32 *bank, u8 prog, s16 tone, s16 vol, s32 pan, s16 *left, s16 *right);
+void func_800758C0(u8 *vh, s16 prog, s16 tone, s16 vol, s16 pan, u16 *outL, u16 *outR);
 
 extern void *func_8007600C();
 
