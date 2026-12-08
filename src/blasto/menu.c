@@ -114,7 +114,60 @@ void func_800A2A04(void)
     }
     D_800CDC9C->unk16E |= 0x80;
 }
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2C3C);
+void func_800A2C3C(void)
+{
+    RECT r;
+    s32 t;
+    u8 *p;
+    u8 *tex;
+    s32 clut;
+    s32 tpage;
+    u8 c;
+    POLY_GT3 *g;
+
+    if (D_800CDC9C->unk142 == 0)
+    {
+        return;
+    }
+    t = func_8004D5C0(0x1E, 0xBE, 0xBE);
+    SetRotMatrix((MATRIX *)D_801F4788);
+    SetTransMatrix((MATRIX *)D_801F4788);
+    g = (POLY_GT3 *)D_800CDD98;
+    setPolyGT3((POLY_GT3 *)D_800CDD98);
+    g->x0 = 0x200;
+    g->y0 = 0x100;
+    g->x1 = 0x200;
+    g->y1 = 0x100;
+    g->x2 = 0x200;
+    g->y2 = 0x100;
+    D_800CDD98 += sizeof(POLY_GT3);
+    g->tpage = GetTPage(0, 1, 0, 0);
+    addPrim(D_800CDCC4 + 0x1EF8, g);
+    tex = func_8003ECC0(D_800CD9CC);
+    p = D_800CDD98;
+    r.x = 0;
+    r.y = 0;
+    r.w = 0xFF;
+    r.h = 0xFF;
+    D_800CDD98 += 0xC;
+    SetTexWindow((DR_TWIN *)p, &r);
+    addPrim(D_800CDCC4 + 0x1EF8, p);
+    clut = GetClut(0x300, (*(u32 *)(tex + 8) >> 8) & 0xFFF);
+    tpage = GetTPage(1, D_800CDC9C->unk13E, *(u16 *)(tex + 2) & 0x3C0, *(s32 *)(tex + 4) & 0x300);
+    c = D_800BFD2B;
+    func_80080924(clut, tpage, ((D_800CDC9C->unk170 << 4) >> D_800CDC9C->unk140) & 0x1F,
+                  D_800CDC9C->unk136 | (D_800CDC9C->unk138 << 8) | (D_800CDC9C->unk13A << 16) |
+                      ((D_800CDC9C->unk13C != 0 ? c | 2 : c) << 24));
+    p = D_800CDD98;
+    D_800CDD98 += 0xC;
+    r.x = tex[7];
+    r.y = tex[8];
+    r.w = 0x20;
+    r.h = 0x20;
+    SetTexWindow((DR_TWIN *)p, &r);
+    addPrim(D_800CDCC4 + 0x1EF8, p);
+    func_8004D5C8(t);
+}
 
 void func_800A2F0C(void)
 {

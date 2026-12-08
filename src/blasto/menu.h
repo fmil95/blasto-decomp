@@ -35,7 +35,15 @@ typedef struct Outer
     s32 unk90;
     u8 unk94[0x122 - 0x94];
     s16 unk122;
-    u8 unk124[0x15C - 0x124];
+    u8 unk124[0x136 - 0x124];
+    s16 unk136;
+    s16 unk138;
+    s16 unk13A;
+    s16 unk13C;
+    s16 unk13E;
+    s16 unk140;
+    s16 unk142;
+    u8 unk144[0x15C - 0x144];
     s16 unk15C;
     s16 unk15E;
     u8 unk160[0x164 - 0x160];
@@ -43,13 +51,21 @@ typedef struct Outer
     s16 unk166;
     u8 unk168[0x16E - 0x168];
     u16 unk16E;
-    u8 unk170[0x260 - 0x170];
+    s32 unk170;
+    u8 unk174[0x260 - 0x174];
     s32 unk260;
     u8 unk264[0x480 - 0x264];
     s32 unk480;
 } Outer;
 
 extern Outer *D_800CDC9C;
+
+s32 func_8004D5C0(s32 r, s32 g, s32 b);
+void func_8004D5C8(s32 a);
+u8 *func_8003ECC0(char *name);
+void func_80080924(s32 clut, s32 tpage, s32 a, u32 rgb);
+extern char D_800CD9CC[];
+extern u8 D_800BFD2B;
 
 extern s16 D_800100B0;
 
