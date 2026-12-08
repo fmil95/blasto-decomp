@@ -323,7 +323,65 @@ s32 func_8003DCDC(void)
     }
     return 0x7F;
 }
-INCLUDE_ASM(BLASTO_ASM "/texture", func_8003DD68);
+s32 func_8003DD68(u8 *p, s32 type, s32 semi)
+{
+    void *q;
+    s32 r;
+
+    r = 0;
+    switch (type)
+    {
+        case 1:
+            SetPolyG3((POLY_G3 *)p);
+            q = p + 0x1C;
+            SetPolyG3(q);
+            break;
+        case 0:
+            SetPolyF3((POLY_F3 *)p);
+            q = p + 0x14;
+            SetPolyF3(q);
+            break;
+        case 2:
+        case 16:
+            SetPolyFT3((POLY_FT3 *)p);
+            q = p + 0x20;
+            SetPolyFT3(q);
+            break;
+        case 4:
+            SetPolyF4((POLY_F4 *)p);
+            q = p + 0x18;
+            SetPolyF4(q);
+            break;
+        case 5:
+            SetPolyG4((POLY_G4 *)p);
+            q = p + 0x24;
+            SetPolyG4(q);
+            break;
+        case 6:
+            SetPolyFT4((POLY_FT4 *)p);
+            q = p + 0x28;
+            SetPolyFT4(q);
+            break;
+        case 7:
+            SetPolyGT4((POLY_GT4 *)p);
+            q = p + 0x34;
+            SetPolyGT4(q);
+            break;
+        case 3:
+        case 17:
+            SetPolyGT3((POLY_GT3 *)p);
+            q = p + 0x28;
+            SetPolyGT3(q);
+            break;
+        default:
+            goto out;
+    }
+    SetSemiTrans(p, semi);
+    SetSemiTrans(q, semi);
+    r = p[7];
+out:
+    return r;
+}
 u8 *func_8003DEC4(char *name)
 {
     char buf[32];

@@ -56,6 +56,8 @@ segments:
       - [0x800, rodata, rodata]
       - [0xA38, .rodata, blasto/exception]
       - [0xA6C, rodata, rodata_A6C]
+      - [0xADC, .rodata, blasto/texture]
+      - [0xB24, rodata, rodata_B24]
       - [0xEEC, .rodata, blasto/levgrid]
       - [0xF00, rodata, rodata_F00]
       - [0x1914, .rodata, blasto/effects]
