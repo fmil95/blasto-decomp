@@ -249,7 +249,7 @@ extern void func_8004AB10(u8 *p);
 extern s32 func_8007798C();
 extern void func_80078260();
 extern void func_80073464();
-extern void func_80083C44();
+extern s32 func_80083C44();
 
 extern s16 D_800CDD5A;
 extern s16 D_800CDD5C;
