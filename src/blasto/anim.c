@@ -761,7 +761,98 @@ s32 func_8007B454(s32 *a, s32 b)
     return func_80079974(a[0x2E0 / 4]) - 1;
 }
 
+#ifdef NON_MATCHING
+extern SVECTOR D_800CD218;
+extern VECTOR D_8003568C;
+
+void func_8007B478(s32 *a, s32 flag)
+{
+    SVECTOR sv;
+    SVECTOR rot;
+    VECTOR pos;
+    VECTOR tr;
+    MATRIX m;
+    s32 fl;
+    u8 *hdr;
+    s32 n;
+    s32 frac;
+    u8 *anim;
+    u8 *base;
+    s8 *k0;
+    s8 *k1;
+    s32 x;
+    s32 y;
+    s32 i0;
+    s32 i1;
+    s32 x0, y0, x1, y1, x2, y2;
+
+    sv = D_800CD218;
+    tr = D_8003568C;
+    hdr = *(u8 **)(a[0x64 / 4] + 0x54);
+    n = *(s32 *)(hdr + 0x10);
+    i0 = n * (a[0x2A4 / 4] >> 8);
+    frac = a[0x2A4 / 4] & 0xFF;
+    i1 = n * (a[0x2A8 / 4] >> 8);
+    anim = hdr + *(s32 *)(hdr + 0x9C) + a[0x318 / 4] * 28;
+    base = hdr + *(s32 *)(hdr + 0x98);
+    k0 = (s8 *)(base + i0 + *(u16 *)anim);
+    k1 = (s8 *)(base + i1 + *(u16 *)anim);
+    x = func_8004EDEC(k0);
+    y = func_8004EDEC(k1);
+    sv.vy = (((func_8004EDEC(k0) - y) * frac) >> 8) - x;
+    rot.vx = (*(u16 *)((u8 *)a + 0x23C) - a[0x340 / 4]) & 0xFFF;
+    rot.vz = 0;
+    rot.vy = (*(u16 *)((u8 *)a + 0x23E) - a[0x344 / 4]) & 0xFFF;
+    if (flag != 0)
+    {
+        *(u16 *)((u8 *)a + 0x23E) = (*(u16 *)((u8 *)a + 0x23E) + (sv.vy - a[0x344 / 4])) & 0xFFF;
+    }
+    a[0x344 / 4] = sv.vy;
+    x0 = func_8004EE24(anim, k0);
+    y0 = func_8004EE24(anim, k1);
+    pos.vx = x0 + (((y0 - func_8004EE24(anim, k0)) * frac) >> 8);
+    x1 = func_8004EE60(anim, k0);
+    y1 = func_8004EE60(anim, k1);
+    pos.vy = x1 + (((y1 - func_8004EE60(anim, k0)) * frac) >> 8);
+    x2 = func_8004EEA0(anim, k0);
+    y2 = func_8004EEA0(anim, k1);
+    pos.vz = x2 + (((y2 - func_8004EEA0(anim, k0)) * frac) >> 8);
+    if (flag != 0 && a[0x318 / 4] >= 0)
+    {
+        PushMatrix();
+        RotMatrixYXZ(&rot, &m);
+        TransMatrix(&m, &tr);
+        SetRotMatrix(&m);
+        SetTransMatrix(&m);
+        sv.vx = pos.vx - a[0x330 / 4];
+        sv.vy = pos.vy - a[0x334 / 4];
+        sv.vz = pos.vz - a[0x338 / 4];
+        RotTrans(&sv, &tr, (long *)&fl);
+        PopMatrix();
+        a[0x224 / 4] += a[0x320 / 4] = tr.vx;
+        if (a[0x28C / 4] != 0)
+        {
+            a[0x228 / 4] += a[0x324 / 4] = tr.vy;
+        }
+        else
+        {
+            a[0x324 / 4] = 0;
+        }
+        a[0x22C / 4] += a[0x328 / 4] = tr.vz;
+    }
+    else
+    {
+        a[0x328 / 4] = 0;
+        a[0x324 / 4] = 0;
+        a[0x320 / 4] = 0;
+    }
+    a[0x330 / 4] = pos.vx;
+    a[0x334 / 4] = pos.vy;
+    a[0x338 / 4] = pos.vz;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/anim", func_8007B478);
+#endif
 s32 func_8007B818(char *name)
 {
     AnimSet *e;
