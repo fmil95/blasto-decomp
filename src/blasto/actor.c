@@ -806,8 +806,6 @@ s32 func_8004BB00(Actor *a, s32 *v)
 }
 void func_8004BBC8(u8 *a, u8 *t, s32 *v, s32 *out0, s32 *out1, s32 *jitter)
 {
-    s32 d;
-
     switch ((s32)t)
     {
         case 0:
