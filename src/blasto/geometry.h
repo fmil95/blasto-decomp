@@ -90,7 +90,7 @@ s32 func_8007A8A4(u8 *a0, s32 a1);
 
 s32 func_8007A838(u8 *a0, s32 a1);
 
-void func_8004B634(void);
+s32 func_8004B634(u8 *a, u8 *b, s32 mode);
 
 s32 func_80041AA4();
 

@@ -288,7 +288,7 @@ extern s32 D_801F4214;
 extern void func_8009B3A0();
 extern Act *D_800CCFA0;
 extern s32 func_8005EE74();
-extern void func_8004B634();
+s32 func_8004B634(u8 *a, u8 *b, s32 mode);
 extern s32 D_800BFDA4[3];
 extern void func_80042288(Act *p);
 extern s32 D_800CDC40;
