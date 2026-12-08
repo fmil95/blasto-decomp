@@ -142,7 +142,27 @@ s16 func_8009DBC8(u8 a0, u8 a1, s32 a2)
     return D_800CDBB4;
 }
 INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009DE00);
-INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009E078);
+void func_8009E078(void *state)
+{
+    POLY_F4 unused; /* leftover local that only sizes the frame */
+
+    setPolyF4(&D_800CE5B0[0]);
+    setRGB0(&D_800CE5B0[0], 0xFF, 0xFF, 0xFF);
+    setSemiTrans(&D_800CE5B0[0], 1);
+    D_800CE5B0[1] = D_800CE5B0[0];
+    setPolyF4(&D_800CE5E0[0]);
+    setRGB0(&D_800CE5E0[0], 0x80, 0x80, 0x80);
+    setSemiTrans(&D_800CE5E0[0], 1);
+    D_800CE5E0[1] = D_800CE5E0[0];
+    setPolyF4(&D_800CE568[0]);
+    setRGB0(&D_800CE568[0], 0x42, 0x42, 0x42);
+    D_800CDBAC = 0x6E;
+    D_800CDBB0 = 0x23;
+    setXYWH(&D_800CE568[0], D_800CDBAC, D_800CDBB0, 0x124, 0xAA);
+    D_800CDBAC = 0x82;
+    setSemiTrans(&D_800CE568[0], 0);
+    D_800CE568[1] = D_800CE568[0];
+}
 
 void func_8009E250(s32 a0, s8 *a1, s16 *a2)
 {
