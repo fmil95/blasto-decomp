@@ -22,6 +22,10 @@ s32 D_800CCE04;
 
 s32 D_800CCE6C;
 
+s32 D_800CCE64;
+
+Ctx *D_800CDC9C;
+
 void func_80051340(void)
 {
     CdInit();
@@ -72,7 +76,32 @@ void func_80051440(char *file, s32 line, char *func)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80051488);
-INCLUDE_ASM(BLASTO_ASM "/cd", func_80051628);
+void func_80051628(void)
+{
+    Node *next = D_800CCE34->next;
+    s32 cur = D_800CCE34->unk2C;
+
+    func_8009BC28(D_800CCE34, (u8 *)D_800CCE34 + 0x48, 0x48);
+    D_800CCE34->next = next;
+    D_800CCE34->unk2C = cur;
+    D_800CCE34->unk30 = cur;
+    if (D_800CDC9C != NULL)
+    {
+        if (D_800CDC9C->unk60 < D_800CCE64 + 90)
+        {
+            CdInit();
+        }
+        D_800CCE64 = D_800CDC9C->unk60;
+    }
+    else
+    {
+        CdInit();
+    }
+    D_800CCE38 = -1;
+    D_800CCE3C = -1;
+    D_800CCE28 = 0;
+    D_800CCE34->unk28 = 0;
+}
 INCLUDE_ASM(BLASTO_ASM "/cd", func_800516DC);
 Node *func_80051A1C(s32 a, s32 b, s32 c, s32 size, s32 e, s32 f, s32 g, s32 buf, s32 cur, s32 h, s32 i, s32 j, s32 k,
                     s32 l, s32 align)
