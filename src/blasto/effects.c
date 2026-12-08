@@ -379,7 +379,67 @@ s32 func_80082BCC(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80082BD4);
+void func_80082BD4(s32 *v, s32 a)
+{
+    VECTOR d;
+    VECTOR s;
+    VECTOR n;
+    s32 num;
+    s32 den;
+
+    num = 0;
+    den = 0;
+    d.vx = v[0] - *(s32 *)(D_800CDC64 + 0x1E4);
+    d.vy = v[1] - *(s32 *)(D_800CDC64 + 0x1E8);
+    d.vz = v[2] - *(s32 *)(D_800CDC64 + 0x1EC);
+    if ((u32)(d.vx + 0x8000) > 0x10000 || (u32)(d.vy + 0x8000) > 0x10000 || (u32)(d.vz + 0x8000) > 0x10000)
+    {
+        s.vx = d.vx >> 12;
+        s.vy = d.vy >> 12;
+        s.vz = d.vz >> 12;
+        VectorNormal(&s, &n);
+    }
+    else
+    {
+        VectorNormal(&d, &n);
+    }
+    *(s32 *)(D_800CDC64 + 0x214) = (n.vx * a) >> 12;
+    *(s32 *)(D_800CDC64 + 0x218) = (n.vy * a) >> 12;
+    *(s32 *)(D_800CDC64 + 0x21C) = (n.vz * a) >> 12;
+    s.vx = ABS(*(s32 *)(D_800CDC64 + 0x214));
+    s.vy = ABS(*(s32 *)(D_800CDC64 + 0x218));
+    s.vz = ABS(*(s32 *)(D_800CDC64 + 0x21C));
+    if (s.vx >= s.vy && s.vx >= s.vz)
+    {
+        num = d.vx;
+        den = *(s32 *)(D_800CDC64 + 0x214);
+    }
+    else if (s.vy >= s.vx && s.vy >= s.vz)
+    {
+        num = d.vy;
+        den = *(s32 *)(D_800CDC64 + 0x218);
+    }
+    else if (s.vz >= s.vx && s.vz >= s.vy)
+    {
+        num = d.vz;
+        den = *(s32 *)(D_800CDC64 + 0x21C);
+    }
+    if (den != 0)
+    {
+        script->result = num / den;
+    }
+    if (script->result < 0)
+    {
+        script->result = -script->result;
+    }
+    if (script->result == 0)
+    {
+        *(VECTOR *)(D_800CDC64 + 0x214) = D_8003571C;
+        *(s32 *)(D_800CDC64 + 0x1E4) = v[0];
+        *(s32 *)(D_800CDC64 + 0x1E8) = v[1];
+        *(s32 *)(D_800CDC64 + 0x1EC) = v[2];
+    }
+}
 
 s32 func_80082EC0(void)
 {
