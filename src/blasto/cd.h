@@ -263,6 +263,7 @@ s32 func_800513F0(void);
 s32 func_800513FC(char *name);
 void func_80051440(char *file, s32 line, char *func);
 void func_800520AC(s32 a);
+void func_80051E0C(u8 status, u8 *result);
 void func_800524A0(u8 status, u8 *result);
 void func_80052520(s32 a);
 void func_800526D0(s32 a, void (*fn)(s32, s32), s32 b, s32 c);

@@ -16,6 +16,10 @@ s32 D_800CCE2C;
 
 s32 D_800CCE3C;
 
+s32 D_800CCE00;
+
+s32 D_800CCDFC;
+
 s32 D_800CDC2C;
 
 s32 D_800CCE04;
@@ -431,7 +435,80 @@ void func_800520AC(s32 a)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/cd", func_80052188);
+void func_80052188(void)
+{
+    u8 res[8];
+    CdlLOC loc;
+    s32 first;
+    s32 last;
+    s32 cnt;
+    s32 invalid;
+
+    invalid = -1;
+    if (D_800CCE34->unk8 == NULL)
+    {
+        return;
+    }
+    if (D_800CCE34->unkC == invalid)
+    {
+        D_800CCE34->unkC = D_800CCE34->unk8->unk58;
+    }
+    if (D_800CCE34->unk10 == 0)
+    {
+        D_800CCE34->unk10 = D_800CCE34->unk8->file.size - D_800CCE34->unkC;
+    }
+    first = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C) / 2048;
+    last = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10 - 1) / 2048 + 1;
+    switch (D_800CCE34->unk4)
+    {
+        case 5:
+            CdReadCallback(0);
+            CdIntToPos(D_800CCE38, &loc);
+            CdControl(CdlSetloc, (u_char *)&loc, res);
+            if (D_800CCE34->unk3C != 0)
+            {
+                D_800CCE00++;
+                CdReadCallback((CdlCB)func_800520AC);
+                CdRead(last - first, (u_long *)D_800CCE34->unk30, CdlModeSpeed);
+                D_800CCE38 = CdPosToInt(&D_800CCE34->unk8->file.pos) + first + last;
+            }
+            else
+            {
+                D_800CCDFC++;
+                CdReadCallback((CdlCB)func_80051E0C);
+                CdRead(1, (u_long *)D_801F20E0, CdlModeSpeed);
+                D_800CCE38 = CdPosToInt(&D_800CCE34->unk8->file.pos) + first + 1;
+            }
+            D_800CCE3C = invalid;
+            break;
+        case 6:
+            cnt = last - first;
+            if (cnt >= 3)
+            {
+                CdReadCallback(0);
+                CdIntToPos(D_800CCE38, &loc);
+                CdControl(CdlSetloc, (u_char *)&loc, res);
+                CdReadCallback((CdlCB)func_80051E0C);
+                CdRead(cnt - 2, (u_long *)D_800CCE34->unk30, CdlModeSpeed);
+            }
+            else
+            {
+                func_80051E0C(CdlComplete, NULL);
+            }
+            D_800CCE38 = CdPosToInt(&D_800CCE34->unk8->file.pos) + last - 1;
+            break;
+        case 7:
+            CdReadCallback(0);
+            CdIntToPos(D_800CCE38, &loc);
+            CdControl(CdlSetloc, (u_char *)&loc, res);
+            CdReadCallback((CdlCB)func_80051E0C);
+            CdRead(1, (u_long *)D_801F20E0, CdlModeSpeed);
+            D_800CCE38 = CdPosToInt(&D_800CCE34->unk8->file.pos) + last;
+            D_800CCE3C = invalid;
+            break;
+    }
+    D_800CCE34->unk8->unk58 = D_800CCE34->unkC + D_800CCE34->unk10;
+}
 
 void func_800524A0(u8 status, u8 *result)
 {

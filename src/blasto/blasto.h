@@ -87,7 +87,9 @@ typedef struct Tree
 
 typedef struct NodeSrc
 {
-    /* 0x00 */ u8 unk0[0x5C];
+    /* 0x00 */ u8 unk0[0x40];
+    /* 0x40 */ CdlFILE file;
+    /* 0x58 */ s32 unk58;
     /* 0x5C */ s32 unk5C;
 } NodeSrc;
 
