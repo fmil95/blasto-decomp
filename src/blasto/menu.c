@@ -426,7 +426,102 @@ void func_800A567C(Image *img)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A5778);
+typedef struct SaveNode
+{
+    struct SaveNode *next;
+    u8 unk4[0x14 - 0x4];
+    s32 unk14;
+} SaveNode;
+
+typedef struct SaveList
+{
+    s32 count;
+    SaveNode *head;
+} SaveList;
+
+typedef struct SaveSrc
+{
+    u8 unk0[0x20];
+    Dim *unk20;
+    u8 unk24[0x3C - 0x24];
+    SaveList *unk3C;
+    u8 unk40[0x50 - 0x40];
+    u8 *unk50;
+    u8 *unk54;
+    u8 unk58[0x78 - 0x58];
+    s32 unk78;
+} SaveSrc;
+
+s32 D_800CDA40;
+s32 D_800CDA44;
+s32 D_800CDA48;
+extern s32 D_801F4A80[];
+
+void func_800A5778(SaveSrc *o)
+{
+    s32 i;
+    s32 bit;
+    SaveNode *n;
+    s32 m;
+    s32 v;
+    s32 *p;
+
+    if (o == 0 || o->unk3C == 0 || o->unk3C->count == 0 || o->unk78 >= 0x20)
+    {
+        return;
+    }
+    if (D_801F4230[o->unk78].unk2 == 0)
+    {
+        D_801F4230[o->unk78].unk0 = D_800CDA40;
+        D_801F4230[o->unk78].unk2 = o->unk3C->count;
+        D_801F4230[o->unk78].unk4 = D_800CDA44;
+        for (i = 0; i < (o->unk3C->count + 31) / 32; i++)
+        {
+            D_801F4A80[D_800CDA40 + i] = 0;
+        }
+        D_800CDA40 += (o->unk3C->count + 31) / 32;
+        D_800CDA44 += 0x10;
+    }
+    for (i = 0; i < 0x10; i++)
+    {
+        D_801F5D88[D_801F4230[o->unk78].unk4 + i] = 0;
+        for (bit = 0; bit < 0x20; bit++)
+        {
+            if (o->unk50[(i << 5) + bit])
+            {
+                D_801F5D88[D_801F4230[o->unk78].unk4 + i] |= 1 << bit;
+            }
+        }
+    }
+    if (D_801F8630[o->unk78].unk2 == 0)
+    {
+        D_801F8630[o->unk78].unk0 = D_800CDA48;
+        D_801F8630[o->unk78].unk2 = (o->unk20->unk0 * o->unk20->unk8 + 7) / 8;
+        func_8009B3A0();
+        D_800CDA48 += D_801F8630[o->unk78].unk2;
+    }
+    if ((o->unk20->unk0 * o->unk20->unk8 + 7) / 8 == D_801F8630[o->unk78].unk2)
+    {
+        for (i = 0; i < (o->unk20->unk0 * o->unk20->unk8 + 7) / 8; i++)
+        {
+            D_801F8210[D_801F8630[o->unk78].unk0 + i] = o->unk54[i];
+        }
+    }
+    func_80056410();
+    n = o->unk3C->head;
+    for (i = 0; i < o->unk3C->count; i++)
+    {
+        p = &D_801F4A80[D_801F4230[o->unk78].unk0 + i / 32];
+        m = 1 << (i & 0x1F);
+        v = *p & ~m;
+        if (n->unk14 == 0x7FFFFFFF)
+        {
+            v |= m;
+        }
+        *p = v;
+        n = n->next;
+    }
+}
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A5BB4);
 
 void *func_800A6110(void)
