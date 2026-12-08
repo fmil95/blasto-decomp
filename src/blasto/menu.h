@@ -154,6 +154,7 @@ extern u8 D_800C5218[];
 extern u8 D_801F6F08[];
 extern u16 D_801F4220[];
 extern s16 D_800100B2;
+extern u8 *D_800CDCC4;
 void func_8009BC28(void *dst, void *src, s32 size);
 
 #endif /* MENU_H */

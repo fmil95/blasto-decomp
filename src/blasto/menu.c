@@ -15,7 +15,40 @@ void func_800A2F0C(void)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A2F14);
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3440);
+void func_800A3440(s32 r, s32 g, s32 b, u16 *c, s16 *d)
+{
+    POLY_G3 *p;
+    s32 i;
+
+    for (i = 0; i < 4; i++)
+    {
+        p = (POLY_G3 *)D_800CDD98;
+        setPolyG3((POLY_G3 *)D_800CDD98);
+        D_800CDD98 += sizeof(POLY_G3);
+        setRGB0(p, r, g, b);
+        setRGB1(p, r >> 2, g >> 2, b >> 2);
+        setRGB2(p, r >> 2, g >> 2, b >> 2);
+        if (!(i & 1))
+        {
+            p->x0 = c[0];
+            p->y0 = c[1];
+            p->x1 = c[0];
+            p->y1 = c[1] + d[i];
+            p->x2 = c[0] + d[(i + 1) % 4];
+            p->y2 = c[1];
+        }
+        else
+        {
+            p->x0 = c[0];
+            p->y0 = c[1];
+            p->x1 = c[0] + d[i];
+            p->y1 = c[1];
+            p->x2 = c[0];
+            p->y2 = c[1] + d[(i + 1) % 4];
+        }
+        addPrim(D_800CDCC4 + 4, p);
+    }
+}
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3618);
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3CA8);
 
