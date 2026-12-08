@@ -823,7 +823,79 @@ void func_80085534(u8 *o, u8 *p)
         func_8003C8CC(D_800CD2E4, o);
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80085774);
+u8 *func_80085774(u8 *data, char *name)
+{
+    s32 *mem;
+    u8 *n;
+    u8 *h;
+    u8 *p;
+    u8 *q;
+    u8 *e;
+    u8 *r;
+    s32 i;
+    s32 j;
+
+    n = func_8003C85C(D_800CD2E4);
+    *(s32 *)(n + 0x48) = *(s32 *)(D_800CDC9C + 0x170);
+    h = data;
+    *(void **)(n + 0x58) = func_8009BD2C(*(s32 *)(h + 0x18) - *(s32 *)(h + 0x7C) + *(s32 *)(h + 0x6C) * 40, 0, 1);
+    func_8009BC28(*(s32 *)(n + 0x58), h, *(s32 *)(h + 0x18) - *(s32 *)(h + 0x7C) + *(s32 *)(h + 0x6C) * 40);
+    *(u8 **)(n + 0x14) = D_800CCC74;
+    h = *(u8 **)(n + 0x58);
+    if (D_800CCC74 != NULL)
+    {
+        *(u8 **)(D_800CCC74 + 0x18) = n;
+    }
+    D_800CCC74 = n;
+    strcpy((char *)(n + 0x1C), name);
+    *(u8 **)(n + 0x5C) = h + *(s32 *)(h + 0x70);
+    *(s32 *)(n + 0x3C) = *(s32 *)(h + 0x6C);
+    if (*(s32 *)(h + 0x6C) != 0)
+    {
+        if (h[0x90] == 0)
+        {
+            *(void **)(n + 0x60) = (void *)func_8009BDC0(*(s32 *)(h + 0x6C) * 40, 1);
+            func_8004DAAC(*(u8 **)(n + 0x60), data, *(s32 *)(h + 0x6C), *(s32 *)(h + 0x78), 0);
+        }
+        else
+        {
+            func_8004DAAC(NULL, data, *(s32 *)(h + 0x6C), *(s32 *)(h + 0x78), (s32)func_80057800((u8 *)name));
+        }
+    }
+    p = h + *(s32 *)(h + 0x74);
+    for (i = 0; i < 20; i++)
+    {
+        *(s32 *)(n + 0x34) += ((s32 *)(h + 0x1C))[i];
+        for (j = 0; j < ((s32 *)(h + 0x1C))[i]; j++)
+        {
+            q = p + D_800BFD38[i];
+            q[3] = D_800BFD24[i] | ((q[3] & 0x80) ? 2 : 0);
+            if (i == 3)
+            {
+                r = p;
+                if (h[0x90] != 0)
+                {
+                    e = D_800D11E0 + (*(s16 **)(func_80057800((u8 *)name) + 0x5C))[*(u16 *)(p + 0x36)] * 40;
+                }
+                else
+                {
+                    e = *(u8 **)(n + 0x60) + *(u16 *)(p + 0x36) * 40;
+                }
+                r[0x2C] += e[0x10];
+                r[0x2D] += e[0x11];
+                r[0x30] += e[0x10];
+                r[0x31] += e[0x11];
+                r[0x34] += e[0x10];
+                r[0x35] += e[0x11];
+                *(u16 *)(r + 0x32) = *(u16 *)(e + 0x14);
+                *(u16 *)(r + 0x2E) = *(u16 *)(e + 0x16);
+            }
+            func_800595F4(p, 1);
+            p += D_800BFCD4[i];
+        }
+    }
+    return n;
+}
 
 void func_80085AE4(u8 *o)
 {
