@@ -730,7 +730,82 @@ s16 func_80075B5C(s32 mask, s16 n)
     return -1;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/sound", func_80075BAC);
+s16 D_800CD0C0;
+
+void func_80075BAC(s16 vol, s16 pan, s16 *l, s16 *r, s16 idx)
+{
+    s16 v;
+    s32 att;
+    s16 p;
+    s16 q;
+
+    v = vol * D_800CDAC8[idx] / 127;
+    if (v == 0)
+    {
+        *r = 0;
+        *l = 0;
+        return;
+    }
+    p = pan;
+    att = 0;
+    if (pan > 90 && pan < 270)
+    {
+        att = 90 - abs(pan - 180);
+        p = 180 - pan;
+        if (p < 0)
+        {
+            p += 360;
+        }
+    }
+    if (p > 90)
+    {
+        p -= 360;
+    }
+    q = (p + 91) * 127 / 180;
+    if (D_800CD0C0 == 0)
+    {
+        if (att != 0)
+        {
+            *l = *r = v * 95 / 100;
+        }
+        else
+        {
+            *r = v;
+            *l = v;
+        }
+    }
+    else
+    {
+        if (q == 64)
+        {
+            *l = v;
+            *r = v;
+        }
+        else if (q < 64)
+        {
+            *l = v;
+            *r = v * q / 64;
+        }
+        else
+        {
+            *l = v * (127 - q) / 64;
+            *r = v;
+        }
+        if (att != 0)
+        {
+            *l = *l - *l / 4 * att / 90;
+            *r = *r - *r / 4 * att / 90;
+        }
+    }
+    if (*l == 0)
+    {
+        *l = 1;
+    }
+    if (*r == 0)
+    {
+        *r = 1;
+    }
+}
 s16 func_80075E40(s32 arg0, s32 arg1, s32 arg2)
 {
     s16 b = arg1;
