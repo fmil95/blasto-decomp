@@ -84,7 +84,31 @@ void func_800385C8(char *name, s32 x, s32 y, s32 w, s32 h)
         addPrim(D_800CDCC4 + 4, p);
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/main", func_80038780);
+void func_80038780(void)
+{
+    s32 i;
+
+    if (D_800CDF68[0].tpage == 0)
+    {
+        for (i = 0; i < 2; i++)
+        {
+            setPolyFT4(&D_800CDF68[i]);
+            setRGB0(&D_800CDF68[i], 0x80, 0x80, 0x80);
+            setXY4(&D_800CDF68[i], i * 0xFF, 0, i * 0xFF + 0xFF, 0, i * 0xFF, 0xF0, i * 0xFF + 0xFF, 0xF0);
+            setUV4(&D_800CDF68[i], 0, 0, 0xFF, 0, 0, 0xF0, 0xFF, 0xF0);
+            D_800CDF68[i].tpage = getTPage(1, 0, 0x300 + i * 0x80, 0x100);
+            D_800CDF68[i].clut = getClut(0x300, 0x1F2);
+        }
+    }
+    addPrim(D_800CDCC4, &D_800CDF68[1]);
+    addPrim(D_800CDCC4, &D_800CDF68[0]);
+    func_800404DC((u_long *)(D_800D4178 + (D_800CCCC4 << 13) + 0x2000) - 1);
+    DrawSync(0);
+    func_800528C8();
+    ClearOTagR((u_long *)(D_800D4178 + (D_800CCCC4 << 13)), 0x800);
+    D_800CDCC4 = D_800D4178 + (D_800CCCC4 << 13);
+    D_800CDD98 = (u8 *)0x80010100 + (s32)D_24700 / 2 * D_800CCCC4;
+}
 
 void func_80038984(void)
 {
