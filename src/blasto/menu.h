@@ -163,14 +163,22 @@ extern s32 D_80010104;
 extern s32 D_80010108;
 
 /* Saved-game record at 0x80010100, restored by func_800A617C. */
+typedef struct Pair8
+{
+    s32 a;
+    s32 b;
+} Pair8;
+
 typedef struct SaveObj
 {
-    /* 0x0 */ s32 unk0;
-    /* 0x4 */ s32 unk4;
+    /* 0x0 */ Pair8 unk0;
     /* 0x8 */ s16 unk8;
     /* 0xA */ s16 unkA;
     /* 0xC */ s32 unkC;
 } SaveObj;
+
+/* A saved object record (same layout as SaveObj). */
+typedef SaveObj SaveRec;
 
 typedef struct Header
 {
