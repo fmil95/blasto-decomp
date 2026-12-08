@@ -106,7 +106,60 @@ u8 *func_80062294(char *a0)
     return NULL;
 }
 
+#ifdef NON_MATCHING
+u8 *func_800622F0(u8 *data, char *name)
+{
+    char buf[0x58];
+    u8 *g;
+    u8 *it;
+    u8 *n;
+    PathEntry *e;
+    u8 *m;
+    s32 i;
+
+    g = (u8 *)func_8009BDC0(0x28, 1);
+    e = (PathEntry *)(data + 0x20);
+    for (i = 0; i < *(s32 *)(data + 0xC); i++)
+    {
+        it = (u8 *)func_8009BDC0(0x48, 1);
+        n = *(u8 **)(g + 8);
+        *(u8 **)it = n;
+        if (n != NULL)
+        {
+            *(u8 **)(n + 4) = it;
+        }
+        *(u8 **)(g + 8) = it;
+        *(u8 **)(it + 8) = g;
+        *(s32 *)(it + 0x24) = e[i].offset;
+        *(s32 *)(it + 0x28) = e[i].size;
+        *(s32 *)(it + 0x2C) = e[i].unk10;
+        *(s32 *)(it + 0x30) = e[i].unk14;
+        *(s32 *)(it + 0x18) = e[i].unk18;
+        strncpy((char *)it + 0x10, e[i].name, 8);
+        if (strcmp((char *)it + 0x10, D_800CCFF8) == 0)
+        {
+            *(u8 **)(g + 0xC) = it;
+        }
+    }
+    if (*(u8 **)(g + 0xC) == NULL)
+    {
+        func_8009BEA4(D_800350D4);
+    }
+    strcpy((char *)g + 0x14, name);
+    n = D_800CCFE4;
+    *(u8 **)g = n;
+    if (n != NULL)
+    {
+        *(u8 **)(n + 4) = g;
+    }
+    D_800CCFE4 = g;
+    m = *(u8 **)(g + 0xC);
+    func_80061E6C(m, data + *(s32 *)(m + 0x24), data + *(s32 *)(m + 0x24) + *(s32 *)(m + 0x2C));
+    return g;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800622F0);
+#endif
 
 void func_80062474(u8 *a0)
 {

@@ -33,11 +33,24 @@ extern u8 *D_800CCE34;
 
 void func_8006371C();
 
+/* One entry of a path file's directory. */
+typedef struct PathEntry
+{
+    /* 0x00 */ s32 offset;
+    /* 0x04 */ s32 size;
+    /* 0x08 */ char name[8];
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s32 unk18;
+} PathEntry; /* size 0x1C */
+
 u8 *func_800622F0(u8 *a0, char *a1);
 
 extern char D_800350B8[];
 
 extern u8 D_800350C8[];
+extern char D_800350D4[];
+extern void func_80061E6C();
 
 s32 func_80050BAC(char *a0, s32 a1, s32 a2, s32 a3);
 
