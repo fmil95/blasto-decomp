@@ -966,7 +966,66 @@ s32 func_80086474(void)
     return 2;
 }
 
+#ifdef NON_MATCHING
+void func_8008649C(u8 *o, u8 *s, VECTOR *d)
+{
+    MATRIX m;
+    SVECTOR rot;
+    VECTOR out;
+    long flag;
+
+    if (*(s16 *)(o + 0x486) != 0)
+    {
+        s = NULL;
+    }
+    if (s != NULL && *(u8 **)(o + 0x458) == s)
+    {
+        d->vx = *(s32 *)(s + 0x1F4) - *(s32 *)(o + 0x438);
+        d->vy = *(s32 *)(s + 0x1F8) - *(s32 *)(o + 0x43C);
+        d->vz = *(s32 *)(s + 0x1FC) - *(s32 *)(o + 0x440);
+        rot.vx = *(s16 *)(s + 0x23C) - *(s16 *)(o + 0x450);
+        rot.vy = *(s16 *)(s + 0x23E) - *(s16 *)(o + 0x452);
+        rot.vz = *(s16 *)(s + 0x240) - *(s16 *)(o + 0x454);
+        ((SVECTOR *)(o + 0x23C))->vy = (rot.vy + ((SVECTOR *)(o + 0x23C))->vy) & 0xFFF;
+        if (o == *(u8 **)((u8 *)D_800CDC9C + 0x54))
+        {
+            D_800CCD34 = (D_800CCD34 + rot.vy) & 0xFFF;
+        }
+        RotMatrixYXZ(&rot, &m);
+        m.t[2] = 0;
+        m.t[1] = 0;
+        m.t[0] = 0;
+        PushMatrix();
+        SetRotMatrix(&m);
+        SetTransMatrix(&m);
+        RotTrans((SVECTOR *)(o + 0x448), &out, &flag);
+        PopMatrix();
+        d->vx += out.vx - *(s16 *)(o + 0x448);
+        d->vy += out.vy - *(s16 *)(o + 0x44A);
+        d->vz += out.vz - *(s16 *)(o + 0x44C);
+        *(s32 *)(o + 0x1E4) += out.vx - *(s16 *)(o + 0x448);
+        *(s32 *)(o + 0x1E8) += out.vy - *(s16 *)(o + 0x44A);
+        *(s32 *)(o + 0x1EC) += out.vz - *(s16 *)(o + 0x44C);
+    }
+    *(u8 **)(o + 0x458) = s;
+    if (s != NULL)
+    {
+        *(VECTOR *)(o + 0x438) = *(VECTOR *)(s + 0x1F4);
+        *(SVECTOR *)(o + 0x450) = *(SVECTOR *)(s + 0x23C);
+        *(s16 *)(o + 0x448) = *(s32 *)(o + 0x1F4) + d->vx - *(s32 *)(s + 0x1F4);
+        *(s16 *)(o + 0x44A) = *(s32 *)(o + 0x1F8) + d->vy - *(s32 *)(s + 0x1F8);
+        *(s16 *)(o + 0x44C) = *(s32 *)(o + 0x1FC) + d->vz - *(s32 *)(s + 0x1FC);
+    }
+    if (s != NULL && (*(s32 *)(s + 0xC8) & 0x40000))
+    {
+        d->vz = 0;
+        d->vy = 0;
+        d->vx = 0;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008649C);
+#endif
 
 s32 func_8008674C(void)
 {
