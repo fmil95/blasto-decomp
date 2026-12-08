@@ -517,7 +517,102 @@ s16 func_80078204(s32 *a, s32 b, s32 c)
 }
 
 INCLUDE_ASM(BLASTO_ASM "/audio", func_80078260);
+#ifdef NON_MATCHING
+s32 D_800CD13C;
+
+s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h, s32 x, s32 y, s32 z, s32 l, s32 m)
+{
+    s32 idx;
+    s32 d;
+    s32 t;
+    s32 vol;
+    s32 *p;
+
+    idx = -1;
+    if (D_800CD148 == 0)
+    {
+        return 1;
+    }
+    if (h != 0)
+    {
+        if (D_800CDC9C->f60 < D_800CD13C)
+        {
+            D_800CD13C = 0;
+        }
+        d = D_800CDC9C->f60 - D_800CD13C;
+        if (g == 0 && d < D_800CD140)
+        {
+            return -1;
+        }
+        a *= (11 - D_800CD148) * 3 / 10 + 1;
+        if (D_800CD144 < d)
+        {
+            d -= D_800CD144;
+            a >>= d / ((10 - D_800CD148) * 30 + 150);
+        }
+    }
+    if (a != 0 && rand() % a != 0)
+    {
+        goto end;
+    }
+    idx = 0;
+    if (n >= 2)
+    {
+        idx = func_80078B90(n, mask, c);
+    }
+    if (h != 0)
+    {
+        t = 0;
+        if (m < -99)
+        {
+            t = 1;
+            m = 1;
+        }
+        if (func_800733F8(id, arr[idx], (s16)l, 0, t, m, func_800794B0) == 0)
+        {
+            goto fail;
+        }
+        func_8009B3A0();
+        a = 1;
+        D_800CD150 = a;
+        func_80063528(D_800CDC9C->p54, 0x29, 1, 0x14);
+        if (g == 0)
+        {
+            D_800CD13C = D_800CDC9C->f60;
+        }
+    }
+    else
+    {
+        vol = func_80086944(x, y, z);
+        p = D_800CDC9C->p54;
+        x -= p[0x1F4 / 4];
+        y -= p[0x1F8 / 4];
+        z -= p[0x1FC / 4];
+        a = func_80077DA0(x * x + y * y + z * z, l);
+        if (func_80097FE0() != 0)
+        {
+            goto fail;
+        }
+        if (func_80073360(id, arr[idx], (s16)a, (s16)vol, a = 1, m) == 0)
+        {
+            goto fail;
+        }
+        func_8009B3A0();
+        D_800CD150 = 0;
+    }
+    if (n >= 2)
+    {
+        *mask |= a << idx;
+    }
+    return idx;
+fail:
+    idx = -1;
+end:
+    return idx;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/audio", func_80078480);
+#endif
 
 s32 D_800CD138;
 
