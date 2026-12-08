@@ -71,8 +71,6 @@ void func_80069804();
 
 extern u8 *D_800CCE34;
 
-void func_800685F8(void);
-
 void func_8003C8CC();
 
 void func_8009BD9C(void *a);
@@ -187,6 +185,8 @@ typedef struct BlfCmd
     /* 0x14 */ s32 val;
 } BlfCmd;
 
+void func_800685F8(void *a, BlfCmd *b);
+
 extern s16 func_800675D0(u8 *item);
 extern void func_800676A4(u8 *item);
 extern void *func_8009BD2C(s32 size, s32 a, s32 b);
@@ -200,7 +200,17 @@ extern void func_8009B3A0();
 typedef struct BlfItem
 {
     /* 0x00 */ void *buf;
-    /* 0x04 */ u8 unk4[0x20];
+    /* 0x04 */ s32 unk4;
+    /* 0x08 */ s16 unk8;
+    /* 0x0A */ s16 unkA;
+    /* 0x0C */ s16 unkC;
+    /* 0x0E */ s16 unkE;
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ s32 unk20;
     /* 0x24 */ s16 x;
     /* 0x26 */ s16 unk26;
     /* 0x28 */ s16 y;
@@ -209,9 +219,15 @@ typedef struct BlfItem
 } BlfItem; /* size 0x34 */
 
 extern void func_80069CD8(BlfItem *o, s32 a, Grid *g, s32 b);
+s32 func_80069F2C(BlfItem *o, s32 a, Grid *g, s32 unused);
+void func_8006ADDC(Grid *g);
+extern char D_800352C0[];
+void func_8009BF14(char *msg);
 extern void func_80069954(s32 a, s32 *b);
 extern s32 func_800699A0(s32 unused, s32 *args);
 extern s32 D_800CD044;
+extern s32 D_800CD048;
+extern s32 D_800CD078;
 extern s32 func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f, s32 g, s32 h, char *name,
                          s32 line, s32 i, s32 j);
 

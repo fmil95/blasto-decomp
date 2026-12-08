@@ -134,7 +134,63 @@ s32 func_800684DC(s32 unused, s32 *args)
     }
     return 0;
 }
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_800685F8);
+void func_800685F8(void *a, BlfCmd *b)
+{
+    u32 *dst;
+    s32 x;
+    s32 y;
+    Grid *g;
+    BlfItem *r;
+
+    dst = b->dst;
+    x = b->x;
+    y = b->y;
+    g = (Grid *)func_8003B5A0(b->id);
+    func_8003C8CC(D_800CCE08, b);
+    D_800CD048--;
+    if (g == NULL)
+    {
+        goto fail;
+    }
+    g->unk104--;
+    if (a == NULL)
+    {
+        *dst = (*dst & 0xFFFFFF) | 0x5000000;
+        return;
+    }
+    r = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
+    if (r == NULL)
+    {
+        func_8009BF14(D_800352C0);
+    }
+    else if (r->x >= 0 && r->y >= 0 && (r->x != x || r->y != y))
+    {
+        if (func_80069F2C(r, 1, g, 1) == 0)
+        {
+fail:
+            func_8009BD9C(a);
+            return;
+        }
+    }
+    *dst = (*dst & 0xFFFFFF) | 0x6000000;
+    r->unk4 = *(s32 *)a;
+    r->unk14 = *(s16 *)((u8 *)a + 0x54);
+    r->unk18 = *(s32 *)((u8 *)a + 0x58);
+    r->unk1C = *(s32 *)((u8 *)a + 0x5C);
+    r->unk8 = *(s16 *)((u8 *)a + 0x2E);
+    r->unkA = *(s16 *)((u8 *)a + 0x32);
+    r->unkC = *(s16 *)((u8 *)a + 0x4E);
+    r->unkE = *(s16 *)((u8 *)a + 0x06) - *(s16 *)((u8 *)a + 0x2E);
+    r->unk10 = *(s16 *)((u8 *)a + 0x0A) - *(s16 *)((u8 *)a + 0x32);
+    r->unk12 = *(s16 *)((u8 *)a + 0x26) - *(s16 *)((u8 *)a + 0x4E);
+    r->unk20 = g->cells[x + y * g->dims[0]].unk4;
+    r->buf = a;
+    D_800CD078++;
+    r->x = x;
+    r->y = y;
+    g->unk9C++;
+    func_8006ADDC(g);
+}
 
 void func_8006885C(s32 a, s32 b)
 {
@@ -512,7 +568,7 @@ INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069AC4);
 #endif
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069CD8);
 #ifdef NON_MATCHING
-s32 func_80069F2C(BlfItem *o, s32 a, Grid *g)
+s32 func_80069F2C(BlfItem *o, s32 a, Grid *g, s32 unused)
 {
     s32 x;
     s32 y;
