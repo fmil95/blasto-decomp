@@ -213,6 +213,7 @@ s32 D_800CD044;
 s32 D_800CD048;
 s32 D_800CD05C;
 s32 D_800CD060;
+s32 D_800CD064;
 
 void func_80068910(Grid *g, s32 x, s32 y)
 {
@@ -415,7 +416,72 @@ void func_800694E0(s32 a, s32 *b)
     func_800529D8(func_80068F54, a, (s32)b);
 }
 
+#ifdef NON_MATCHING
+s32 func_80069530(Grid *g, s32 x, s32 y)
+{
+    s32 x0;
+    s32 y0;
+    s32 n;
+    s32 ka;
+    s32 kb;
+    s32 h;
+    s32 base;
+    s32 k;
+    s32 *p;
+    Cell12 *c;
+
+    x0 = x & ~1;
+    y0 = y & ~1;
+    n = func_80068E78(g, x0, y0);
+    if (n == 0)
+    {
+        return 0;
+    }
+    ka = func_80068AE4(g, x0, y0);
+    kb = func_80068BC4(g, x0, y0);
+    h = func_80068C98(g, x, y);
+    if ((s32)func_8009B56C() < h * 3)
+    {
+        return 0;
+    }
+    c = g->cells + (y0 + (ka & 1)) * g->dims[0];
+    base = c[x0 + (ka >> 1)].unk0;
+    k = 0;
+    for (x = x0; x < x0 + 2; x++)
+    {
+        for (y = y0; y < y0 + 2; y++, k++)
+        {
+            if (k >= ka && k <= kb)
+            {
+                s32 row = y * g->dims[0];
+
+                if ((g->cells + row + x)->unk4 > 0x60)
+                {
+                    BlfFlag *f = (BlfFlag *)g->flags + row + x;
+
+                    if (((s32)f->w >> 24) == 0)
+                    {
+                        f->w = (f->w & 0xFFFFFF) | 0xC000000;
+                    }
+                }
+            }
+        }
+    }
+    p = func_8003C85C(D_800CCE08);
+    p[0] = ka + kb * 16;
+    p[1] = x0;
+    p[2] = y0;
+    p[3] = g->unk7C;
+    D_800CD048 += n;
+    D_800CD044 += n;
+    g->unk104 += n;
+    D_800CD064 += n;
+    func_80051B88(g->unk30, base, h, func_800694E0, 0, (s32)p, 0, 0, (s32)func_800684DC, D_8003526C, 0x594, 0, 1);
+    return n;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069530);
+#endif
 
 s32 D_800CD074;
 s32 D_800CD078;
