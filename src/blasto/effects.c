@@ -583,7 +583,66 @@ void func_800837D0(u8 *c, u8 *out, s32 d)
 }
 #undef FADE
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80083890);
+s32 func_80083890(s32 a, u8 *b, u8 *c)
+{
+    u8 *t;
+    s32 u;
+    s32 cx;
+    s32 cols;
+    s32 rows;
+    s32 w;
+    s32 v;
+    s32 h;
+    s32 i;
+    u8 *p;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 clut;
+
+    t = func_8003ECC0(*(char **)(c + 0x18));
+    if (t != NULL)
+    {
+        *(u8 **)(b + 0x1C) = t;
+        x = *(u16 *)(t + 2) & 0x3F;
+        u = (*(s32 *)(t + 4) & 0x3C00) == 0x1000 ? x << 2 : x << 1;
+        v = *(s32 *)(t + 4) & 0xFF;
+        *(u16 *)(b + 0x22) =
+            GetTPage((*(s32 *)(t + 4) & 0x3C00) != 0x1000, 1, *(u16 *)(t + 2) & 0x3C0, *(s32 *)(t + 4) & 0x100);
+        clut = (*(u32 *)(t + 8) >> 8) & 0xFFF;
+        if (clut & 0xF00)
+        {
+            cx = ((clut >> 8) << 6) + 0x2C0;
+        }
+        else
+        {
+            cx = 0x300;
+        }
+        *(u16 *)(b + 0x20) = GetClut(cx, t[9]);
+        rows = *(u16 *)(c + 0x10) & 0xFF;
+        cols = *(u16 *)(c + 0x10) >> 8;
+        w = *(s16 *)(b + 0x24) = (cols >= 2)
+                                     ? (y = t[0], ((*(s32 *)(t + 4) & 0x3C00) == 0x1000) ? (y << 1) / cols : y / cols)
+                                     : (y = t[0], ((*(s32 *)(t + 4) & 0x3C00) == 0x1000) ? y << 1 : y);
+        h = *(s16 *)(b + 0x26) = (rows >= 2) ? t[1] / rows : t[1];
+        p = *(u8 **)(b + 0x14);
+        for (i = 0; i < *(s16 *)(b + 0x1A); i++)
+        {
+            *(s16 *)(p + 0x14) = (cols >= 2) ? u + (rand() % cols) * w : u;
+            *(s16 *)(p + 0x16) = (rows >= 2) ? v + (rand() % rows) * h : v;
+            p += 0x2C;
+        }
+        *(s16 *)(b + 0x10) = 0;
+        *(u16 *)(b + 0x18) &= ~0x800;
+        return 1;
+    }
+    *(u16 *)(b + 0x18) |= 0x800;
+    if ((*(s16 *)(b + 0x10))++ >= 0x3D)
+    {
+        func_80083700(a, (s32 *)b, (s32 *)c);
+    }
+    return 0;
+}
 
 s32 func_80083C00(s32 x, s32 y)
 {
