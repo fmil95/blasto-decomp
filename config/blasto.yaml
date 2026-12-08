@@ -68,7 +68,7 @@ segments:
       - [0x16C0, .rodata, blasto/anim]
       - [0x171C, rodata, rodata_171C]
       - [0x195C, .rodata, blasto/effects]
-      - [0x1978, rodata, rodata_1978]
+      - [0x19CC, rodata, rodata_19CC]
       - [0x1DEC, .rodata, blasto/actordraw]
       - [0x1EB0, rodata, rodata_1EB0]
       - [0x212C, .rodata, blasto/soundcmd]
