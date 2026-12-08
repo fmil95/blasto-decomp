@@ -132,4 +132,7 @@ extern char D_8003535C[];
 extern char D_80035390[];
 extern char D_800353C0[];
 
+extern char D_800353CC[];
+extern char D_800353FC[];
+
 #endif /* SOUND_H */

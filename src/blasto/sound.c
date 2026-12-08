@@ -799,7 +799,118 @@ void func_80074C68(s32 id, s16 a, s16 b, s16 c, s16 d)
     }
 }
 
-INCLUDE_ASM(BLASTO_ASM "/sound", func_80074CE4);
+void func_80074CE4(Bank *p, s16 a, s16 b, s16 c, s16 d)
+{
+    BankEntry *e;
+    BankEntry *ent;
+    s16 *n;
+    s32 i;
+    s32 diff;
+    s32 t;
+    char buf[32];
+
+    if (a == -1)
+    {
+        return;
+    }
+    if (p->count - 1 < a)
+    {
+        func_8009BEA4(D_800353CC, D_800CD114, D_800353FC, 0x950);
+        return;
+    }
+    e = p->entries;
+    ent = (BankEntry *)(a * 0x18 + (s32)e);
+    if ((ent->flags & 0x1F) == 0xB)
+    {
+        for (i = 0; i < ent->unk5; i++)
+        {
+            if (e[i + a + 1].vab_tone == -1)
+            {
+                func_80074CE4(p, a + (s16)(i + 1), b, 0, 2);
+            }
+        }
+        return;
+    }
+    if (b == -1)
+    {
+        b = ent->unk3;
+    }
+    if (b >= 0x80)
+    {
+        b = 0x7F;
+    }
+    switch (ent->flags & 0x1F)
+    {
+        case 0:
+            ent->unk7 = b;
+            break;
+        case 2:
+            break;
+        case 1:
+            if (ent->vab_tone == -1)
+            {
+                ent->unk7 = b;
+                break;
+            }
+            n = func_8007600C(0, p, a);
+            if (c == 0)
+            {
+                if (n != 0)
+                {
+                    func_80076138((Node *)n);
+                }
+                ent->unk7 = b;
+                for (i = 0; i < e[a].vab_tone; i++)
+                {
+                    SsUtChangePitch(func_80075B5C(*(s32 *)&e[a].unk12[2], i), e[a].unk2, e[a].unk5, e[a].unk11, 0,
+                                    e[a].unk7, e[a].unk8);
+                }
+                break;
+            }
+            diff = b * 127 - (ent->unk7 * 127 + ent->unk8);
+            if (diff == 0)
+            {
+                if (n != 0)
+                {
+                    func_80076138((Node *)n);
+                }
+                break;
+            }
+            if (d == 3 && n != 0)
+            {
+                t = b * 127 - (((s16)n[8] >> 8) * 127 + (n[8] & 0xFF));
+                if (t == 0 || (c = abs(diff * c / t)) <= 0)
+                {
+                    c = 1;
+                }
+            }
+            if (n == 0)
+            {
+                n = (s16 *)func_80075EB0(0, p, a);
+            }
+            if (c > abs(diff))
+            {
+                n[4] = abs(c / diff);
+                n[7] = 1;
+                n[6] = n[4];
+                if (b < e[a].unk7)
+                {
+                    n[5] = -1;
+                }
+                else
+                {
+                    n[5] = 1;
+                }
+            }
+            else
+            {
+                n[7] = 0;
+                n[5] = diff / c;
+            }
+            n[8] = e[a].unk8 | (b << 8);
+            break;
+    }
+}
 
 void func_8007514C(s32 id, s16 a, s16 b, s16 c, s16 d)
 {
