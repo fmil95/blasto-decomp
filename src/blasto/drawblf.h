@@ -151,7 +151,11 @@ typedef struct Grid
     Cell12 *cells;
     u8 unk38[0x5C - 0x38];
     s16 *unk5C;
-    u8 unk60[0x7C - 0x60];
+    u8 unk60[0x68 - 0x60];
+    s32 unk68;
+    s32 unk6C;
+    s32 unk70;
+    u8 unk74[0x7C - 0x74];
     s32 unk7C;
     u8 unk80[0x9C - 0x80];
     s32 unk9C;

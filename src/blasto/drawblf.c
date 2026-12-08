@@ -834,7 +834,122 @@ void func_8006A0E4(BgColor c)
 }
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006A110);
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006ADDC);
+#ifdef NON_MATCHING
+void func_8006B390(s32 all, Grid *g)
+{
+    s32 px;
+    s32 py;
+    s32 x0;
+    s32 x1;
+    s32 y0;
+    s32 y1;
+    s32 x;
+    s32 y;
+    s32 cx;
+    s32 cy;
+    BlfFlag *f;
+    BlfItem *o;
+    s32 dx;
+    s32 dy;
+    s32 r;
+    u8 *body;
+    u8 k;
+
+    y1 = 0;
+    if (func_8003B5DC((s32)g) == 0)
+    {
+        return;
+    }
+    body = D_800CDC9C->unk54;
+    px = (*(s32 *)(body + 0x1F4) + g->unk68 - g->dims[3]) / g->dims[6];
+    py = (*(s32 *)(body + 0x1FC) + g->unk70 - g->dims[5]) / g->dims[8];
+    x0 = px - 5;
+    y0 = py - 5;
+    if (all)
+    {
+        x0 = y0 = y1;
+        x1 = g->dims[0];
+        y1 = g->dims[2];
+    }
+    else
+    {
+        x1 = px + 5;
+        y1 = py + 5;
+        if (g->dims[0] < x1)
+        {
+            x1 = g->dims[0];
+        }
+        if (g->dims[2] < y1)
+        {
+            y1 = g->dims[2];
+        }
+        if (x0 < 0)
+        {
+            x0 = 0;
+        }
+        if (y0 < 0)
+        {
+            y0 = 0;
+        }
+    }
+    y = y0;
+    cy = g->dims[5] + g->dims[8] * y;
+    for (; y < y1; y++, cy += g->dims[8])
+    {
+        x = x0;
+        f = (BlfFlag *)g->flags + y * g->dims[0] + x;
+        cx = g->dims[3] + g->dims[6] * x;
+        for (; x < x1; x++, cx += g->dims[6], f++)
+        {
+            o = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
+            if (o == NULL)
+            {
+                continue;
+            }
+            if (o->x != -1 && o->y != -1 && (o->x != x || o->y != y))
+            {
+                if (func_80069F2C(o, 0x15, g, 0) == 0)
+                {
+                    continue;
+                }
+            }
+            if (f->b[3] == 0)
+            {
+                continue;
+            }
+            k = f->b[3];
+            if ((k == 9 || k == 7) && all)
+            {
+                D_800CD074--;
+            }
+            if (all)
+            {
+                func_80069CD8(o, 0xE, g, 0);
+                continue;
+            }
+            dx = cx - (*(s32 *)(D_800CDC9C->unk54 + 0x1F4) + g->unk68) + g->dims[6] / 2;
+            dx = (dx < 0 ? -dx : dx) - g->dims[6];
+            dy = cy - (*(s32 *)(D_800CDC9C->unk54 + 0x1FC) + g->unk70) + g->dims[8] / 2;
+            r = D_800CDC9C->unkA8;
+            if (dy < 0)
+            {
+                dy = -dy;
+            }
+            dy -= g->dims[8];
+            if (dx >= r || dy >= r)
+            {
+                func_80069F2C(o, 5, g, 0);
+            }
+            else if (r * r < dx * dx + dy * dy)
+            {
+                func_80069F2C(o, 6, g, 0);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B390);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B7A0);
 
 s32 func_8006C9FC(void)
