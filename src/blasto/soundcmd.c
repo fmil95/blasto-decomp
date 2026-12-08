@@ -26,6 +26,8 @@ s32 D_800CD804;
 
 s32 D_800CD6F0;
 
+s32 D_800CD758;
+
 void func_80098ED4(s32 a, s32 b)
 {
     s32 s0;
@@ -218,7 +220,146 @@ s32 func_80099640(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_80099670);
+#define NAME(o) (*(char **)((u8 *)(o) + 0x64) + 0x1C)
+void func_80099670(s32 a, Hdr16 *o)
+{
+    s32 n;
+    s32 m;
+
+    if (D_800CDC9C->unk90 == 4)
+    {
+        return;
+    }
+    if (D_800CD6E0 > D_800CDC9C->frame && (u32)(a + 4) >= 2)
+    {
+        return;
+    }
+    m = *(s32 *)((u8 *)o + 0x110);
+    D_800CD6DC = 0;
+    n = 0;
+    if (m != 2 && !(*(s32 *)((u8 *)o + 0xC8) & 0x200))
+    {
+        return;
+    }
+    func_8009B3A0();
+    if ((u32)(a + 4) >= 2 && strcmp(NAME(o), D_800CD764) == 0)
+    {
+        return;
+    }
+    switch (a)
+    {
+        case -3:
+            if (strncmp(NAME(o), D_800CD76C, 4) == 0 || strcmp(NAME(o), D_800CD774) == 0 ||
+                strncmp(NAME(o), D_800CD77C, 4) == 0)
+            {
+                n = 0x3F;
+            }
+            else if (strncmp(NAME(o), D_800CD784, 4) == 0)
+            {
+                n = 0xF;
+            }
+        case -4:
+            if (strncmp(NAME(o), D_800CD76C, 4) == 0 || strcmp(NAME(o), D_800CD774) == 0 ||
+                strncmp(NAME(o), D_800CD77C, 4) == 0)
+            {
+                func_80078480(1, 0x6D646C67, D_800C4A44, 0x11, D_800CD748, n, 1, 0, *(s32 *)((u8 *)o + 0x1F4),
+                              *(s32 *)((u8 *)o + 0x1F8), *(s32 *)((u8 *)o + 0x1FC), 0x7F, 0);
+            }
+            else if (strncmp(NAME(o), D_800CD78C, 3) == 0)
+            {
+                func_80078480(1, 0x6D646C67, D_800C4A68, 7, D_800CD74C, n, 1, 0, *(s32 *)((u8 *)o + 0x1F4),
+                              *(s32 *)((u8 *)o + 0x1F8), *(s32 *)((u8 *)o + 0x1FC), 0x64, 0);
+            }
+            else if (strncmp(NAME(o), D_800CD790, 4) == 0)
+            {
+                func_80078480(1, 0x6D646C67, D_800C4A78, 0xB, D_800CD750, n, 1, 0, *(s32 *)((u8 *)o + 0x1F4),
+                              *(s32 *)((u8 *)o + 0x1F8), *(s32 *)((u8 *)o + 0x1FC), 0x6E, 0);
+            }
+            else if (strncmp(NAME(o), D_800CD784, 4) == 0)
+            {
+                func_80078480(1, 0x6D646C67, D_800C4A90, 0xB, D_800CD754, n, 1, 0, *(s32 *)((u8 *)o + 0x1F4),
+                              *(s32 *)((u8 *)o + 0x1F8), *(s32 *)((u8 *)o + 0x1FC), 0x78, 0);
+            }
+            return;
+        case -2:
+            func_80078480(D_800CD12C < 2 ? 4 : 9, 0x6D646C67, D_800C4A2C, 0xB, D_800CD738, 0, 0, 1, 0, 0, 0, 0x7F, 0);
+            return;
+        case -5:
+            if (D_800CD758 == 7)
+            {
+                return;
+            }
+            func_80078480(0x14, 0x6D646C67, D_800CD75C, 3, &D_800CD758, 0, 0, 1, 0, 0, 0, 0x7F, 0);
+            return;
+        case 3:
+            if (strncmp(NAME(o), D_800CD798, 4) == 0 || strncmp(NAME(o), D_800CD7A0, 3) == 0 ||
+                strcmp(NAME(o), D_800CD7A4) == 0 || strncmp(NAME(o), D_800CD7AC, 4) == 0 ||
+                strncmp(NAME(o), D_800CD7B4, 4) == 0)
+            {
+                n = 3;
+            }
+            func_80078480(D_800CD12C < 2 ? 4 : 8, 0x6D646C67, D_800CD740, 4, D_800CD73C, n, 0, 1, 0, 0, 0, 0x7F, 0);
+            return;
+        case 6:
+            n = 3;
+            if (strncmp(NAME(o), D_800CD798, 4) == 0 || strcmp(NAME(o), D_800CD7A4) == 0 ||
+                strncmp(NAME(o), D_800CD7B4, 4) == 0)
+            {
+                n = 4;
+            }
+            else if (strcmp(NAME(o), D_800CD7A0) == 0 || strncmp(NAME(o), D_800CD7AC, 4) == 0)
+            {
+                n = 5;
+            }
+            if (D_800CD12C < 2)
+            {
+                if (n != 0)
+                {
+                    n = D_800C4A14[n];
+                }
+                func_80078480(4, 0x6D646C67, D_800C4A04, 0xA, D_800CD734, n, 0, 1, 0, 0, 0, 0x7F, 0);
+            }
+            else
+            {
+                if (n != 0)
+                {
+                    n = D_800C49EC[n];
+                }
+                func_80078480(8, 0x6D646C67, D_800C49DC, 0xA, D_800CD730, n, 0, 1, 0, 0, 0, 0x7F, 0);
+            }
+            return;
+        default:
+            if (strncmp(NAME(o), D_800CD798, 4) == 0 || strncmp(NAME(o), D_800CD7BC, 4) == 0 ||
+                strncmp(NAME(o), D_800CD7B4, 4) == 0)
+            {
+                n = 1;
+            }
+            else if (strcmp(NAME(o), D_800CD7A0) == 0 || strncmp(NAME(o), D_800CD7C4, 4) == 0 ||
+                     strcmp(NAME(o), D_800CD7CC) == 0 || strcmp(NAME(o), D_800CD784) == 0 ||
+                     strncmp(NAME(o), D_800CD7AC, 4) == 0)
+            {
+                n = 2;
+            }
+            if (D_800CD12C < 2)
+            {
+                if (n != 0)
+                {
+                    n = D_800C4A14[n];
+                }
+                func_80078480(4, 0x6D646C67, D_800C4A04, 0xA, D_800CD734, n, 0, 1, 0, 0, 0, 0x7F, 0);
+            }
+            else
+            {
+                if (n != 0)
+                {
+                    n = D_800C49EC[n];
+                }
+                func_80078480(8, 0x6D646C67, D_800C49DC, 0xA, D_800CD730, n, 0, 1, 0, 0, 0, 0x7F, 0);
+            }
+            return;
+    }
+}
+#undef NAME
 
 void func_80099DF8(void)
 {

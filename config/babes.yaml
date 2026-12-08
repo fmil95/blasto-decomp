@@ -71,7 +71,7 @@ segments:
       - [0x1DA4, .rodata, blasto/actordraw]
       - [0x1E68, rodata, rodata_1E68]
       - [0x20E4, .rodata, blasto/soundcmd]
-      - [0x2140, rodata, rodata_2140]
+      - [0x2174, rodata, rodata_2174]
       - [0x2678, .rodata, blasto/text]
       - [0x27F0, rodata, rodata_27F0]
       - [0x3BD4, asm, babes/main]    # differs from BLASTO.EXE (debug code removed)
