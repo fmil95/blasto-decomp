@@ -830,7 +830,147 @@ void func_800A0194(void)
 {
 }
 
+#ifdef NON_MATCHING
+SaveBuf *D_800CDB6C;
+u8 D_800CD977;
+extern char D_80036644[];
+extern char D_80036650[];
+extern char D_80036674[];
+extern s32 func_8009D484();
+extern void func_8009D500();
+extern s16 func_8009D80C();
+
+void func_800A019C(s32 port, s8 *mode)
+{
+    u8 m;
+    s16 st;
+    s16 r;
+    s32 other;
+    CardDirEntry *e;
+    SlotStat *slot;
+    s16 i;
+    SaveBuf *b;
+    struct SaveHeader *h;
+
+    m = 0x10;
+    if (D_800CDBA8 < 0)
+    {
+        D_800CDBA8 = 0x14;
+        r = func_8009D408();
+        if (r < 0)
+        {
+            *mode = 2;
+            if (D_800CD977 == 0)
+            {
+                func_8009BD9C(D_800CDB6C);
+                D_800CD977 = 1;
+            }
+            D_8001002C = 0;
+            return;
+        }
+        if (r == -3)
+        {
+            func_8009D500(port);
+            m = 0;
+        }
+        other = port ^ 0x10;
+        r = func_8009D484(other);
+        if (r == -3)
+        {
+            func_8009D500(other);
+            m = 0;
+        }
+        if (m == 0)
+        {
+            func_8009E2B8(port, (s8 *)&m, &st);
+            D_800CDB90 = 1;
+        }
+    }
+    e = &D_801F3968[D_801FB4E0[0]];
+    i = port != 0;
+    slot = &D_800CDBF0[i];
+    if (D_800CDCB4 == 0)
+    {
+        if (slot->pad1 <= 0)
+        {
+            *mode = 7;
+            D_800CDBE8 = 1;
+            if (D_800CD977 == 0)
+            {
+                func_8009BD9C(D_800CDB6C);
+                D_800CD977 = 1;
+            }
+            return;
+        }
+    }
+    else
+    {
+        if (D_800CD977 != 0)
+        {
+            D_800CDB6C = func_8009BD2C(e->unk18, 0, 1);
+            func_800A0E5C();
+            func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 7, D_800CD930);
+            func_800A0E5C();
+            func_800A0E5C();
+            if (func_8009D80C(e, D_800CDB6C, e->unk18, port) < 0)
+            {
+                *mode = 1;
+                func_8009BD9C(D_800CDB6C);
+                return;
+            }
+            D_800CD977 = 0;
+        }
+        b = D_800CDB6C;
+        h = (struct SaveHeader *)((u8 *)b + 0x22C);
+        if (b->unk204 > 0)
+        {
+            *mode = 0xB;
+            D_800CDB78 = h;
+            D_800CD977 = 1;
+            D_800CDB74 = D_800CDB6C;
+            return;
+        }
+    }
+    if (D_800CD954 == 0)
+    {
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 6, D_80036644, D_800C4BA4 + D_800CDEB4 * 17);
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 8, D_80036650);
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 10, D_80036674);
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 11, D_800CD940);
+    }
+    D_800CDB90 = 0;
+    if (func_80061190(0, 0x40) != 0 || D_800CD954 != 0)
+    {
+        func_80073464(func_8007798C(), 0, -2, -2);
+        func_800A0E5C();
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 7, D_800CD93C);
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 8, D_800CD974, D_800CD94C);
+        func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 9, D_800CD974, D_800CD950);
+        func_800A0E5C();
+        *mode = 0xA;
+        if (D_800CD977 == 0)
+        {
+            func_8009BD9C(D_800CDB6C);
+        }
+        D_800CD977 = 1;
+        return;
+    }
+    func_80061190(0, 0x80);
+    if (func_80061190(0, 0x10) != 0)
+    {
+        func_80073464(func_8007798C(), 0, -2, -2);
+        *mode = 0xD;
+        if (D_800CD977 == 0)
+        {
+            func_8009BD9C(D_800CDB6C);
+            D_800CD977 = 1;
+        }
+        D_800CDB90 = 1;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/cardai", func_800A019C);
+#endif
 
 u8 func_800A0614(u8 *buf, SaveHeader *hdr)
 {
