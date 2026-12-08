@@ -9,7 +9,8 @@
 #include "psyq.h"
 #include "scriptapi.h"
 
-extern void func_8003FBF8(void *a, s32 b);
+struct DObj;
+extern void func_8003FBF8(struct DObj *a, s32 b);
 
 extern u8 *D_800CDC64;
 
