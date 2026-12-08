@@ -38,7 +38,129 @@ s32 D_800CD150;
 
 s32 D_800CDE38;
 
-INCLUDE_ASM(BLASTO_ASM "/audio", func_800766C0);
+s32 D_800CD16C;
+
+s32 D_800CD170;
+
+s32 D_800CDAD0;
+
+s32 D_800CDE34;
+
+s32 D_800CDD9C;
+
+void func_800766C0(u8 *data, s32 *arg)
+{
+    char name[0x40];
+    char path[0x40];
+    s32 state;
+    s32 *base;
+    s32 *q;
+    s32 size;
+    s32 slot;
+
+    state = arg[0];
+    if (data != 0)
+    {
+        base = (s32 *)(data + arg[5]);
+    }
+    else
+    {
+        base = 0;
+    }
+    func_8003C8CC(D_800CCE08, (s32)arg);
+    switch (state)
+    {
+        case 0:
+            func_80079460(D_801F20AC[D_800CDE34], D_800CD174, name);
+            sprintf(path, D_800CD17C, D_80035530, name);
+            size = func_80052C10(path);
+            func_80079460(D_801F20AC[D_800CDE34], D_800CD184, name);
+            sprintf(path, D_800CD17C, D_80035530, name);
+            D_800CD16C = D_800CDE34;
+            size += func_80052C10(path);
+            D_800CD170 = 0;
+            D_800CDAD0 = func_800989D0(path);
+            func_800526D0((s32)path, (void (*)(s32, s32))func_80076BF8, 1, size + 0x400);
+            break;
+        case 1:
+            if (base == 0)
+            {
+                func_8009BF14(D_80035540);
+                D_800CDE34--;
+                break;
+            }
+            func_80079460(D_801F20AC[D_800CDE34], D_800CD184, name);
+            sprintf(path, D_800CD17C, D_80035530, name);
+            q = base + (func_800989D0(path) - D_800CDAD0) / 4;
+            if (strncmp(name, D_800CD188, 2) == 0 || strncmp(name, D_800CD18C, 2) == 0)
+            {
+                D_800C1598[0] = (s32)func_8003C85C(D_800CDD9C);
+            }
+            else
+            {
+                D_800C1598[0] = func_8009BD2C(func_80052C10(path), 0, 1);
+            }
+            func_8009BC28((void *)D_800C1598[0], q, func_80052C10(path));
+            func_80079460(D_801F20AC[D_800CDE34], D_800CD174, name);
+            sprintf(path, D_800CD17C, D_80035530, name);
+            q = base + (func_800989D0(path) - D_800CDAD0) / 4;
+            D_800C159C = data;
+            slot = func_800793E0();
+            func_8007132C((s32)func_80076BF8, 0, 3);
+            D_800C1554[slot] = (s32 *)func_80070F90((Bank *)D_800C1598[0], (u8 *)q);
+            break;
+        case 3:
+            func_8009BD9C(D_800C159C);
+            D_800CDE34--;
+            break;
+        case 4:
+            if (base == 0)
+            {
+                func_8009BF14(D_8003556C);
+            }
+            else
+            {
+                D_800CDC58[D_800CD170] = (s32)func_80071340((SoundFile *)base);
+            }
+            D_800CD170++;
+            break;
+    }
+    if (D_800CD16C != D_800CDE34 && D_800CDE34 > 0)
+    {
+        func_80076BF8(0, 0);
+    }
+    if (D_800CDE34 == 0)
+    {
+        if (D_800CD170 < 2 && D_800CDC58[D_800CD170] == 0)
+        {
+            func_80052780(D_800CD154[D_800CD170], func_80076BF8, (void *)4, 0, D_800CD190, 0x1B1, 0, 0, 0);
+        }
+        else
+        {
+            D_800CD164 = D_800C1594[0];
+            func_80071508(D_800C15F4[D_800C1594[0]][1], D_800C15F4[D_800C1594[0]][2]);
+            if (D_800C1594[0] == 1)
+            {
+                SsSetSerialAttr(0, 1, 0);
+            }
+            else
+            {
+                SsSetSerialAttr(0, 1, 1);
+            }
+            D_800C1590 = 0;
+            if (D_800C15A4 != 0)
+            {
+                D_800C15A4 = 0;
+                func_8007629C(D_800C15A8);
+                func_8009B3A0();
+            }
+            else if (D_800CD15C != 0)
+            {
+                func_80076D74(D_800CD15C);
+            }
+        }
+    }
+}
 
 void func_80076BF8(s32 a, s32 b)
 {

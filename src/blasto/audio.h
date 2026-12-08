@@ -124,7 +124,7 @@ void func_80075500(s16, s16);
 
 void func_800529D8(void *, s32, s32);
 
-void func_800766C0(void);
+void func_800766C0(u8 *data, s32 *arg);
 
 void func_80076F54(void);
 
@@ -262,5 +262,20 @@ extern u8 D_801F28D8[];
 extern void func_8009A4B0();
 extern void func_80097F9C(void);
 extern s32 func_80097FE0(void);
+
+extern s32 D_801F20AC[];
+extern char D_800CD174[];
+extern char D_800CD190[];
+extern char D_80035540[];
+extern char D_8003556C[];
+extern s32 D_800C1598[];
+extern u8 *D_800C159C;
+extern s32 D_800CDC58[];
+extern char *D_800CD154[];
+extern s32 D_800C1594[];
+extern s32 D_800C15A4;
+extern s32 D_800C15A8;
+void func_80071508(s32 a, s32 b);
+Bank *func_80070F90(Bank *bank, u8 *data);
 
 #endif /* AUDIO_H */

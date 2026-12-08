@@ -136,9 +136,9 @@ s16 func_80070F84(void)
     return D_800CD0C0;
 }
 
-void func_80070F90(Bank *bank, u8 *data)
+Bank *func_80070F90(Bank *bank, u8 *data)
 {
-    func_80071038(bank, data, 0);
+    return func_80071038(bank, data, 0);
 }
 
 Bank *func_80070FB0(Bank *bank, u8 *addr, u32 size)

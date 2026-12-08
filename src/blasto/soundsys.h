@@ -42,7 +42,7 @@ s32 func_80070C18(s32 flag);
 void func_80070DB8(void);
 void func_80070F40(s16 mode);
 s16 func_80070F84(void);
-void func_80070F90(Bank *bank, u8 *data);
+Bank *func_80070F90(Bank *bank, u8 *data);
 Bank *func_80070FB0(Bank *bank, u8 *addr, u32 size);
 s16 func_800712D0(void);
 void func_8007132C(s32 a, s32 b, s32 c);
