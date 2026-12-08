@@ -426,32 +426,6 @@ void func_800A567C(Image *img)
     }
 }
 
-typedef struct SaveNode
-{
-    struct SaveNode *next;
-    u8 unk4[0x14 - 0x4];
-    s32 unk14;
-} SaveNode;
-
-typedef struct SaveList
-{
-    s32 count;
-    SaveNode *head;
-} SaveList;
-
-typedef struct SaveSrc
-{
-    u8 unk0[0x20];
-    Dim *unk20;
-    u8 unk24[0x3C - 0x24];
-    SaveList *unk3C;
-    u8 unk40[0x50 - 0x40];
-    u8 *unk50;
-    u8 *unk54;
-    u8 unk58[0x78 - 0x58];
-    s32 unk78;
-} SaveSrc;
-
 s32 D_800CDA40;
 s32 D_800CDA44;
 s32 D_800CDA48;

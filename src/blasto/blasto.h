@@ -178,7 +178,17 @@ typedef struct Hdr16
 
 typedef struct Inner
 {
-    u8 unk0[0x3E4];
+    u8 unk0[0x60];
+    s32 unk60;
+    u8 unk64[0x1F4 - 0x64];
+    s32 unk1F4;
+    s32 unk1F8;
+    s32 unk1FC;
+    u8 unk200[0x23C - 0x200];
+    SVECTOR unk23C;
+    u8 unk244[0x364 - 0x244];
+    s32 unk364;
+    u8 unk368[0x3E4 - 0x368];
     s16 unk3E4;
 } Inner;
 

@@ -23,6 +23,36 @@ typedef struct Node
     void *unk64;
 } Node;
 
+typedef struct SaveNode
+{
+    struct SaveNode *next;
+    u8 unk4[0x14 - 0x4];
+    s32 unk14;
+} SaveNode;
+
+typedef struct SaveList
+{
+    s32 count;
+    SaveNode *head;
+} SaveList;
+
+typedef struct SaveSrc
+{
+    u8 unk0[0x20];
+    struct Dim *unk20;
+    u8 unk24[0x3C - 0x24];
+    SaveList *unk3C;
+    u8 unk40[0x50 - 0x40];
+    u8 *unk50;
+    u8 *unk54;
+    u8 unk58[0x68 - 0x58];
+    s32 unk68;
+    s32 unk6C;
+    s32 unk70;
+    u8 unk74[0x78 - 0x74];
+    s32 unk78;
+} SaveSrc;
+
 typedef struct Outer
 {
     u8 unk0[0x48];
@@ -59,7 +89,9 @@ typedef struct Outer
     u8 unk430[0x40];
     u8 unk470[0x480 - 0x470];
     s32 unk480;
-    u8 unk484[0x4E2 - 0x484];
+    u8 unk484[0x488 - 0x484];
+    SaveSrc *unk488;
+    u8 unk48C[0x4E2 - 0x48C];
     s16 unk4E2;
 } Outer;
 
@@ -133,7 +165,8 @@ extern s32 D_80010108;
 /* Saved-game record at 0x80010100, restored by func_800A617C. */
 typedef struct SaveObj
 {
-    /* 0x0 */ u8 unk0[8];
+    /* 0x0 */ s32 unk0;
+    /* 0x4 */ s32 unk4;
     /* 0x8 */ s16 unk8;
     /* 0xA */ s16 unkA;
     /* 0xC */ s32 unkC;
