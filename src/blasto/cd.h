@@ -220,6 +220,8 @@ typedef struct Ctx
     /* 0x2E0 */ s32 unk2E0;
     /* 0x2E4 */ u8 unk2E4[0x310 - 0x2E4];
     /* 0x310 */ s32 unk310;
+    /* 0x314 */ u8 unk314[0x328 - 0x314];
+    /* 0x328 */ s32 unk328;
 } Ctx;
 
 register Script *script asm("s7");
@@ -264,6 +266,14 @@ s32 func_800513FC(char *name);
 void func_80051440(char *file, s32 line, char *func);
 void func_800520AC(s32 a);
 void func_80051E0C(u8 status, u8 *result);
+void func_800525E4(u8 *a, s32 b, s32 c);
+void func_80051488(void);
+void func_80051628(void);
+s32 func_80097FE0(void);
+s32 func_80097FEC(void);
+void func_80052188(void);
+extern s32 D_800CCE68;
+extern s32 D_800CCE30;
 void func_800524A0(u8 status, u8 *result);
 void func_80052520(s32 a);
 void func_800526D0(s32 a, void (*fn)(s32, s32), s32 b, s32 c);

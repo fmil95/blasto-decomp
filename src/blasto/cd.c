@@ -20,6 +20,10 @@ s32 D_800CCE00;
 
 s32 D_800CCDFC;
 
+s32 D_800CCE68;
+
+s32 D_800CCE30;
+
 s32 D_800CDC2C;
 
 s32 D_800CCE04;
@@ -188,7 +192,113 @@ void func_80051628(void)
     D_800CCE28 = 0;
     D_800CCE34->unk28 = 0;
 }
-INCLUDE_ASM(BLASTO_ASM "/cd", func_800516DC);
+void func_800516DC(s32 a)
+{
+    u8 unused[0x40];
+    u8 res[8];
+    CdlLOC loc;
+    Node *n;
+
+    for (n = D_800CCE34; n != NULL; n = n->next)
+    {
+    }
+    if (D_800CCE28 != 0)
+    {
+        func_80051628();
+    }
+    if (func_80097FE0() && D_800CDC9C->unk60 - D_800CCE68 < 900)
+    {
+        goto reset;
+    }
+    if (func_80097FEC() && D_800CCE34 != NULL)
+    {
+        if (func_80097FE0() && D_800CDC9C->unk328 != 0)
+        {
+            return;
+        }
+        func_80097E00();
+reset:
+        D_800CCE38 = -1;
+        D_800CCE3C = -1;
+        return;
+    }
+    D_800CCE68 = D_800CDC9C->unk60;
+    for (;;)
+    {
+        if (D_800CCE34 == NULL)
+        {
+            return;
+        }
+        if (D_800CCE34->unk28 == 0 && D_800CCE34->unk4 == 2)
+        {
+            for (;;)
+            {
+                if (D_800CCE34 == NULL)
+                {
+                    return;
+                }
+                if (D_800CCE34->unk18 == 0)
+                {
+                    break;
+                }
+                if (((s32(*)(s32, s32))D_800CCE34->unk18)(D_800CCE34->unk30, D_800CCE34->unk24) == 0)
+                {
+                    break;
+                }
+                func_80051488();
+            }
+        }
+        if (D_800CCE34->unk28 == 1)
+        {
+            return;
+        }
+        if (D_800CCE34->unk28 != 2)
+        {
+            break;
+        }
+        if (D_800CCE34->unk44 != 0)
+        {
+            func_800512E8(&D_800CCE34->unk8);
+        }
+        func_80051488();
+    }
+    if (D_800CCE34->unk28 == 0 && D_800CCE34->unk4 == 2 && D_800CDC9C->unk60 >= 0x15 && !func_80052BB8() &&
+        !func_80052C6C() && func_8009B56C() <= 0xFDE7)
+    {
+        return;
+    }
+    D_800CCE34->unk28 = 1;
+    switch (D_800CCE34->unk4)
+    {
+        default:
+            D_800CCE30 = 1;
+            D_800CCE34->unk28 = 2;
+            func_800516DC(0);
+            return;
+        case 5:
+        case 6:
+        case 7:
+            if (CdSync(1, res) == CdlComplete)
+            {
+                func_80052188();
+                return;
+            }
+            break;
+        case 2:
+            func_800525E4((u8 *)D_800CCE34->unk8, D_800CCE34->unkC, 1);
+            return;
+        case 4:
+            if (CdSync(1, res) == CdlComplete)
+            {
+                CdSyncCallback((CdlCB)func_800524A0);
+                CdIntToPos(D_800CCE38, &loc);
+                CdControl(CdlSeekL, (u_char *)&loc, res);
+                return;
+            }
+            break;
+    }
+    D_800CCE34->unk28 = 0;
+}
 Node *func_80051A1C(s32 a, s32 b, s32 c, s32 size, s32 e, s32 f, s32 g, s32 buf, s32 cur, s32 h, s32 i, s32 j, s32 k,
                     s32 l, s32 align)
 {
@@ -565,7 +675,7 @@ void func_80052520(s32 a)
     CdSyncCallback(0);
 }
 
-void func_800525E4(u8 *a, s32 b)
+void func_800525E4(u8 *a, s32 b, s32 c)
 {
     u8 res[8];
     CdlLOC loc;
