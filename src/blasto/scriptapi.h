@@ -47,6 +47,13 @@ struct Script
     /* 0x48 */ u32 flags;
 };
 
+typedef struct ScriptFlagBits
+{
+    s32 b0 : 1;
+    s32 b1 : 1;
+    s32 rest : 30;
+} ScriptFlagBits;
+
 register Script *script asm("s7");
 
 typedef struct ScriptArg

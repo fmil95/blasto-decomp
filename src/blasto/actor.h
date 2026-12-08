@@ -251,4 +251,17 @@ extern void func_80078260();
 extern void func_80073464();
 extern void func_80083C44();
 
+extern s16 D_800CDD5A;
+extern s16 D_800CDD5C;
+extern u16 D_800CDD42;
+extern s16 D_800CDD44;
+extern s32 D_801F72F0;
+extern s32 D_801F8600;
+extern s32 D_800D4168;
+extern s32 D_800D416C;
+extern s32 D_800D4170;
+extern s32 D_801F20A4;
+extern s32 D_801F20A8;
+s32 csqrt(s32 a);
+
 #endif /* ACTOR_H */

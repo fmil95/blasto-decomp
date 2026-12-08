@@ -551,7 +551,60 @@ void func_80041EC0(s16 *d, s16 *a, s16 *b, s32 t)
     d[2] = func_80041D28(a[2], b[2], t);
 }
 
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80041F44);
+s16 D_800CDD58;
+s16 D_800CDD40;
+s32 D_800CCD34;
+
+void func_80041F44(u8 *p)
+{
+    s32 d;
+    s32 dx;
+    s32 dz;
+    s32 t;
+    u16 v;
+
+    D_801F72F0 = *(s32 *)((u8 *)D_800CDC9C + 0x4B4);
+    D_801F8600 = *(s32 *)((u8 *)D_800CDC9C + 0x4B8);
+    D_800CDD58 = 0;
+    D_800CDD5C = 0;
+    if (*(s32 *)(*(u8 **)((u8 *)D_800CDC9C + 0x54) + 0x298) != 0x20)
+    {
+        if (*(s32 *)((u8 *)D_800CDC9C + 0x4C4) != 0)
+        {
+            v = *(u16 *)(*(u8 **)(p + 0x2C) + 0x23E);
+        }
+        else
+        {
+            v = D_800CCD34;
+        }
+        D_800CDD42 = D_800CDD5A = v;
+        D_800CDD44 = D_800CDD5C = *(u16 *)(*(u8 **)(p + 0x2C) + 0x240);
+        dx = *(s32 *)(p + 0x1F4) - D_800D4168;
+        dz = *(s32 *)(p + 0x1FC) - D_800D4170;
+        d = csqrt((dx * dx + dz * dz) >> 12);
+        D_800CDD40 = (0x1800 - func_80041C48(D_800D416C - *(s32 *)(p + 0x1F8), d + 0x4B0)) & 0xFFF;
+        D_800CDD40 = (D_800CDD40 + *(s32 *)((u8 *)D_800CDC9C + 0x4A4) - 0x92) & 0xFFF;
+        t = abs(D_801F20A8 * 2000 / 4096);
+        if (d < t)
+        {
+            D_801F20A4 = func_80041D04(D_801F20A4, *(s32 *)((u8 *)D_800CDC9C + 0x4AC) - (t - d), 0x200);
+        }
+    }
+    else
+    {
+        if (*(s32 *)((u8 *)D_800CDC9C + 0x4C4) != 0)
+        {
+            v = *(u16 *)(*(u8 **)(p + 0x2C) + 0x23E);
+        }
+        else
+        {
+            v = D_800CCD34;
+        }
+        D_800CDD42 = D_800CDD5A = v;
+        D_801F20A8 = -0x5B8;
+    }
+    D_800CDD42 = D_800CDD5A = (D_800CDD42 + *(s32 *)((u8 *)D_800CDC9C + 0x4A8)) & 0xFFF;
+}
 
 void func_80042174(Act *p)
 {

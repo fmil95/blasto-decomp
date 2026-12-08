@@ -191,42 +191,25 @@ void func_80053A98(void)
 {
 }
 
-#ifdef NON_MATCHING
-typedef struct LoadState
-{
-    s32 unk0;
-    s32 unk4;
-    s32 unk8;
-    s32 state;
-} LoadState;
-
-typedef struct LoadCmd
-{
-    u8 *obj;
-    s32 unk4;
-    s32 unk8;
-    s32 unkC;
-    s32 unk10;
-    s32 offset;
-} LoadCmd;
-
 void func_80053AA0(u8 *buf, LoadCmd *cmd, LoadState *st)
 {
     u8 *e;
     s32 off = cmd->offset;
+    LoadCmd *c;
     u8 *r;
 
+    c = cmd;
     if (cmd->obj == NULL)
     {
         if (st->state == 0)
         {
             func_8009BD9C(buf);
-            func_8003C8CC(D_800CCE08, cmd);
+            func_8003C8CC(D_800CCE08, c);
             D_800CCE0C--;
         }
         return;
     }
-    e = cmd->obj;
+    e = c->obj;
     if (buf == NULL)
     {
         e[9] = 3;
@@ -251,12 +234,9 @@ void func_80053AA0(u8 *buf, LoadCmd *cmd, LoadState *st)
     }
     e[9] = 2;
     st->state = 2;
-    cmd->obj = NULL;
+    c->obj = NULL;
     D_800CCE0C++;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80053AA0);
-#endif
 void func_80053BF0(s32 a, s32 *b)
 {
     b[5] = 0;
@@ -447,19 +427,21 @@ s32 owner;
     }
     return 0;
 }
-#ifdef NON_MATCHING
-/* Sound volume callback: louder the closer pos is to the player. Only the
- * register allocation differs. */
 s32 func_800542FC(s32 unused, s32 *pos)
 {
     Body *pl = D_800CDC9C->unk54;
-    s32 dx = abs(pos[2] - pl->unk1F4);
-    s32 dz = abs(pos[4] - pl->unk1FC);
+    s32 dx;
+    s32 dz;
     s32 d;
 
+    dx = pos[2] - pl->unk1F4;
+    dx = abs(dx);
+    dz = pos[4] - pl->unk1FC;
+    dz = abs(dz);
     if (dx < 0x59D9 && dz < 0x59D9)
     {
-        d = (dz * dz + dx * dx) >> 24;
+        d = dz * dz + dx * dx;
+        d >>= 24;
         if (d < 7)
         {
             return 0x1F43 - d;
@@ -467,9 +449,6 @@ s32 func_800542FC(s32 unused, s32 *pos)
     }
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800542FC);
-#endif
 
 s32 func_80054390(Handle *h, LinkLv *lv)
 {

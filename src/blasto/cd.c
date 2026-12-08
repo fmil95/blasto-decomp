@@ -451,7 +451,72 @@ s32 func_80052CAC(u8 *a)
     return 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/cd", func_80052DB4);
+void func_80052DB4(u8 *data, LoadReq *req, LoadJob *job)
+{
+    void (*fn)();
+    u8 *owner;
+    u8 *ent;
+    s32 offset;
+    char *name;
+    s32 tag;
+
+    if (req == 0)
+    {
+        if (job->unkC == 0)
+        {
+            func_8009BD9C(data);
+            D_800CCE0C--;
+        }
+        return;
+    }
+    name = req->name;
+    owner = req->owner;
+    fn = req->fn;
+    tag = req->tag;
+    offset = req->offset;
+    if (func_8003DEC4(name) != 0)
+    {
+        func_80063528(owner, 1, 0);
+        goto fail;
+    }
+    ent = func_80054A9C(name);
+    if (D_800CCE0C != 0)
+    {
+        job->unkC = 1;
+        return;
+    }
+    func_8003C8CC(D_800CCE08, req);
+    if (ent != 0)
+    {
+        ent[9] = 2;
+    }
+    if (func_80052CAC(owner) != 0 && owner[0x13] == tag)
+    {
+        fn(data + offset, name);
+        func_80063528(owner, 1, 0);
+        job->unkC = 2;
+        job->unk8 = 0;
+    }
+    else
+    {
+        if (ent != 0)
+        {
+            ent[9] = 0;
+        }
+fail:
+        do
+        {
+            func_8009BD9C(data);
+            func_8009BD9C(name);
+            owner[0x13] = 0;
+        } while (0);
+        return;
+    }
+    D_800CCE0C++;
+    owner[0x13] = 0;
+    func_8009BD9C(name);
+    job->unk8 = 0;
+}
 INCLUDE_ASM(BLASTO_ASM "/cd", func_80052F70);
 extern void func_8009BEA4(char *a);
 

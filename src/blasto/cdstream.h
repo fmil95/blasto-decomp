@@ -58,4 +58,19 @@ void func_8009836C(s32 cmd, s32 a1);
 s32 func_80098784(void);
 s32 func_800987AC(void);
 
+typedef struct StreamCue
+{
+    s32 id;
+    s32 unk4;
+    s32 unk8;
+} StreamCue;
+extern StreamCue *D_800CDE88;
+extern s32 D_800CDCB0;
+extern s32 D_800C1578;
+extern s16 D_800C15F4[][40];
+void func_8009B3A0(void);
+void func_80063528();
+void func_800713AC();
+void func_800983BC(s32 id, s32 b);
+
 #endif /* CDSTREAM_H */

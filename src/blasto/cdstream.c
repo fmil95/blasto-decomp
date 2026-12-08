@@ -6,6 +6,8 @@
 #include "asmpath.h"
 #include "cdstream.h"
 
+s32 D_800CD6C4;
+
 s32 D_800CD6B4;
 
 s32 D_800CD6B0;
@@ -267,7 +269,38 @@ void func_8009836C(s32 cmd, s32 a1)
     D_800CD6B0 = 1;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/cdstream", func_800983BC);
+void func_800983BC(s32 id, s32 b)
+{
+    if (b == -1)
+    {
+        while (D_800CDE88->id != -0x65)
+        {
+            func_80063528(0, 0x1002D, 2, D_800CDE88->unk8, D_800CDE88->unk4);
+            D_800CDE88++;
+        }
+    }
+    else
+    {
+        func_8009B3A0();
+        func_80063528(0, 0x1002D, 2, D_800CDE88->unk8, D_800CDE88->unk4);
+        D_800CDE88++;
+        while (D_800CDE88->id != -0x65 && D_800CDE88->id == id)
+        {
+            func_80063528(0, 0x1002D, 2, D_800CDE88->unk8, D_800CDE88->unk4);
+            D_800CDE88++;
+        }
+        if (D_800CDE88->id != -0x65)
+        {
+            func_800713AC(func_800983BC, D_800CDE88->id, D_800CDE88->unk4);
+            return;
+        }
+    }
+    D_800CD6C4 = 0;
+    if (D_800CDCB0 != 0)
+    {
+        func_80073B0C(D_800CDCB0, D_800C15F4[D_800C1578][0], -1, 0x3C, 2);
+    }
+}
 INCLUDE_ASM(BLASTO_ASM "/cdstream", func_8009858C);
 
 s32 func_80098784(void)

@@ -26,4 +26,12 @@ extern u8 *D_800CDC9C;
 
 s32 func_80093FF8(void);
 
+extern char D_800CD4E8[];
+
+u8 *func_8003ECC0(char *name);
+
+extern u8 *D_800CDCC4;
+
+s32 func_80086C98(POLY_FT4 *p, SVECTOR *v, s16 nearest);
+
 #endif /* OBJDRAW_H */

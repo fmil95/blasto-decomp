@@ -6,6 +6,14 @@
 #include "asmpath.h"
 #include "sound.h"
 
+s32 D_800CD104;
+
+s16 D_800CD108;
+
+s16 D_800CD10A;
+
+s32 D_800CD110;
+
 s16 D_800CD0D8;
 
 s16 D_800CD0F4;
@@ -33,7 +41,57 @@ s32 D_800CDE94;
 Node *D_800CD0F0;
 
 INCLUDE_ASM(BLASTO_ASM "/sound", func_80072BDC);
-INCLUDE_ASM(BLASTO_ASM "/sound", func_800730C8);
+s32 func_800730C8(SoundFile *p, s16 a, s16 b, s16 c, s16 d, s32 e)
+{
+    s16 vol[2];
+    s32 sector;
+    s32 v;
+    s16 ch;
+    s16 rem;
+
+    ch = a / 15;
+    if (ch != 0)
+    {
+        sector = p->handle + *(s32 *)((u8 *)p + (ch << 2) + 0x88);
+    }
+    else
+    {
+        sector = p->handle;
+    }
+    if (D_800CD104 != 0 && func_800513F0(sector, a, e) != 0)
+    {
+        D_800CD108 = b;
+        D_800CD10A = c;
+        v = b * 60 / 100;
+        if (v > 127)
+        {
+            v = 127;
+        }
+        func_80075BAC(v, c, &vol[0], &vol[1], 2);
+        if (vol[0] != 0 || vol[1] != 0)
+        {
+            SsSetSerialVol(0, vol[0], vol[1]);
+            func_80097D90();
+            ch = a / 15;
+            rem = a - ch * 15;
+            if (ch != 0)
+            {
+                func_80097E5C(p->handle + *(s32 *)((u8 *)p + (ch << 2) + 0x88), (s16)rem, D_800CD110, e);
+            }
+            else
+            {
+                func_80097E5C(p->handle, (s16)rem, D_800CD110, e);
+            }
+            D_800CD110 = d;
+            if (D_800CD100 != 0)
+            {
+                func_800754A4();
+            }
+        }
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_800732F4(SoundFile *p, s16 a, s16 b, s16 c, s16 d, s32 e, s32 f)
 {

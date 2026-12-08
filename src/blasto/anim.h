@@ -90,8 +90,6 @@ extern s32 D_801F4138[][4];
 
 s32 func_8007B818(char *);
 
-extern u8 D_800C1CB0;
-
 typedef struct
 {
     u8 pad0[0x54];
@@ -233,5 +231,58 @@ typedef struct Row
 } Row;
 
 extern Row D_800C1CD8[];
+
+typedef struct AnimObj
+{
+    u8 pad0[0x2B8];
+    s32 key;
+    s32 pad2BC;
+    s32 cur;
+    s32 loop;
+    s32 frame;
+    u8 pad2CC[0x384 - 0x2CC];
+    s16 time;
+} AnimObj;
+
+typedef struct AnimSetSub
+{
+    s32 f0;
+    s32 f4;
+    s32 f8;
+    s32 fC;
+} AnimSetSub;
+
+typedef struct AnimSet
+{
+    char name[0x10];
+    AnimSetSub sub[2];
+    u8 pad30[8];
+    s16 f38;
+    s16 f3A;
+    s16 f3C;
+    s16 f3E;
+    s16 f40;
+    s16 f42;
+    s16 f44;
+    s16 f46;
+    s16 f48;
+    s16 f4A;
+    u8 pad4C[4];
+    s16 f50;
+    s16 f52;
+    s16 f54;
+    s16 f56;
+    u8 f58;
+    u8 f59;
+    u32 f5A : 11;
+    u32 f5B : 5;
+    s16 f5C;
+    s16 f5E;
+    u32 f60 : 11;
+    u32 f61 : 6;
+    u32 f62 : 4;
+} AnimSet;
+
+extern AnimSet D_800C1CB0[];
 
 #endif /* ANIM_H */
