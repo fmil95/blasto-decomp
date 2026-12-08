@@ -213,7 +213,60 @@ s32 func_8007A390(s32 i)
     return v;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/anim", func_8007A3B4);
+extern char D_80035680[];
+
+s32 func_8007A3B4(s32 kind, s32 b)
+{
+    s32 *o;
+    char buf[0x28];
+
+    o = D_800CDC9C->p54;
+    switch (kind)
+    {
+        case 4:
+            sprintf(buf, D_80035680, b);
+            func_8009B3A0();
+            *(s32 *)(D_801F4134 + kind * 16) = func_8007A73C(buf);
+            D_801F3958[kind] = 1;
+            func_8007A04C(o, 4, buf, b, 0x1CF, 0x12C);
+            break;
+        case 3:
+            D_801F3958[kind] = 0;
+            func_8007A04C(o, 3, D_800CD1FC, 0, 0x1CF, 0x12C);
+            break;
+        case 1:
+            D_801F3958[kind] = 1;
+            if (D_800CDC9C->f90 == 4)
+            {
+                break;
+            }
+            func_8007A04C(o, 1, D_800CD1F4, 0, 0x1CF, 0x12C);
+            break;
+        case 2:
+            D_801F3958[kind] = 1;
+            if (D_800CDC9C->f90 == 4)
+            {
+                break;
+            }
+            func_8007A04C(o, 2, D_800CD1EC, 0, 0x1CF, 0x12C);
+            break;
+        case 10:
+            D_801F3958[kind] = 1;
+            func_8007A04C(o, 10, D_800CD1D4, b, 0x2FB, 0x28);
+            break;
+        case 11:
+            D_801F3958[kind] = 0;
+            func_8007A04C(o, 11, D_800CD1E4, b, 0x325, 0x32);
+            break;
+        case 13:
+            D_801F3958[kind] = 1;
+            func_8007A04C(o, 13, D_800CD1DC, b, 0x357, 0x32);
+            break;
+        case 0:
+            break;
+    }
+    return 1;
+}
 
 void func_8007A5E0(s32 *a)
 {
