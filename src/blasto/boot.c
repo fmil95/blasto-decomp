@@ -202,7 +202,36 @@ void func_8009C8C8(s32 a0, s32 a1, s32 a2, volatile s32 a3)
 {
 }
 
-INCLUDE_ASM(BLASTO_ASM "/boot", func_8009C8D4);
+void func_8009C8D4(void)
+{
+    POLY_F4 f4;
+    POLY_FT3 ft3;
+    s32 i;
+
+    D_801FB3F8[D_800CDC18 == 0].isbg = 0;
+    D_801FB3F8[D_800CDC18 == 0].dtd = 0;
+    DrawSync(0);
+    VSync(0);
+    PutDispEnv(&D_801FB4B0[D_800CDC18]);
+    PutDrawEnv(D_800CDC18 != 0 ? &D_801FB3F8[0] : &D_801FB3F8[1]);
+    SetPolyF4(&f4);
+    SetSemiTrans(&f4, 1);
+    setRGB0(&f4, 8, 8, 8);
+    setXY4(&f4, 0, 0, 0x200, 0, 0, 0x100, 0x200, 0x100);
+    SetPolyFT3(&ft3);
+    SetSemiTrans(&ft3, 1);
+    ft3.tpage = GetTPage(2, 2, 0, 0);
+    setXY3(&ft3, -10, -10, -10, -10, -10, -10);
+    for (i = 0; i < 0x23; i++)
+    {
+        DrawPrim(&ft3);
+        DrawPrim(&f4);
+        DrawSync(0);
+        VSync(0);
+    }
+    D_801FB3F8[D_800CDC18 == 0].dtd = 1;
+    D_801FB3F8[D_800CDC18 == 0].isbg = 1;
+}
 
 void func_8009CAA8(void)
 {

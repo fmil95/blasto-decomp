@@ -27,6 +27,8 @@ void func_8009CAA8(void);
 extern char D_800CD8F4[];
 extern char D_800362F0[];
 extern void func_8009C4A0(char *cmd);
+extern DRAWENV D_801FB3F8[2];
+extern DISPENV D_801FB4B0[2];
 extern s32 func_8009C5FC(s32 size, u8 *dst, s32 mode, CdlLOC *pos);
 
 #endif /* BOOT_H */
