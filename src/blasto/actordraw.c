@@ -174,7 +174,7 @@ s32 func_8009465C(void)
     }
     return 2;
 }
-#ifdef NON_MATCHING
+
 s32 func_80094714(void)
 {
     s32 radius;
@@ -185,7 +185,6 @@ s32 func_80094714(void)
     s32 dx;
     s32 dy;
     s32 i;
-    s32 off;
     POLY_G3 *p;
 
     radius = ARG(0);
@@ -205,7 +204,6 @@ s32 func_80094714(void)
         dx = (radius * rsin(0)) >> 12;
         dy = (radius * rsin(0x400)) >> 13;
         i = 0;
-        off = otz & 0x1FFC;
         for (; i < 8; i++)
         {
             p = (POLY_G3 *)D_800CDD98;
@@ -230,14 +228,12 @@ s32 func_80094714(void)
             setRGB1(p, 0, 0, 0);
             setRGB2(p, 0, 0, 0);
             SetSemiTrans(p, 1);
-            addPrim((u32 *)D_800CDCC4 + (off >> 2), p);
+            addPrim((u32 *)D_800CDCC4 + ((otz >> 2) & 0x7FF), p);
         }
     }
     PopMatrix();
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80094714);
-#endif
+
 s32 func_8009497C(void)
 {
     SetSpadStack(SPAD_STACK_TOP);

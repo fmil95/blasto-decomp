@@ -63,8 +63,6 @@ void func_8009BC28(void *a, s32 b, s32 c);
 
 void func_800529D8(void *fn, s32 a, s32 b);
 
-void func_80068F54(void);
-
 void func_8006788C(void);
 
 void func_80069804();
@@ -195,6 +193,8 @@ typedef struct BlfCmd
 } BlfCmd;
 
 void func_800685F8(void *a, BlfCmd *b);
+void func_80068F54(void *a, BlfCmd *b);
+extern char D_800352D8[];
 
 extern s16 func_800675D0(u8 *item);
 extern void func_800676A4(u8 *item);
@@ -229,6 +229,8 @@ typedef struct BlfItem
 } BlfItem; /* size 0x34 */
 
 extern void func_80069CD8(BlfItem *o, s32 a, Grid *g, s32 b);
+s32 func_80069530(Grid *g, s32 x, s32 y);
+void func_80069AC4(Grid *g, BlfFile *file, BlfFlag *f, s32 x, s32 y, s32 first, s32 last);
 extern u8 D_800D11E0[];
 void func_8003DC64(u32 v);
 void func_800816AC(void *a);
@@ -271,5 +273,6 @@ extern void func_80076698(char *name);
 extern void func_80076C94(char *name);
 extern void func_80076C68(char *name);
 extern void func_800516DC(s32 a);
+extern s32 func_80052BB8(void);
 
 #endif /* DRAWBLF_H */

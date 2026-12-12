@@ -366,7 +366,6 @@ void *func_8009B950(u32 size, s32 fromLargest)
             else
             {
                 size = block->size;
-                /* (tests `b`, which is 0 here, instead of `block`) */
                 if (b->next != 0)
                 {
                     block->next->prev = block->prev;
@@ -663,8 +662,6 @@ void *func_8009BFAC(void *ptr)
         func_8009BD9C(ptr);
         return new;
     }
-    /* Sliding down: the copy can overwrite the block's last word and the
-     * first three words (the free-list links), so save them. */
     last = (u8 *)ptr - (u8 *)best;
     last = (last + size + best->size) / 4 - 1;
     p = ptr;

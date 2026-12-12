@@ -640,7 +640,6 @@ s16 func_80078204(s32 *a, s32 b, s32 c)
 
 s16 D_800CD1AE;
 extern u8 *func_80083364(s32 *p);
-extern void func_80074C68(s32, s32, s32, s32, s32);
 
 s16 func_80078260(s32 *o, s32 b, s32 flags)
 {
@@ -767,7 +766,10 @@ s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h
     idx = 0;
     if (n >= 2)
     {
-        idx = func_80078B90(n, mask, c);
+        do
+        {
+            idx = func_80078B90(n, mask, c);
+        } while (0);
     }
     if (h != 0)
     {
@@ -794,7 +796,10 @@ s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h
     {
         vol = func_80086944(x, y, z);
         p = D_800CDC9C->p54;
-        x -= p[0x1F4 / 4];
+        do
+        {
+            x -= p[0x1F4 / 4];
+        } while (0);
         y -= p[0x1F8 / 4];
         z -= p[0x1FC / 4];
         a = func_80077DA0(x * x + y * y + z * z, l);

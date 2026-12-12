@@ -17,10 +17,6 @@ typedef struct Ring
 
 #define CUR_SLOT ((Slot *)(((Ring *)D_800CDC9C)->head * 0x10 + (s32)D_800CDC9C + 0x32C))
 
-u8 *D_800CDE90;
-
-u16 D_800CDDB8;
-
 s32 func_80040678(s32 a)
 {
     s32 r;
@@ -843,27 +839,27 @@ void func_80042D9C(s16 *p)
     func_80041C48(p[0], p[2]);
 }
 
-#ifdef NON_MATCHING
 s32 func_80042DC8(u8 *n, s32 *pos)
 {
     s32 *g = *(s32 **)(n + 0x20);
     u8 *q = *(u8 **)((u8 *)D_800CDC9C->unk54 + 0x364);
-    s32 x;
-    s32 z;
-    s32 x0;
-    s32 z0;
 
-    if (q != NULL && *(s16 *)(q + 0x396) <= 0)
+    if (q != NULL)
     {
-        return 1;
+        if (*(s16 *)(q + 0x396) <= 0)
+        {
+            return 1;
+        }
+        if (g[4] - *(s32 *)(n + 0x6C) + g[1] * g[7] + 10000 < pos[1])
+        {
+            return 0;
+        }
     }
-    if (g[4] - *(s32 *)(n + 0x6C) + g[1] * g[7] + 10000 < pos[1])
+    else if (g[4] - *(s32 *)(n + 0x6C) + g[1] * g[7] + 10000 < pos[1])
     {
         return 0;
     }
-    x0 = g[3] - *(s32 *)(n + 0x68);
-    x = pos[0];
-    if (x < x0 - 5000)
+    if (pos[0] < g[3] - *(s32 *)(n + 0x68) - 5000)
     {
         return 0;
     }
@@ -871,21 +867,20 @@ s32 func_80042DC8(u8 *n, s32 *pos)
     {
         return 0;
     }
-    z0 = g[5] - *(s32 *)(n + 0x70);
-    z = pos[2];
-    if (z < z0 - 5000)
+    if (pos[2] < g[5] - *(s32 *)(n + 0x70) - 5000)
     {
         return 0;
     }
-    if (x0 + g[0] * g[6] + 5000 < x)
+    if (g[3] - *(s32 *)(n + 0x68) + g[0] * g[6] + 5000 < pos[0])
     {
         return 0;
     }
-    return !(z0 + g[2] * g[8] + 5000 < z);
+    if (g[5] - *(s32 *)(n + 0x70) + g[2] * g[8] + 5000 < pos[2])
+    {
+        return 0;
+    }
+    return 1;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80042DC8);
-#endif
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80042EF0);
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80044194);
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80046828);
@@ -934,7 +929,156 @@ void func_8004A4A0(u8 *p)
     func_80040038(p);
     *(s32 *)(p + 0xDC) = 0;
 }
-INCLUDE_ASM(BLASTO_ASM "/actor", func_8004A5A0);
+
+s32 D_800CCD9C;
+s32 D_800CCDA0;
+
+s32 func_8004A5A0(ActEnt *a, ActEnt *b, s32 mode)
+{
+    s32 dmg;
+    s32 canHurt;
+
+    dmg = 0;
+    if (D_800CDC9C->unk60 < D_800CCDA0)
+    {
+        D_800CCD9C = 0;
+    }
+    D_800CCDA0 = D_800CDC9C->unk60;
+    canHurt = 0;
+    if (D_800CDC9C->unk474 == 0 && D_800CDC9C->unk4E0 == 0 && D_800CDC9C->unk328 == 0)
+    {
+        canHurt = D_800CCD9C < D_800CDC9C->unk60;
+    }
+    switch (mode)
+    {
+        case 0:
+            if (b->unk470 == 0)
+            {
+                switch (b->unk110)
+                {
+                    case 0x0:
+                    case 0x4:
+                    case 0x10:
+                        break;
+                    case 0x8:
+                    case 0x200:
+                    case 0x4000:
+                        if (b->unk3E6 != 0 && a->unk110 != 4)
+                        {
+                            s32 t = b->unk3AC;
+
+                            if (t == 0xB || t == 0x12 || t == 0x13)
+                            {
+                                if (D_800CDC9C->unk4E0 != 0)
+                                {
+                                    func_8006371C(b, 0x1E, (s32)a);
+                                    func_80062D60((s32)a, D_800CCDA4, D_800CCD70, 0);
+                                }
+                                b->unk396--;
+                            }
+                            if (D_800CDC9C->unk4E0 == 0)
+                            {
+                                if (b->unk3E6 >= 2)
+                                {
+                                    func_8008C1D0(a, b, canHurt);
+                                    dmg = b->unk3E6;
+                                }
+                            }
+                            func_8006371C(b, 5, (s32)a);
+                            b->unk384 = 0;
+                            b->unk22C = 0;
+                            b->unk228 = 0;
+                            b->unk224 = 0;
+                            a->unk114 |= 0x01000002;
+                        }
+                        break;
+                    case 0x2:
+                        if (b->unk3E6 != 0 && a->unk110 != 4)
+                        {
+                            a->unk114 |= 2;
+                            dmg = b->unk3E6;
+                        }
+                        break;
+                    case 0x40:
+                    case 0x400:
+                    case 0x800:
+                        if (b->unk3E6 != 0)
+                        {
+                            a->unk114 |= 0x01000002;
+                            dmg = b->unk3E6;
+                        }
+                        func_8006371C(b, 5, (s32)a);
+                        break;
+                    case 0x20:
+                    case 0x100:
+                        if (*(s16 *)((u8 *)D_800CDC9C + 0x12A) == 0)
+                        {
+                            func_8006371C(b, 0xA, (s32)a);
+                        }
+                        break;
+                    case 0x80:
+                        if (b->unk2C == 0 && a->unk60 == NULL && a->unk298 == 0x10 && a->unk2C0 == 0)
+                        {
+                            func_8009A4B0(0x44, *(s16 *)(D_800CDC9C->unk54 + 0x23E));
+                            func_8007A3B4(1, 0);
+                            if (func_8007A5EC((s32)a, 1, 0) == 1)
+                            {
+                                if (a->unk48 != NULL && b->unk3EC != 0)
+                                {
+                                    a->unk48->unk50[b->unk3EC] = 1;
+                                }
+                                a->unk206 = b->unk206 + 0x320;
+                                a->unk60 = b;
+                                if (*(s16 *)((u8 *)D_800CDC9C + 0x12A) == 0)
+                                {
+                                    func_8006371C(b, 0xA, (s32)a);
+                                }
+                                func_80073464(func_80077904(), 0x26, -2, -2);
+                            }
+                        }
+                        break;
+                }
+                if (dmg != 0 && canHurt != 0)
+                {
+                    D_800CCD9C = D_800CDC9C->unk60 + 3;
+                    a->unk3E4 -= dmg;
+                }
+            }
+            return 0;
+        case 1:
+            switch (b->unk110)
+            {
+                case 0x0:
+                case 0x4:
+                case 0x8:
+                case 0x10:
+                case 0x20:
+                case 0x40:
+                case 0x200:
+                case 0x4000:
+                    return 0;
+                case 0x2:
+                    if (b->unk3E4 != 0 && a->unk3E6 == 0)
+                    {
+                        return 1;
+                    }
+                    return 0;
+                case 0x80:
+                    if (a->unk60 == b || a->unk298 == 0x25 || a->unk298 == 0x20)
+                    {
+                        return 0;
+                    }
+                    return 1;
+                case 0x100:
+                case 0x400:
+                case 0x800:
+                    return 1;
+            }
+            return 0;
+    }
+    return 0;
+}
+
 INCLUDE_ASM(BLASTO_ASM "/actor", func_8004AB10);
 
 void func_8004B548(u8 *p)
@@ -1322,51 +1466,4 @@ void func_8004D5D0(void)
 
 void func_8004D5D8(void)
 {
-}
-
-void func_8004D5E0(void *a, void *b)
-{
-    u8 *base = a;
-    Node *e = b;
-    u8 *tbl;
-    u16 *q;
-    s32 i;
-    s32 n;
-    u8 buf[8];
-
-    do
-    {
-        i = 0;
-        tbl = D_800CDE90 + *(s32 *)(D_800CDE90 + 0x94) + e->tblOff;
-        n = *(s32 *)tbl;
-        tbl += 4;
-        if (n > 0)
-        {
-            q = (u16 *)(tbl + 8);
-            do
-            {
-                *(u8 *)(0x1F800000 + *q) = D_800CDDB8;
-                i++;
-                D_800CDDB8 = (*q = D_800CDDB8) + 1;
-                q += 6;
-            } while (i < n);
-        }
-        if (e->child != 0)
-        {
-            func_8004D5E0(base, base + e->child * 0x1C);
-        }
-    } while ((e++)->end != 0xFF);
-}
-INCLUDE_ASM(BLASTO_ASM "/actor", func_8004D6A4);
-
-void func_8004DA68(u8 *a, s32 b)
-{
-    s32 off = *(s32 *)(a + 0x9C);
-    u8 *p;
-
-    D_800CDE90 = a;
-    D_800CDDB8 = 0;
-    p = a + off;
-    func_8004D5E0(p, p);
-    func_8004D6A4(b);
 }

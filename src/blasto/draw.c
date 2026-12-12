@@ -68,7 +68,196 @@ void func_8003EE40(void)
         D_800CDCC8 = 0;
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/draw", func_8003F114);
+
+void func_8003F114(MATRIX *m, DObj *o)
+{
+    MATRIX mat1;
+    MATRIX mat2;
+    SVECTOR sv1;
+    VECTOR scale;
+    SVECTOR zero;
+    VECTOR v;
+    long flag;
+    MATRIX *cur;
+    s32 hidden;
+    s32 restored;
+    s32 r;
+    DSub *sub;
+
+    restored = 0;
+    zero.vx = 0;
+    zero.vy = 0;
+    zero.vz = 0;
+    while (o != NULL)
+    {
+        o->unk47E = 0;
+        if (o->unk470 == 0)
+        {
+            if (o->unk460 != 0 && D_800CDC9C->unk164 == 0)
+            {
+                func_8003E3A8(o);
+            }
+            if (o->unkCC != 0)
+            {
+                func_8008A760(o);
+            }
+            if (o->unk480 != 0)
+            {
+                RotMatrix(&o->rot, &mat2);
+            }
+            else
+            {
+                RotMatrixYXZ(&o->rot, &mat2);
+            }
+            if (o->unk254 != 0x1000 || o->unk256 != 0x1000 || o->unk258 != 0x1000)
+            {
+                scale.vx = o->unk254;
+                scale.vy = o->unk256;
+                scale.vz = o->unk258;
+                ScaleMatrix(&mat2, &scale);
+            }
+            if (o->parent != NULL)
+            {
+                hidden = 0;
+                if (o->unk484 != 0 || o->parent->unk484 != 0 || o->parent->unk47E == 0)
+                {
+                    hidden = 1;
+                }
+            }
+            else
+            {
+                hidden = o->unk484;
+            }
+            if (o->unk48 != NULL && o->unk48->unk88 == 0)
+            {
+                hidden = 1;
+            }
+            if (o->unk482 != 0)
+            {
+                hidden = 1;
+            }
+            if (o->unk482 & 1)
+            {
+                o->unk482 &= ~1;
+            }
+            if (o->parent != NULL)
+            {
+                sv1.vx = o->pos.vx;
+                sv1.vy = o->pos.vy;
+                sv1.vz = o->pos.vz;
+            }
+            else if (o->unk488 == 0)
+            {
+                sv1.vx = o->pos.vx - D_800CDC9C->camPos.vx;
+                sv1.vy = o->pos.vy - D_800CDC9C->camPos.vy;
+                sv1.vz = o->pos.vz - D_800CDC9C->camPos.vz;
+                if (ABS(o->pos.vx - D_800CDC9C->camPos.vx) > 30000)
+                {
+                    hidden = 1;
+                }
+                if (ABS(o->pos.vy - D_800CDC9C->camPos.vy) > 30000)
+                {
+                    hidden = 1;
+                }
+                if (ABS(o->pos.vz - D_800CDC9C->camPos.vz) > 30000)
+                {
+                    hidden = 1;
+                }
+            }
+            if (o->unk47A != 0)
+            {
+                SetRotMatrix(&o->mat);
+                SetTransMatrix(&o->mat);
+                restored = 1;
+                cur = &mat1;
+            }
+            else
+            {
+                if (restored != 0)
+                {
+                    SetRotMatrix(m);
+                    SetTransMatrix(m);
+                    restored = 0;
+                }
+                cur = &o->mat;
+            }
+            if (o->unk488 == 0)
+            {
+                RotTrans(&sv1, (VECTOR *)cur->t, &flag);
+            }
+            PushMatrix();
+            if (hidden == 0 && o->unk64 != NULL && o->unk64->unk58 == NULL)
+            {
+                if (o->unk488 == 0)
+                {
+                    func_8003E160(o, &mat2, 0);
+                }
+                else
+                {
+                    func_8003E160(o, m, 0);
+                }
+            }
+            if (o->unk488 == 0)
+            {
+                MulMatrix0(o->unk47A != 0 ? &o->mat : m, &mat2, cur);
+            }
+            else
+            {
+                *cur = mat2;
+                cur->t[0] = o->pos.vx;
+                cur->t[1] = o->pos.vy;
+                cur->t[2] = o->pos.vz;
+            }
+            SetRotMatrix(cur);
+            SetTransMatrix(cur);
+            RotTrans(&zero, &v, &flag);
+            r = o->unk206;
+            if (r == 0)
+            {
+                r = 500;
+            }
+            sub = o->unk64;
+            if (sub != NULL)
+            {
+                if (D_800CDC9C->unk260 == -1 || D_800CDC9C->unk2E0 != 0)
+                {
+                    if (sub->unk1C[0] == 0x5A)
+                    {
+                        r = 6500;
+                    }
+                    if (sub->unk58 != NULL)
+                    {
+                        r = o->unk20A * 2;
+                    }
+                    if (abs(v.vx) < v.vz + r && v.vz > -(r / 2) && v.vz < 20000 && hidden == 0 &&
+                        abs(v.vy * 2) < v.vz + r)
+                    {
+                        o->unk47E = -1;
+                        if (sub->unk58 != NULL || o->unk74 != NULL)
+                        {
+                            func_80085AE4(o, cur, sub);
+                        }
+                        else if (sub->unk54 != NULL || o->unk70 != NULL)
+                        {
+                            func_8004FE88(o, cur, sub);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                o->unk47E = (hidden == 0);
+            }
+            if (o->child != NULL)
+            {
+                func_8003F114(cur, o->child);
+            }
+            PopMatrix();
+        }
+        o = o->next;
+    }
+}
+
 typedef struct DTree
 {
     u8 unk0[0x2C];

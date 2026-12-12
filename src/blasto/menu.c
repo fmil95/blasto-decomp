@@ -6,7 +6,6 @@
 #include "asmpath.h"
 #include "menu.h"
 
-#ifdef NON_MATCHING
 void func_800A27C4(s32 h)
 {
     POLY_FT3 *ft;
@@ -17,9 +16,6 @@ void func_800A27C4(s32 h)
     s32 x;
     s32 c;
 
-    i = 0;
-    x = 0xC;
-    c = 0x5A;
     ft = (POLY_FT3 *)D_800CDD98;
     setPolyFT3((POLY_FT3 *)D_800CDD98);
     D_800CDD98 += sizeof(POLY_FT3);
@@ -27,10 +23,13 @@ void func_800A27C4(s32 h)
     setXY3(ft, -10, -10, -10, -10, -10, -10);
     ft->tpage = GetTPage(0, 1, 0, 0);
     AddPrim(D_800CDCC4 + 0xC, ft);
+    i = 0;
+    x = 0xC;
+    c = 0x5A;
     y0 = (0xF0 - h) / 2;
     y1 = y0 + h;
 loop:
-    i++;
+    do
     {
         g = (POLY_G4 *)D_800CDD98;
         setPolyG4((POLY_G4 *)D_800CDD98);
@@ -42,7 +41,8 @@ loop:
         setRGB3(g, c, 0x1E, c);
         setXY4(g, x, y0, 0x1F4, y0, x, y1, 0x1F4, y1);
         AddPrim(D_800CDCC4 + 0xC, g);
-    }
+        i++;
+    } while (0);
     if (i < 1)
     {
         goto loop;
@@ -54,10 +54,10 @@ loop:
     setXY3(ft, -10, -10, -10, -10, -10, -10);
     ft->tpage = GetTPage(0, 0, 0, 0);
     AddPrim(D_800CDCC4 + 0xC, ft);
+    i = 0;
+    x = 0xC;
+    c = 0x5A;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A27C4);
-#endif
 s32 D_800CDBD8;
 
 void func_800A2A04(void)
@@ -305,7 +305,136 @@ void func_800A3440(s32 r, s32 g, s32 b, u16 *c, s16 *d)
         addPrim(D_800CDCC4 + 4, p);
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3618);
+
+s32 D_800CDDB4;
+
+void func_800A3618(void)
+{
+    u16 pt[2];
+    CalBox b1 = D_800CD9D4;
+    CalBox b2;
+    CalBox b3 = D_800CD9DC;
+    s32 i;
+
+    func_800A1528(D_800C4CE8[0], 1, 0x1400, 1, 1, 1);
+    func_800A23B0(0x100, 0x40, (s32)D_80036CF4, 0);
+    func_800A23B0(0x100, 0xA8, (s32)D_800C4F6C[D_800CDDB4 & 0xFF], 0);
+    func_800A23B0(0x100, 0xB8, (s32)D_80036D0C, 0);
+    func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
+    func_800A23B0(0x100, 0xD0, (s32)D_80036D30, 0);
+    if (D_801F4060[0][0] == D_801F4060[0][1] || !(D_800CDDB4 & 0x100))
+    {
+        D_801F4060[0][0] = -0x28;
+        D_801F4060[0][2] = -0x28;
+        D_801F4060[1][0] = -0x28;
+        D_801F4060[1][2] = -0x28;
+        D_801F4060[0][1] = 0x28;
+        D_801F4060[0][3] = 0x28;
+        D_801F4060[1][1] = 0x28;
+        D_801F4060[1][3] = 0x28;
+        D_800CDDB4 |= 0x100;
+    }
+    pt[0] = (D_800CDDF0 >> 1) + 0xA0;
+    pt[1] = (-D_800CDDF8 >> 2) + 0x80;
+    func_800A3440(0xC8, 0xC8, 0xC8, pt, b3.d);
+    pt[0] = (D_800CDDF4 >> 1) + 0x160;
+    pt[1] = (-D_800CDDFC >> 2) + 0x80;
+    func_800A3440(0xC8, 0xC8, 0xC8, pt, b3.d);
+    pt[1] = 0x80;
+    for (i = 0; i < 2; i++)
+    {
+        b2.d[0] = -D_801F4060[i][2] >> 2;
+        b2.d[1] = D_801F4060[i][1] >> 1;
+        b2.d[2] = -D_801F4060[i][3] >> 2;
+        b2.d[3] = D_801F4060[i][0] >> 1;
+        pt[0] = 0xA0 + i * 0xC0;
+        func_800A3440(0, 0xC8, 0, pt, b2.d);
+        func_800A3440(0xC8, 0, 0, pt, b1.d);
+    }
+    switch ((D_800CDDB4 & 0xFF) - 1)
+    {
+        case 2:
+            if (D_800CDDF8 < D_801F4060[0][2])
+            {
+                D_801F4060[0][2] = D_800CDDF8;
+            }
+            if (D_800CDDFC < D_801F4060[1][2])
+            {
+                D_801F4060[1][2] = D_800CDDFC;
+            }
+            break;
+        case 1:
+            if (D_800CDDF0 > D_801F4060[0][1])
+            {
+                D_801F4060[0][1] = D_800CDDF0;
+            }
+            if (D_800CDDF4 > D_801F4060[1][1])
+            {
+                D_801F4060[1][1] = D_800CDDF4;
+            }
+            break;
+        case 3:
+            if (D_800CDDF8 > D_801F4060[0][3])
+            {
+                D_801F4060[0][3] = D_800CDDF8;
+            }
+            if (D_800CDDFC > D_801F4060[1][3])
+            {
+                D_801F4060[1][3] = D_800CDDFC;
+            }
+            break;
+        case 0:
+            if (D_800CDDF0 < D_801F4060[0][0])
+            {
+                D_801F4060[0][0] = D_800CDDF0;
+            }
+            if (D_800CDDF4 < D_801F4060[1][0])
+            {
+                D_801F4060[1][0] = D_800CDDF4;
+            }
+            break;
+    }
+    if (func_80061190(0, 0x40) != 0)
+    {
+        func_80073464(func_8007798C(), 0, -2, -2);
+        D_800CDDB4++;
+        if (D_800C4F6C[D_800CDDB4 & 0xFF] == NULL)
+        {
+            D_800CDDB4 = 0;
+            D_801F3948[0] = D_800CDDF0;
+            D_801F3948[1] = D_800CDDF8;
+            D_801F3948[2] = D_800CDDF4;
+            D_801F3948[3] = D_800CDDFC;
+            func_8009BC28((void *)0x80010068, D_801F4060[0], 0x10);
+            func_8009BC28((void *)0x80010078, D_801F4060[1], 0x10);
+            func_8009BC28((void *)0x80010088, D_801F3948, 0x10);
+            D_80010098 = D_800CDDF0;
+            D_8001009C = D_800CDDF8;
+            D_800100A0 = D_800CDDF4;
+            D_800100A4 = D_800CDDFC;
+        }
+    }
+    else if (func_80061190(0, 0x10) != 0)
+    {
+        func_80073464(func_8007798C(), 0, -2, -2);
+        if ((D_800CDDB4 & 0xFF) < 5)
+        {
+            D_801F4060[0][(D_800CDDB4 & 0xFF) - 1] = D_801F4060[1][(D_800CDDB4 & 0xFF) - 1] =
+                (D_800CDDB4 & 1) ? -0x28 : 0x28;
+        }
+        D_800CDDB4--;
+        if ((D_800CDDB4 & 0xFF) > 0)
+        {
+            D_801F4060[0][(D_800CDDB4 & 0xFF) - 1] = D_801F4060[1][(D_800CDDB4 & 0xFF) - 1] =
+                (D_800CDDB4 & 1) ? -0x28 : 0x28;
+        }
+        else
+        {
+            D_800CDDB4 = 0;
+        }
+    }
+}
+
 INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3CA8);
 
 #define W(T, off) (*(T *)((u8 *)D_800CDC9C + (off)))
@@ -891,7 +1020,6 @@ s32 func_800A65D8(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
 void func_800A65EC(void)
 {
     U16x3 a;
@@ -927,11 +1055,11 @@ void func_800A65EC(void)
         {
             if ((i >> j) & 1)
             {
-                if (D_800100B2 == 0)
+                if (BOOT_PARAMS->unkB2 == 0)
                 {
                     w |= a.v[j];
                 }
-                else if (D_800100B2 == 1)
+                else if (BOOT_PARAMS->unkB2 == 1)
                 {
                     w |= b.v[j];
                 }
@@ -940,6 +1068,3 @@ void func_800A65EC(void)
         D_801F4220[i] = w;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A65EC);
-#endif

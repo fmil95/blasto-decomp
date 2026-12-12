@@ -248,6 +248,12 @@ extern void func_800512E8();
 extern void func_800549A8();
 extern void func_800566B8();
 extern void func_800578C8();
+extern char D_8003480C[];
+extern char D_800CCB7C[];
+extern s32 D_800CD030;
+extern void func_80040CE8(void);
+void func_8003A4E0(Checkpoint *r);
+void func_8003A5F0(void);
 extern void func_80063878();
 extern void func_80067804();
 extern void func_8006B390();
@@ -282,5 +288,22 @@ extern char D_800CCBD8[];
 extern char D_800CCBDC[];
 extern char D_800CCBE0[];
 extern char D_800CCBEC[];
+
+typedef struct Portal
+{
+    char nameA[12];
+    char nameB[12];
+    s16 kind;
+    s16 radius;
+} Portal;
+
+extern Portal D_801FBE88[50];
+extern s32 D_800CCD14;
+extern char *D_800BFB50[];
+s32 func_80055888(char *name);
+void func_80067FC4(Obj *o);
+void func_800516DC(s32 a);
+void func_80052A40(void);
+void func_8003AE68(void);
 
 #endif /* MAIN_H */

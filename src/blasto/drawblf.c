@@ -49,10 +49,9 @@ void func_80067F78(s32 a, s32 *b)
     func_800529D8(func_8006788C, a, (s32)b);
 }
 
-#ifdef NON_MATCHING
 void func_80067FC4(BlfNode *o)
 {
-    char buf[0x60];
+    char buf[0x40];
     s32 *p;
     u8 *data;
 
@@ -67,27 +66,26 @@ void func_80067FC4(BlfNode *o)
     func_800516DC(0);
     if (strcmp(D_800BFB50[o->type], D_800CD080) == 0)
     {
-        goto load;
+        func_80076698(D_800BFB50[o->type]);
+        func_80076C94(D_800BFB50[o->type]);
     }
-    if (strcmp(D_800BFB50[D_800CDC6C->type], D_80035278) == 0)
+    else if (strcmp(D_800BFB50[D_800CDC6C->type], D_80035278) == 0)
     {
-        goto music;
+        func_80076C94(D_800BFB50[o->type]);
     }
-    if (*(s32 *)((u8 *)D_800CDC9C + 0x2E0) != 0 && strcmp(D_800BFB50[o->type], D_800CD088) == 0)
+    else if (*(s32 *)((u8 *)D_800CDC9C + 0x2E0) != 0 && strcmp(D_800BFB50[o->type], D_800CD088) == 0)
     {
         func_80076698(D_80035284);
-        goto music;
-    }
-    if (strcmp(D_800BFB50[D_800CDC6C->type], D_80035290) == 0)
-    {
-load:
-        func_80076698(D_800BFB50[o->type]);
-music:
         func_80076C94(D_800BFB50[o->type]);
-        return;
     }
-    if (strcmp(D_800BFB50[D_800CDC6C->type], D_8003529C) == 0 ||
-        strcmp(D_800BFB50[D_800CDC6C->type], D_800352A8) == 0 || strcmp(D_800BFB50[D_800CDC6C->type], D_800352B4) == 0)
+    else if (strcmp(D_800BFB50[D_800CDC6C->type], D_80035290) == 0)
+    {
+        func_80076698(D_800BFB50[o->type]);
+        func_80076C94(D_800BFB50[o->type]);
+    }
+    else if (strcmp(D_800BFB50[D_800CDC6C->type], D_8003529C) == 0 ||
+             strcmp(D_800BFB50[D_800CDC6C->type], D_800352A8) == 0 ||
+             strcmp(D_800BFB50[D_800CDC6C->type], D_800352B4) == 0)
     {
         func_80076698(D_800BFB50[o->type]);
         func_80076C94(D_800BFB50[o->type]);
@@ -100,9 +98,6 @@ music:
         func_80076C68(D_800BFB50[o->type]);
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80067FC4);
-#endif
 
 void func_8006833C(s32 a)
 {
@@ -373,9 +368,6 @@ s32 func_80068BC4(Grid *g, s32 x, s32 y)
     }
     return -1;
 }
-#ifdef NON_MATCHING
-/* Compares the corners picked by func_80068AE4 and func_80068BC4 in the 2x2
- * block at (x, y). The saved registers differ. */
 s32 func_80068C98(Grid *g, s32 x, s32 y)
 {
     Cell12 *a;
@@ -384,6 +376,10 @@ s32 func_80068C98(Grid *g, s32 x, s32 y)
     s32 kb;
     s32 x0;
     s32 y0;
+    s32 row;
+    s32 xa;
+    s32 xb;
+    s32 yb;
 
     if (*(s32 *)((u8 *)g + 0x84) != 1)
     {
@@ -393,17 +389,14 @@ s32 func_80068C98(Grid *g, s32 x, s32 y)
     y0 = y & ~1;
     ka = func_80068AE4(g, x0, y0);
     kb = func_80068BC4(g, x0, y0);
-    y = y0 + (ka & 1);
-    ka = x0 + (ka >> 1);
-    y0 += kb & 1;
-    x0 += kb >> 1;
-    a = (g->cells + y * g->dims[0]) + ka;
-    b = (g->cells + y0 * g->dims[0]) + x0;
+    row = y0 + (ka & 1);
+    xa = x0 + (ka >> 1);
+    yb = y0 + (kb & 1);
+    xb = x0 + (kb >> 1);
+    a = (g->cells + row * g->dims[0]) + xa;
+    b = (g->cells + yb * g->dims[0]) + xb;
     return b->unk0 + b->unk4 + *(u8 *)&b->unk8 * 12 - a->unk0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068C98);
-#endif
 /* Compares the two diagonal corners of the 2x2 cell block holding (x, y). */
 s32 func_80068DB8(Grid *g, s32 x, s32 y)
 {
@@ -425,38 +418,201 @@ s32 func_80068DB8(Grid *g, s32 x, s32 y)
     b = (g->cells + y0 * g->dims[0]) + x1;
     return b->unk0 + b->unk4 + *(u8 *)&b->unk8 * 12 - a->unk0;
 }
-#ifdef NON_MATCHING
-/* Counts the open cells in the 2x2 block at (x, y). The original's loop
- * entry tests are folded to constants. */
 s32 func_80068E78(Grid *g, s32 x, s32 y)
 {
     s32 n;
     s32 xx;
     s32 yy;
+    BlfFlag *f;
+    Cell12 *c;
 
     if (*(s32 *)((u8 *)g + 0x84) != 1)
     {
         return 0;
     }
     n = 0;
-    for (yy = y; yy < y + 2; yy++)
+    yy = y;
+    if (y < y + 2)
     {
-        for (xx = x; xx < x + 2; xx++)
+        do
         {
-            s32 row = yy * g->dims[0];
-
-            if ((g->cells + row + xx)->unk4 > 0x60 && ((s8 *)g->flags + row * 4)[xx * 4 + 3] == 0)
+            xx = x;
+            if (x < x + 2)
             {
-                n++;
+                do
+                {
+                    s32 row = yy * g->dims[0];
+                    c = g->cells + row + xx;
+                    if (c->unk4 > 0x60)
+                    {
+                        f = (BlfFlag *)g->flags + row + xx;
+                        if (f->b[3] == 0)
+                        {
+                            n++;
+                        }
+                    }
+                    xx++;
+                } while (xx < x + 2);
             }
-        }
+            yy++;
+        } while (yy < y + 2);
     }
     return n;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068E78);
-#endif
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80068F54);
+void func_80068F54(void *a, BlfCmd *b)
+{
+    s32 x0;
+    s32 y0;
+    Grid *g;
+    s32 count;
+    s32 ka;
+    s32 kb;
+    s32 base;
+    s32 off;
+    s32 packed;
+    s32 k;
+    s32 x;
+    s32 y;
+    Cell12 *c;
+    BlfFlag *f;
+
+    count = 0;
+    x0 = b->x;
+    y0 = b->y;
+    g = (Grid *)func_8003B5A0(b->id);
+    off = b->val;
+    packed = (s32)b->dst;
+    func_8003C8CC(D_800CCE08, b);
+    ka = packed & 3;
+    kb = packed >> 4;
+    if (func_8003B5DC((s32)g) == 0)
+    {
+        if (a != NULL)
+        {
+            func_8009BD9C(a);
+        }
+    }
+    else if (a == NULL)
+    {
+        k = 0;
+        func_8009BF14(D_800352D8);
+        x = x0;
+        if (x0 < x0 + 2)
+        {
+            do
+            {
+                y = y0;
+                if (y0 < y0 + 2)
+                {
+                    do
+                    {
+                        if (k >= ka && k <= kb)
+                        {
+                            s32 row = y * g->dims[0];
+                            c = g->cells + row + x;
+                            if (c->unk4 > 0x60)
+                            {
+                                f = (BlfFlag *)g->flags + row + x;
+                                if ((u8)f->b[3] == 0xC)
+                                {
+                                    do
+                                    {
+                                        (*(s32 *)((u8 *)g + 0x104))--;
+                                        D_800CD048--;
+                                        f->w &= 0xFFFFFF;
+                                        f->w |= 0x5000000;
+                                    } while (0);
+                                }
+                            }
+                        }
+                        y++;
+                        k++;
+                    } while (y < y0 + 2);
+                }
+                x++;
+            } while (x < x0 + 2);
+        }
+    }
+    else
+    {
+        k = 0;
+        x = x0;
+        c = g->cells + (y0 + (packed & 1)) * g->dims[0] + (x + (ka >> 1));
+        base = c->unk0;
+        if (x0 < x0 + 2)
+        {
+            do
+            {
+                y = y0;
+                if (y0 < y0 + 2)
+                {
+                    do
+                    {
+                        if (k >= ka && k <= kb)
+                        {
+                            s32 row = y * g->dims[0];
+                            c = g->cells + row + x;
+                            f = (BlfFlag *)g->flags + row + x;
+
+                            if ((u8)f->b[3] == 0xC && c->unk4 > 0x60)
+                            {
+                                BlfItem *r;
+
+                                count++;
+                                g->unk104--;
+                                D_800CD048--;
+                                r = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
+                                f->w = (f->w & 0xFFFFFF) | 0x6000000;
+                                if (r == NULL)
+                                {
+                                    func_8009BF14(D_800352C0);
+                                }
+                                else
+                                {
+                                    if (r->x >= 0 && r->y >= 0 && (r->x != x || r->y != y))
+                                    {
+                                        if (func_80069F2C(r, 1, g, 1) == 0)
+                                        {
+                                            goto next;
+                                        }
+                                    }
+                                    {
+                                        u8 *src = (u8 *)a + off + c->unk0 - base;
+                                        u8 *buf = func_8009BD2C(c->unk4 + *(u8 *)&c->unk8 * 12, 0, 1);
+
+                                        D_800CD078++;
+                                        func_8009BC28(buf, (s32)src, c->unk4 + *(u8 *)&c->unk8 * 12);
+                                        r->unk4 = *(s32 *)buf;
+                                        r->unk14 = *(s16 *)(buf + 0x54);
+                                        r->unk18 = *(s32 *)(buf + 0x58);
+                                        r->unk1C = *(s32 *)(buf + 0x5C);
+                                        r->unk8 = *(s16 *)(buf + 0x2E);
+                                        r->unkA = *(s16 *)(buf + 0x32);
+                                        r->unkC = *(s16 *)(buf + 0x4E);
+                                        r->unkE = *(s16 *)(buf + 0x06) - *(s16 *)(buf + 0x2E);
+                                        r->unk10 = *(s16 *)(buf + 0x0A) - *(s16 *)(buf + 0x32);
+                                        r->unk12 = *(s16 *)(buf + 0x26) - *(s16 *)(buf + 0x4E);
+                                        r->unk20 = g->cells[x + y * g->dims[0]].unk4;
+                                        r->buf = buf;
+                                        r->x = x;
+                                        r->y = y;
+                                    }
+                                }
+                            }
+                        }
+next:
+                        y++;
+                        k++;
+                    } while (y < y0 + 2);
+                }
+                x++;
+            } while (x < x0 + 2);
+        }
+        g->unk9C += count;
+        func_8009BD9C(a);
+        func_8006ADDC(g);
+    }
+}
 
 void func_800694E0(s32 a, s32 *b)
 {
@@ -469,7 +625,6 @@ void func_800694E0(s32 a, s32 *b)
     func_800529D8(func_80068F54, a, (s32)b);
 }
 
-#ifdef NON_MATCHING
 s32 func_80069530(Grid *g, s32 x, s32 y)
 {
     s32 x0;
@@ -497,18 +652,20 @@ s32 func_80069530(Grid *g, s32 x, s32 y)
     {
         return 0;
     }
-    c = g->cells + (y0 + (ka & 1)) * g->dims[0];
-    base = c[x0 + (ka >> 1)].unk0;
+    c = g->cells + (y0 + (ka & 1)) * g->dims[0] + (x0 + (ka >> 1));
+    base = c->unk0;
     k = 0;
     for (x = x0; x < x0 + 2; x++)
     {
-        for (y = y0; y < y0 + 2; y++, k++)
+        s32 ye = y0 + 2;
+        for (y = y0; y < ye; y++, k++)
         {
             if (k >= ka && k <= kb)
             {
                 s32 row = y * g->dims[0];
 
-                if ((g->cells + row + x)->unk4 > 0x60)
+                c = g->cells + row + x;
+                if (c->unk4 > 0x60)
                 {
                     BlfFlag *f = (BlfFlag *)g->flags + row + x;
 
@@ -525,16 +682,14 @@ s32 func_80069530(Grid *g, s32 x, s32 y)
     p[1] = x0;
     p[2] = y0;
     p[3] = g->unk7C;
-    D_800CD048 += n;
     D_800CD044 += n;
+    D_800CD048 += n;
     g->unk104 += n;
     D_800CD064 += n;
-    func_80051B88(g->unk30, base, h, func_800694E0, 0, (s32)p, 0, 0, (s32)func_800684DC, D_8003526C, 0x594, 0, 1);
+    func_80051B88(g->unk30, base, h, (void (*)(s32, s32))func_800694E0, 0, (s32)p, 0, 0, (s32)func_800684DC, D_8003526C,
+                  0x594, 0, 1);
     return n;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069530);
-#endif
 
 s32 D_800CD074;
 s32 D_800CD078;
@@ -632,7 +787,7 @@ s32 func_800699A0(s32 unused, s32 *args)
     }
     return 0;
 }
-#ifdef NON_MATCHING
+
 void func_80069AC4(Grid *g, BlfFile *file, BlfFlag *f, s32 x, s32 y, s32 first, s32 last)
 {
     s32 *p;
@@ -663,10 +818,19 @@ void func_80069AC4(Grid *g, BlfFile *file, BlfFlag *f, s32 x, s32 y, s32 first, 
     g->unk108++;
     D_800CD060++;
     dir = (BlfImage *)(file->base + file->dir);
-    start = dir[first].offset;
+    e = &dir[first];
+    start = e->offset;
     e = &dir[last];
     n = e->w * e->h;
-    size = e->offset + ((e->mode == 4) ? n >> 1 : n);
+    size = e->offset;
+    if (e->mode == 4)
+    {
+        size += n >> 1;
+    }
+    else
+    {
+        size += n;
+    }
     if (e->mode == 4)
     {
         size += 0x20;
@@ -678,13 +842,11 @@ void func_80069AC4(Grid *g, BlfFile *file, BlfFlag *f, s32 x, s32 y, s32 first, 
     size -= start;
     buf = func_8009BD2C(size + 0x1000, 0, 1);
     f->w = (f->w & 0xFF000000) | ((u32)buf & 0xFFFFFF);
-    func_80051B88(g->unk30, file->pos + start, size, func_80069954, 0, (s32)p, (f->w & 0xFFFFFF) | 0x80000000, 0,
-                  (s32)func_800699A0, D_8003526C, 0x659, 0, 1);
+    func_80051B88(g->unk30, file->pos + start, size, (void (*)(s32, s32))func_80069954, 0, (s32)p,
+                  (f->w & 0xFFFFFF) | 0x80000000, 0, (s32)func_800699A0, D_8003526C, 0x659, 0, 1);
     D_800CD074++;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069AC4);
-#endif
+
 void func_80069CD8(BlfItem *o, s32 a, Grid *g, s32 b)
 {
     BlfImage *img;
@@ -752,7 +914,7 @@ void func_80069CD8(BlfItem *o, s32 a, Grid *g, s32 b)
     o->x = -1;
     o->y = -1;
 }
-#ifdef NON_MATCHING
+
 s32 func_80069F2C(BlfItem *o, s32 a, Grid *g, s32 unused)
 {
     s32 x;
@@ -783,7 +945,7 @@ s32 func_80069F2C(BlfItem *o, s32 a, Grid *g, s32 unused)
     k = v >> 24;
     if (k == 6)
     {
-        f->w = v & 0xFFFFFF;
+        f->w &= 0xFFFFFF;
         if (o->buf != NULL)
         {
             D_800CD078--;
@@ -803,7 +965,8 @@ s32 func_80069F2C(BlfItem *o, s32 a, Grid *g, s32 unused)
         {
             goto found;
         }
-        t = ((BlfFlag *)g->flags + o->y * g->dims[0] + o->x)->b[3];
+        f = (BlfFlag *)g->flags + o->y * g->dims[0] + o->x;
+        t = f->b[3];
         if ((u8)t == k)
         {
             goto found;
@@ -820,9 +983,7 @@ found:
     func_80069CD8(o, a, g, 0);
     return 1;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_80069F2C);
-#endif
+
 u8 D_800CDEA4; /* background colour r */
 
 /* Sets the background colour. */
@@ -833,7 +994,157 @@ void func_8006A0E4(BgColor c)
     D_800CDEA6[0] = c.b;
 }
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006A110);
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006ADDC);
+
+void func_8006ADDC(Grid *g)
+{
+    RECT rect;
+    s32 x0;
+    s32 y0;
+    s32 y;
+    s32 x;
+    s32 py;
+    s32 *dims;
+    u8 *body;
+    BlfItem *o;
+    BlfFlag *f;
+    s32 i;
+    BlfImage *img;
+    u8 *e;
+    u8 *buf;
+    s32 end;
+
+    if (func_8003B5DC((s32)g) == 0 || *(s32 *)((u8 *)g + 0x84) != 1)
+    {
+        return;
+    }
+    dims = g->dims;
+    body = D_800CDC9C->unk54;
+    py = (*(s32 *)(body + 0x1FC) + g->unk70 - dims[5]) / dims[8];
+    x0 = (*(s32 *)(body + 0x1F4) + g->unk68 - dims[3]) / dims[6] - 5;
+    y0 = py - 5;
+    for (y = y0; y < y0 + 10; y++)
+    {
+        if (y >= g->dims[2])
+        {
+            break;
+        }
+        if (y < 0)
+        {
+            continue;
+        }
+        x = x0;
+        if (x0 < x0 + 10)
+        {
+            do
+            {
+                if (x >= g->dims[0])
+                {
+                    goto next_y;
+                }
+                if (x >= 0)
+                {
+                    o = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
+                    if (o != NULL)
+                    {
+                        s32 oy = o->y;
+
+                        if (o->x != -1 && oy != -1 && (o->x != x || oy != y))
+                        {
+                            func_80069F2C(o, 2, g, 0);
+                        }
+                        if (o->x != -1 || o->y != -1)
+                        {
+                            f = (BlfFlag *)g->flags + o->y * g->dims[0] + o->x;
+                            if (f->b[3] != 0)
+                            {
+                                if (func_80052BB8() == 0 && D_800CCE34 == NULL &&
+                                    ((u8)f->b[3] == 2 || (u8)f->b[3] == 0xC))
+                                {
+                                    func_80069F2C(o, 0x11, g, 1);
+                                }
+                                else if (D_800CCE34 == NULL && (u8)f->b[3] == 8 && func_80052BB8() == 0)
+                                {
+                                    func_80069F2C(o, 0x12, g, 1);
+                                }
+                                else if ((u8)f->b[3] == 9)
+                                {
+                                    void *p;
+
+                                    D_800CD074--;
+                                    p = (void *)((f->w & 0xFFFFFF) | 0x80000000);
+                                    if (p != (void *)0x80000000)
+                                    {
+                                        func_8009BD9C(p);
+                                        f->w &= 0xFF000000;
+                                    }
+                                    do
+                                    {
+                                        g->unk9C--;
+                                    } while (0);
+                                    f->w = (f->w & 0xFFFFFF) | 0x4000000;
+                                }
+                                else if ((u8)f->b[3] == 5)
+                                {
+                                    func_80069F2C(o, 3, g, 0);
+                                }
+                                else if ((u8)f->b[3] == 6)
+                                {
+                                    func_8006A110(g, o->x, o->y);
+                                }
+                                else if ((u8)f->b[3] == 7 && (s32)o < 0)
+                                {
+                                    s32 base;
+
+                                    end = D_800CD098;
+                                    img = (BlfImage *)((u8 *)o->buf + o->unk20) + D_800CD094;
+                                    i = D_800CD094;
+                                    base = img->offset;
+                                    for (; i <= end; i++, img++)
+                                    {
+                                        buf = (u8 *)(img->offset + (((f->w & 0xFFFFFF) | 0x80000000) - base));
+                                        e = D_800D11E0 + g->unk5C[img->unk6] * 0x28;
+                                        buf += D_800CD090;
+                                        if ((e[0xF] & 1) && !(e[0xF] & 2))
+                                        {
+                                            s16 w = img->w;
+
+                                            if (w != 0 && img->h != 0)
+                                            {
+                                                s32 size;
+
+                                                rect.w = (img->mode == 4) ? (w >> 2) : (w >> 1);
+                                                rect.h = img->h;
+                                                rect.x = *(u16 *)(e + 2) & 0x3FF;
+                                                rect.y = *(u32 *)(e + 4) & 0x3FF;
+                                                LoadImage(&rect, (u_long *)buf);
+                                                {
+                                                    u32 cy;
+
+                                                    rect.x = *(u32 *)(e + 0xC) & 0x3FF;
+                                                    cy = *(u32 *)(e + 0xC);
+                                                    rect.w = 0x40;
+                                                    rect.h = 1;
+                                                    rect.y = (cy >> 10) & 0x3FF;
+                                                }
+                                                size = img->w * img->h;
+                                                LoadImage(&rect, (u_long *)(buf + (img->mode == 4 ? size >> 1 : size)));
+                                            }
+                                            e[0xF] |= 2;
+                                        }
+                                    }
+                                    f->w = (f->w & 0xFFFFFF) | 0x9000000;
+                                }
+                            }
+                        }
+                    }
+                }
+                x++;
+            } while (x < x0 + 10);
+        }
+next_y:;
+    }
+}
+
 #ifdef NON_MATCHING
 void func_8006B390(s32 all, Grid *g)
 {
@@ -861,7 +1172,10 @@ void func_8006B390(s32 all, Grid *g)
         return;
     }
     body = D_800CDC9C->unk54;
-    px = (*(s32 *)(body + 0x1F4) + g->unk68 - g->dims[3]) / g->dims[6];
+    do
+    {
+        px = (*(s32 *)(body + 0x1F4) + g->unk68 - g->dims[3]) / g->dims[6];
+    } while (0);
     py = (*(s32 *)(body + 0x1FC) + g->unk70 - g->dims[5]) / g->dims[8];
     x0 = px - 5;
     y0 = py - 5;
@@ -906,44 +1220,47 @@ void func_8006B390(s32 all, Grid *g)
             {
                 continue;
             }
-            if (o->x != -1 && o->y != -1 && (o->x != x || o->y != y))
+            do
             {
-                if (func_80069F2C(o, 0x15, g, 0) == 0)
+                if (o->x != -1 && o->y != -1 && (o->x != x || o->y != y))
+                {
+                    if (func_80069F2C(o, 0x15, g, 0) == 0)
+                    {
+                        continue;
+                    }
+                }
+                if (f->b[3] == 0)
                 {
                     continue;
                 }
-            }
-            if (f->b[3] == 0)
-            {
-                continue;
-            }
-            k = f->b[3];
-            if ((k == 9 || k == 7) && all)
-            {
-                D_800CD074--;
-            }
-            if (all)
-            {
-                func_80069CD8(o, 0xE, g, 0);
-                continue;
-            }
-            dx = cx - (*(s32 *)(D_800CDC9C->unk54 + 0x1F4) + g->unk68) + g->dims[6] / 2;
-            dx = (dx < 0 ? -dx : dx) - g->dims[6];
-            dy = cy - (*(s32 *)(D_800CDC9C->unk54 + 0x1FC) + g->unk70) + g->dims[8] / 2;
-            r = D_800CDC9C->unkA8;
-            if (dy < 0)
-            {
-                dy = -dy;
-            }
-            dy -= g->dims[8];
-            if (dx >= r || dy >= r)
-            {
-                func_80069F2C(o, 5, g, 0);
-            }
-            else if (r * r < dx * dx + dy * dy)
-            {
-                func_80069F2C(o, 6, g, 0);
-            }
+                k = f->b[3];
+                if ((k == 9 || k == 7) && all)
+                {
+                    D_800CD074--;
+                }
+                if (all)
+                {
+                    func_80069CD8(o, 0xE, g, 0);
+                    continue;
+                }
+                dx = cx - (*(s32 *)(D_800CDC9C->unk54 + 0x1F4) + g->unk68) + g->dims[6] / 2;
+                dx = (dx < 0 ? -dx : dx) - g->dims[6];
+                dy = cy - (*(s32 *)(D_800CDC9C->unk54 + 0x1FC) + g->unk70) + g->dims[8] / 2;
+                r = D_800CDC9C->unkA8;
+                if (dy < 0)
+                {
+                    dy = -dy;
+                }
+                dy -= g->dims[8];
+                if (dx >= r || dy >= r)
+                {
+                    func_80069F2C(o, 5, g, 0);
+                }
+                else if (r * r < dx * dx + dy * dy)
+                {
+                    func_80069F2C(o, 6, g, 0);
+                }
+            } while (0);
         }
     }
 }

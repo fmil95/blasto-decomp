@@ -83,25 +83,24 @@ void func_80051440(char *file, s32 line, char *func)
     }
 }
 
-#ifdef NON_MATCHING
 void func_80051488(void)
 {
     Node *best;
-    Node *bestPrev = NULL;
     Node *prev = NULL;
+    Node *bestPrev = NULL;
     Node *p;
     Node *old;
     s32 bestPri;
     s32 pri;
-    s32 size;
 
-    p = D_800CCE34;
-    if (p == NULL)
+    best = D_800CCE34;
+    old = best;
+    if (best == NULL)
     {
         return;
     }
-    best = p->next;
-    func_8003C8CC(D_800CCE04, p);
+    best = best->next;
+    func_8003C8CC(D_800CCE04, old);
     D_800CCE34 = best;
     if (best == NULL)
     {
@@ -149,23 +148,22 @@ skip:
         {
             bestPrev->next = best->next;
         }
-        old = D_800CCE34;
+        best->next = D_800CCE34;
         D_800CCE34 = best;
-        best->next = old;
     }
-    if (D_800CCE34 != NULL && D_800CCE34->unk30 == 0 && (size = D_800CCE34->unk10) != 0)
+    if (D_800CCE34 != NULL && D_800CCE34->unk30 == 0 && D_800CCE34->unk10 != 0)
     {
         if (D_800CCE34->unk3C != 0)
         {
-            size += 0x1000;
+            D_800CCE34->unk30 = func_8009BD2C(D_800CCE34->unk10 + 0x1000, 0, 1);
         }
-        D_800CCE34->unk30 = func_8009BD2C(size, 0, 1);
+        else
+        {
+            D_800CCE34->unk30 = func_8009BD2C(D_800CCE34->unk10, 0, 1);
+        }
         D_800CCE34->unk2C = D_800CCE34->unk30;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/cd", func_80051488);
-#endif
 void func_80051628(void)
 {
     Node *next = D_800CCE34->next;
@@ -354,7 +352,6 @@ Node *func_80051A1C(s32 a, s32 b, s32 c, s32 size, s32 e, s32 f, s32 g, s32 buf,
     func_800516DC(0);
     return node;
 }
-#ifdef NON_MATCHING
 s32 func_80051B88(s32 fh, s32 off, s32 size, void (*fn)(s32, s32), s32 d, s32 e, s32 buf, s32 g, s32 h, char *name,
                   s32 line, s32 close, s32 align)
 {
@@ -363,6 +360,7 @@ s32 func_80051B88(s32 fh, s32 off, s32 size, void (*fn)(s32, s32), s32 d, s32 e,
     s32 n;
     s32 p;
     s32 sec;
+    s32 end;
 
     if (fh == 0)
     {
@@ -383,14 +381,30 @@ s32 func_80051B88(s32 fh, s32 off, s32 size, void (*fn)(s32, s32), s32 d, s32 e,
     {
         if (cur == 0)
         {
-            buf = func_8009BD2C(align ? size + 0x1000 : size, 0, 1);
+            if (align)
+            {
+                buf = func_8009BD2C(size + 0x1000, 0, 1);
+            }
+            else
+            {
+                buf = func_8009BD2C(size, 0, 1);
+            }
             cur = buf;
         }
         p = off + ((FileBuf *)fh)->unk5C;
-        sec = p / 2048;
+        ofs = p / 2048;
+        sec = ofs;
         ofs = p - sec * 2048;
         p += size;
-        n = (sec == (p - 1) / 2048 ? ofs + size : 0x800) - ofs;
+        if (sec != (p - 1) / 2048)
+        {
+            end = 0x800;
+        }
+        else
+        {
+            end = ofs + size;
+        }
+        n = end - ofs;
         func_8009BC28(buf, D_801F20E0 + ofs, n);
         if ((off + ((FileBuf *)fh)->unk5C) / 2048 == (off + ((FileBuf *)fh)->unk5C + size - 1) / 2048)
         {
@@ -413,9 +427,6 @@ s32 func_80051B88(s32 fh, s32 off, s32 size, void (*fn)(s32, s32), s32 d, s32 e,
     func_800516DC(0);
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/cd", func_80051B88);
-#endif
 #ifdef NON_MATCHING
 void func_80051E0C(u8 status, u8 *result)
 {
@@ -430,7 +441,10 @@ void func_80051E0C(u8 status, u8 *result)
     func_8007CC08();
     n = D_800CCE34;
     first = (n->unkC + n->unk8->unk5C) / 2048;
-    last = (n->unkC + n->unk8->unk5C + n->unk10 - 1) / 2048 + 1;
+    do
+    {
+        last = (n->unkC + n->unk8->unk5C + n->unk10 - 1) / 2048 + 1;
+    } while (0);
     if (status == CdlComplete)
     {
         CdReadCallback(0);
