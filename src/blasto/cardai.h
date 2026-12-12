@@ -101,7 +101,14 @@ extern u8 D_80036684[];
 
 extern u8 D_80036690[];
 
+extern char D_80036644[];
+extern char D_80036650[];
+extern char D_80036674[];
+
 extern s32 func_8009D408();
+extern s32 func_8009D484();
+extern void func_8009D500();
+extern s16 func_8009D80C();
 
 extern s32 func_8009D6A0(char *name, s32 a1);
 
@@ -117,6 +124,7 @@ void func_8009FB2C(s32 a0, s8 *a1);
 void func_8009FC3C(s32 a0, s8 *a1);
 void func_800A018C(void);
 void func_800A0194(void);
+void func_800A019C(s32 port, s8 *mode_arg);
 u8 func_800A0614(u8 *buf, SaveHeader *hdr);
 void func_800A0688(s32 a0, s8 *a1);
 

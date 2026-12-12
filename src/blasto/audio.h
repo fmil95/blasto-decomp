@@ -76,6 +76,8 @@ void func_8009B3A0(void);
 
 void func_800744B0(s32, s32, s32, s32, s32);
 
+void func_80074C68(s32, s32, s32, s32, s32);
+
 void func_8007514C(s32, s32, s32, s32, s32);
 
 void func_800729E0(s32, s32);

@@ -1285,7 +1285,145 @@ s32 func_80055D60(char *name)
     return -1;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055E20);
+s32 func_80055E20(List *list, s32 unused, LinkLv *lv, u8 *data, s32 full)
+{
+    char buf[16];
+    s32 i;
+    s32 count;
+    s32 size;
+    Handle *h;
+    u8 *bits;
+
+    count = 0;
+    bits = data + 0x10;
+    for (i = 0; i < 0x24; i++)
+    {
+        if ((i < 0x17 || i >= 0x1F) && ((bits[i >> 3] >> (i & 7)) & 1))
+        {
+            count++;
+        }
+    }
+    size = count * 4 + 0x18;
+    if (strcmp(D_800BFB50[lv->unk78], D_800CCF10) == 0 && strncmp((char *)data, D_800CCF18, 6) == 0)
+    {
+        return size;
+    }
+    if (data[0] < 'A' || data[0] > 'Z')
+    {
+        return size;
+    }
+    func_8009BC28(buf, data, 8);
+    buf[8] = 0;
+    if (func_80054B18(buf) < 0)
+    {
+        return size;
+    }
+    h = func_8009BDC0(0x20, 1);
+    h->sym = func_800535FC(buf);
+    func_8009BC28(buf, data + 8, 8);
+    buf[8] = 0;
+    h->sym2 = func_800535FC(buf);
+    if (full != 0)
+    {
+        func_8009BC28(h->bits, data + 0x10, 5);
+        h->unk10 = NULL;
+        data += 0x18;
+        if (count != 0)
+        {
+            h->unk10 = func_8009BD2C(count * 4, 0, 1);
+            func_8009BC28(h->unk10, data, count * 4);
+        }
+    }
+    if (strcmp(D_800BFB50[lv->unk78], D_80034EFC) == 0 &&
+        ((func_80057D9C(h, 0) == 0xAE91 && func_80057D9C(h, 1) == -0x288 && func_80057D9C(h, 2) == 0x87B) ||
+         (func_80057D9C(h, 0) == 0x9C81 && func_80057D9C(h, 1) == -0x2C2 && func_80057D9C(h, 2) == 0x1E25) ||
+         (func_80057D9C(h, 0) == 0x9941 && func_80057D9C(h, 1) == -0x24F && func_80057D9C(h, 2) == 0x1CA5) ||
+         (func_80057D9C(h, 0) == 0x8D5D && func_80057D9C(h, 1) == -0x2EB && func_80057D9C(h, 2) == 0x1683) ||
+         (func_80057D9C(h, 0) == 0x8BC2 && func_80057D9C(h, 1) == -0x2EB && func_80057D9C(h, 2) == 0x1CE8)))
+    {
+        if (h->unk10 != NULL)
+        {
+            func_8009BD9C(h->unk10);
+        }
+        func_800537A0(h->sym);
+        func_800537A0(h->sym2);
+        func_8009BD9C(h);
+        return size;
+    }
+    func_80057E38(h, 0, func_80057D9C(h, 0) - lv->unk68);
+    func_80057E38(h, 1, func_80057D9C(h, 1) - lv->unk6C);
+    func_80057E38(h, 2, func_80057D9C(h, 2) - lv->unk70);
+    func_80053E98(h);
+    h->unk1F = 0;
+    h->unk1E = 0;
+    h->unkA = 1;
+    if (strncmp(D_801FC458[h->sym].name, D_800CCE94, 4) == 0 || strncmp(D_801FC458[h->sym].name, D_800CCE9C, 4) == 0)
+    {
+        s32 idx;
+        if (strncmp(D_801FC458[h->sym].name, D_800CCE94, 4) == 0)
+        {
+            idx = 6;
+        }
+        else
+        {
+            idx = 0x10;
+        }
+        if (func_80057D9C(h, idx) != 0)
+        {
+            h->unkA = 2;
+        }
+        else
+        {
+            h->unkA = 4;
+        }
+    }
+    else
+    {
+        if (strncmp(D_801FC458[h->sym].name, D_800CCF20, 2) == 0)
+        {
+            h->unkA = 3;
+        }
+        if (strncmp(D_801FC458[h->sym].name, D_800CCF24, 4) == 0)
+        {
+            h->unkA = 4;
+        }
+        if (strcmp(D_801FC458[h->sym].name, D_800CCEF0) == 0)
+        {
+            h->unkA = 4;
+        }
+        if (strncmp(D_801FC458[h->sym].name, D_800CCF2C, 6) == 0)
+        {
+            h->unkA = 4;
+        }
+        if (strncmp(D_801FC458[h->sym].name, D_800CCF34, 4) == 0)
+        {
+            h->unkA = 4;
+        }
+        if (strncmp(D_801FC458[h->sym].name, D_800CCF3C, 7) == 0)
+        {
+            h->unkA = 4;
+        }
+        if (strncmp(D_801FC458[h->sym2].name, D_800CCF44, 7) == 0)
+        {
+            h->unkA = 4;
+        }
+        if (strcmp(D_801FC458[h->sym].name, D_800CCF4C) == 0)
+        {
+            h->unkA = 4;
+        }
+    }
+    h->unk14 = 0;
+    h->unk18 = 0;
+    h->prev = list->head;
+    h->next = NULL;
+    if (h->prev != NULL)
+    {
+        h->prev->next = h;
+    }
+    list->head = h;
+    list->count++;
+    return size;
+}
 
 void func_80056410(void)
 {
@@ -2002,7 +2140,189 @@ Body *func_80058E7C(void)
     }
     return b;
 }
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80058EF8);
+
+Body *func_80058EF8(Body *a, Body *b, ColCB cb, s32 idx)
+{
+    u8 pad[0x20];
+    VECTOR lo;
+    VECTOR hi;
+    s32 pos[3];
+    s32 push;
+    Body *ret;
+    s32 hits;
+    s32 axis;
+    s32 best;
+    s32 d0;
+    s32 d1;
+    s32 canPush;
+    s32 abest;
+
+    push = 1;
+    ret = NULL;
+    if (idx >= 0)
+    {
+        s32 *p;
+        s32 *q;
+
+        if (((s32(*)(s32, s32 *, s32 *))func_80058B94)(idx, (s32 *)&lo, (s32 *)&hi) == 0)
+        {
+            return NULL;
+        }
+        q = D_801F44B0[0].pos;
+        p = (s32 *)((u8 *)q + idx * 0x2C);
+        pos[0] = p[0];
+        pos[1] = p[1];
+        pos[2] = p[2];
+    }
+    else
+    {
+        func_80058B9C(b, (s32 *)&lo, (s32 *)&hi);
+        if (cb != NULL)
+        {
+            push = cb(a, b, 1);
+        }
+        else
+        {
+            push = 0;
+        }
+        pos[0] = a->unk1F4;
+        pos[1] = a->unk1F8;
+        pos[2] = a->unk1FC;
+    }
+
+    hits = 0;
+    axis = 0;
+    best = 0x3FFFFFFF;
+
+    d0 = hi.vy - D_801F86B0.vy;
+    if (d0 > 0)
+    {
+        d1 = lo.vy - D_801F86C0.vy;
+        if (d1 < 0)
+        {
+            if (b->unk110 & 0xC00)
+            {
+                if (abs(best) > d0)
+                {
+                    best = d0;
+                    axis = 2;
+                }
+                if (abs(best) > -d1)
+                {
+                    best = d1;
+                    axis = 2;
+                }
+            }
+            hits++;
+        }
+    }
+
+    d0 = hi.vx - D_801F86B0.vx;
+    if (d0 > 0)
+    {
+        d1 = lo.vx - D_801F86C0.vx;
+        if (d1 < 0)
+        {
+            if (abs(best) > d0)
+            {
+                best = d0;
+                axis = 1;
+            }
+            if (abs(best) > -d1)
+            {
+                best = d1;
+                axis = 1;
+            }
+            hits++;
+        }
+    }
+
+    d0 = hi.vz - D_801F86B0.vz;
+    if (d0 > 0)
+    {
+        d1 = lo.vz - D_801F86C0.vz;
+        if (d1 < 0)
+        {
+            if (abs(best) > d0)
+            {
+                best = d0;
+                axis = 3;
+            }
+            if (abs(best) > -d1)
+            {
+                best = d1;
+                axis = 3;
+            }
+            hits++;
+        }
+    }
+
+    if (hits == 3)
+    {
+        canPush = 1;
+        abest = abs(best);
+        best /= 2;
+        if (a == (Body *)D_800CDC9C->unk54)
+        {
+            canPush = *(s16 *)((u8 *)D_800CDC9C + 0x4E0) != 2;
+        }
+        if (*(s32 *)((u8 *)a + 0x11C) != 0 || (*(s32 *)((u8 *)a + 0x114) & 0x7000))
+        {
+            canPush = 0;
+        }
+        switch (axis)
+        {
+            case 1:
+                if (push != 0 && abs(D_801F4390.vx) < abest && canPush != 0)
+                {
+                    D_801F4390.vx = best < 0 ? best - 1 : best + 1;
+                    *(s32 *)((u8 *)a + 0x114) |= 8;
+                }
+                if (best > 0)
+                {
+                    *(s32 *)((u8 *)a + 0x114) |= 0x40;
+                }
+                break;
+            case 2:
+                if (*(s32 *)((u8 *)a + 0x118) == 0 && push != 0 && abs(D_801F4390.vy) < abest)
+                {
+                    D_801F4390.vy = best;
+                }
+                if (best > 0)
+                {
+                    *(s32 *)((u8 *)a + 0x114) |= 0x80;
+                }
+                if ((b->unk110 & 0xC00) && b->unk218 >= 0x3D && b->unk1E8 < a->unk1F8 &&
+                    (*(s32 *)((u8 *)a + 0x114) & 0x80) && *(void **)((u8 *)b + 0x64) != NULL &&
+                    *(s32 *)(*(u8 **)((u8 *)b + 0x64) + 0x58) != 0)
+                {
+                    *(s32 *)((u8 *)a + 0x114) |= 0x01000020;
+                }
+                break;
+            case 3:
+                if (push != 0 && abs(D_801F4390.vz) < abest && canPush != 0)
+                {
+                    D_801F4390.vz = best < 0 ? best - 1 : best + 1;
+                    *(s32 *)((u8 *)a + 0x114) |= 8;
+                }
+                if (best > 0)
+                {
+                    *(s32 *)((u8 *)a + 0x114) |= 0x100;
+                }
+                break;
+        }
+        if (D_801F4390.vy < 0)
+        {
+            *(s32 *)((u8 *)a + 0x114) |= 0x400;
+        }
+        if (cb != NULL)
+        {
+            cb(a, b, 0);
+        }
+        ret = b;
+    }
+    return ret;
+}
 
 s32 func_80059444(s32 a, s32 b)
 {
@@ -2019,7 +2339,7 @@ s32 func_80059444(s32 a, s32 b)
         {
             if (!(D_801F44B0[i].flags & 2))
             {
-                r = func_80058EF8(a, t, b, i);
+                r = (s32)func_80058EF8((Body *)a, (Body *)t, (ColCB)b, i);
                 if (r != 0)
                 {
                     ret = r;
@@ -2058,7 +2378,7 @@ s32 func_80059524(Body *self, s32 unused, s32 b)
     {
         if (cur != self && self->unk470 == 0)
         {
-            r = func_80058EF8((s32)self, cur, bb, -1);
+            r = (s32)func_80058EF8(self, cur, (ColCB)bb, -1);
         }
     }
     return r;

@@ -7,6 +7,9 @@
 #include "cdstream.h"
 
 s32 D_800CD6C4;
+StreamCue *D_800CD6C8;
+StreamCue *D_800CD6CC;
+StreamCue *D_800CD6D0;
 
 s32 D_800CD6B4;
 
@@ -298,10 +301,63 @@ void func_800983BC(s32 id, s32 b)
     D_800CD6C4 = 0;
     if (D_800CDCB0 != 0)
     {
-        func_80073B0C(D_800CDCB0, D_800C15F4[D_800C1578][0], -1, 0x3C, 2);
+        func_80073B0C(D_800CDCB0, D_800C15F4[D_800C1578[0]][0], -1, 0x3C, 2);
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/cdstream", func_8009858C);
+
+s32 func_8009858C(void)
+{
+    s32 id = ARG(0);
+
+    switch (id)
+    {
+        case 0:
+            D_800CDE88 = D_801F5328;
+            break;
+        case 1:
+            D_800CDE88 = D_801F5628;
+            break;
+        case 2:
+            D_800CDE88 = D_800D0D80;
+            break;
+        case 3:
+            D_800CDE88 = D_801F1A10;
+            break;
+        case 4:
+            D_800CDE88 = D_801F9840;
+            break;
+        case 5:
+            D_800CDE88 = D_801F44E0;
+            break;
+        case 6:
+            D_800CDE88 = D_800CD6C8;
+            break;
+        case 7:
+            D_800CDE88 = D_800CD6CC;
+            break;
+        case 8:
+            D_800CDE88 = D_800CD6D0;
+            break;
+    }
+    func_800713AC(func_800983BC, D_800CDE88->id, D_800CDE88->unk4);
+    if (func_80073360(0x63616E64, D_800C4944[id][0], 0x7F, 0, 0, 2) == 0)
+    {
+        func_800713AC(0, 0, 0);
+        script->result = 0;
+    }
+    else
+    {
+        script->result = 1;
+        D_800CD6C4 = 1;
+        if (D_800CDCB0 != 0)
+        {
+            s16 vol = func_8007452C(D_800CDCB0, D_800C15F4[D_800C1578[0]][0], -1);
+
+            func_80073B0C(D_800CDCB0, D_800C15F4[D_800C1578[0]][0], (vol * 65) / 100, 10, 2);
+        }
+    }
+    return 2;
+}
 
 s32 func_80098784(void)
 {

@@ -66,11 +66,24 @@ typedef struct StreamCue
 } StreamCue;
 extern StreamCue *D_800CDE88;
 extern s32 D_800CDCB0;
-extern s32 D_800C1578;
+extern s32 D_800C1578[];
 extern s16 D_800C15F4[][40];
+extern StreamCue D_801F5328[];
+extern StreamCue D_801F5628[];
+extern StreamCue D_800D0D80[];
+extern StreamCue D_801F1A10[];
+extern StreamCue D_801F9840[];
+extern StreamCue D_801F44E0[];
+extern StreamCue *D_800CD6C8;
+extern StreamCue *D_800CD6CC;
+extern StreamCue *D_800CD6D0;
+extern s16 D_800C4944[][2];
 void func_8009B3A0(void);
 void func_80063528();
 void func_800713AC();
+s32 func_80073360(s32 id, s16 a, s16 b, s16 c, s16 d, s32 e);
+s16 func_8007452C(s32 p, s16 a, s16 b);
 void func_800983BC(s32 id, s32 b);
+s32 func_8009858C(void);
 
 #endif /* CDSTREAM_H */

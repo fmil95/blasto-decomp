@@ -92,7 +92,7 @@ void func_8009C4A0(char *name)
     func_8009C3A4();
     exit(1);
 }
-#ifdef NON_MATCHING
+
 s32 func_8009C5FC(s32 size, u8 *dst, s32 mode, CdlLOC *pos)
 {
     CdlLOC loc;
@@ -110,34 +110,33 @@ s32 func_8009C5FC(s32 size, u8 *dst, s32 mode, CdlLOC *pos)
     CdControl(CdlNop, 0, result);
     if ((result[0] & 0xF0) && !CdControlB(CdlPause, 0, 0))
     {
-        goto fail;
+        func_8009C3A4();
+        return 0;
     }
     loc = *pos;
     param[0] = mode;
     if (!CdControl(CdlSetmode, param, 0))
     {
-        goto fail;
+        func_8009C3A4();
+        return 0;
     }
     if (!CdControl(CdlReadN, (u8 *)&loc, 0))
     {
-        goto fail;
+        func_8009C3A4();
+        return 0;
     }
     n = (size + 0x7FF) / 0x800;
     n--;
     while (n != -1)
     {
-        do
+        while (CdReady(1, 0) != CdlDataReady)
         {
-            if (CdReady(1, 0) == CdlDataReady)
+            if (--i == 0)
             {
-                goto ready;
+                func_8009C3A4();
+                return 0;
             }
-        } while (--i != 0);
-fail:
-        func_8009C3A4();
-        return 0;
-
-ready:
+        }
         if (!checked)
         {
             checked = 1;
@@ -148,7 +147,8 @@ ready:
             cur.sector = result[2];
             if (want != CdPosToInt(&cur))
             {
-                goto fail;
+                func_8009C3A4();
+                return 0;
             }
         }
         CdGetSector(dst, 0x200);
@@ -159,9 +159,6 @@ ready:
     func_8009C3A4();
     return 1;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/boot", func_8009C5FC);
-#endif
 
 void func_8009C7AC(void)
 {

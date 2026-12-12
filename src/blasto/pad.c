@@ -722,25 +722,31 @@ s32 func_80061578(s32 port)
     }
     return 0;
 }
-#ifdef NON_MATCHING
+
 s32 D_800CDE80[2];
+
 s32 D_800CDC08[2];
+
 s32 D_800CDAA0;
+
 s32 D_800CDAA4;
+
 s32 D_800CCFCC;
+
 s32 D_800CCFC4;
+
 s32 D_800CCFC8;
-extern u8 D_801F6F08[];
-extern s16 D_800100B2;
-extern s32 func_80061578(s32 port);
 
 void func_800618E0(void)
 {
     s32 i;
-    s32 on;
     s32 v;
+    s32 a;
+    s32 c;
     s32 t;
     u8 *g;
+    u8 *g2;
+    s32 u;
 
     for (i = 0; i < 2; i++)
     {
@@ -763,8 +769,7 @@ void func_800618E0(void)
     {
         goto tail;
     }
-    on = *(s16 *)(D_800CDC9C + 0x164) != 0;
-    if (D_800CDAA0 ? !on : on)
+    if ((*(s16 *)(D_800CDC9C + 0x164) != 0) ^ (D_800CDAA0 != 0))
     {
         if (*(s16 *)(D_800CDC9C + 0x164) != 0)
         {
@@ -812,12 +817,12 @@ void func_800618E0(void)
         D_800CDE80[1] = (D_800CDE80[1] & 0xF0F) | ((D_800CDE80[1] & 0xF000) >> 8) | ((D_800CDE80[1] & 0xF0) << 8);
         D_800CDE80[0] = (D_800CDE80[0] & 0xFFFA) | ((D_800CDE80[0] & 1) << 2) | ((D_800CDE80[0] & 4) >> 2);
         D_800CDE80[1] = (D_800CDE80[1] & 0xFFFA) | ((D_800CDE80[1] & 1) << 2) | ((D_800CDE80[1] & 4) >> 2);
-        t = *(s32 *)(g + 0x70);
+        u = *(s32 *)(g + 0x70);
         *(s32 *)(g + 0x70) = *(s32 *)(g + 0x78);
-        *(s32 *)(g + 0x78) = t;
-        t = *(s32 *)(g + 0x74);
+        *(s32 *)(g + 0x78) = u;
+        u = *(s32 *)(g + 0x74);
         *(s32 *)(g + 0x74) = *(s32 *)(g + 0x7C);
-        *(s32 *)(g + 0x7C) = t;
+        *(s32 *)(g + 0x7C) = u;
     }
     if (D_800100B2 == 0 || H54 == NULL)
     {
@@ -827,17 +832,20 @@ void func_800618E0(void)
     {
         F9C(0x74) = -F9C(0x74);
         v = D_800CDE80[0];
-        D_800CDE80[0] = v & ~0x5000;
-        if (v & 0x1000)
+        D_800CDE80[0] &= ~0x5000;
+        a = v & 0x1000;
+        c = v & 0x4000;
+        if (a != 0)
         {
             D_800CDE80[0] |= 0x4000;
         }
-        if (v & 0x4000)
+        if (c != 0)
         {
             D_800CDE80[0] |= 0x1000;
         }
     }
 tail:
+    g2 = D_800CDC9C;
     t = D_800CDC4C;
     F9C(0x2B8) = F9C(0x2B4);
     F9C(0x2B4) = D_800CDE80[0];
@@ -849,18 +857,15 @@ tail:
         }
         else
         {
-            if (F9C(0x2BC) == 0)
+            if (*(s32 *)(g2 + 0x2BC) == 0)
             {
                 D_800CDE80[0] &= ~0x20;
             }
-            F9C(0x2B8) = 0x20;
-            F9C(0x2B4) = 0x20;
+            *(s32 *)(g2 + 0x2B8) = 0x20;
+            *(s32 *)(g2 + 0x2B4) = 0x20;
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/pad", func_800618E0);
-#endif
 
 void func_80061D84(void)
 {

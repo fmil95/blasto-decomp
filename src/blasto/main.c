@@ -79,11 +79,14 @@ void func_80037CA4(s32 idx)
     SetSemiTrans(p, 1);
     p->tpage = GetTPage(2, D_800CDC9C->fadeMode, 0, 0x100 - (D_800CDC18 << 8));
     setXY4(p, -4, -2, 0x100, -2, -4, 0x102, 0x100, 0x102);
-    setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
-    addPrim(D_800CDCC4 + 4, p);
+    do
+    {
+        setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
+        addPrim(D_800CDCC4 + 4, p);
 
-    p = (POLY_FT4 *)D_800CDD98;
-    setlen(p, 9);
+        p = (POLY_FT4 *)D_800CDD98;
+        setlen(p, 9);
+    } while (0);
     ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
     D_800CDD98 += 0x28;
     p->r0 = D_800CDC9C->fadeR;
@@ -120,7 +123,7 @@ void func_800380C8(void)
     } while (p != 0);
     size += 0x2800;
     D_800CDE50 = func_800989D0(buf);
-    D_800CDE40 = func_80050D18(buf, size);
+    D_800CDE40 = (s32 *)func_80050D18(buf, size);
     sprintf(buf, D_800348B0);
     p = buf;
     do
@@ -184,7 +187,7 @@ void func_800380C8(void)
     }
     sprintf(buf, D_800348F4, best);
     D_800CDE50 = func_800989D0(buf);
-    D_800CDE40 = func_80050D18(buf, size);
+    D_800CDE40 = (s32 *)func_80050D18(buf, size);
     for (i = 0; D_800BFC1C[i] != 0; i++)
     {
         sprintf(buf, D_800348F4, D_800BFC1C[i]);
@@ -674,16 +677,9 @@ Node *func_8003A460(char *name)
     return NULL;
 }
 
-#ifdef NON_MATCHING
-/* Applies a checkpoint record: camera angles, player position, timers and
- * the music track. The original loads c->unk54 twice and keeps r in $t0. */
 void func_8003A4E0(Checkpoint *r)
 {
-    Owner *c;
     s32 t;
-    s32 px;
-    s32 pz;
-    s32 old;
     s32 idx;
 
     if (r->valid != 0)
@@ -692,32 +688,20 @@ void func_8003A4E0(Checkpoint *r)
         D_800CDC9C->rot32[1] = D_800CDC9C->rot[1] = r->rot[1];
         D_800CDC9C->rot32[2] = D_800CDC9C->rot[2] = r->rot[2];
         D_800CDC9C->unk54->pos = r->pos;
-        c = D_800CDC9C;
+        D_800CDC40 = D_800CDC9C->unk54->pos.vx;
+        D_800CDC44 = D_800CDC9C->unk54->pos.vz;
         t = r->unkA0;
-        px = c->unk54->pos.vx;
-        pz = c->unk54->pos.vz;
-        old = c->track;
-        c->unk2F8 = t;
-        c->unkA4 = t;
-        c->unkA8 = t + 7000;
-        c->unk2FC = 0x80;
-        c->unk300 = 0x80;
-        c->prevTrack = old;
+        D_800CDC9C->unk2F8 = t;
+        D_800CDC9C->unkA4 = t;
+        D_800CDC9C->unkA8 = t + 7000;
+        D_800CDC9C->unk2FC = 0x80;
+        D_800CDC9C->unk300 = 0x80;
+        D_800CDC9C->prevTrack = D_800CDC9C->track;
         idx = r->track;
-        c->track = idx;
-        D_800CDC40 = px;
-        D_800CDC44 = pz;
+        D_800CDC9C->track = idx;
         func_800671CC(D_800BFB2C[idx], idx);
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/main", func_8003A4E0);
-#endif
-#ifdef NON_MATCHING
-extern s32 D_800CD030;
-extern char D_8003480C[];
-extern char D_800CCB7C[];
-extern void func_80040CE8(void);
 
 void func_8003A5F0(void)
 {
@@ -742,8 +726,11 @@ void func_8003A5F0(void)
             D_800CDC9C->unkA4 -= D_800CDC9C->unk30C;
         }
         n = (Checkpoint *)D_800CDC6C;
-        c = n;
-        if (n->next != NULL && n->valid == 0)
+        if (n->next == NULL || n->valid != 0)
+        {
+            c = n;
+        }
+        else
         {
             c = n->next;
         }
@@ -821,7 +808,7 @@ void func_8003A5F0(void)
         {
             D_800CDC9C->rot[2]--;
         }
-        memset(&col, 0, sizeof(col));
+        memset((u8 *)&col, 0, sizeof(col));
         col.r = D_800CDC9C->rot[0];
         col.g = D_800CDC9C->rot[1];
         col.b = D_800CDC9C->rot[2];
@@ -830,9 +817,7 @@ void func_8003A5F0(void)
     }
     D_800CDC9C->unkA8 = D_800CDC9C->unkA4 + 7000;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/main", func_8003A5F0);
-#endif
+
 s32 D_800CCC50;
 
 Obj *func_8003AA70(s32 id)
@@ -943,7 +928,163 @@ s32 func_8003AC8C(s32 unused, s32 ret, MATRIX *out)
     SetTransMatrix(out);
     return ret;
 }
-INCLUDE_ASM(BLASTO_ASM "/main", func_8003AE68);
+
+void func_8003AE68(void)
+{
+    Obj *o;
+    s32 any;
+    s32 i;
+    s32 dx;
+    s32 dy;
+    s32 dz;
+
+    if (*(s32 *)((u8 *)D_800CDC9C + 0x60) < 0x1E || D_800CDC6C == NULL)
+    {
+        return;
+    }
+    if (((Obj *)D_800CDC6C)->f84 != 1 && *(s32 *)((u8 *)D_800CDC9C + 0x2E0) != 0)
+    {
+        return;
+    }
+    o = (Obj *)D_800CDC6C;
+    while (o != NULL)
+    {
+        if (o->f84 == 0)
+        {
+            func_800516DC(0);
+            func_80052A40();
+            return;
+        }
+        o = o->next;
+    }
+    if (*(s32 *)((u8 *)D_800CDC9C + 0x194) == 0)
+    {
+        return;
+    }
+    o = (Obj *)D_800CDC6C;
+    any = 0;
+    if (o != NULL)
+    {
+        while (o != NULL)
+        {
+            if (o->f84 == 2)
+            {
+                func_8003A018((Node *)o);
+            }
+            o = o->next;
+        }
+        o = (Obj *)D_800CDC6C;
+        any = 0;
+        while (o != NULL)
+        {
+            if (o->f84 != 0)
+            {
+                any = 1;
+            }
+            o = o->next;
+        }
+    }
+    if (any == 0)
+    {
+        return;
+    }
+    if (((Obj *)D_800CDC6C)->next == NULL)
+    {
+        if (((Obj *)D_800CDC6C)->f84 == 1 && D_800CCD08 == 0)
+        {
+            for (i = 100; i < 150; i++)
+            {
+                VECTOR *pt;
+
+                if ((D_801FBE88[i - 100].kind != 1 ||
+                     strcmp(D_801FBE88[i - 100].nameA, D_800BFB50[((Obj *)D_800CDC6C)->id]) == 0) &&
+                    (D_801FBE88[i - 100].kind != 2 ||
+                     strcmp(D_801FBE88[i - 100].nameB, D_800BFB50[((Obj *)D_800CDC6C)->id]) == 0))
+                {
+                    pt = (VECTOR *)(i * 16 + (u32)((Obj *)D_800CDC6C)->f40);
+                    if (pt->vx != 0 || pt->vz != 0)
+                    {
+                        u8 *pl = *(u8 **)((u8 *)D_800CDC9C + 0x54);
+                        s32 rad;
+
+                        dx = pt->vx - *(s32 *)(pl + 0x1F4);
+                        dy = pt->vy - *(s32 *)(pl + 0x1F8);
+                        dz = pt->vz - *(s32 *)(pl + 0x1FC);
+                        rad = D_801FBE88[i - 100].radius;
+
+                        if (abs(dx) <= rad && abs(dy) <= rad && abs(dz) <= rad &&
+                            dx * dx + dy * dy + dz * dz < rad * rad && ((Obj *)D_800CDC6C)->f84 == 1 &&
+                            strlen(D_801FBE88[i - 100].nameA) != 0 && strlen(D_801FBE88[i - 100].nameB) != 0)
+                        {
+                            s32 idA = func_80055888(D_801FBE88[i - 100].nameA);
+                            s32 idB = func_80055888(D_801FBE88[i - 100].nameB);
+
+                            if (((Obj *)D_800CDC6C)->id == idA || ((Obj *)D_800CDC6C)->id == idB)
+                            {
+                                Obj *loaded = func_8003AA70(((Obj *)D_800CDC6C)->id == idA ? idB : idA);
+
+                                D_800CCA98 = i - 100;
+                                func_80067FC4(loaded);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    else
+    {
+        o = ((Obj *)D_800CDC6C)->next;
+        if (o->f84 != 0 && *(s32 *)((u8 *)D_800CDC9C + 0x318) == 0 && D_800CCD08 == 0)
+        {
+            for (i = 100; i < 150; i++)
+            {
+                VECTOR *pt;
+
+                if (D_800CCD14 == 0)
+                {
+                    pt = (VECTOR *)(i * 16 + (u32)o->f40);
+                    if ((pt->vx != 0 || pt->vz != 0) && func_8003A460(D_801FBE88[i - 100].nameA) != NULL &&
+                        func_8003A460(D_801FBE88[i - 100].nameB) != NULL)
+                    {
+                        VECTOR *pt1 = (VECTOR *)(i * 16 + (u32)o->f40);
+                        VECTOR *pt0;
+                        u8 *pl = *(u8 **)((u8 *)D_800CDC9C + 0x54);
+                        s32 px = *(s32 *)(pl + 0x1F4);
+                        s32 py = *(s32 *)(pl + 0x1F8);
+                        s32 pz = *(s32 *)(pl + 0x1FC);
+                        s32 r;
+                        s32 d1;
+                        s32 d0;
+
+                        dx = pt1->vx - px;
+                        dy = pt1->vy - py;
+                        dz = pt1->vz - pz;
+                        d1 = dx * dx + dy * dy + dz * dz;
+                        pt0 = (VECTOR *)(i * 16 + (u32)((Obj *)D_800CDC6C)->f40);
+                        dx = pt0->vx - px;
+                        dy = pt0->vy - py;
+                        dz = pt0->vz - pz;
+                        d0 = dx * dx + dy * dy + dz * dz;
+                        r = D_801FBE88[i - 100].radius + 0x400;
+
+                        if (d1 >= r * r && d0 >= r * r)
+                        {
+                            if (d1 < d0)
+                            {
+                                o = (Obj *)D_800CDC6C;
+                            }
+                            if (o->f84 > 0)
+                            {
+                                func_8003A018((Node *)o);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 void func_8003B468(void)
 {

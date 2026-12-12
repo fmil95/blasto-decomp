@@ -122,16 +122,19 @@ u8 *func_800622F0(u8 *data, char *name)
     for (i = 0; i < *(s32 *)(data + 0xC); i++)
     {
         it = (u8 *)func_8009BDC0(0x48, 1);
-        n = *(u8 **)(g + 8);
-        *(u8 **)it = n;
-        if (n != NULL)
+        do
         {
-            *(u8 **)(n + 4) = it;
-        }
-        *(u8 **)(g + 8) = it;
-        *(u8 **)(it + 8) = g;
-        *(s32 *)(it + 0x24) = e[i].offset;
-        *(s32 *)(it + 0x28) = e[i].size;
+            n = *(u8 **)(g + 8);
+            *(u8 **)it = n;
+            if (n != NULL)
+            {
+                *(u8 **)(n + 4) = it;
+            }
+            *(u8 **)(g + 8) = it;
+            *(u8 **)(it + 8) = g;
+            *(s32 *)(it + 0x24) = e[i].offset;
+            *(s32 *)(it + 0x28) = e[i].size;
+        } while (0);
         *(s32 *)(it + 0x2C) = e[i].unk10;
         *(s32 *)(it + 0x30) = e[i].unk14;
         *(s32 *)(it + 0x18) = e[i].unk18;
@@ -1475,7 +1478,7 @@ s32 func_80064DE8(void)
     if (SCRIPT_ARG(0) == 1)
     {
         *(s32 *)(o + 0x78) =
-            func_8004E24C(o, SCRIPT_ARG(1), SCRIPT_ARG(2), SCRIPT_ARG(3), SCRIPT_ARG(4), SCRIPT_ARG(5));
+            (s32)func_8004E24C(o, SCRIPT_ARG(1), SCRIPT_ARG(2), SCRIPT_ARG(3), SCRIPT_ARG(4), SCRIPT_ARG(5));
         *(s16 *)(o + 0x478) = 1;
     }
     return 2;
@@ -2633,14 +2636,20 @@ void func_80066D34(u32 *p, s32 idx, s32 v, s32 x, s32 y)
 
     p[3] = u | (v << 8) | D_800CDD94;
     p[5] = (v << 8) | (tpage << 16) | (u != 0 ? 0x7F : 0x40);
-    p[7] = v != 0xE0 ? u | ((v + 0x20) << 8) : u | 0xFF00;
-    u1 = u != 0 ? 0x7F : 0x40;
-    p[9] = v != 0xE0 ? u1 | ((v + 0x20) << 8) : u1 | 0xFF00;
-    p[2] = (x & 0xFFFF) | (y << 16);
-    p[4] = ((x + 0x40) & 0xFFFF) | (y << 16);
-    p[6] = (x & 0xFFFF) | ((y + 0x20) << 16);
-    p[8] = ((x + 0x40) & 0xFFFF) | ((y + 0x20) << 16);
-    p[1] = D_800CDEEC;
+    do
+    {
+        p[7] = v != 0xE0 ? u | ((v + 0x20) << 8) : u | 0xFF00;
+        u1 = u != 0 ? 0x7F : 0x40;
+        p[9] = v != 0xE0 ? u1 | ((v + 0x20) << 8) : u1 | 0xFF00;
+        p[2] = (x & 0xFFFF) | (y << 16);
+        p[4] = ((x + 0x40) & 0xFFFF) | (y << 16);
+        do
+        {
+            p[6] = (x & 0xFFFF) | ((y + 0x20) << 16);
+            p[8] = ((x + 0x40) & 0xFFFF) | ((y + 0x20) << 16);
+            p[1] = D_800CDEEC;
+        } while (0);
+    } while (0);
 }
 #else
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066D34);
@@ -2679,8 +2688,11 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
     for (i = 0; i < 9; i++)
     {
         row = i + (y >> 5);
-        tbl = D_800C09AC + D_800CD02C * 0x60;
-        t = tbl;
+        do
+        {
+            tbl = D_800C09AC + D_800CD02C * 0x60;
+            t = tbl;
+        } while (0);
         if (row >= 3)
         {
             t = tbl + 0x50;
@@ -2693,9 +2705,12 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
         col = ((x >> 6) + *(s32 *)((u8 *)D_800CDC9C + 0x1E0)) & 0xF;
         for (j = 0; j < 9; j++)
         {
-            w = (u32 *)D_800CDD98;
-            setPolyFT4((POLY_FT4 *)D_800CDD98);
-            D_800CDD98 += sizeof(POLY_FT4);
+            do
+            {
+                w = (u32 *)D_800CDD98;
+                setPolyFT4((POLY_FT4 *)D_800CDD98);
+                D_800CDD98 += sizeof(POLY_FT4);
+            } while (0);
             c = t[col];
             k = (c & 3) << 5;
             v = c >> 2;
@@ -2703,12 +2718,21 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
             w[3] = u | (v << 13) | D_800CDD94;
             x0 = (j << 6) - (x & 0x3F);
             vv = v << 5;
-            tp = ((k >> 6) | 8) | 0xA0;
+            do
+            {
+                tp = ((k >> 6) | 8) | 0xA0;
+            } while (0);
             w[5] = (v << 13) | ((tp << 16) | (u ? 0x7F : 0x40));
-            w[7] = u | (vv == 0xE0 ? 0xFF00 : (vv + 0x20) << 8);
-            w[9] = (u ? 0x7F : 0x40) | (vv == 0xE0 ? 0xFF00 : (vv + 0x20) << 8);
-            w[2] = (x0 & 0xFFFF) | (y0 << 16);
-            w[4] = ((x0 + 0x40) & 0xFFFF) | (y0 << 16);
+            do
+            {
+                w[7] = u | (vv == 0xE0 ? 0xFF00 : (vv + 0x20) << 8);
+                do
+                {
+                    w[9] = (u ? 0x7F : 0x40) | (vv == 0xE0 ? 0xFF00 : (vv + 0x20) << 8);
+                    w[2] = (x0 & 0xFFFF) | (y0 << 16);
+                } while (0);
+                w[4] = ((x0 + 0x40) & 0xFFFF) | (y0 << 16);
+            } while (0);
             w[6] = (x0 & 0xFFFF) | ((y0 + 0x20) << 16);
             w[8] = ((x0 + 0x40) & 0xFFFF) | ((y0 + 0x20) << 16);
             w[1] = D_800CDEEC;
@@ -2717,6 +2741,7 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
         }
     }
 }
+
 #else
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066E14);
 #endif

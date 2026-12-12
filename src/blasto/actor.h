@@ -314,4 +314,57 @@ extern s32 D_801F20A4;
 extern s32 D_801F20A8;
 s32 csqrt(s32 a);
 
+extern u8 D_800CCDA4[];
+void func_8008C1D0(void *a, void *b, s32 c);
+void func_8009A4B0(s32 a, s16 b);
+s32 func_80077904(void);
+
+typedef struct ActMap
+{
+    u8 pad0[0x50];
+    u8 *unk50;
+} ActMap;
+
+typedef struct ActEnt
+{
+    u8 pad0[0x2C];
+    s32 unk2C;
+    u8 pad30[0x48 - 0x30];
+    ActMap *unk48;
+    u8 pad4C[0x60 - 0x4C];
+    struct ActEnt *unk60;
+    u8 pad64[0x110 - 0x64];
+    s32 unk110;
+    s32 unk114;
+    u8 pad118[0x206 - 0x118];
+    s16 unk206;
+    u8 pad208[0x224 - 0x208];
+    s32 unk224;
+    s32 unk228;
+    s32 unk22C;
+    u8 pad230[0x298 - 0x230];
+    s32 unk298;
+    u8 pad29C[0x2C0 - 0x29C];
+    s32 unk2C0;
+    u8 pad2C4[0x384 - 0x2C4];
+    s16 unk384;
+    u8 pad386[0x396 - 0x386];
+    u16 unk396;
+    u8 pad398[0x3AC - 0x398];
+    u8 unk3AC;
+    u8 pad3AD[0x3E4 - 0x3AD];
+    s16 unk3E4;
+    s16 unk3E6;
+    u8 pad3E8[0x3EC - 0x3E8];
+    s16 unk3EC;
+    u8 pad3EE[0x470 - 0x3EE];
+    s16 unk470;
+} ActEnt;
+
+s32 func_8004A5A0(ActEnt *a, ActEnt *b, s32 mode);
+
+extern s32 D_800BFDB4[];
+extern s32 D_800100B8;
+extern u8 D_800BFD34[];
+
 #endif /* ACTOR_H */

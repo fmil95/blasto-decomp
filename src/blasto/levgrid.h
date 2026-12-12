@@ -332,13 +332,20 @@ extern char D_800CCE9C[];
 typedef struct Slot2C
 {
     /* 0x00 */ Tree *obj;
-    /* 0x04 */ u8 unk4[0x28 - 4];
+    /* 0x04 */ u8 unk4[0x18 - 4];
+    /* 0x18 */ s32 pos[3];
+    /* 0x24 */ u8 unk24[0x28 - 0x24];
     /* 0x28 */ s32 flags;
 } Slot2C; /* size 0x2C */
 
 extern Slot2C D_801F44B0[];
+extern VECTOR D_801F86B0;
+extern VECTOR D_801F86C0;
+extern VECTOR D_801F4390;
 
-s32 func_80058EF8(s32 a, void *t, s32 b, s32 i);
+typedef s32 (*ColCB)(Body *, Body *, s32);
+
+Body *func_80058EF8(Body *a, Body *b, ColCB cb, s32 idx);
 
 extern Body *D_801F3BE8[];
 
@@ -494,9 +501,13 @@ typedef struct LinkLv
     /* 0x68 */ s32 unk68;
     /* 0x6C */ s32 unk6C;
     /* 0x70 */ s32 unk70;
-    /* 0x74 */ u8 unk74[0xA0 - 0x74];
+    /* 0x74 */ u8 unk74[0x78 - 0x74];
+    /* 0x78 */ s32 unk78;
+    /* 0x7C */ u8 unk7C[0xA0 - 0x7C];
     /* 0xA0 */ s32 unkA0;
 } LinkLv;
+
+s32 func_80055E20(List *list, s32 unused, LinkLv *lv, u8 *data, s32 full);
 
 typedef struct LinkPath
 {
@@ -556,6 +567,16 @@ extern char D_800CCF04[];
 extern char D_80034E90[];
 extern char D_80034ECC[];
 extern char D_80034EE4[];
+extern char D_80034EFC[];
+extern char D_800CCF10[];
+extern char D_800CCF18[];
+extern char D_800CCF20[];
+extern char D_800CCF24[];
+extern char D_800CCF2C[];
+extern char D_800CCF34[];
+extern char D_800CCF3C[];
+extern char D_800CCF44[];
+extern char D_800CCF4C[];
 extern s32 D_800CDE50;
 extern s32 *D_800CDE40;
 extern char D_800CCF54[];

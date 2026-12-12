@@ -24,8 +24,20 @@ void *func_80075EB0(s32 a, s32 b, s32 c);
 s32 func_800513FC(char *name);
 
 Bank *func_800755B8(s32 id);
+Bank *func_80075600(s32 id);
+Seq *func_80075680(s32 id);
+void func_80075500(s16 a, s16 b);
 
+void func_80071508(s16 arg0, s16 arg1);
 void func_80071A7C(void);
+
+typedef struct BankEx
+{
+    s32 unk0;
+    BankEntry *entries;
+    s32 vab;
+    s32 flags;
+} BankEx;
 
 void func_80075324(Bank *p, s32 v);
 extern BankEntry *D_800CD0C4;

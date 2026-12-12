@@ -58,12 +58,13 @@ s32 func_8005DA00(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
 void func_8005DA28(u8 *a)
 {
-    *(s16 *)(a + 0x204) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk0;
-    *(s16 *)(a + 0x206) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk2;
-    *(s16 *)(a + 0x208) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk4;
+    ShapeDef *s = D_800C1CE8;
+
+    *(s16 *)(a + 0x204) = s[*(s32 *)(a + 0x2C8)].unk0;
+    *(s16 *)(a + 0x206) = s[*(s32 *)(a + 0x2C8)].unk2;
+    *(s16 *)(a + 0x208) = s[*(s32 *)(a + 0x2C8)].unk4;
     *(s16 *)(a + 0x20A) = ((*(s16 *)(a + 0x206) - *(s16 *)(a + 0x20E)) * 2906) / 4096;
     *(s32 *)(a + 0x158) = (&D_800C1CE8[*(s32 *)(a + 0x2C8)].pos)->x;
     *(s32 *)(a + 0x15C) = (&D_800C1CE8[*(s32 *)(a + 0x2C8)].pos)->y;
@@ -72,9 +73,6 @@ void func_8005DA28(u8 *a)
     *(s16 *)(a + 0x3E4) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk14;
     *(s16 *)(a + 0x3E6) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk16;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005DA28);
-#endif
 
 s32 func_8005DBEC(void)
 {
@@ -621,7 +619,7 @@ s32 func_8005EC08(void)
 s32 func_8005EC9C(void)
 {
     VECTOR v;
-    VECTOR pad; /* unused, matches frame size */
+    VECTOR pad;
     u8 *base = D_800CDC64;
     u8 *p = base - 0x10;
     s32 want = SCRATCH1;
@@ -1016,15 +1014,15 @@ s32 func_8005F990(void)
     return 1;
 }
 
-#ifdef NON_MATCHING
 s32 func_8005F9DC(void)
 {
-    u8 *o = D_800CDC64;
+    u8 *o;
     s16 *p;
     s32 pos;
     s32 i;
     s16 t;
 
+    o = D_800CDC64;
     if (*(s32 *)(o + 0x284) == 3)
     {
         if (D_800CDEFC == 2)
@@ -1037,26 +1035,34 @@ s32 func_8005F9DC(void)
     {
         return 1;
     }
+    i = 0;
     *(s16 *)(o + 0x374) = ARG(0);
-    pos = *(s32 *)(o + 0x294) >> 8;
-    p = D_800C1CD8[*(s32 *)(o + 0x2B8)];
-    for (i = 0; i < 8; i++, p++)
     {
-        t = *p % 1000;
-        if (t <= 0)
+        u8 *o2 = o;
+        pos = *(s32 *)(o2 + 0x294) >> 8;
+        p = D_800C1CD8[*(s32 *)(o2 + 0x2B8)];
+loop:
+        do
         {
-            break;
-        }
-        if (pos >= t && pos < t + 5)
+            t = *p % 1000;
+            if (t <= 0)
+            {
+                return 1;
+            }
+            if (pos >= t && pos < t + 5)
+            {
+                *(s16 *)(o2 + 0x374) = ARG(1);
+            }
+            i++;
+            p++;
+        } while (0);
+        if (i < 8)
         {
-            *(s16 *)(o + 0x374) = ARG(1);
+            goto loop;
         }
     }
     return 1;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005F9DC);
-#endif
 
 s32 func_8005FB08(void)
 {
@@ -1121,16 +1127,12 @@ s32 func_8005FC64(void)
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* Script test: is the player within ARG(2) (or 0x118) of the tagged point?
- * Only buf's stack slot differs (0x10 here, 0x20 in the original). */
 s32 func_8005FCD0(void)
 {
     s32 r = 0x118;
     u8 *p;
     u8 buf[16];
     u8 *self;
-    u8 unused[16];
 
     if (D_800CDEFC == 3)
     {
@@ -1144,10 +1146,8 @@ s32 func_8005FCD0(void)
         return 2;
     }
     return 1;
+    func_80041AA4(0, 0, 0, 0, 0, 0, 0);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/geometry", func_8005FCD0);
-#endif
 
 void func_8005FD60(void)
 {

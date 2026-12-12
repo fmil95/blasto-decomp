@@ -86,6 +86,10 @@ u8 D_800CDBA0;
 
 void *D_800CDDC8;
 
+SaveBuf *D_800CDB6C;
+
+u8 D_800CD977;
+
 s16 func_8009DBC8(u8 a0, u8 a1, s32 a2)
 {
     s16 state = 0;
@@ -663,11 +667,8 @@ s16 func_8009F7A0(CardDirEntry *entry, s32 port, s16 *state)
     return result;
 }
 
-#ifdef NON_MATCHING
 void func_8009F8B4(s32 a0, s8 *a1)
 {
-    s8 r;
-
     if (func_800A0788() & 0xFF)
     {
         *a1 = 2;
@@ -689,9 +690,16 @@ void func_8009F8B4(s32 a0, s8 *a1)
         func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * 10, D_800CD974, D_800CD950);
         func_800A0E5C();
         func_800A0E5C();
-        r = ((s16)func_8009D3C4(a0) == 1) ? 5 : 6;
-        D_800CDB90 = 0;
-        *a1 = r;
+        if ((s16)func_8009D3C4(a0) == 1)
+        {
+            D_800CDB90 = 0;
+            *a1 = 5;
+        }
+        else
+        {
+            D_800CDB90 = 0;
+            *a1 = 6;
+        }
         return;
     }
     if (func_80061190(0, 0x10) != 0)
@@ -700,9 +708,6 @@ void func_8009F8B4(s32 a0, s8 *a1)
         func_80073464(func_8007798C(), 0, -2, -2);
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009F8B4);
-#endif
 
 void func_8009FB2C(s32 a0, s8 *a1)
 {
@@ -830,18 +835,9 @@ void func_800A0194(void)
 {
 }
 
-#ifdef NON_MATCHING
-SaveBuf *D_800CDB6C;
-u8 D_800CD977;
-extern char D_80036644[];
-extern char D_80036650[];
-extern char D_80036674[];
-extern s32 func_8009D484();
-extern void func_8009D500();
-extern s16 func_8009D80C();
-
-void func_800A019C(s32 port, s8 *mode)
+void func_800A019C(s32 port, s8 *mode_arg)
 {
+    s8 *mode;
     u8 m;
     s16 st;
     s16 r;
@@ -853,6 +849,7 @@ void func_800A019C(s32 port, s8 *mode)
     struct SaveHeader *h;
 
     m = 0x10;
+    mode = mode_arg;
     if (D_800CDBA8 < 0)
     {
         D_800CDBA8 = 0x14;
@@ -968,9 +965,6 @@ void func_800A019C(s32 port, s8 *mode)
         D_800CDB90 = 1;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/cardai", func_800A019C);
-#endif
 
 u8 func_800A0614(u8 *buf, SaveHeader *hdr)
 {

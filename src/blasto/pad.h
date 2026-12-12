@@ -55,6 +55,10 @@ extern s32 D_800CDC08[2];
 
 extern s32 D_800CDE80[2];
 
+extern u8 D_801F6F08[];
+
+extern s16 D_800100B2;
+
 extern u8 *D_800CCE34;
 
 extern char D_80035084[];

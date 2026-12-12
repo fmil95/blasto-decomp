@@ -40,7 +40,125 @@ s32 D_800CDE94;
 
 Node *D_800CD0F0;
 
-INCLUDE_ASM(BLASTO_ASM "/sound", func_80072BDC);
+s16 func_80072BDC(Bank *p, s16 id, s16 vol, s16 pan)
+{
+    BankEntry *e = p->entries;
+    s16 ret = id;
+    s16 i;
+    s16 l;
+    s16 r;
+
+    if (id == -1)
+    {
+        return -1;
+    }
+    if (p->count - 1 < id)
+    {
+        func_8009BEA4(D_800352E8, D_800CD114, D_8003531C, 0x548);
+        return -1;
+    }
+    if (D_801F8868[p->vab] == 0 || D_801F8868[e[id].unk2] == 0)
+    {
+        return -1;
+    }
+    if ((e[id].flags & 0x1F) == 11)
+    {
+        for (i = 0; i < e[id].unk5; i++)
+        {
+            if (e[i + id + 1].vab_tone == -1)
+            {
+                return func_80072BDC(p, id + (s16)(i + 1), vol, pan);
+            }
+        }
+        return -1;
+    }
+    if (vol != -2)
+    {
+        if (vol == -1)
+        {
+            e[id].unk9 = e[id].unkC;
+        }
+        else
+        {
+            e[id].unk9 = vol;
+        }
+    }
+    if (pan != -2)
+    {
+        if (pan == -1)
+        {
+            e[id].unkA = e[id].unkE;
+        }
+        else
+        {
+            e[id].unkA = pan;
+        }
+    }
+    if (D_800CD100 != 0)
+    {
+        func_800754A4();
+    }
+    switch (e[id].flags & 0x1F)
+    {
+        case 0:
+            func_80075BAC(e[id].unk9, e[id].unkA, &l, &r, e[id].unk12[0]);
+            if (l != 0 || r != 0)
+            {
+                EnterCriticalSection();
+                SsVoKeyOn((e[id].unk2 << 8) | e[id].unk5, (e[id].unk7 << 8) | e[id].unk8, l, r);
+                ExitCriticalSection();
+            }
+            break;
+        case 1:
+            D_800CD0D8 = 0;
+            if (e[id].vab_tone != -1)
+            {
+                return -1;
+            }
+            func_80075BAC(e[id].unk9, e[id].unkA, &l, &r, e[id].unk12[0]);
+            EnterCriticalSection();
+            *(s32 *)&e[id].unk12[2] = SsVoKeyOn((e[id].unk2 << 8) | e[id].unk5, (e[id].unk7 << 8) | e[id].unk8, 1, 1);
+            ExitCriticalSection();
+            e[id].vab_tone = 0;
+            e[id].unk11 = e[id].unk7;
+            for (i = 0; i < 24; i++)
+            {
+                if ((*(s32 *)&e[id].unk12[2] >> i) & 1)
+                {
+                    e[id].vab_tone++;
+                }
+            }
+            if (e[id].vab_tone == 0)
+            {
+                e[id].vab_tone = -1;
+            }
+            func_800757C4((Sound *)&e[id], l, r);
+            break;
+        case 2:
+            func_80075BAC(e[id].unk9, e[id].unkA, &l, &r, e[id].unk12[0]);
+            if (l != 0 || r != 0)
+            {
+                if (e[id].unk4 == -1)
+                {
+                    SsSeqSetVol(e[id].unk3, l, r);
+                    SsSeqPlay(e[id].unk3, 1, e[id].unk5);
+                }
+                else
+                {
+                    SsSepSetVol(e[id].unk3, e[id].unk4, l, r);
+                    SsSepPlay(e[id].unk3, e[id].unk4, 1, e[id].unk5);
+                }
+                break;
+            }
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+            ret = -1;
+            break;
+    }
+    return ret;
+}
 s32 func_800730C8(SoundFile *p, s16 a, s16 b, s16 c, s16 d, s32 e)
 {
     s16 vol[2];
@@ -1181,15 +1299,16 @@ void func_800757C4(Sound *snd, s16 vol, s16 pan)
     }
 }
 
-#ifdef NON_MATCHING
 void func_800758C0(u8 *vh, s16 prog, s16 tone, s16 vol, s16 pan, u16 *outL, u16 *outR)
 {
     s16 lvl;
     s16 pos;
+    u8 *base;
     u8 *tb;
     u8 *prg;
     u32 vl;
     u32 vr;
+    u32 v;
 
     if (pan < vol)
     {
@@ -1209,28 +1328,30 @@ void func_800758C0(u8 *vh, s16 prog, s16 tone, s16 vol, s16 pan, u16 *outL, u16 
         }
         pos = 127 - (vol * 63) / pan;
     }
-    prg = vh + 0x20 + prog * 16;
-    vr = vh[0x18] * 43;
-    vr = vr * prg[1] / 127;
-    tb = vh + 0x20 + 0x800 + *(s32 *)(prg + 8) * 0x200;
-    vr = vr * tb[tone * 32 + 2] / 127;
-    vr = vr * lvl / 127;
+    base = vh + 0x20;
+    prg = (u8 *)((prog << 4) + (s32)base);
+    tb = base + 0x800 + *(s32 *)(prg + 8) * 0x200;
+    v = vh[0x18] * 43;
+    v = v * prg[1] / 127;
+    v = v * tb[tone * 32 + 2] / 127;
+    v = v * lvl / 127;
     if (vh[0x19] <= 64)
     {
-        vl = vr;
-        vr = vr * vh[0x19] / 64;
+        vl = v;
+        vr = v * vh[0x19] / 64;
     }
     else
     {
-        vl = vr * (127 - vh[0x19]) / 64;
+        vr = v;
+        vl = v * (127 - vh[0x19]) / 64;
     }
-    if ((vh + 0x20)[prog * 16 + 4] <= 64)
+    if (base[prog * 16 + 4] <= 64)
     {
-        vr = vr * (vh + 0x20)[prog * 16 + 4] / 64;
+        vr = vr * base[prog * 16 + 4] / 64;
     }
     else
     {
-        vl = vl * (127 - (vh + 0x20)[prog * 16 + 4]) / 64;
+        vl = vl * (127 - base[prog * 16 + 4]) / 64;
     }
     if (tb[tone * 32 + 3] <= 64)
     {
@@ -1251,9 +1372,6 @@ void func_800758C0(u8 *vh, s16 prog, s16 tone, s16 vol, s16 pan, u16 *outL, u16 
     *outL = vl;
     *outR = vr;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/sound", func_800758C0);
-#endif
 
 s16 func_80075B5C(s32 mask, s16 n)
 {
@@ -1350,7 +1468,7 @@ void func_80075BAC(s16 vol, s16 pan, s16 *l, s16 *r, s16 idx)
         *r = 1;
     }
 }
-s16 func_80075E40(s32 arg0, s32 arg1, s32 arg2)
+s32 func_80075E40(s32 arg0, s32 arg1, s32 arg2)
 {
     s16 b = arg1;
     s16 a = arg2;
@@ -1378,7 +1496,7 @@ s16 func_80075E40(s32 arg0, s32 arg1, s32 arg2)
     {
         ret = arg2 - arg1;
     }
-    return ret;
+    return (s16)ret;
 }
 
 Node *func_80075EB0(a, b, c)
@@ -1519,43 +1637,35 @@ void func_8007627C(void)
     func_80070C18(1);
 }
 
-#ifdef NON_MATCHING
 s32 D_800CD160;
 s32 D_800CD164;
-s8 D_800CD14C;
+u8 D_800CD14C;
 s32 D_800CDE34;
 s32 D_800CDD9C;
-extern s32 D_800C1590[];
-extern s32 D_800C1574;
-extern s32 D_800C15B8[][20];
-extern s32 *D_800C1554[8];
-extern s32 D_801F20B0[];
-extern char D_80035504[];
 
-void func_8007629C(s32 a)
+void func_8007629C(s32 song)
 {
-    s32 *st;
     s32 i;
     s32 j;
     s32 found;
-    s32 k;
+    s32 n;
+    s32 r;
 
-    st = D_800C1590;
-    if (st[0] != 0)
+    if (D_800C1590[0] != 0)
     {
-        st[5] = 1;
-        st[6] = a;
+        D_800C15A4 = 1;
+        D_800C15A8 = song;
         return;
     }
     if (D_800C1574 != 0)
     {
-        D_800CD160 = a;
+        D_800CD160 = song;
         return;
     }
     D_800CD160 = 0;
-    st[1] = a;
+    D_800C1590[1] = song;
     D_800CD14C = 0;
-    if (a == -1)
+    if (song == -1)
     {
         func_8009BF14(D_80035504);
         return;
@@ -1563,12 +1673,12 @@ void func_8007629C(s32 a)
     func_800754D4();
     if (D_800CD164 != -1)
     {
-        for (i = 0; i < D_800C15B8[D_800CD164][8]; i++)
+        for (i = 0; i < D_800C15AC[D_800CD164].count; i++)
         {
             found = 0;
-            for (j = 0; j < D_800C15B8[st[1]][8]; j++)
+            for (j = 0; j < D_800C15AC[D_800C1590[1]].count; j++)
             {
-                if (D_800C15B8[D_800CD164][i] == D_800C15B8[st[1]][j])
+                if (D_800C15AC[D_800CD164].ids[i] == D_800C15AC[D_800C1590[1]].ids[j])
                 {
                     found = 1;
                     break;
@@ -1576,22 +1686,25 @@ void func_8007629C(s32 a)
             }
             if (!found)
             {
-                k = func_80079418(D_800C15B8[D_800CD164][i]);
-                if (k >= 0 && D_800C1554[k] != NULL)
+                r = func_80079418(D_800C15AC[D_800CD164].ids[i]);
+                if (r >= 0)
                 {
-                    func_80071CDC(D_800C1554[k]);
-                    func_8003C8CC(D_800CDD9C, D_800C1554[k]);
-                    D_800C1554[k] = NULL;
+                    if (D_800C1554[r] != 0)
+                    {
+                        func_80071CDC(D_800C1554[r]);
+                        func_8003C8CC(D_800CDD9C, D_800C1554[r]);
+                        D_800C1554[r] = 0;
+                    }
                 }
             }
         }
         D_800CDE34 = 0;
-        for (i = 0; i < D_800C15B8[D_800C1590[1]][8]; i++)
+        for (i = 0; i < D_800C15AC[D_800C1590[1]].count; i++)
         {
             found = 0;
-            for (j = 0; j < D_800C15B8[D_800CD164][8]; j++)
+            for (j = 0; j < D_800C15AC[D_800CD164].count; j++)
             {
-                if (D_800C15B8[D_800CD164][j] == D_800C15B8[D_800C1590[1]][i])
+                if (D_800C15AC[D_800CD164].ids[j] == D_800C15AC[D_800C1590[1]].ids[i])
                 {
                     found = 1;
                     break;
@@ -1599,16 +1712,16 @@ void func_8007629C(s32 a)
             }
             if (!found)
             {
-                D_801F20B0[D_800CDE34++] = D_800C15B8[D_800C1590[1]][i];
+                D_801F20B0[D_800CDE34++] = D_800C15AC[D_800C1590[1]].ids[i];
             }
         }
     }
     else
     {
-        D_800CDE34 = D_800C15B8[D_800C1590[1]][8];
+        D_800CDE34 = n = D_800C15AC[D_800C1590[1]].count;
         for (i = 0; i < D_800CDE34; i++)
         {
-            D_801F20B0[i] = D_800C15B8[D_800C1590[1]][i];
+            D_801F20B0[i] = D_800C15AC[D_800C1590[1]].ids[i];
         }
     }
     if (D_800CDE34 != 0)
@@ -1617,9 +1730,6 @@ void func_8007629C(s32 a)
         func_80076BF8(0, 0);
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/sound", func_8007629C);
-#endif
 
 void func_80076698(void *a)
 {

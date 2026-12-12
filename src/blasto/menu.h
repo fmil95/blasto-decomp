@@ -6,6 +6,7 @@
  */
 
 #include "blasto.h"
+#include <boot.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
@@ -236,6 +237,7 @@ void func_800A567C(Image *img);
 void *func_800A6110(void);
 void func_800A656C(void);
 s32 func_800A65D8(void);
+void func_800A65EC(void);
 
 extern char D_80036E50[];
 extern char D_80036E64[];
@@ -278,5 +280,28 @@ void func_8009BC28(void *dst, void *src, s32 size);
 void SetPriority(void *p, s32 pbc, s32 pbw);
 extern DR_MODE D_800CE610[];
 extern DR_MODE D_800CE628[];
+
+typedef struct CalBox
+{
+    s16 d[4];
+} CalBox;
+
+extern CalBox D_800CD9D4;
+extern CalBox D_800CD9DC;
+extern char D_80036CF4[];
+extern char D_80036D0C[];
+extern char D_80036D30[];
+extern char *D_800C4F6C[];
+extern s32 D_800CDDF0;
+extern s32 D_800CDDF4;
+extern s32 D_800CDDF8;
+extern s32 D_800CDDFC;
+extern s32 D_801F4060[2][4];
+extern s32 D_801F3948[4];
+extern s32 D_80010098;
+extern s32 D_8001009C;
+extern s32 D_800100A0;
+extern s32 D_800100A4;
+void func_800A3618(void);
 
 #endif /* MENU_H */

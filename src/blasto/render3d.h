@@ -82,6 +82,46 @@ extern s32 D_800CD8D8;
 extern u8 *D_800CDC9C;
 void *func_8009BD2C(s32 size, s32 a, s32 b);
 void *func_8009BDC0(s32 size, s32 a);
+typedef struct TexEnt
+{
+    /* 0x00 */ u32 w : 8;
+    u32 h : 8;
+    u32 x : 10;
+    u32 pad0 : 6;
+    /* 0x04 */ u32 y : 10;
+    u32 mode : 4;
+    u32 pad1 : 18;
+    /* 0x08 */ u32 v : 8;
+    u32 clut : 12;
+    u32 pad2 : 12;
+    /* 0x0C */ u32 cx : 10;
+    u32 cy : 10;
+    u32 mode2 : 4;
+    u8 flags;
+    /* 0x10 */ u8 u0;
+    /* 0x11 */ u8 v0;
+    /* 0x12 */ u8 w0;
+    /* 0x13 */ u8 h0;
+    /* 0x14 */ u16 tpage;
+    /* 0x16 */ u16 clutid;
+    /* 0x18 */ u16 count;
+    /* 0x1A */ u8 pad1A[0x28 - 0x1A];
+} TexEnt;
+
+typedef struct TexDesc
+{
+    /* 0x0 */ u16 w;
+    /* 0x2 */ s16 h;
+    /* 0x4 */ s16 mode;
+    /* 0x6 */ s16 idx;
+    /* 0x8 */ s32 off;
+} TexDesc;
+
+extern TexEnt D_800D11E0[];
+extern s32 func_8003DCDC(void);
+extern s32 func_8003DBF8(void);
+extern s32 func_8003D648();
+
 void func_8004DAAC(u8 *ents, u8 *data, s32 count, s32 b, s32 c);
 void func_8004DA68();
 

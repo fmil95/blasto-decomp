@@ -348,17 +348,134 @@ void func_800714F0(u32 *p)
     p[3] &= 0x7FFFFFFF;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071508);
+void func_80071508(s16 arg0, s16 arg1)
+{
+    s32 i;
+    s16 j;
+    s32 count;
+    Seq *seq;
+    s16 type;
+    u8 idx;
+    BankEx *ref;
 
-#ifdef NON_MATCHING
+    for (i = 0; i < 16; i++)
+    {
+        if (((BankEx **)D_801F8868)[i] != NULL)
+        {
+            if ((((BankEx **)D_801F8868)[i]->flags & 0x80000000) == 0)
+            {
+                count = ((BankEx **)D_801F8868)[i]->flags & 0xFF;
+                for (j = 0; j < count; j++)
+                {
+                    if ((((BankEx **)D_801F8868)[i]->entries[j].flags & 0x1F) == 2)
+                    {
+                        seq = func_80075680(*(s32 *)&((BankEx **)D_801F8868)[i]->entries[j].unk12[2]);
+                        if (seq != NULL)
+                        {
+                            ((BankEx **)D_801F8868)[i]->entries[j].unk3 = seq->handle;
+                        }
+                        else
+                        {
+                            ((BankEx **)D_801F8868)[i]->entries[j].unk3 = 0xFF;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    for (i = 0; i < 16; i++)
+    {
+        if (((BankEx **)D_801F8868)[i] != NULL)
+        {
+            count = (u8)((BankEx **)D_801F8868)[i]->flags;
+            for (j = 0; j < count; j++)
+            {
+                type = ((BankEx **)D_801F8868)[i]->entries[j].flags & 0x1F;
+                if (((BankEx **)D_801F8868)[i]->flags < 0)
+                {
+                    if (((s16)((BankEx **)D_801F8868)[i]->entries[j].flags >> 5) != 0)
+                    {
+                        type = ((s16)((BankEx **)D_801F8868)[i]->entries[j].flags & 0x8000) ? 10 : 9;
+                        *(s32 *)&((BankEx **)D_801F8868)[i]->entries[j].unk12[2] =
+                            ((s16)((BankEx **)D_801F8868)[i]->entries[j].flags >> 11) & 0xF;
+                        ((BankEx **)D_801F8868)[i]->entries[j].unk2 =
+                            (((BankEx **)D_801F8868)[i]->entries[j].flags >> 5) & 0x3F;
+                    }
+                }
+                if (type == 7 || type == 8 || type == 9 || type == 10)
+                {
+                    idx = ((BankEx **)D_801F8868)[i]->entries[j].unk2;
+                    if (type == 7 || type == 8)
+                    {
+                        ref = (BankEx *)func_800755B8(*(s32 *)&((BankEx **)D_801F8868)[i]->entries[j].unk12[2]);
+                    }
+                    else
+                    {
+                        ref = (BankEx *)func_80075600(*(s32 *)&((BankEx **)D_801F8868)[i]->entries[j].unk12[2]);
+                    }
+                    if (ref != NULL)
+                    {
+                        ((BankEx **)D_801F8868)[i]->entries[j].unk2 = ref->vab;
+                        ((BankEx **)D_801F8868)[i]->entries[j].unk3 = ref->entries[idx].unk3;
+                        ((BankEx **)D_801F8868)[i]->entries[j].unk4 = ref->entries[idx].unk4;
+                        ((BankEx **)D_801F8868)[i]->entries[j].unk5 = ref->entries[idx].unk5;
+                        ((BankEx **)D_801F8868)[i]->entries[j].unk6 = ref->entries[idx].unk6;
+                        if (type == 7 || type == 9)
+                        {
+                            ((BankEx **)D_801F8868)[i]->entries[j].unk7 = ref->entries[idx].unk7;
+                            ((BankEx **)D_801F8868)[i]->entries[j].unk8 = ref->entries[idx].unk8;
+                            ((BankEx **)D_801F8868)[i]->entries[j].unk9 = ref->entries[idx].unk9;
+                            ((BankEx **)D_801F8868)[i]->entries[j].unkA = ref->entries[idx].unkA;
+                            ((BankEx **)D_801F8868)[i]->entries[j].unkC = ref->entries[idx].unkC;
+                            ((BankEx **)D_801F8868)[i]->entries[j].unkE = ref->entries[idx].unkE;
+                            ((BankEx **)D_801F8868)[i]->entries[j].unk12[0] = ref->entries[idx].unk12[0];
+                            if (type == 9)
+                            {
+                                ((BankEx **)D_801F8868)[i]->entries[j].flags =
+                                    (ref->entries[idx].flags & 0x1F) | (idx << 5) |
+                                    (*(s32 *)&((BankEx **)D_801F8868)[i]->entries[j].unk12[2] << 11);
+                            }
+                            else
+                            {
+                                ((BankEx **)D_801F8868)[i]->entries[j].flags = ref->entries[idx].flags;
+                            }
+                        }
+                        else if (type == 10)
+                        {
+                            ((BankEx **)D_801F8868)[i]->entries[j].flags =
+                                (ref->entries[idx].flags & 0x1F) | (idx << 5) |
+                                (*(s32 *)&((BankEx **)D_801F8868)[i]->entries[j].unk12[2] << 11) | 0x8000;
+                        }
+                        else
+                        {
+                            ((BankEx **)D_801F8868)[i]->entries[j].flags = ref->entries[idx].flags;
+                        }
+                    }
+                }
+                else
+                {
+                    ((BankEx **)D_801F8868)[i]->entries[j].unk2 = ((BankEx **)D_801F8868)[i]->vab;
+                }
+                if ((((BankEx **)D_801F8868)[i]->entries[j].flags & 0x1F) != 2 &&
+                    ((BankEx **)D_801F8868)[i]->flags >= 0)
+                {
+                    ((BankEx **)D_801F8868)[i]->entries[j].unk3 = ((BankEx **)D_801F8868)[i]->entries[j].unk7;
+                }
+            }
+            ((BankEx **)D_801F8868)[i]->flags |= 0x80000000;
+        }
+    }
+    func_80075500(arg0, arg1);
+}
+
 void func_80071A7C(void)
 {
     s32 i;
     s16 j;
-    Bank *bank;
-    u8 count;
+    s32 k;
+    s32 count;
     BankEntry *entries;
-    s32 type;
 
     if (D_800CD0C4 != 0)
     {
@@ -366,56 +483,57 @@ void func_80071A7C(void)
     }
     for (i = 0; i < 16; i++)
     {
-        bank = (Bank *)D_801F8868[i];
-        if (bank != NULL)
+        if (D_801F8868[i] != NULL)
         {
-            count = bank->count;
-            entries = bank->entries;
+            count = ((Bank *)D_801F8868[i])->count;
+            entries = ((Bank *)D_801F8868[i])->entries;
             for (j = 0; j < count; j++)
             {
-                type = entries[j].flags & 0x1F;
-                if ((type == 1 || type == 3) && entries[j].vab_tone != -1)
+                if (((entries[j].flags & 0x1F) == 1 || (entries[j].flags & 0x1F) == 3) && entries[j].vab_tone != -1)
                 {
                     func_80075324((Bank *)D_801F8868[i], j);
                 }
             }
         }
     }
-    i = 0;
-    if (D_801F5970[i] != NULL)
+    k = 0;
+    do
     {
-        if (D_801F5970[i]->isSep == 0)
+        if (D_801F5970[k] != NULL)
         {
-            SsSeqStop(D_801F5970[i]->handle);
-            SsSetMarkCallback(D_801F5970[i]->handle, 0, 0);
-            SsSeqClose(D_801F5970[i]->handle);
-        }
-        else
-        {
-            for (j = 0; j < D_801F5970[i]->count; j++)
+            Seq *seq = D_801F5970[k];
+
+            if (seq->isSep == 0)
             {
-                SsSepStop(D_801F5970[i]->handle, j);
-                SsSetMarkCallback(D_801F5970[i]->handle, j, 0);
+                SsSeqStop(seq->handle);
+                SsSetMarkCallback(D_801F5970[k]->handle, 0, 0);
+                SsSeqClose(D_801F5970[k]->handle);
             }
-            SsSepClose(D_801F5970[i]->handle);
+            else
+            {
+                seq = D_801F5970[k];
+                for (j = 0; j < D_801F5970[k]->count; j++)
+                {
+                    SsSepStop(D_801F5970[k]->handle, j);
+                    SsSetMarkCallback(D_801F5970[k]->handle, j, 0);
+                }
+                SsSepClose(D_801F5970[k]->handle);
+            }
+            D_801F5970[k] = NULL;
         }
-        D_801F5970[i] = NULL;
-    }
+    } while (0);
     SsUtAllKeyOff(0);
-    for (i = 0; i < 16; i++)
+    for (k = 0; k < 16; k++)
     {
-        if (D_801F8868[i] != NULL)
+        if (D_801F8868[k] != NULL)
         {
-            SsVabClose(((Bank *)D_801F8868[i])->vab);
-            D_801F8868[i] = NULL;
+            SsVabClose(((Bank *)D_801F8868[k])->vab);
+            D_801F8868[k] = NULL;
         }
     }
     SsEnd();
     SsStart();
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071A7C);
-#endif
 
 void func_80071CDC(Bank *bank)
 {

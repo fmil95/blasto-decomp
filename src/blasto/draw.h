@@ -53,6 +53,8 @@ typedef struct DMap
 {
     u8 unk0[0x50];
     u8 *unk50;
+    u8 unk54[0x88 - 0x54];
+    s32 unk88;
 } DMap;
 
 typedef struct DCnt
@@ -84,7 +86,8 @@ typedef struct DObj
     void *unk74;
     void *unk78;
     void **unk7C;
-    u8 unk80[0xC8 - 0x80];
+    MATRIX mat;
+    u8 unkA0[0xC8 - 0xA0];
     s32 unkC8;
     s32 unkCC;
     u8 unkD0[0xE8 - 0xD0];
@@ -92,14 +95,17 @@ typedef struct DObj
     s32 unkEC;
     u8 unkF0[0x104 - 0xF0];
     s32 unk104;
-    u8 unk108[0x204 - 0x108];
+    u8 unk108[0x1F4 - 0x108];
+    VECTOR pos;
     s16 unk204;
     s16 unk206;
     s16 unk208;
     s16 unk20A;
     u8 unk20C[0x20E - 0x20C];
     s16 unk20E;
-    u8 unk210[0x254 - 0x210];
+    u8 unk210[0x23C - 0x210];
+    SVECTOR rot;
+    u8 unk244[0x254 - 0x244];
     s16 unk254;
     s16 unk256;
     s16 unk258;
@@ -126,25 +132,48 @@ typedef struct DObj
     s32 unk460;
     u8 unk464[0x470 - 0x464];
     s16 unk470;
-    u8 unk472[0x482 - 0x472];
+    u8 unk472[0x47A - 0x472];
+    s16 unk47A;
+    s16 unk47C;
+    s16 unk47E;
+    s16 unk480;
     s16 unk482;
-    u8 unk484[0x48C - 0x484];
+    s16 unk484;
+    s16 unk486;
+    s16 unk488;
+    s16 unk48A;
     s16 unk48C;
 } DObj;
 
 typedef struct DGame
 {
-    u8 unk0[0x44];
+    u8 unk0[0x14];
+    VECTOR camPos;
+    u8 unk24[0x44 - 0x24];
     DObj *unk44;
     DObj *unk48;
     u8 unk4C[0x54 - 0x4C];
     void *unk54;
-    u8 unk58[0x170 - 0x58];
+    u8 unk58[0x164 - 0x58];
+    s16 unk164;
+    u8 unk166[0x170 - 0x166];
     s32 unk170;
+    u8 unk174[0x260 - 0x174];
+    s32 unk260;
+    u8 unk264[0x2E0 - 0x264];
+    s32 unk2E0;
 } DGame;
 
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+
 extern DGame *D_800CDC9C;
+extern void func_8003F114(MATRIX *m, DObj *o);
 extern void func_8003FBF8(DObj *a, s32 b);
+extern void func_8003E160(DObj *o, MATRIX *m, s32 a);
+extern void func_8003E3A8(DObj *o);
+extern void func_8004FE88(DObj *o, MATRIX *m, DSub *sub);
+extern void func_80085AE4(DObj *o, MATRIX *m, DSub *sub);
+extern void func_8008A760(DObj *o);
 
 extern u8 *D_800CDC64;
 
