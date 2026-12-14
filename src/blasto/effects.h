@@ -549,4 +549,31 @@ typedef struct Emitter
 
 extern Emitter D_801F4DA0[];
 
+typedef struct Sprite
+{
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 w;
+    /* 0x06 */ s16 h;
+    /* 0x08 */ u8 r;
+    /* 0x09 */ u8 g;
+    /* 0x0A */ u8 b;
+    /* 0x0B */ u8 padB;
+    /* 0x0C */ u16 depth;
+    /* 0x0E */ s16 angle;
+    /* 0x10 */ s16 cx;
+    /* 0x12 */ s16 cy;
+    /* 0x14 */ s32 flags;
+    /* 0x18 */ s16 rows;
+    /* 0x1A */ s16 cols;
+    /* 0x1C */ s16 frame;
+    /* 0x1E */ s16 pad1E;
+    /* 0x20 */ u8 u0;
+    /* 0x21 */ u8 v0;
+    /* 0x22 */ u8 u1;
+    /* 0x23 */ u8 v1;
+    /* 0x24 */ char name[0x10];
+    /* 0x34 */ struct Sprite *next;
+} Sprite;
+
 #endif /* EFFECTS_H */

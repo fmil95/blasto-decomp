@@ -2033,7 +2033,197 @@ void func_80088430(u8 *a)
         func_8009BD9C((s32)a);
     }
 }
-INCLUDE_ASM(BLASTO_ASM "/effects", func_800884C8);
+void func_800884C8(void)
+{
+    MATRIX m;
+    SVECTOR rot;
+    SVECTOR v;
+    VECTOR out;
+    VECTOR scale;
+    s32 flag;
+    Sprite *s;
+    POLY_FT4 *p;
+    u8 *t;
+    s32 mode;
+    s32 x;
+    s32 y;
+    s32 c;
+    s32 cx;
+    s32 u;
+    s32 b;
+    s32 cw;
+    s32 ch;
+    s32 col;
+    s32 row;
+
+    for (s = (Sprite *)D_800CD2FC; s != NULL; s = s->next)
+    {
+        if (s->flags & 0x10)
+        {
+            continue;
+        }
+        t = func_8003ECC0(s->name);
+        if (t == NULL)
+        {
+            continue;
+        }
+        p = (POLY_FT4 *)D_800CDD98;
+        setlen(p, 9);
+        D_800CDD98[7] = 0x2C;
+        D_800CDD98 += sizeof(POLY_FT4);
+        mode = 0;
+        if (s->flags & 0xF)
+        {
+            SetSemiTrans(p, 1);
+        }
+        if (s->flags & 0xF)
+        {
+            if (!(s->flags & 2))
+            {
+                if (!(s->flags & 4))
+                {
+                    mode = 3;
+                    if (s->flags & 8)
+                    {
+                        mode = 2;
+                    }
+                }
+                else
+                {
+                    mode = 1;
+                }
+            }
+            if (mode != 0)
+            {
+                func_80088318(0, s->depth & 0x7FF);
+            }
+        }
+        p->tpage =
+            GetTPage((*(s32 *)(t + 4) & 0x3C00) != 0x1000, mode, *(u16 *)(t + 2) & 0x3C0, *(s32 *)(t + 4) & 0x100);
+        c = (*(u32 *)(t + 8) >> 8) & 0xFFF;
+        if (c & 0xF00)
+        {
+            cx = ((c >> 8) << 6) + 0x2C0;
+        }
+        else
+        {
+            cx = 0x300;
+        }
+        p->clut = GetClut(cx, t[9]);
+        u = *(u16 *)(t + 2) & 0x3F;
+        p->u0 = (*(s32 *)(t + 4) & 0x3C00) == 0x1000 ? u << 2 : u << 1;
+        p->v0 = t[4];
+        if (!(s->flags & 0x40))
+        {
+            p->x0 = s->x;
+            p->y0 = p->y1 = s->y;
+            p->x1 = s->x + s->w - 1;
+            p->y2 = s->y + s->h - 1;
+            p->x2 = s->x;
+            p->x3 = p->x1;
+            p->y3 = p->y2;
+        }
+        else
+        {
+            x = s->x + s->cx;
+            y = s->y + s->cy;
+            PushMatrix();
+            rot.vx = rot.vy = 0;
+            rot.vz = s->angle;
+            RotMatrix(&rot, &m);
+            scale.vz = 0x1000;
+            scale.vx = 0x1000;
+            scale.vy = 0x1000;
+            scale.vx = 0x2000;
+            ScaleMatrixL(&m, &scale);
+            m.t[0] = m.t[1] = m.t[2] = 0;
+            SetRotMatrix(&m);
+            SetTransMatrix(&m);
+            v.vx = -s->cx;
+            v.vy = -s->cy;
+            RotTrans(&v, &out, (long *)&flag);
+            p->x0 = out.vx + x;
+            p->y0 = out.vy + y;
+            v.vx = s->w - s->cx - 1;
+            v.vy = -s->cy;
+            RotTrans(&v, &out, (long *)&flag);
+            p->x1 = out.vx + x;
+            p->y1 = out.vy + y;
+            v.vx = -s->cx;
+            v.vy = s->h - s->cy;
+            RotTrans(&v, &out, (long *)&flag);
+            p->x2 = out.vx + x;
+            p->y2 = out.vy + y;
+            v.vx = s->w - s->cx;
+            v.vy = s->h - s->cy;
+            RotTrans(&v, &out, (long *)&flag);
+            p->x3 = out.vx + x;
+            p->y3 = out.vy + y;
+            PopMatrix();
+        }
+        p->r0 = s->r;
+        p->g0 = s->g;
+        p->b0 = s->b;
+        if (s->rows * s->cols != 0)
+        {
+            if (s->frame >= s->rows * s->cols)
+            {
+                s->frame = 0;
+            }
+            if (s->cols >= 2)
+            {
+                b = t[0];
+                if ((*(s32 *)(t + 4) & 0x3C00) == 0x1000)
+                {
+                    cw = (b << 1) / s->cols;
+                }
+                else
+                {
+                    cw = b / s->cols;
+                }
+            }
+            else
+            {
+                cw = t[0];
+                if ((*(s32 *)(t + 4) & 0x3C00) == 0x1000)
+                {
+                    cw <<= 1;
+                }
+            }
+            ch = t[1];
+            if (s->rows >= 2)
+            {
+                ch = ch / s->rows;
+            }
+            col = s->frame % s->cols;
+            row = s->frame / s->cols;
+            p->u0 += col * cw;
+            p->v0 += row * ch;
+            func_80086C54((u8 *)p, cw, ch);
+        }
+        else
+        {
+            cw = s->u1 - s->u0;
+            ch = s->v1 - s->v0;
+            if (cw == 0)
+            {
+                cw = t[0];
+                if ((*(s32 *)(t + 4) & 0x3C00) == 0x1000)
+                {
+                    cw <<= 1;
+                }
+            }
+            if (ch == 0)
+            {
+                ch = t[1];
+            }
+            p->u0 += s->u0;
+            p->v0 += s->v0;
+            func_80086C54((u8 *)p, cw, ch);
+        }
+        addPrim((u32 *)D_800CDCC4 + (s->depth & 0x7FF), p);
+    }
+}
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80088B58);
 
 s32 func_80089640(void)
