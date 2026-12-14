@@ -16,7 +16,7 @@ The purpose of this decompilation, then, is to port the game to modern hardware 
 
 ## Progress
 
-[![Build Status]][actions] [![Code Progress]][progress] [![Functions Progress]][progress]
+[![Build Status]][actions] [![Code Progress]][progress] [![Functions Progress]][progress] [![Data Progress]][progress] 
 
 The game code spans across six binaries (one executable and five overlays):
 
@@ -24,6 +24,7 @@ The game code spans across six binaries (one executable and five overlays):
 [actions]: https://github.com/fmil95/blasto-decomp/actions/workflows/progress_report.yml
 [Code Progress]: https://fmil95.github.io/blasto-decomp/badges/all_code.svg
 [Functions Progress]: https://fmil95.github.io/blasto-decomp/badges/all_functions.svg
+[Data Progress]: https://fmil95.github.io/blasto-decomp/badges/all_data.svg
 [progress]: https://fmil95.github.io/blasto-decomp/
 
 | Executable | Purpose | Status |
