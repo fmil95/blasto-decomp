@@ -432,7 +432,82 @@ void func_800816AC(EffNode *n)
     func_8003C8CC(D_800CD224, n);
 }
 
+/* Recomputes a type-3 node's UVs, tpage and clut from its texture entry and the scroll/scale values. */
+#ifdef NON_MATCHING
+/* Matches but for scheduling of the divisor loads and register allocation. */
+void func_800817E8(EffNode *n, u8 *tex, s32 *s)
+{
+    EffObj *o;
+    u8 *t;
+    u8 *a;
+    u8 *p;
+    s32 tw;
+    s32 dw, dh, u, v, w, h, c, cx, cy;
+
+    if (tex != NULL)
+    {
+        return;
+    }
+    o = (EffObj *)n->owner;
+    if (o->map != NULL)
+    {
+        t = D_800D11E0 + (*(s16 **)(o->map + 0x5C))[*(u16 *)(n->ent + 0x36)] * 0x28;
+        if (!(t[0xF] & 1))
+        {
+            return;
+        }
+    }
+    else
+    {
+        if (o->actor == NULL)
+        {
+            return;
+        }
+        a = *(u8 **)(o->actor + 0x64);
+        if (a == NULL)
+        {
+            return;
+        }
+        t = *(u8 **)(a + 0x60);
+        if (t == NULL)
+        {
+            return;
+        }
+        t += *(u16 *)(n->ent + 0x36) * 0x28;
+    }
+    dw = t[0x12] - 1;
+    dh = t[0x13] - 1;
+    tw = t[0];
+    u = t[7] + s[2] * tw / 4096;
+    if ((*(u32 *)(t + 4) & 0x3C00) == 0x1000)
+    {
+        u *= 2;
+    }
+    v = t[8] + s[3] * t[1] / 4096;
+    w = (((*(u32 *)(t + 4) & 0x3C00) == 0x1000) ? tw * 2 - 1 : tw - 1) * s[0] / 4096;
+    h = (t[1] - 1) * s[1] / 4096;
+    n->ent[0x2C] = u + w * n->d[0] / dw;
+    n->ent[0x2D] = v + h * n->d[1] / dh;
+    n->ent[0x30] = u + w * n->d[2] / dw;
+    n->ent[0x31] = v + h * n->d[3] / dh;
+    n->ent[0x34] = u + w * n->d[4] / dw;
+    n->ent[0x35] = v + h * n->d[5] / dh;
+    *(u16 *)(n->ent + 0x32) =
+        GetTPage((*(u32 *)(t + 4) & 0x3C00) != 0x1000, 1, *(u16 *)(t + 2) & 0x3C0, *(u32 *)(t + 4) & 0x300);
+    p = n->ent;
+    c = (*(u32 *)(t + 8) >> 8) & 0xFFF;
+    if (c & 0xF00)
+    {
+        *(u16 *)(p + 0x2E) = GetClut(((c >> 8) << 6) + 0x2C0, c & 0xFF);
+    }
+    else
+    {
+        *(u16 *)(p + 0x2E) = GetClut(0x300, c);
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effprim", func_800817E8);
+#endif
 s32 func_80081BF0(EffNode *n, s32 kind, char *name, s32 a, s32 b, s32 c, s32 d)
 {
     s32 s[4];
