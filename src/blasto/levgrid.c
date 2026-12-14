@@ -1889,7 +1889,214 @@ void func_8005801C(void)
 {
 }
 
+extern char D_800CCF70[];
+extern char D_800CCF78[];
+extern char D_800CCF80[];
+extern char D_800CCF88[];
+extern s32 func_8009B540();
+extern s32 func_8009B56C();
+extern s32 func_8009C24C(void *h, void *prev, void *next, void *c);
+extern s32 func_80052C6C();
+extern s32 func_80052BB8();
+extern void func_80062E50(s32 a, s32 b, s32 c);
+extern s32 func_8006888C(LinkLv *lv, s32 x, s32 z);
+
+/* Streams in a slice of the level's items around the camera each frame. */
+#ifdef NON_MATCHING
+/* Matches but for the operand order of one add in the grid cell address. */
+void func_80058024(LinkLv *lv)
+{
+    Handle *h;
+    s32 limit;
+    s32 low;
+    s32 busy;
+    List *list;
+    s32 heavy;
+    s32 n;
+    u8 *name;
+    s32 mem;
+    s32 thr;
+    s32 total;
+    s32 e;
+    s32 k;
+    s32 r;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 dx;
+    s32 dy;
+    s32 dz;
+    Body *b;
+    s32 near;
+    s32 gx;
+    s32 gz;
+    Handle *t;
+
+    heavy = 0;
+    if (lv == NULL || D_800CDC6C == NULL)
+    {
+        return;
+    }
+    if (lv != (LinkLv *)D_800CDC6C && lv != (LinkLv *)D_800CDC6C->unk14)
+    {
+        return;
+    }
+    if (lv->unk84 != 1 || D_800CDC9C->unk260 != -1)
+    {
+        return;
+    }
+    if (lv->list == NULL || D_800CDC9C->unk60 - lv->unk80 < 2)
+    {
+        return;
+    }
+    list = lv->list;
+    if (lv->cur == NULL && lv->unk78 < 25)
+    {
+        if (lv->unk12C != 0 && lv->unk98 > 0 && lv->unk94 == 0)
+        {
+            e = func_80062D60(D_800CDC9C, D_800CCF70, D_800CCF78, 0);
+            if (e != 0)
+            {
+                func_80062E50(e, 1, lv->unk78);
+            }
+            lv->unk94 = -1;
+        }
+        else if (lv->unk94 != -1)
+        {
+            lv->unk94 = 0;
+        }
+    }
+    if (D_800CDC9C->unk60 - lv->unk80 < 20)
+    {
+        limit = 2000;
+        lv->cur = list->head;
+        lv->unk94 = 0;
+    }
+    else
+    {
+        limit = list->count / 15 + 1;
+    }
+    if (list == NULL || list->head == NULL)
+    {
+        return;
+    }
+    if (lv->cur == NULL)
+    {
+        lv->cur = list->head;
+    }
+    mem = func_8009B56C();
+    low = mem < 0x1D4C0;
+    thr = 0x3D090;
+    if (D_800CDC6C != NULL && D_800CDC6C->unk14 == NULL && D_800CDC6C->unk12C == 0)
+    {
+        thr = 0x55730;
+    }
+    total = func_8009B540();
+    if (thr < mem || (mem > 0x1D4C0 && total - (total >> 3) < mem))
+    {
+        heavy = 1;
+    }
+    if (thr < mem || func_8009B540() < mem + 0x1000)
+    {
+        heavy = 1;
+    }
+    func_80052A40();
+    busy = 0;
+    if (func_80052C6C() != 0 ||
+        (D_800CCE34 != NULL && (*(s32 *)(D_800CCE34 + 0x28) != 0 || *(s32 *)(D_800CCE34 + 4) != 2)) ||
+        func_80052BB8() != 0 || D_800CDC9C->unk60 < 20)
+    {
+        busy = 1;
+    }
+    for (n = 0; lv->cur != NULL && n < limit; n++)
+    {
+        h = lv->cur;
+        name = (u8 *)D_801FC458[h->sym].name;
+        if (lv->unk94 >= 0 && h->unk14 != 0x7FFFFFFF && h->unkA == 1)
+        {
+            lv->unk94++;
+        }
+        if (strncmp((char *)name, D_800CCF80, 5) != 0 && strncmp((char *)name, D_800CCF88, 4) != 0)
+        {
+            if (!busy && (((n & 7) == (D_800CDC9C->unk60 & 7) && heavy != 1) || low))
+            {
+                heavy = func_8009C24C(&h, h->prev != NULL ? &h->prev->next : NULL,
+                                      h->next != NULL ? (void *)h->next : (void *)&list->head,
+                                      h->unk18 != 0 ? (void *)(h->unk18 + 0x50) : NULL);
+                lv->cur = h;
+                if (h->unk10 != NULL)
+                {
+                    func_8009C24C(&h->unk10, NULL, NULL, NULL);
+                }
+            }
+            if ((u8)(name[0] - 'A') < 26 && h->unk1F == 0 &&
+                ((k = func_80057D9C(h, 0xB)) == 0 || lv->seen[k] != 0 || D_800CDC9C->unk470 != 0) &&
+                h->unk14 <= D_800CDC9C->unk170)
+            {
+                r = h->unk1C;
+                x = func_80057D9C(h, 0);
+                y = func_80057D9C(h, 1);
+                z = func_80057D9C(h, 2);
+                b = D_800CDC9C->unk54;
+                dx = x - b->unk1F4;
+                if (dx < 0)
+                {
+                    dx = b->unk1F4 - x;
+                }
+                dy = y - b->unk1F8;
+                if (dy < 0)
+                {
+                    dy = b->unk1F8 - y;
+                }
+                dz = z - b->unk1FC;
+                if (dz < 0)
+                {
+                    dz = b->unk1FC - z;
+                }
+                if (D_800CDC9C->unk320 != 0 || dx * dx + dz * dz > 999999 || b->unk1F8 - 2500 >= y ||
+                    y + 500 >= b->unk1F8)
+                {
+                    if (r >= dx && r >= dy && r >= dz)
+                    {
+                        if (h->unk1E != 0)
+                        {
+                            near = 1;
+                            r -= 400;
+                        }
+                        else
+                        {
+                            near = 0;
+                            r -= 1000;
+                        }
+                        if (dx * dx + dy * dy + dz * dz < r * r)
+                        {
+                            gx = (func_80057D9C(h, 0) + lv->unk68 - lv->src->x0) / lv->src->sx;
+                            gz = (func_80057D9C(h, 2) + lv->unk70 - lv->src->z0) / lv->src->sz;
+                            if (gz >= 0 && gx >= 0 && gx <= lv->src->w && gz <= lv->src->d &&
+                                ((lv->cells + gx * 4 + gz * lv->src->w * 4)[3] == 4 || func_8006888C(lv, gx, gz) != 0 ||
+                                 near))
+                            {
+                                if (!near || name[0] != 'B' || name[1] != 'O' || name[2] != 'X' ||
+                                    (t = func_80055698(list, h)) == NULL || t->unk18 != 0)
+                                {
+                                    if (name[0] != 'K' || name[1] != 'F' || name[2] != 'C' || func_8009B56C() > 0x23667)
+                                    {
+                                        func_80054390(h, lv);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        lv->cur = h->prev;
+    }
+    func_800516DC(0);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80058024);
+#endif
 
 s32 func_800588EC(void)
 {

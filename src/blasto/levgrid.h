@@ -168,13 +168,17 @@ typedef struct Actor
 
 typedef struct Level
 {
-    /* 0x00 */ u8 unk0[0x38];
+    /* 0x00 */ u8 unk0[0x14];
+    /* 0x14 */ struct Level *unk14;
+    /* 0x18 */ u8 unk18[0x38 - 0x18];
     /* 0x38 */ Flags *unk38;
     /* 0x3C */ u8 *unk3C;
     /* 0x40 */ Handle *unk40;
     /* 0x44 */ u8 unk44[0x50 - 0x44];
     /* 0x50 */ Entry *entries;
-    /* 0x54 */ u8 unk54[0x1E4 - 0x54];
+    /* 0x54 */ u8 unk54[0x12C - 0x54];
+    /* 0x12C */ s32 unk12C;
+    /* 0x130 */ u8 unk130[0x1E4 - 0x130];
     /* 0x1E4 */ s32 unk1E4;
     /* 0x1E8 */ s32 unk1E8;
     /* 0x1EC */ s32 unk1EC;
@@ -250,6 +254,10 @@ typedef struct Ctx
     /* 0x2E0 */ s32 unk2E0;
     /* 0x2E4 */ u8 unk2E4[0x310 - 0x2E4];
     /* 0x310 */ s32 unk310;
+    /* 0x314 */ u8 unk314[0x320 - 0x314];
+    /* 0x320 */ s32 unk320;
+    /* 0x324 */ u8 unk324[0x470 - 0x324];
+    /* 0x470 */ s32 unk470;
 } Ctx;
 
 register Script *script asm("s7");
@@ -484,9 +492,19 @@ typedef struct LinkRec
     /* 0xAC */ u8 unkAC[0xB8 - 0xAC];
 } LinkRec;
 
+/* The level grid header: cell counts, origin and cell size. */
 typedef struct LinkSrc
 {
-    /* 0x00 */ u8 unk0[0x34];
+    /* 0x00 */ s32 w;
+    /* 0x04 */ u8 unk4[0x8 - 0x4];
+    /* 0x08 */ s32 d;
+    /* 0x0C */ s32 x0;
+    /* 0x10 */ u8 unk10[0x14 - 0x10];
+    /* 0x14 */ s32 z0;
+    /* 0x18 */ s32 sx;
+    /* 0x1C */ u8 unk1C[0x20 - 0x1C];
+    /* 0x20 */ s32 sz;
+    /* 0x24 */ u8 unk24[0x34 - 0x24];
     /* 0x34 */ s32 count;
 } LinkSrc;
 
@@ -494,17 +512,32 @@ typedef struct LinkLv
 {
     /* 0x00 */ u8 unk0[0x20];
     /* 0x20 */ LinkSrc *src;
-    /* 0x24 */ u8 unk24[0x2C - 0x24];
+    /* 0x24 */ u8 *cells;
+    /* 0x28 */ u8 unk28[0x2C - 0x28];
     /* 0x2C */ LinkRec *recs;
     /* 0x30 */ s32 unk30;
-    /* 0x34 */ u8 unk34[0x68 - 0x34];
+    /* 0x34 */ u8 unk34[0x3C - 0x34];
+    /* 0x3C */ List *list;
+    /* 0x40 */ u8 unk40[0x48 - 0x40];
+    /* 0x48 */ Handle *cur;
+    /* 0x4C */ u8 unk4C[0x50 - 0x4C];
+    /* 0x50 */ u8 *seen;
+    /* 0x54 */ u8 unk54[0x68 - 0x54];
     /* 0x68 */ s32 unk68;
     /* 0x6C */ s32 unk6C;
     /* 0x70 */ s32 unk70;
     /* 0x74 */ u8 unk74[0x78 - 0x74];
     /* 0x78 */ s32 unk78;
-    /* 0x7C */ u8 unk7C[0xA0 - 0x7C];
+    /* 0x7C */ u8 unk7C[0x80 - 0x7C];
+    /* 0x80 */ s32 unk80;
+    /* 0x84 */ s32 unk84;
+    /* 0x88 */ u8 unk88[0x94 - 0x88];
+    /* 0x94 */ s32 unk94;
+    /* 0x98 */ s32 unk98;
+    /* 0x9C */ u8 unk9C[0xA0 - 0x9C];
     /* 0xA0 */ s32 unkA0;
+    /* 0xA4 */ u8 unkA4[0x12C - 0xA4];
+    /* 0x12C */ s32 unk12C;
 } LinkLv;
 
 s32 func_80055E20(List *list, s32 unused, LinkLv *lv, u8 *data, s32 full);
