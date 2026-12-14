@@ -512,7 +512,314 @@ s32 func_8009A430(void)
     return 2;
 }
 
+/* Plays the sound for a game event, if the player faces the right way. */
+#ifdef NON_MATCHING
+#define SND_ABS(x) ((x) >= 0 ? (x) : -(x))
+
+#define MDLG 0x6D646C67
+#define CAND 0x63616E64
+
+extern s32 D_800CD818;
+extern s32 D_800CD81C;
+extern s32 D_800CD83C;
+extern s32 D_800CD88C;
+extern s32 D_800CD890;
+extern s32 D_800CD898;
+extern s32 D_800CD8B4;
+extern s16 D_800CD432;
+extern s32 D_800CD150;
+extern u8 D_800C4B14[];
+extern u8 D_800C4B24[];
+extern u8 D_800C4B30[];
+extern u8 D_800C4B3C[];
+extern u8 D_800C4B48[];
+extern u8 D_800C4B58[];
+extern u8 D_800C4B64[];
+extern u8 D_800C4B70[];
+extern u8 D_800CD808[];
+extern u8 D_800CD80C[];
+extern u8 D_800CD810[];
+extern u8 D_800CD820[];
+extern u8 D_800CD824[];
+extern u8 D_800CD82C[];
+extern u8 D_800CD830[];
+extern u8 D_800CD834[];
+extern u8 D_800CD840[];
+extern u8 D_800CD844[];
+extern u8 D_800CD848[];
+extern u8 D_800CD84C[];
+extern u8 D_800CD850[];
+extern u8 D_800CD858[];
+extern u8 D_800CD85C[];
+extern u8 D_800CD860[];
+extern u8 D_800CD864[];
+extern u8 D_800CD868[];
+extern u8 D_800CD870[];
+extern u8 D_800CD874[];
+extern u8 D_800CD878[];
+extern u8 D_800CD888[];
+extern u8 D_800CD894[];
+extern u8 D_800CD89C[];
+extern u8 D_800CD8A0[];
+extern u8 D_800CD8A8[];
+extern u8 D_800CD8AC[];
+extern u8 D_800CD8B0[];
+extern u8 D_800CD8CC[];
+extern s32 func_80041810(s32 a, s32 b, s32 c);
+extern void func_80097BDC(s32 a, s32 b);
+extern void func_80076C68(u8 *a);
+extern void func_80077780(s32 a);
+
+/* Matches but for the block placement of the out-of-range early exit. */
+s32 func_8009A4B0(s32 id, s32 angle)
+{
+    s16 snd;
+    s32 r;
+
+    r = -1;
+    if (D_800CDC9C->unk90 == 4)
+    {
+        return -1;
+    }
+    D_800CD6DC = 0;
+    if (SND_ABS(func_80041810(D_800CDC9C->unk54->unk23C.vy, angle, 0x1000)) >= 0x2BD)
+    {
+        r = -1;
+    }
+    else
+    {
+        switch (id)
+        {
+            case 0x32:
+                r = func_80078480(1, MDLG, D_800C4B14, 7, D_800CD808, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x33:
+                func_80097BDC(7, 1);
+                r = func_80078480(1, MDLG, D_800CD810, 3, D_800CD80C, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                if (r != -1)
+                {
+                    D_800CD6DC = 1;
+                }
+                break;
+            case 0x34:
+                if (D_800CD818 == 0)
+                {
+                    snd = 0x94;
+                    r = func_80078480(1, MDLG, &snd, 1, NULL, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                    D_800CD818 = 1;
+                }
+                else
+                {
+                    func_8009B3A0();
+                    if (D_800CD81C == 0 && D_800CD432 == 8)
+                    {
+                        r = func_80078480(1, MDLG, D_800CD824, 4, D_800CD820, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                        D_800CD81C = 1;
+                    }
+                }
+                break;
+            case 0x45:
+                snd = 0x9C;
+                r = func_80078480(1, MDLG, &snd, 1, NULL, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x46:
+                if (D_800CD890 >= 6)
+                {
+                    D_800CD890 = -15;
+                    if (D_800CD88C < 2)
+                    {
+                        r = func_80078480(D_800CD88C * 4 + 1, MDLG, D_800CD894, 2, D_800CD888, 0, 1, 1, 0, 0, 0, 0x7F,
+                                          1);
+                        if (r != -1)
+                        {
+                            D_800CD88C++;
+                        }
+                    }
+                    else
+                    {
+                        r = 1;
+                    }
+                }
+                D_800CD890++;
+                break;
+            case 0x47:
+                if (D_800CD898 != 0)
+                {
+                    r = 1;
+                }
+                else if (D_800CD88C == 0 && D_800CD890 == 0)
+                {
+                    r = 1;
+                }
+                else
+                {
+                    snd = 0x97;
+                    r = func_80078480(1, MDLG, &snd, 1, NULL, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                    if (r != -1)
+                    {
+                        D_800CD6DC = 1;
+                        D_800CD898 = 1;
+                    }
+                }
+                break;
+            case 0x48:
+                if (D_800CD8B4 != 0)
+                {
+                    r = 1;
+                }
+                else
+                {
+                    snd = 0xD2;
+                    r = func_80078480(1, MDLG, &snd, 1, NULL, 0, 0, 1, 0, 0, 0, 0x7F, 1);
+                    if (r != -1)
+                    {
+                        D_800CD8B4 = 1;
+                    }
+                }
+                break;
+            case 0x35:
+                r = func_80078480(1, MDLG, D_800C4B24, 5, D_800CD82C, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x36:
+                if (D_800CD12C == 0)
+                {
+                    snd = 0xC5;
+                    r = func_80078480(1, MDLG, &snd, 1, NULL, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                }
+                else
+                {
+                    r = -1;
+                }
+                break;
+            case 0x37:
+                snd = 0xC1;
+                r = func_80078480(1, MDLG, &snd, 1, NULL, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x43:
+                r = func_80099EA4(3);
+                break;
+            case 0x38:
+                snd = 0xC2;
+                r = func_80078480(1, MDLG, &snd, 1, NULL, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x39:
+                if (D_800CD83C != 3)
+                {
+                    r = func_80078480(1, MDLG, D_800CD834, 3, D_800CD830, 0, 0, 1, 0, 0, 0, 0x7F, 1);
+                    if (r != -1)
+                    {
+                        D_800CD83C++;
+                    }
+                }
+                else
+                {
+                    r = 1;
+                }
+                break;
+            case 0x3A:
+                r = func_80078480(1, MDLG, D_800CD844, 2, D_800CD840, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x3B:
+                r = func_80078480(1, MDLG, D_800C4B30, 5, D_800CD848, 0, 1, 1, 0, 0, 0, 0x7F, 0);
+                break;
+            case 0x3C:
+                r = func_80078480(1, MDLG, D_800CD850, 4, D_800CD84C, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x3D:
+                r = func_80078480(1, MDLG, D_800C4B3C, 5, D_800CD858, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x3E:
+                r = func_80078480(1, MDLG, D_800CD860, 2, D_800CD85C, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x3F:
+                r = func_80078480(1, MDLG, D_800CD868, 3, D_800CD864, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x40:
+                if (D_800CD12C == 0)
+                {
+                    r = func_80078480(1, MDLG, D_800C4B58, 6, D_800CD874, 0, 0, 1, 0, 0, 0, 0x7F, 1);
+                }
+                break;
+            case 0x44:
+                r = func_80078480(7, MDLG, D_800C4B64, 5, D_800CD878, 0, 0, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x41:
+                if (D_800CD12C == 0 && func_80099EA4(1) != 0)
+                {
+                    r = 1;
+                }
+                else
+                {
+                    r = -1;
+                }
+                break;
+            case 0xC8:
+                r = -1;
+                func_800991F8();
+                if (D_800CD6F8 != 0)
+                {
+                    r = 1;
+                }
+                break;
+            case 0xCB:
+                snd = (rand() & 1) ? 0xC6 : 0xC7;
+                r = func_80078480(1, MDLG, &snd, 1, NULL, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x4B:
+                snd = 0x14A;
+                r = func_80078480(1, MDLG, &snd, 1, NULL, 0, 1, 0, D_800CDC9C->unk54->unk1F4, D_800CDC9C->unk54->unk1F8,
+                                  D_800CDC9C->unk54->unk1FC, 0x46, 1);
+                break;
+            case 0x42:
+                if (D_800CD6F8 != 0)
+                {
+                    D_800CD6F8 = 0;
+                    r = 1;
+                }
+                else
+                {
+                    r = func_80078480(1, MDLG, D_800C4B48, 7, D_800CD870, 0, 1, 1, 0, 0, 0, 0x46, -101);
+                }
+                break;
+            case 0x49:
+                r = func_80078480(1, MDLG, D_800CD8A0, 4, D_800CD89C, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x4C:
+                r = func_80078480(1, MDLG, D_800C4B70, 5, D_800CD8A8, 0, 1, 1, 0, 0, 0, 0x7F, 1);
+                break;
+            case 0x4A:
+                r = func_80078480(0x8C, MDLG, D_800CD8B0, 2, D_800CD8AC, 0, 0, 1, 0, 0, 0, 0x7F, 3);
+                break;
+            case 0x4D:
+                snd = 4;
+                r = func_80078480(1, CAND, &snd, 1, NULL, 0, 1, 1, 0, 0, 0, 0x7F, 3);
+                break;
+            case 0x3E8:
+                D_800CDC9C->unk2E0 = 1;
+                D_800CDC9C->unk260 = 1;
+                D_800CDC9C->unk2E4 = 7;
+                r = 1;
+                break;
+            case 0x3E9:
+                func_80077780(-1);
+                r = 1;
+                break;
+            case 0x3EA:
+                func_80076C68(D_800CD8CC);
+                break;
+            case 0x7D0:
+                if (func_80097FE0() != 0 && D_800CD150 != 0)
+                {
+                    func_80097F9C();
+                }
+                break;
+        }
+    }
+    return r;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_8009A4B0);
+#endif
 
 s32 func_8009B274(void)
 {

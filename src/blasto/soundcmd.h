@@ -44,7 +44,12 @@ typedef struct Outer
     s16 unk15E;
     u8 unk160[0x166 - 0x160];
     s16 unk166;
-    u8 unk168[0x480 - 0x168];
+    u8 unk168[0x260 - 0x168];
+    s32 unk260;
+    u8 unk264[0x2E0 - 0x264];
+    s32 unk2E0;
+    s32 unk2E4;
+    u8 unk2E8[0x480 - 0x2E8];
     s32 unk480;
     u8 unk484[0x4E2 - 0x484];
     s16 unk4E2;
