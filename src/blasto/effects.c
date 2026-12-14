@@ -2933,7 +2933,171 @@ void func_8008A760(u8 *o)
     }
 }
 
+/* Draws an n-segment meter bar (two mirrored halves plus a darker shadow) at screen row y. */
+#ifdef NON_MATCHING
+extern char D_800CD408[];
+
+/* Matches but for instruction scheduling of the prim setup and register allocation. */
+s32 func_8008A908(s32 n, s32 y, s32 shift, u8 *col)
+{
+    u8 *t;
+    s32 u;
+    s32 u2;
+    s16 v;
+    s16 tpage;
+    s16 clut;
+    s32 c;
+    s32 cx;
+    POLY_FT4 *p;
+    POLY_FT4 *q;
+    POLY_FT4 *r;
+    POLY_FT4 *s;
+    s32 w;
+    s16 x;
+    s16 xb;
+    s16 ua;
+    s16 ub;
+    s32 h;
+    s16 yb;
+    u8 avg;
+
+    if (*(s32 *)(*(u8 **)(D_800CDC9C + 0x54) + 0xC8) & 0x20)
+    {
+        return 1;
+    }
+    if (*(s16 *)(D_800CDC9C + 0x16E) != 0)
+    {
+        return 1;
+    }
+    if (*(s16 *)(D_800CDC9C + 0x164) != 0)
+    {
+        return 1;
+    }
+    if (n <= 0)
+    {
+        return 0;
+    }
+    if (n > 20)
+    {
+        n = 20;
+    }
+    t = func_8003ECC0(D_800CD408);
+    if (t == NULL)
+    {
+        return 1;
+    }
+    u = *(u16 *)(t + 2) & 0x3F;
+    u2 = u << 1;
+    if ((*(s32 *)(t + 4) & 0x3C00) == 0x1000)
+    {
+        u2 = u << 2;
+    }
+    v = t[4];
+    tpage = GetTPage((*(s32 *)(t + 4) & 0x3C00) != 0x1000, 1, *(u16 *)(t + 2) & 0x3C0, *(s32 *)(t + 4) & 0x100);
+    c = (*(u32 *)(t + 8) >> 8) & 0xFFF;
+    if (c & 0xF00)
+    {
+        cx = ((c >> 8) << 6) + 0x2C0;
+    }
+    else
+    {
+        cx = 0x300;
+    }
+    clut = GetClut(cx, t[9]);
+    h = (t[1] >> shift) - 1;
+    p = (POLY_FT4 *)D_800CDD98;
+    ((u8 *)p)[3] = 9;
+    D_800CDD98[7] = 0x2C;
+    D_800CDD98 += 0x28;
+    w = n * 3;
+    ua = u2 - (w - 0x3C);
+    ub = u2 + 0x3C;
+    q = (POLY_FT4 *)D_800CDD98;
+    ((u8 *)q)[3] = 9;
+    D_800CDD98[7] = 0x2C;
+    D_800CDD98 += 0x28;
+    p->tpage = q->tpage = tpage;
+    p->clut = q->clut = clut;
+    x = (20 - n) * 3 + 0xBF;
+    p->x0 = x;
+    xb = x + w;
+    p->x1 = xb;
+    p->y0 = y;
+    p->x2 = x;
+    p->y1 = y;
+    yb = y + h;
+    p->y2 = yb;
+    p->x3 = xb;
+    p->y3 = yb;
+    q->u3 = q->u1 = p->u0 = p->u2 = ua;
+    p->u1 = p->u3 = q->u0 = q->u2 = ub;
+    p->v0 = p->v1 = q->v0 = q->v1 = v;
+    p->v2 = p->v3 = q->v2 = q->v3 = t[1] + v - 1;
+    q->x0 = xb;
+    q->x1 = xb + w;
+    q->x2 = xb;
+    q->y2 = yb;
+    q->x3 = xb + w;
+    q->y3 = yb;
+    q->y0 = y;
+    q->y1 = y;
+    p->r0 = col[0];
+    p->g0 = col[1];
+    p->b0 = col[2];
+    q->r0 = col[0];
+    q->g0 = col[1];
+    q->b0 = col[2];
+    SetSemiTrans(p, 1);
+    SetSemiTrans(q, 1);
+    p->tag = (p->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
+    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | ((u32)p & 0xFFFFFF);
+    q->tag = (q->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
+    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | ((u32)q & 0xFFFFFF);
+
+    r = (POLY_FT4 *)D_800CDD98;
+    ((u8 *)r)[3] = 9;
+    D_800CDD98[7] = 0x2C;
+    D_800CDD98 += 0x28;
+    s = (POLY_FT4 *)D_800CDD98;
+    ((u8 *)s)[3] = 9;
+    D_800CDD98[7] = 0x2C;
+    D_800CDD98 += 0x28;
+    *r = *p;
+    *s = *q;
+    s->tpage = r->tpage =
+        GetTPage((*(s32 *)(t + 4) & 0x3C00) != 0x1000, 2, *(u16 *)(t + 2) & 0x3C0, *(s32 *)(t + 4) & 0x100);
+    avg = (col[0] + col[1] + col[2]) / 3;
+    r->r0 = avg;
+    r->g0 = avg;
+    r->b0 = avg;
+    s->r0 = avg;
+    s->g0 = avg;
+    s->b0 = avg;
+    r->x0 = x - 1;
+    r->x1 = x + (w - 1);
+    r->x2 = x - 1;
+    r->y0 = y + 1;
+    r->y1 = y + 1;
+    r->x3 = x + (w - 1);
+    r->y2 = y + (h + 1);
+    r->y3 = y + (h + 1);
+    s->x0 = x + w - 1;
+    s->x2 = x + w - 1;
+    s->y0 = y + 1;
+    s->y1 = y + 1;
+    s->x1 = x + w + (w - 1);
+    s->x3 = x + w + (w - 1);
+    s->y2 = y + (h + 1);
+    s->y3 = y + (h + 1);
+    r->tag = (r->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
+    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | ((u32)r & 0xFFFFFF);
+    s->tag = (s->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
+    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | ((u32)s & 0xFFFFFF);
+    return 0;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008A908);
+#endif
 s32 D_800CD400;
 s32 D_800CD404;
 s32 D_800CD410;
