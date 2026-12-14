@@ -255,10 +255,23 @@ typedef struct BlfImage
 } BlfImage; /* size 0xC */
 
 /* A loaded BLF file. */
+/* Per-type counts in a BLF file: prims (types 1, 3, 17) and markers. */
+typedef struct BlfCounts
+{
+    /* 0x00 */ s32 unk0;
+    /* 0x04 */ s16 n1;
+    /* 0x06 */ s16 n3;
+    /* 0x08 */ s16 n17;
+    /* 0x0A */ s16 m1;
+    /* 0x0C */ s16 m3;
+    /* 0x0E */ s16 m17;
+} BlfCounts;
+
 typedef struct BlfFile
 {
     /* 0x00 */ u8 *base;
-    /* 0x04 */ u8 unk4[0x14];
+    /* 0x04 */ BlfCounts hdr;
+    /* 0x14 */ s32 count;
     /* 0x18 */ s32 pos;
     /* 0x1C */ s32 unk1C;
     /* 0x20 */ s32 dir;
