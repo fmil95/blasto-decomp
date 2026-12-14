@@ -497,7 +497,7 @@ typedef struct EmitDef
     /* 0x01 */ u8 size;
     /* 0x02 */ u8 spread_y;
     /* 0x03 */ u8 rise;
-    /* 0x04 */ u8 pad4;
+    /* 0x04 */ u8 speed;
     /* 0x05 */ u8 life;
     /* 0x06 */ u8 life2;
     /* 0x07 */ u8 spread_x;
@@ -507,14 +507,18 @@ typedef struct EmitDef
     /* 0x0B */ u8 b;
     /* 0x0C */ u8 shade;
     /* 0x0D */ u8 spin;
-    /* 0x0E */ u8 padE[0x14 - 0xE];
+    /* 0x0E */ s8 gravity;
+    /* 0x0F */ s8 drag;
+    /* 0x10 */ u8 pad10[0x14 - 0x10];
     /* 0x14 */ s32 flags;
     /* 0x18 */ char *texture;
 } EmitDef;
 
 typedef struct Particle
 {
-    /* 0x00 */ s32 pad0[2];
+    /* 0x00 */ u16 angle;
+    /* 0x02 */ u16 pad2;
+    /* 0x04 */ s32 pad4;
     /* 0x08 */ s16 ox;
     /* 0x0A */ s16 oy;
     /* 0x0C */ s16 oz;
