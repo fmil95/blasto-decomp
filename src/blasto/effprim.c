@@ -27,6 +27,45 @@ typedef struct EffNode
     /* 0x48 */ u8 *ent;
 } EffNode;
 
+/* An effect object instance (pool D_800CD220), linked on D_800CD228. */
+typedef struct EffObj
+{
+    /* 0x00 */ u8 pad0[0x14];
+    /* 0x14 */ struct EffObj *next;
+    /* 0x18 */ struct EffObj *prev;
+    /* 0x1C */ struct EffObj *lnext;
+    /* 0x20 */ struct EffObj *lprev;
+    /* 0x24 */ u8 *actor;
+    /* 0x28 */ s32 kind;
+    /* 0x2C */ s32 sub;
+    /* 0x30 */ s32 count;
+    /* 0x34 */ u8 pad34[0x44 - 0x34];
+    /* 0x44 */ s32 unk44;
+    /* 0x48 */ s32 unk48;
+    /* 0x4C */ s32 unk4C;
+    /* 0x50 */ VECTOR pos;
+    /* 0x60 */ u8 *map;
+    /* 0x64 */ u8 pad64[0x68 - 0x64];
+    /* 0x68 */ u8 *parent;
+    /* 0x6C */ EffNode *nodes;
+    /* 0x70 */ u8 *names;
+    /* 0x74 */ s32 unk74;
+    /* 0x78 */ u8 pad78[0x7C - 0x78];
+    /* 0x7C */ void *game;
+} EffObj;
+
+Pool *D_800CD220;
+Pool *D_800CD224;
+
+extern void *D_800CDC9C;
+extern char D_800CD22C[];
+extern s32 *func_8006308C(u8 *entry, char *name);
+extern void func_800878C0(s32 h);
+extern void func_80063878(EffObj *e);
+extern void func_8003CAF4(s32 *p);
+extern void func_8003C8CC(Pool *pool, void *item);
+extern void func_8003D2B8(u8 *list, void *pool);
+void func_800811A8(EffObj *e);
 extern u8 *D_800CDC64;
 extern void *D_800CCC80;
 extern char D_800CD234[];
@@ -43,20 +82,19 @@ extern void func_80073464(s32 a, s32 b, s32 c, s32 d);
 extern void func_800817E8(EffNode *n, u8 *tex, s32 *s);
 extern s32 func_80081BF0(EffNode *n, s32 kind, char *name, s32 a, s32 b, s32 c, s32 d);
 
-u8 *D_800CD228;
+EffObj *D_800CD228;
 
 void func_80080D50(void)
 {
 }
 
-u8 *func_80080D58(s32 a, s32 b, s32 c, s32 d)
+EffObj *func_80080D58(s32 a, s32 b, u8 *actor, u8 *map)
 {
-    u8 *p;
+    EffObj *p;
 
-    for (p = D_800CD228; p != NULL; p = *(u8 **)(p + 0x14))
+    for (p = D_800CD228; p != NULL; p = p->next)
     {
-        if (*(s32 *)(p + 0x2C) == b && *(s32 *)(p + 0x28) == a && *(s32 *)(p + 0x24) == c &&
-            (d == *(s32 *)(p + 0x60) || d == 0))
+        if (p->sub == b && p->kind == a && p->actor == actor && (map == p->map || map == NULL))
         {
             return p;
         }
@@ -64,7 +102,66 @@ u8 *func_80080D58(s32 a, s32 b, s32 c, s32 d)
     return NULL;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effprim", func_80080DD0);
+EffObj *func_80080DD0(s32 a, s32 b, VECTOR *v, u8 *parent, u8 *actor, u8 *map)
+{
+    EffObj *e;
+    u8 *s;
+    s32 *r;
+
+    s = NULL;
+    e = func_8003C85C(D_800CD220);
+    e->game = D_800CDC9C;
+    if (parent != NULL)
+    {
+        s = *(u8 **)(map + 0x44) + (a * 8 - 8);
+    }
+    if (actor != NULL)
+    {
+        s = *(u8 **)(*(u8 **)(actor + 0x64) + 0x5C) + (a * 8 - 8);
+    }
+    r = func_8006308C(s, D_800CD22C);
+    if (r != NULL)
+    {
+        func_80062C04(e, r[0], r[1], 0, 0);
+    }
+    e->sub = b;
+    e->kind = a;
+    if (v != NULL)
+    {
+        e->pos = *v;
+    }
+    e->parent = parent;
+    e->actor = actor;
+    e->unk44 = 1;
+    e->unk74 = 0;
+    e->map = map;
+    e->next = D_800CD228;
+    if (D_800CD228 != NULL)
+    {
+        D_800CD228->prev = e;
+    }
+    D_800CD228 = e;
+    if (parent != NULL)
+    {
+        e->lnext = *(EffObj **)(parent + 0x2C);
+        if (e->lnext != NULL)
+        {
+            e->lnext->lprev = e;
+        }
+        *(EffObj **)(parent + 0x2C) = e;
+    }
+    if (actor != NULL)
+    {
+        e->lnext = *(EffObj **)(actor + 0x38);
+        if (e->lnext != NULL)
+        {
+            e->lnext->lprev = e;
+        }
+        *(EffObj **)(actor + 0x38) = e;
+    }
+    return e;
+}
+
 s32 func_80080F54(void)
 {
     u8 *p;
@@ -140,7 +237,72 @@ s32 func_800810F4(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effprim", func_800811A8);
+void func_800811A8(EffObj *e)
+{
+    EffNode *n;
+    EffNode *next;
+
+    func_800878C0(e->unk48);
+    func_800878C0(e->unk4C);
+    func_80063878(e);
+    if (e->unk74 != 0)
+    {
+        func_8003CAF4(&e->unk74);
+    }
+    for (n = e->nodes; n != NULL; n = next)
+    {
+        next = n->next;
+        func_8003C8CC(D_800CD224, n);
+    }
+    if (e->parent != NULL)
+    {
+        if (e->lnext != NULL)
+        {
+            e->lnext->lprev = e->lprev;
+        }
+        if (e->lprev != NULL)
+        {
+            e->lprev->lnext = e->lnext;
+        }
+        else
+        {
+            *(EffObj **)(e->parent + 0x2C) = e->lnext;
+        }
+    }
+    if (e->actor != NULL)
+    {
+        if (e->lnext != NULL)
+        {
+            e->lnext->lprev = e->lprev;
+        }
+        if (e->lprev != NULL)
+        {
+            e->lprev->lnext = e->lnext;
+        }
+        else
+        {
+            *(EffObj **)(e->actor + 0x38) = e->lnext;
+        }
+    }
+    if (e->next != NULL)
+    {
+        e->next->prev = e->prev;
+    }
+    if (e->prev != NULL)
+    {
+        e->prev->next = e->next;
+    }
+    else
+    {
+        D_800CD228 = e->next;
+    }
+    if (e->names != NULL)
+    {
+        func_8003D2B8(e->names, D_800CCC80);
+    }
+    func_8003C8CC(D_800CD220, e);
+}
+
 INCLUDE_ASM(BLASTO_ASM "/effprim", func_80081358);
 s32 func_800815DC(u8 *o, char *name)
 {
@@ -172,7 +334,48 @@ s32 func_80081678(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effprim", func_800816AC);
+void func_800816AC(EffNode *n)
+{
+    ((EffObj *)n->owner)->count--;
+    if (n->link != NULL)
+    {
+        if (n->lnext != NULL)
+        {
+            n->lnext->lprev = n->lprev;
+        }
+        if (n->lprev != NULL)
+        {
+            n->lprev->lnext = n->lnext;
+        }
+        else
+        {
+            *(EffNode **)(n->link + 0x30) = n->lnext;
+        }
+        n->link = NULL;
+    }
+    if (n->owner != NULL)
+    {
+        if (n->next != NULL)
+        {
+            n->next->prev = n->prev;
+        }
+        if (n->prev != NULL)
+        {
+            n->prev->next = n->next;
+        }
+        else
+        {
+            ((EffObj *)n->owner)->nodes = n->next;
+        }
+        if (((EffObj *)n->owner)->nodes == NULL && ((EffObj *)n->owner)->parent == NULL &&
+            ((EffObj *)n->owner)->actor == NULL)
+        {
+            func_800811A8((EffObj *)n->owner);
+        }
+    }
+    func_8003C8CC(D_800CD224, n);
+}
+
 INCLUDE_ASM(BLASTO_ASM "/effprim", func_800817E8);
 s32 func_80081BF0(EffNode *n, s32 kind, char *name, s32 a, s32 b, s32 c, s32 d)
 {
@@ -211,4 +414,36 @@ s32 func_80081CF0(void)
     return 2;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effprim", func_80081D58);
+void func_80081D58(EffNode *n, s32 kind, s32 r, s32 g, s32 b)
+{
+    for (; n != NULL; n = n->next)
+    {
+        if (n->hi == kind)
+        {
+            if (n->kind == 1)
+            {
+                n->ent[0x20] = r;
+                n->ent[0x21] = g;
+                n->ent[0x22] = b;
+                n->ent[0x24] = r;
+                n->ent[0x25] = g;
+                n->ent[0x26] = b;
+                n->ent[0x28] = r;
+                n->ent[0x29] = g;
+                n->ent[0x2A] = b;
+            }
+            if (n->kind == 3)
+            {
+                n->ent[0x20] = r;
+                n->ent[0x21] = g;
+                n->ent[0x22] = b;
+                n->ent[0x24] = r;
+                n->ent[0x25] = g;
+                n->ent[0x26] = b;
+                n->ent[0x28] = r;
+                n->ent[0x29] = g;
+                n->ent[0x2A] = b;
+            }
+        }
+    }
+}
