@@ -884,7 +884,160 @@ s32 func_80042DC8(u8 *n, s32 *pos)
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80042EF0);
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80044194);
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80046828);
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80049EF4);
+
+/* The actor fields used by the special-state update. */
+typedef struct ActState
+{
+    /* 0x000 */ u8 pad0[0x1E8];
+    /* 0x1E8 */ s32 home;
+    /* 0x1EC */ u8 pad1EC[0x1F8 - 0x1EC];
+    /* 0x1F8 */ s32 spot;
+    /* 0x1FC */ u8 pad1FC[0x23E - 0x1FC];
+    /* 0x23E */ s16 dir;
+    /* 0x240 */ u8 pad240[0x256 - 0x240];
+    /* 0x256 */ s16 unk256;
+    /* 0x258 */ u8 pad258[0x27C - 0x258];
+    /* 0x27C */ s32 cur;
+    /* 0x280 */ u8 pad280[0x292 - 0x280];
+    /* 0x292 */ s16 blend;
+    /* 0x294 */ s32 mode;
+    /* 0x298 */ s32 anim;
+    /* 0x29C */ u8 pad29C[0x2A4 - 0x29C];
+    /* 0x2A4 */ s32 snd;
+    /* 0x2A8 */ u8 pad2A8[0x2B4 - 0x2A8];
+    /* 0x2B4 */ s32 busy;
+    /* 0x2B8 */ u16 state;
+    /* 0x2BA */ u8 pad2BA[0x384 - 0x2BA];
+    /* 0x384 */ s16 unk384;
+    /* 0x386 */ u8 pad386[0x484 - 0x386];
+    /* 0x484 */ s16 unk484;
+} ActState;
+
+s32 D_800CCCD8;
+s32 D_800CCD30;
+s32 D_800CDA88;
+extern s32 D_800CDE80;
+extern s32 func_8007AC6C(ActState *a, s32 b, s32 c, s32 d);
+extern void func_8007AB54(ActState *a, s32 b, s32 c, s32 d);
+extern s32 func_8007B388(ActState *a, s32 b);
+extern s32 func_8007B3B8(ActState *a, s32 b);
+s32 func_8004D3C4(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+
+/* Per-frame update of the actor's special states (0x2B8): 11 plays the
+ * state's sound set, 13 restores the actor, 4 and 10 blend animations. */
+s32 func_80049EF4(ActState *a)
+{
+    s32 mode;
+    s32 snd;
+    VECTOR unused; /* allocated but never used: the original frame is 16 bytes larger */
+
+    switch (a->state)
+    {
+        case 11:
+            mode = a->mode;
+            snd = a->snd;
+            D_800CCCD8 = 1;
+            func_8007AC6C(a, a->anim, 0x80, 0x40);
+            if (a->busy != 0 || D_800CDE80 != 0 || a->mode == 3 || ((Obj *)D_800CDC9C->unk58)->f394 != 1 ||
+                (mode == -1 && D_800CCD30 != 0) || mode == 3)
+            {
+                func_80040678(0);
+            }
+            func_800409AC((u8 *)a);
+            if (D_800CCD30 == 0)
+            {
+                D_800CCD30 = 1;
+            }
+            switch (a->anim)
+            {
+                case 1:
+                    break;
+                case 2:
+                    func_8004D3C4(0, snd, a->snd, 0x32A, 0x78666D61, 0xC);
+                    func_8004D3C4(0, snd, a->snd, 0x32E, 0x78666D61, 0xC);
+                    func_8004D3C4(0, snd, a->snd, 0x332, 0x78666D61, 0xC);
+                    func_8004D3C4(0, snd, a->snd, 0x336, 0x78666D61, 0xC);
+                    break;
+                case 5:
+                    func_8004D3C4(0, snd, a->snd, 0x32D, (s32)a, 0x100);
+                    func_8004D3C4(0, snd, a->snd, 0x34F, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x352, (s32)a, 0x100);
+                    break;
+                case 6:
+                    func_8004D3C4(0, snd, a->snd, 0x32B, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x332, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x339, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x33F, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x346, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x34D, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x353, (s32)a, 0x200);
+                    break;
+                case 7:
+                    func_8004D3C4(0, snd, a->snd, 0x32C, (s32)a, 0x100);
+                    func_8004D3C4(0, snd, a->snd, 0x332, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x338, (s32)a, 0x100);
+                    func_8004D3C4(0, snd, a->snd, 0x33E, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x344, (s32)a, 0x100);
+                    func_8004D3C4(0, snd, a->snd, 0x34A, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x350, (s32)a, 0x100);
+                    func_8004D3C4(0, snd, a->snd, 0x352, (s32)a, 0x200);
+                    break;
+                case 8:
+                    func_8004D3C4(0, snd, a->snd, 0x32C, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x336, (s32)a, 0x200);
+                    func_8004D3C4(0, snd, a->snd, 0x33A, (s32)a, 0x200);
+                    break;
+            }
+            break;
+        case 13:
+            D_800CDC9C->unk328 = 1;
+            a->unk384 = 0;
+            a->busy = 0;
+            a->spot = a->home;
+            if (a->anim != 0)
+            {
+                if (a->cur != a->spot)
+                {
+                    D_800CDA88 = a->cur;
+                }
+                a->cur = a->spot;
+            }
+            D_800CCD34 = a->dir;
+            if (a->anim == 1)
+            {
+                func_8008A550((u8 *)a, 3);
+            }
+            if (func_8007AC6C(a, a->anim, 0x80, 0x40) == 3)
+            {
+                if (a->anim != 2)
+                {
+                    a->unk256 = 0;
+                    a->unk484 = 1;
+                }
+                a->cur = D_800CDA88;
+                func_80066900(4);
+            }
+            break;
+        case 4:
+        case 10:
+            a->busy = 0;
+            D_800CCD34 = a->dir;
+            if (a->blend == 1)
+            {
+                func_8007AC6C(a, a->anim, func_8007B388(a, a->anim), func_8007B3B8(a, a->anim));
+            }
+            else
+            {
+                func_8007AB54(a, a->anim, func_8007B388(a, a->anim), func_8007B3B8(a, a->anim));
+            }
+            break;
+        default:
+            func_8007AC6C(a, a->anim, 0x80, 0x40);
+            break;
+    }
+    return 1;
+}
+
 s32 D_800CDC78;
 s32 D_800CDE78;
 

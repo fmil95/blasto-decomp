@@ -59,6 +59,8 @@ segments:
       - [0xAB4, rodata, rodata_AB4]
       - [0xB24, .rodata, blasto/texture]
       - [0xB6C, rodata, rodata_B6C]
+      - [0xCFC, .rodata, blasto/actor]
+      - [0xD1C, rodata, rodata_D1C]
       - [0xD3C, .rodata, blasto/actor_remap]
       - [0xD80, rodata, rodata_D80]
       - [0xF34, .rodata, blasto/levgrid]
