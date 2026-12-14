@@ -36,7 +36,241 @@ void func_8003B92C(void)
     *(s16 *)((u8 *)o->unk54 + 0x132) = 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/objects", func_8003B9D4);
+void func_8003B9D4(s32 force)
+{
+    Level *l;
+    Model *m;
+    Entry *e;
+    Part *p;
+    Piece *pc;
+    HList *hl;
+    HNode *node;
+    HNode *old;
+    HUser *u;
+    HItem *it;
+    Cell *c;
+    u8 *cell;
+    s32 used;
+    s32 total;
+    s32 lim;
+    s32 moved;
+    s32 i;
+    s32 x;
+    s32 z;
+    s32 x0;
+    s32 z0;
+    s32 step;
+    s32 zc;
+    s32 xc;
+    u8 *before;
+    u8 *after;
+    u8 *prev;
+    s32 delta;
+    void *a1;
+    void *a2;
+    void *a3;
+
+    if (D_800CDC9C->frame < 20 || func_80052BB8() != 0)
+    {
+        return;
+    }
+    if (D_800CCE34 != NULL && (func_80052C6C() != 0 || D_800CCE34->busy != 0 || D_800CCE34->mode != 2))
+    {
+        return;
+    }
+    used = func_8009B56C();
+    total = func_8009B540();
+    lim = 250000;
+    if (D_800CDC6C == NULL || (D_800CDC6C->next == NULL && D_800CDC6C->unk12C == 0))
+    {
+        if (D_800CDC6C != NULL)
+        {
+            lim = 350000;
+        }
+    }
+    if (used > lim)
+    {
+        return;
+    }
+    if (used > 120000 && used > total - (total >> 3))
+    {
+        return;
+    }
+    if (used < 120000 && used + 0x1000 < total)
+    {
+        force = 1;
+    }
+    do
+    {
+        moved = 0;
+        for (l = D_800CDC6C; l != NULL; l = l->next)
+        {
+            if (l->state == 1)
+            {
+                moved |= func_8009C24C(&l->h50, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h40, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->grid, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h44, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h54, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h4C, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h2C, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h38, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h60, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h5C, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h34, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->h3C, NULL, 0, NULL);
+                moved |= func_8009C24C(&l->cells, NULL, 0, NULL);
+            }
+        }
+        for (m = (Model *)D_800CCC74, i = 0; m != NULL; m = m->next, i++)
+        {
+            if (force != 0 || (i & 7) == (D_800CDC9C->frame & 7))
+            {
+                moved |= func_8009C24C(&m->h54, NULL, 0, NULL);
+                prev = m->data;
+                if (func_8009C24C(&m->data, NULL, 0, NULL) == 1)
+                {
+                    moved |= 1;
+                    after = m->data;
+                    m->anim = after + *(s32 *)(after + 0x70);
+                    delta = after - prev;
+                    for (e = D_800CDC9C->list; e != NULL; e = e->next)
+                    {
+                        if (e->model == m)
+                        {
+                            for (p = e->parts; p != NULL; p = p->next)
+                            {
+                                for (pc = p->pieces; pc != NULL; pc = pc->next)
+                                {
+                                    pc->ptr += delta;
+                                }
+                            }
+                        }
+                    }
+                }
+                moved |= func_8009C24C(&m->h60, NULL, 0, NULL);
+            }
+        }
+        for (e = D_800CDC9C->list; e != NULL; e = e->next)
+        {
+            moved |= func_8009C24C(&e->h74, NULL, 0, NULL);
+            moved |= func_8009C24C(&e->h70, NULL, 0, NULL);
+            moved |= func_8009C24C(&e->h78, NULL, 0, NULL);
+        }
+        for (hl = D_800CCFE4, i = 0; hl != NULL; hl = hl->next, i++)
+        {
+            if (force != 0 || (i & 7) == (D_800CDC9C->frame & 7))
+            {
+                for (node = hl->first; node != NULL; node = node->next)
+                {
+                    if (!(node->flags & 2))
+                    {
+                        moved |= func_8009C24C(&node->h1C, NULL, 0, NULL);
+                        moved |= func_8009C24C(&node->h20, NULL, 0, NULL);
+                        old = node;
+                        a1 = NULL;
+                        if (node->next != NULL)
+                        {
+                            a1 = &node->next->pprev;
+                        }
+                        a2 = node->pprev;
+                        if (a2 == NULL)
+                        {
+                            a2 = &node->list->first;
+                        }
+                        a3 = NULL;
+                        if (node->list->last == node)
+                        {
+                            a3 = &node->list->last;
+                        }
+                        if (func_8009C24C(&node, a1, a2, a3) == 1)
+                        {
+                            moved |= 1;
+                            for (u = D_800CCFF0; u != NULL; u = u->next)
+                            {
+                                if (u->node == old)
+                                {
+                                    u->node = node;
+                                }
+                            }
+                            for (u = D_800CDDB0; u != NULL; u = u->next)
+                            {
+                                if (u->node == old)
+                                {
+                                    u->node = node;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (l = D_800CDC6C; l != NULL; l = l->next)
+        {
+            step = 8;
+            if (force != 0)
+            {
+                step = 1;
+            }
+            if (l->state == 1)
+            {
+                x0 = (D_800CDC9C->unk54->pos.vx + l->x - l->grid->x0) / l->grid->cw - 5;
+                zc = (D_800CDC9C->unk54->pos.vz + l->z - l->grid->z0) / l->grid->ch;
+                D_800CDF30.vx = x0;
+                z0 = zc - 5;
+                D_800CDF30.vz = z0;
+                for (z = z0 + (D_800CDC9C->frame & (step - 1)); z < z0 + 10; z += step)
+                {
+                    if (z >= l->grid->h)
+                    {
+                        break;
+                    }
+                    if (z < 0)
+                    {
+                        continue;
+                    }
+                    cell = l->cells + z * l->grid->w * 4 + x0 * 4;
+                    for (x = x0; x < x0 + 10; x++, cell += 4)
+                    {
+                        if (x >= l->grid->w)
+                        {
+                            break;
+                        }
+                        if (x >= 0 && cell[3] == 4)
+                        {
+                            c = func_8006CA64(x, z, l);
+                            if (c != NULL && (c->x == x || c->z == z))
+                            {
+                                before = c->data;
+                                if (func_8009C24C(c, NULL, 0, NULL) == 1)
+                                {
+                                    CellRef *r;
+
+                                    moved |= 1;
+                                    for (r = c->refs; r != NULL; r = r->next)
+                                    {
+                                        if (r->ptr != 0)
+                                        {
+                                            r->ptr = r->ptr + (s32)c->data - (s32)before;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (force != 0 || !(D_800CDC9C->frame & 0x3F))
+        {
+            for (it = D_800CCFE8; it != NULL; it = it->next)
+            {
+                moved |= func_8009C24C(&it, it->pprev != NULL ? it->pprev : &D_800CCFE8,
+                                       it->next != NULL ? &it->next->pprev : NULL, NULL);
+            }
+        }
+    } while (force != 0 && moved != 0 && func_8009B540() - func_8009B56C() >= 0x1000 && func_8009B56C() <= 120000);
+}
 
 s32 func_8003C388(void)
 {
