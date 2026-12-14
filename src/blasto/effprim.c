@@ -80,6 +80,7 @@ extern void func_80077FF0(s32 a, s32 b, s32 c, s32 d, s32 e);
 extern void func_80077F74(s32 a, s32 b, s32 c, s32 d, s32 e);
 extern void func_80073464(s32 a, s32 b, s32 c, s32 d);
 extern void func_800817E8(EffNode *n, u8 *tex, s32 *s);
+extern u8 D_800D11E0[];
 extern s32 func_80081BF0(EffNode *n, s32 kind, char *name, s32 a, s32 b, s32 c, s32 d);
 
 EffObj *D_800CD228;
@@ -303,7 +304,62 @@ void func_800811A8(EffObj *e)
     func_8003C8CC(D_800CD220, e);
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effprim", func_80081358);
+/* Adds a prim node of the given type to an effect object, linked into the cell list. */
+void func_80081358(EffObj *e, s32 kind, u8 *prim, u8 *cell)
+{
+    EffNode *n;
+    u8 *t;
+    VECTOR unused; /* allocated but never used: the original frame is 16 bytes larger */
+
+    n = func_8003C85C(D_800CD224);
+    n->kind = kind;
+    n->ent = prim;
+    n->hi = *(u16 *)(prim + 0x16) >> 8;
+    n->owner = (u8 *)e;
+    n->v[0] = ((SVECTOR *)(prim + 8))[0];
+    n->v[1] = ((SVECTOR *)(prim + 8))[1];
+    n->v[2] = ((SVECTOR *)(prim + 8))[2];
+    if (kind == 3 && e->map != NULL)
+    {
+        t = D_800D11E0 + (*(s16 **)(e->map + 0x5C))[*(u16 *)(prim + 0x36)] * 0x28;
+        n->d[0] = prim[0x2C] - t[0x10];
+        n->d[2] = prim[0x30] - t[0x10];
+        n->d[4] = prim[0x34] - t[0x10];
+        n->d[1] = prim[0x2D] - t[0x11];
+        n->d[3] = prim[0x31] - t[0x11];
+        n->d[5] = prim[0x35] - t[0x11];
+    }
+    if ((n->next = e->nodes) != NULL)
+    {
+        n->next->prev = n;
+    }
+    e->nodes = n;
+    e->count++;
+    n->link = cell;
+    if (cell != NULL)
+    {
+        if ((n->lnext = *(EffNode **)(cell + 0x30)) != NULL)
+        {
+            n->lnext->lprev = n;
+        }
+        *(EffNode **)(cell + 0x30) = n;
+        n->x = ((*(s32 *)(*(u8 **)(e->map + 0x20) + 0xC) +
+                 *(s16 *)(cell + 0x24) * *(s32 *)(*(u8 **)(e->map + 0x20) + 0x18) + 0x100000) &
+                ~0x3FFF) -
+               0x100000 - *(s32 *)(e->map + 0x68);
+        n->y = -*(s32 *)(e->map + 0x6C);
+        n->z = ((*(s32 *)(*(u8 **)(e->map + 0x20) + 0x14) +
+                 *(s16 *)(cell + 0x28) * *(s32 *)(*(u8 **)(e->map + 0x20) + 0x20) + 0x100000) &
+                ~0x3FFF) -
+               0x100000 - *(s32 *)(e->map + 0x70);
+    }
+    else
+    {
+        n->z = 0;
+        n->y = 0;
+        n->x = 0;
+    }
+}
 s32 func_800815DC(u8 *o, char *name)
 {
     u8 *n;
