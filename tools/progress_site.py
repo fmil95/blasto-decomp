@@ -4,11 +4,12 @@ Build the self-hosted progress site from the progress report
 (tools/progress.py --report build/progress.json), published with GitHub Pages.
 
 Categories are the executables (scus, bootup, init2, frontend, blasto, babes);
-"all" is the whole game. Only game code is measured, never the PsyQ libraries.
+"all" is the whole game. Only game code and data are measured, never the PsyQ
+libraries. Data is also broken down per section (rodata, data, sdata, sbss, bss).
 
     progress_site.py site REPORT OUTDIR [--history HISTORY.json] [--commit SHA] [--repo OWNER/NAME]
         Writes OUTDIR/index.html, OUTDIR/progress.json, OUTDIR/history.json and
-        OUTDIR/badges/<category>_{code,functions}.svg (category "all" = whole project).
+        OUTDIR/badges/<category>_{code,functions,data}.svg (category "all" = whole project).
         The new data point is appended to the given history (if any).
 
     progress_site.py summary REPORT [--base BASE_REPORT.json]
@@ -24,7 +25,9 @@ import json
 import os
 import sys
 
-MEASURES = ("total_code", "matched_code", "total_functions", "matched_functions", "total_data", "matched_data")
+SECTIONS = ("rodata", "data", "sdata", "sbss", "bss")
+MEASURES = ("total_code", "matched_code", "total_functions", "matched_functions", "total_data", "matched_data") + tuple(
+    f"{w}_data_{s}" for s in SECTIONS for w in ("total", "matched"))
 
 
 def num(v):
@@ -122,12 +125,28 @@ def chart_svg(history, key, width=760, height=220):
 
 # --- site ----------------------------------------------------------------------
 
+def fmt_bytes(n):
+    return f"{n / 1024:,.1f} KiB" if n >= 10 * 1024 else f"{n:,} B"
+
+
+def bar(p):
+    return f"<div class=bar><span style=\"width:{p:.2f}%\"></span></div>{p:.2f}%"
+
+
+def section_cell(c, sect):
+    t = c[f"total_data_{sect}"]
+    if not t:
+        return "<td class=muted>&ndash;</td>"
+    d = c[f"matched_data_{sect}"]
+    return f"<td>{bar(100.0 * d / t)}<div class=small>{fmt_bytes(d)} / {fmt_bytes(t)}</div></td>"
+
+
 def write_site(args):
     cats = load_report(args.report)
     os.makedirs(os.path.join(args.outdir, "badges"), exist_ok=True)
 
     for c in cats:
-        for kind, label in (("code", "Code"), ("functions", "Functions")):
+        for kind, label in (("code", "Code"), ("functions", "Functions"), ("data", "Data")):
             p = c[kind + "_percent"]
             with open(os.path.join(args.outdir, "badges", f"{c['id']}_{kind}.svg"), "w") as f:
                 f.write(badge_svg(label, f"{p:.2f}%", badge_color(p)))
@@ -158,10 +177,14 @@ def write_site(args):
     for c in cats:
         rows.append(
             f"<tr><td>{html.escape(c['name'])}</td>"
-            f"<td><div class=bar><span style=\"width:{c['code_percent']:.2f}%\"></span></div>{c['code_percent']:.2f}%</td>"
+            f"<td>{bar(c['code_percent'])}</td>"
             f"<td>{c['matched_functions']} / {c['total_functions']} ({c['functions_percent']:.2f}%)</td>"
             f"<td>{c['matched_code']:,} / {c['total_code']:,}</td>"
-            f"<td><img alt=code src=\"badges/{c['id']}_code.svg\"> <img alt=functions src=\"badges/{c['id']}_functions.svg\"></td></tr>")
+            f"<td>{bar(c['data_percent'])}<div class=small>{fmt_bytes(c['matched_data'])} / {fmt_bytes(c['total_data'])}</div></td>"
+            f"<td><img alt=code src=\"badges/{c['id']}_code.svg\"> <img alt=functions src=\"badges/{c['id']}_functions.svg\">"
+            f" <img alt=data src=\"badges/{c['id']}_data.svg\"></td></tr>")
+    sect_rows = "".join(
+        f"<tr><td>{html.escape(c['name'])}</td>{''.join(section_cell(c, s) for s in SECTIONS)}</tr>" for c in cats)
 
     repo = html.escape(args.repo or "")
     commit = html.escape(args.commit or "")
@@ -176,15 +199,22 @@ body{{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;ma
 table{{border-collapse:collapse;width:100%}} td,th{{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:middle}}
 .bar{{display:inline-block;width:120px;height:8px;background:var(--bar);border-radius:4px;margin-right:8px;vertical-align:middle}}
 .bar span{{display:block;height:100%;background:var(--accent);border-radius:4px}}
-.muted{{color:var(--muted)}} .wrap{{overflow-x:auto}}
+.muted{{color:var(--muted)}} .wrap{{overflow-x:auto}} .small{{font-size:12px;color:var(--muted)}}
 </style></head><body>
 <h1>Blasto Decompilation Progress</h1>
 <p class=muted>Last updated {entry['date']} &middot; commit {commit_link} &middot; <a href="progress.json">progress.json</a> &middot; <a href="history.json">history.json</a></p>
 <h2>Decompiled game code (whole project)</h2>
 {chart_svg(history, "code_percent")}
 <h2>By executable</h2>
-<div class=wrap><table><thead><tr><th>Executable</th><th>Code</th><th>Functions</th><th>Bytes</th><th>Badges</th></tr></thead>
+<div class=wrap><table><thead><tr><th>Executable</th><th>Code</th><th>Functions</th><th>Code bytes</th><th>Data</th><th>Badges</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table></div>
+<h2>Data by section</h2>
+<p class=muted>Bytes of game data defined in C rather than in assembly. Library data is left out where it has been split
+into its own subsegment; until the data and bss blocks are split by section, sdata and sbss are counted with data and bss.</p>
+<div class=wrap><table><thead><tr><th>Executable</th>{''.join(f"<th>.{s}</th>" for s in SECTIONS)}</tr></thead>
+<tbody>{sect_rows}</tbody></table></div>
+<h2>Decompiled game data (whole project)</h2>
+{chart_svg(history, "data_percent")}
 </body></html>
 """
     with open(os.path.join(args.outdir, "index.html"), "w") as f:
@@ -202,11 +232,12 @@ def write_summary(args):
         return f" ({'+' if d >= 0 else ''}{d:.2f})" if abs(d) >= 0.005 else ""
 
     print("## Progress\n")
-    print("| Executable | Code | Functions |")
-    print("| --- | ---: | ---: |")
+    print("| Executable | Code | Functions | Data |")
+    print("| --- | ---: | ---: | ---: |")
     for c in cats:
         print(f"| {c['name']} | {c['code_percent']:.2f}%{delta(c, 'code_percent')} "
-              f"| {c['matched_functions']}/{c['total_functions']}{delta(c, 'functions_percent')} |")
+              f"| {c['matched_functions']}/{c['total_functions']}{delta(c, 'functions_percent')} "
+              f"| {c['data_percent']:.2f}%{delta(c, 'data_percent')} |")
     if args.base and not base:
         print("\n_No base report available; deltas omitted._")
 

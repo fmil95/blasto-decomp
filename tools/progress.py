@@ -6,6 +6,7 @@
     .venv/bin/python tools/progress.py --report build/progress.json
                                                   # objdiff-style report for tools/progress_site.py
     .venv/bin/python tools/progress.py scus init2
+    .venv/bin/python tools/progress.py --data     # data per section (rodata, data, ...)
 
 How it is measured:
 
@@ -18,6 +19,13 @@ How it is measured:
 * Sizes come from the map of a build that matches the original, so every
   address is the original's. A target whose build doesn't match is reported
   as such and left out of the totals - its numbers would not mean anything.
+* Data = the rodata, data, sdata, sbss and bss subsegments of the code
+  segment, measured per section in bytes. Data counts as decompiled when its
+  subsegment comes from C (`.rodata`, `.data`, `.sdata`, `.sbss`, `.bss`);
+  splat's `rodata`, `data`, ... subsegments are still assembly. Library data
+  is left out when it has its own subsegment named `psyq/...` or `..._libs`.
+  Until the big `data`/`bss` blobs are split by section, sdata and sbss are
+  counted with data and bss.
 
 Run `ninja` first.
 """
@@ -45,6 +53,15 @@ class Result:
     bytes_total: int = 0
     bytes_done: int = 0
     files: dict[str, list[int]] = field(default_factory=dict)  # name -> [done, total] bytes
+    data: dict[str, list[int]] = field(default_factory=dict)  # section -> [done, total] bytes
+
+    @property
+    def data_done(self) -> int:
+        return sum(d for d, _ in self.data.values())
+
+    @property
+    def data_total(self) -> int:
+        return sum(t for _, t in self.data.values())
 
 
 def game_ranges(yml: str) -> list[tuple[str, int, int]]:
@@ -64,6 +81,46 @@ def game_ranges(yml: str) -> list[tuple[str, int, int]]:
             continue
         end = subs[i + 1][0]
         out.append((name, off - HEADER + vram, end - HEADER + vram))
+    return out
+
+
+SECTIONS = ("rodata", "data", "sdata", "sbss", "bss")
+SECTION_OF = {"rodata": "rodata", "rdata": "rodata", "data": "data", "sdata": "sdata", "sbss": "sbss", "bss": "bss"}
+
+
+def is_library(name: str) -> bool:
+    return name.startswith("psyq/") or name.endswith("_libs")
+
+
+def data_ranges(yml: str) -> list[tuple[str, str, int, int, bool]]:
+    """(section, subsegment name, vram start, vram end, from C) of the game data."""
+    import yaml
+
+    out = []
+    for seg in yaml.safe_load(yml)["segments"]:
+        if not isinstance(seg, dict) or seg.get("type") != "code":
+            continue
+        base, start = seg["vram"], seg["start"]
+        subs = []
+        for s in seg.get("subsegments", []):
+            if isinstance(s, dict):
+                subs.append((s["start"], s["type"], s.get("name", ""), s.get("vram")))
+            else:
+                subs.append((s[0], s[1], s[2] if len(s) > 2 else "", None))
+        bss = [s for s in subs if s[1].lstrip(".") in ("bss", "sbss")]
+        rest = [s for s in subs if s not in bss]
+        for i, (off, kind, name, _) in enumerate(rest):
+            sect = SECTION_OF.get(kind.lstrip("."))
+            end = rest[i + 1][0] if i + 1 < len(rest) else (bss[0][0] if bss else None)
+            if sect and end is not None and end > off:
+                out.append((sect, name, off - start + base, end - start + base, kind.startswith(".")))
+        # bss subsegments all sit at the end of the file: they carry their own vram
+        for i, (off, kind, name, vram) in enumerate(bss):
+            lo = vram if vram is not None else off - start + base
+            first = bss[0][3] if bss[0][3] is not None else bss[0][0] - start + base
+            hi = bss[i + 1][3] if i + 1 < len(bss) else first + seg.get("bss_size", 0)
+            if hi > lo:
+                out.append((SECTION_OF[kind.lstrip(".")], name, lo, hi, kind.startswith(".")))
     return out
 
 
@@ -100,6 +157,14 @@ def measure(target: str) -> Result:
         res.bytes_total += total
         res.bytes_done += done
         res.files[name] = [done, total]
+
+    for sect, name, lo, hi, is_c in data_ranges(yml):
+        if is_library(name):
+            continue
+        d = res.data.setdefault(sect, [0, 0])
+        d[0] += hi - lo if is_c else 0
+        d[1] += hi - lo
+    res.data = {k: res.data[k] for k in SECTIONS if k in res.data}
     return res
 
 
@@ -118,7 +183,7 @@ def main() -> None:
     results = [measure(t) for t in targets]
 
     if "--json" in sys.argv:
-        print(json.dumps([r.__dict__ for r in results], indent=1))
+        print(json.dumps([{**r.__dict__, "data_done": r.data_done, "data_total": r.data_total} for r in results], indent=1))
         return
 
     if "--report" in sys.argv:
@@ -127,12 +192,18 @@ def main() -> None:
         if bad:
             sys.exit(f"progress: not writing a report, these builds don't match: {', '.join(bad)}")
         def measures(rs: list[Result]) -> dict:
-            return {
+            m = {
                 "total_code": sum(r.bytes_total for r in rs),
                 "matched_code": sum(r.bytes_done for r in rs),
                 "total_functions": sum(r.funcs_total for r in rs),
                 "matched_functions": sum(r.funcs_done for r in rs),
+                "total_data": sum(r.data_total for r in rs),
+                "matched_data": sum(r.data_done for r in rs),
             }
+            for sect in SECTIONS:
+                m[f"total_data_{sect}"] = sum(r.data.get(sect, [0, 0])[1] for r in rs)
+                m[f"matched_data_{sect}"] = sum(r.data.get(sect, [0, 0])[0] for r in rs)
+            return m
         report = {
             "measures": measures(results),
             "categories": [{"id": r.target, "name": r.exe, "measures": measures([r])} for r in results],
@@ -142,22 +213,29 @@ def main() -> None:
         print(f"progress: wrote {out}")
         return
 
-    print(f"{'target':<10} {'file':<13} {'functions':>16} {'game code bytes':>24}")
-    tf = tfd = tb = tbd = 0
+    print(f"{'target':<10} {'file':<13} {'functions':>16} {'game code bytes':>24} {'game data bytes':>26}")
+    tf = tfd = tb = tbd = dd = dt = 0
     for r in results:
         if not r.matching:
             print(f"{r.target:<10} {r.exe:<13} {'build does not match the original - run ninja':>41}")
             continue
         print(f"{r.target:<10} {r.exe:<13} {r.funcs_done:>5} / {r.funcs_total:<5} {pct(r.funcs_done, r.funcs_total)}"
-              f" {r.bytes_done:>#9x} / {r.bytes_total:<#9x} {pct(r.bytes_done, r.bytes_total)}")
+              f" {r.bytes_done:>#9x} / {r.bytes_total:<#9x} {pct(r.bytes_done, r.bytes_total)}"
+              f" {r.data_done:>#9x} / {r.data_total:<#9x} {pct(r.data_done, r.data_total)}")
         if "--files" in sys.argv:
             for name, (d, t) in r.files.items():
                 print(f"{'':<10} {name:<24} {d:>#9x} / {t:<#9x} {pct(d, t)}")
+        if "--data" in sys.argv:
+            for sect, (d, t) in r.data.items():
+                print(f"{'':<10} {'.' + sect:<24} {'':>34} {d:>#9x} / {t:<#9x} {pct(d, t)}")
         tf += r.funcs_total
         tfd += r.funcs_done
         tb += r.bytes_total
         tbd += r.bytes_done
-    print(f"{'total':<24} {tfd:>5} / {tf:<5} {pct(tfd, tf)} {tbd:>#9x} / {tb:<#9x} {pct(tbd, tb)}")
+        dd += r.data_done
+        dt += r.data_total
+    print(f"{'total':<24} {tfd:>5} / {tf:<5} {pct(tfd, tf)} {tbd:>#9x} / {tb:<#9x} {pct(tbd, tb)}"
+          f" {dd:>#9x} / {dt:<#9x} {pct(dd, dt)}")
 
 
 if __name__ == "__main__":
