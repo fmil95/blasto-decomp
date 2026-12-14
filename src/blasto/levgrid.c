@@ -3246,10 +3246,905 @@ void func_8005B710(s32 a, s32 b, s32 c)
     D_800CDE98 = a;
     D_800CDD48 = b;
     D_800CDC98 = c;
-    func_8005B73C();
+    func_8005B73C((Body *)a, b, c);
 }
 
+/* Moves a body by its velocity and resolves wall, floor and ceiling collisions against the level. */
+#ifdef NON_MATCHING
+/* One step of a body's movement history (player only). */
+typedef struct BodyHist
+{
+    /* 0x00 */ s32 x;
+    /* 0x04 */ s32 y;
+    /* 0x08 */ s32 z;
+    /* 0x0C */ s32 rot;
+} BodyHist;
+
+extern VECTOR D_80034F24;
+extern VECTOR D_800CE048;
+extern VECTOR D_801F4210;
+extern BodyHist D_801F7260[];
+extern s32 D_800CCD50;
+extern s32 D_800CCD54;
+extern s32 D_800CCCE4;
+extern s32 D_800CCCEC;
+extern s32 D_801F43A0[];
+extern void func_8008649C(Body *b, Body *s, VECTOR *d);
+extern s32 func_80041C48(s32 a, s32 b);
+extern s32 func_80041D04(s32 a, s32 b, s32 t);
+extern s32 func_80041D28(s32 a, s32 b);
+extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
+extern Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check);
+
+u8 *D_800CCF98;
+s32 D_800CCFA4;
+s32 D_800CDC24;
+s32 D_800CDC28;
+s32 D_800CDD38;
+s32 D_800CDD64;
+s32 D_800CDD7C;
+s32 D_800CDD84;
+s32 D_800CDE04;
+s32 D_800CDF2C;
+
+/* Matches but for register allocation (the original spills floor) and constant reassociation in the wall probes. */
+s32 func_8005B73C(Body *b, s32 flags, s32 cb)
+{
+    VECTOR pos;
+    VECTOR dir;
+    VECTOR old;
+    VECTOR off;
+    VECTOR vel;
+    VECTOR push;
+    VECTOR unused; /* allocated but never used: the original frame is 16 bytes larger */
+    VECTOR side;
+    s32 ret;
+    Face *floor;
+    s32 wait;
+    Face *wall;
+    s32 bits;
+    Body *touch;
+    s32 check;
+    s32 mask;
+    s32 dy;
+    s32 grav;
+    Body *src;
+    Body *on;
+    Face *f;
+    s32 wob;
+    s32 r;
+    s32 ang;
+    s16 head;
+    s32 d;
+    s32 n;
+    s32 last;
+    s32 bit;
+    s32 kind;
+    s32 top;
+    s32 t;
+    s32 px;
+    s32 pz;
+
+    off = D_80034F24;
+    ret = 0;
+    floor = NULL;
+    wait = b->unk16C;
+    wall = b->unk11C;
+    bits = b->unk114;
+    mask = 0;
+    touch = b->unk14C;
+    check = 1;
+    D_800CCFA0 = (s32)b;
+    old.vx = b->unk1F4;
+    old.vy = b->unk1F8;
+    D_800CDD64 = b == D_800CDC9C->unk54;
+    old.vz = b->unk1FC;
+    if (D_800CDD64)
+    {
+        D_800CE048.vx = D_800CE048.vx * 3950 / 4096;
+        D_800CE048.vy = 0;
+        D_800CE048.vz = D_800CE048.vz * 3950 / 4096;
+        src = b->unk150;
+        if (src == NULL)
+        {
+            src = b->unk148;
+        }
+        func_8008649C(b, src, &D_800CE048);
+        if (src == NULL && (b->unk118 != NULL || b->unk120 != NULL))
+        {
+            D_800CE048.vz = 0;
+            D_800CE048.vx = 0;
+        }
+        b->unk1F4 += D_800CE048.vx;
+        b->unk1F8 += D_800CE048.vy;
+        b->unk1FC += D_800CE048.vz;
+    }
+    else
+    {
+        push = D_80034F24;
+        on = b->unk150;
+        if (on == NULL)
+        {
+            on = b->unk148;
+        }
+        func_8008649C(b, on, &push);
+        b->unk1F4 += push.vx;
+        b->unk1FC += push.vz;
+    }
+    vel.vx = b->unk224;
+    vel.vy = b->unk228;
+    vel.vz = b->unk22C;
+    if (b->unk234.vx | b->unk234.vy | b->unk234.vz)
+    {
+        func_8005B63C(&vel, &b->unk234, &b->unk23C);
+    }
+    if (b == (Body *)D_800CDC9C->unk58 || (D_800CDD64 && D_800CCD08))
+    {
+        check = 0;
+    }
+    D_800CDD88 = 0;
+    D_801F4390.vx = D_801F4390.vy = D_801F4390.vz = 0;
+    if (flags & 4)
+    {
+        func_80058C2C(b, (s32 *)&D_801F86B0, (s32 *)&D_801F86C0);
+        if (func_80059524(b, (s32)D_800CDC9C->unk48, cb) != 0)
+        {
+            vel.vx = b->unk224;
+            vel.vy = b->unk228;
+            vel.vz = b->unk22C;
+            ret |= 4;
+            b->unk114 |= 1;
+        }
+    }
+    grav = 1;
+    if (D_800CDC9C->unk90 == 5)
+    {
+        grav = 0;
+        if (D_800CDD64 != 0)
+        {
+            goto nograv;
+        }
+        grav = 1;
+    }
+    vel.vx += D_801F4390.vx;
+    vel.vy += D_801F4390.vy;
+    vel.vz += D_801F4390.vz;
+nograv:
+    if (flags & 0x80)
+    {
+        if (!(flags & 4))
+        {
+            func_80058C2C(b, (s32 *)&D_801F86B0, (s32 *)&D_801F86C0);
+        }
+        func_80059824(b, D_800CDC9C->unk48);
+    }
+
+    if (b->unk16C <= 0)
+    {
+        b->unk184 = b->unk174;
+        b->unk188 = b->unk178;
+        b->unk18C = b->unk17C;
+        b->unk16C = b->unk170;
+        dir.vx = vel.vx;
+        dir.vy = vel.vy;
+        dir.vz = vel.vz;
+        t = 0;
+        if (b->unk14C == NULL)
+        {
+            t = (s32)func_800589CC(b, 2);
+        }
+        b->unk194 = 50000000;
+        D_800CDD38 = t;
+        D_800CDC38 = 0;
+        D_800CDD84 = 0;
+        b->unk11C = NULL;
+        b->unk14C = NULL;
+        D_800CDC24 = b->unk128;
+        D_800CDC28 = b->unk130;
+        D_800CDE04 = b->unk13C;
+
+        /* Walls. */
+        if (flags & 1)
+        {
+            if (grav)
+            {
+                dy = -b->unk206 >> 1;
+            }
+            else
+            {
+                dy = -b->unk206 + 150;
+            }
+            if (flags & 0x200)
+            {
+                D_800CDD38 = 0;
+                wob = ((D_800CDC9C->unk60 / 6) & 1) * 22 - 11;
+                if (D_800CDD64)
+                {
+                    r = 0x118;
+                }
+                else
+                {
+                    r = b->unk208 >> 1;
+                }
+                switch (D_800CDC9C->unk60 % 6)
+                {
+                    case 1:
+                        ang = (wob + 0x400 + b->unk23C.vy) & 0xFFF;
+                        func_8005B520(0, ang, 0, r, &off);
+                        mask = 0x2000;
+                        dy = -b->unk206 >> 1;
+                        break;
+                    case 3:
+                        ang = (wob - 0x400 + b->unk23C.vy) & 0xFFF;
+                        func_8005B520(0, ang, 0, r, &off);
+                        mask = 0x1000;
+                        dy = -b->unk206 >> 1;
+                        break;
+                    case 5:
+                        ang = (wob + 0x800 + b->unk23C.vy) & 0xFFF;
+                        func_8005B520(0, ang, 0, r, &off);
+                        mask = 0x4000;
+                        dy = -b->unk206 >> 1;
+                        break;
+                    default:
+                        if (!(D_800CDC9C->unk60 & 0xF))
+                        {
+                            ang = (b->unk23C.vy + 0x800) & 0xFFF;
+                            vel.vx /= 2;
+                            vel.vz /= 2;
+                        }
+                        else if (vel.vx | vel.vz)
+                        {
+                            ang = func_80041C48(vel.vx, vel.vz) & 0xFFF;
+                        }
+                        else
+                        {
+                            ang = (b->unk23C.vy + 0x800) & 0xFFF;
+                        }
+                        d = (ang - b->unk23C.vy - 0x200) & 0xFFF;
+                        mask = 0x1000;
+                        if (d >= 0x400)
+                        {
+                            if (d < 0x800)
+                            {
+                                mask = 0x800;
+                                r = b->unk208 >> 1;
+                            }
+                            else
+                            {
+                                mask = 0x4000;
+                                if (d < 0xC00)
+                                {
+                                    mask = 0x2000;
+                                }
+                            }
+                        }
+                        func_8005B520(0, (wob + 0x800 + ang) & 0xFFF, 0, r, &off);
+                        break;
+                }
+            }
+            else
+            {
+                if (b->unk224 | b->unk22C)
+                {
+                    head = func_80041C48(b->unk224, b->unk22C) & 0xFFF;
+                }
+                else
+                {
+                    head = b->unk23C.vy & 0xFFF;
+                }
+                func_8005B520(0, head, 0, b->unk208 >> 1, &off);
+                b->unk114 &= ~0x7800;
+                if (vel.vx > 0)
+                {
+                    off.vx = abs(off.vx);
+                }
+                else if (vel.vx < 0)
+                {
+                    off.vx = -abs(off.vx);
+                }
+                if (vel.vz > 0)
+                {
+                    off.vz = abs(off.vz);
+                }
+                else if (vel.vz < 0)
+                {
+                    off.vz = -abs(off.vz);
+                }
+            }
+            dir.vx = vel.vx + off.vx;
+            px = b->unk1F4 - 10;
+            if (dir.vx < 0)
+            {
+                px = b->unk1F4 + 10;
+            }
+            pos.vx = px;
+            dir.vy = 0;
+            dir.vz = vel.vz + off.vz;
+            pos.vy = b->unk1F8 + dy;
+            pz = b->unk1FC;
+            if (dir.vz >= 0)
+            {
+                pz -= 10;
+            }
+            else
+            {
+                pz += 10;
+            }
+            pos.vz = pz;
+            b->unk11C = func_80059A3C(&pos, &dir, 3, check);
+            if (flags & 0x80)
+            {
+                f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 3, check);
+                if (f != NULL)
+                {
+                    b->unk11C = f;
+                }
+            }
+            b->unk114 &= ~mask;
+            if (b->unk11C != NULL)
+            {
+                b->unk114 |= mask;
+            }
+            dir.vx -= off.vx;
+            dir.vy = 0;
+            dir.vz -= off.vz;
+            if (D_800CDD64)
+            {
+                n = 0;
+                t = b->unk114;
+                last = 0;
+                bit = t & 0x2000;
+                if (bit)
+                {
+                    n = 1;
+                    last = bit;
+                }
+                bit = t & 0x1000;
+                if (bit)
+                {
+                    n++;
+                    last = bit;
+                }
+                bit = t & 0x4000;
+                if (bit)
+                {
+                    n++;
+                    last = bit;
+                }
+                bit = t & 0x800;
+                if (bit)
+                {
+                    n++;
+                    last = bit;
+                }
+                if (n == 1 && mask != last && (b->unk384 <= 0 || bit))
+                {
+                    dir.vx = dir.vz = 0;
+                }
+                if (n < 2)
+                {
+                    D_801F7260[D_800CCD50].x = b->unk1F4;
+                    D_801F7260[D_800CCD50].y = b->unk1F8;
+                    D_801F7260[D_800CCD50].z = b->unk1FC;
+                    D_800CCD54 = 0;
+                    D_801F7260[D_800CCD50].rot = b->unk23C.vy;
+                    D_800CCD50 = (D_800CCD50 + 1) % 7;
+                }
+                else
+                {
+                    b->unk1F4 = func_80041D04(b->unk1F4, D_801F7260[D_800CCD50].x, 2000);
+                    b->unk1FC = func_80041D04(b->unk1FC, D_801F7260[D_800CCD50].z, 2000);
+                    if (D_800CDC9C->unk90 != 0)
+                    {
+                        b->unk1F8 = func_80041D04(b->unk1F8, D_801F7260[D_800CCD50].y, 2000);
+                    }
+                    D_800CCD34 = b->unk23C.vy = func_80041D28(b->unk23C.vy, D_801F7260[D_800CCD50].rot);
+                    if (mask != 0x800)
+                    {
+                        dir.vx = dir.vz = 0;
+                    }
+                    if (D_800CCD54++ >= 11 && (mask & 0x7000))
+                    {
+                        f = b->unk11C;
+                        if (f != NULL)
+                        {
+                            if (D_800CDC38 == 0)
+                            {
+                                f = (Face *)func_80058A8C((Tree *)D_800CDE04, D_800CDC24, D_800CDC28, (s32)f);
+                            }
+                            b->unk1F4 -= (s16)(f->x / 30);
+                            b->unk114 &= ~mask;
+                            b->unk1FC -= (s16)(f->z / 30);
+                        }
+                    }
+                    b->unk2B4 = 0;
+                    b->unk384 = 0;
+                }
+            }
+            if (b->unk11C != NULL && D_800CDD64)
+            {
+                f = b->unk11C;
+                if (D_800CDC38 == 0)
+                {
+                    f = (Face *)func_80058A8C((Tree *)D_800CDE04, D_800CDC24, D_800CDC28, (s32)f);
+                }
+                switch (f->flags & 0xF)
+                {
+                    case 7:
+                        D_800CCCEC = 2;
+                        break;
+                    case 0xF:
+                        D_800CCCEC = 3;
+                        break;
+                }
+            }
+            if (mask & 0x7000)
+            {
+                if (b->unk11C != NULL && b != (Body *)D_800CDC9C->unk58)
+                {
+                    func_8005B5C4(5, 7);
+                }
+                b->unk11C = wall;
+                b->unk14C = touch;
+                b->unk114 = (b->unk114 & ~0x800) | (bits & 0x800);
+            }
+        }
+        if (flags & 0x1000)
+        {
+            if (vel.vx | vel.vz)
+            {
+                head = func_80041C48(vel.vx, vel.vz) & 0xFFF;
+            }
+            else
+            {
+                head = b->unk23C.vy & 0xFFF;
+            }
+            func_8005B520(b->unk23C.vx, head, 0, b->unk208 >> 1, &off);
+            b->unk114 &= ~0x7800;
+            if (vel.vx > 0)
+            {
+                off.vx = abs(off.vx);
+            }
+            else if (vel.vx < 0)
+            {
+                off.vx = -abs(off.vx);
+            }
+            if (vel.vy > 0)
+            {
+                off.vy = abs(off.vy);
+            }
+            else if (vel.vy < 0)
+            {
+                off.vy = -abs(off.vy);
+            }
+            if (vel.vz > 0)
+            {
+                off.vz = abs(off.vz);
+            }
+            else if (vel.vz < 0)
+            {
+                off.vz = -abs(off.vz);
+            }
+            dir.vx = vel.vx + off.vx;
+            pos.vx = b->unk1F4;
+            dir.vy = vel.vy + off.vy;
+            pos.vy = b->unk1F8;
+            dir.vz = vel.vz + off.vz;
+            pos.vz = b->unk1FC;
+            kind = 0x20;
+            if (b->unk110 & 0x120C)
+            {
+                kind = 1;
+            }
+            b->unk11C = func_80059A3C(&pos, &dir, kind, check);
+            if (flags & 0x80)
+            {
+                f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, kind, check);
+                if (f != NULL)
+                {
+                    b->unk11C = f;
+                }
+            }
+            dir.vy = 0;
+            dir.vx -= off.vx;
+            dir.vz -= off.vz;
+        }
+        if (!(flags & 0x1011))
+        {
+            b->unk13C = 0;
+            b->unk130 = 0;
+            b->unk128 = 0;
+            b->unk14C = NULL;
+            b->unk11C = NULL;
+        }
+        if (b->unk11C != NULL)
+        {
+            if (b != (Body *)D_800CDC9C->unk58)
+            {
+                func_8005B5C4(5, 7);
+            }
+            ret |= 1;
+            b->unk14C = (Body *)D_800CDC38;
+            b->unk128 = D_800CDC24;
+            b->unk130 = D_800CDC28;
+            b->unk13C = D_800CDE04;
+        }
+        if (vel.vx == dir.vx && vel.vz == dir.vz)
+        {
+            b->unk1F4 += dir.vx;
+            t = dir.vz;
+        }
+        else
+        {
+            b->unk1F4 += dir.vx * 2500 / 4096;
+            t = dir.vz * 2500 / 4096;
+        }
+        b->unk1FC += t;
+
+        /* Floor. */
+        if (vel.vy > 0 && b->unk218 < 0)
+        {
+            D_800CDD38 = 0;
+        }
+        else
+        {
+            t = 0;
+            if (b->unk148 == NULL)
+            {
+                if (b->unkCC != 0)
+                {
+                    t = (s32)func_800589CC(b, 4);
+                }
+                else
+                {
+                    t = (s32)func_800589CC(b, 1);
+                }
+            }
+            D_800CDD38 = t;
+        }
+        D_800CDD7C = 0xFFFFFF;
+        D_800CDC38 = 0;
+        b->unk118 = NULL;
+        b->unk148 = NULL;
+        D_800CDC24 = b->unk126;
+        D_800CDC28 = b->unk12E;
+        D_800CDE04 = b->unk138;
+        if (flags & 2)
+        {
+            if (vel.vy >= 0)
+            {
+                pos.vy = b->unk1F8 - b->unk206 + b->unk20E;
+                dir.vy = b->unk206 + 0x800;
+                dir.vx = 0;
+                pos.vx = b->unk1F4;
+                dir.vz = 0;
+                pos.vz = b->unk1FC;
+                floor = func_80059A3C(&pos, &dir, 4, 0);
+                if (flags & 0x80)
+                {
+                    f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 4, 0);
+                    if (f != NULL)
+                    {
+                        floor = f;
+                    }
+                }
+                if (D_800CDD64 && floor != NULL && D_800CCF98 != NULL)
+                {
+                    t = D_800CDC9C->unk60;
+                    if (t - *(s32 *)(D_800CCF98 + 0x80) >= 3 && t >= 21)
+                    {
+                        if (D_800CCFA4 != *(s32 *)(D_800CCF98 + 0x78))
+                        {
+                            if (D_800CDC9C->unk488 != 0)
+                            {
+                                func_8006371C(D_800CDC9C->unk488, 3, 0);
+                            }
+                            if (D_800CCF98 != NULL)
+                            {
+                                func_8006371C((s32)D_800CCF98, 2, 0);
+                            }
+                        }
+                        D_800CDC9C->unk488 = (s32)D_800CCF98;
+                        D_800CCFA4 = *(s32 *)(D_800CCF98 + 0x78);
+                    }
+                }
+                b->unk126 = D_800CDC24;
+                b->unk12E = D_800CDC28;
+                b->unk138 = D_800CDE04;
+                top = pos.vy + dir.vy;
+                if (b->unk206 < dir.vy - 1)
+                {
+                    if ((b != D_800CDC9C->unk54 || !D_800CCD08) && D_801F43A0[7] < 0x3FFFFFFF)
+                    {
+                        if (D_801F43A0[7] < b->unk206)
+                        {
+                            func_80062540(D_801F43A0[5], 0, 4, D_801F43A0, 5);
+                        }
+                        if (D_800CDD64)
+                        {
+                            func_80062540(D_801F43A0[5], 0, 0x40, D_801F43A0, 5);
+                        }
+                    }
+                    dir.vy = vel.vy;
+                    b->unk148 = NULL;
+                }
+                else
+                {
+                    if (b != D_800CDC9C->unk54 || !D_800CCD08)
+                    {
+                        if (D_801F43A0[7] < 0x3FFFFFFF)
+                        {
+                            func_80062540(D_801F43A0[5], 0, 4, D_801F43A0, 5);
+                            if (D_800CDD64)
+                            {
+                                func_80062540(D_801F43A0[5], 0, 0x40, D_801F43A0, 5);
+                            }
+                        }
+                        func_8005B5C4(5, 6);
+                    }
+                    ret |= 2;
+                    dir.vy -= b->unk206;
+                    b->unk118 = floor;
+                    b->unk148 = (Body *)D_800CDC38;
+                }
+            }
+            else
+            {
+                if (b->unkCC != 0)
+                {
+                    pos.vy = b->unk1F8 - b->unk206 + b->unk20E;
+                    dir.vy = b->unk206 + 0x800;
+                    dir.vx = 0;
+                    pos.vx = b->unk1F4;
+                    dir.vz = 0;
+                    pos.vz = b->unk1FC;
+                    floor = func_80059A3C(&pos, &dir, 4, 0);
+                    if (flags & 0x80)
+                    {
+                        f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 4, 0);
+                        if (f != NULL)
+                        {
+                            floor = f;
+                        }
+                    }
+                    if (D_800CDD64 && floor != NULL)
+                    {
+                        D_800CDC9C->unk488 = (s32)D_800CCF98;
+                        if (D_801F43A0[7] < 0x3FFFFFFF)
+                        {
+                            func_80062540(D_801F43A0[5], 0, 0x40, D_801F43A0, 5);
+                        }
+                    }
+                    top = pos.vy + dir.vy;
+                }
+                else
+                {
+                    top = b->unkD0;
+                }
+                pos.vy = b->unk1F8 + (b->unk20E - 25);
+                dir.vy = vel.vy - b->unk206;
+                dir.vx = 0;
+                pos.vx = b->unk1F4;
+                D_800CDC38 = 0;
+                dir.vz = 0;
+                pos.vz = b->unk1FC;
+                b->unk118 = func_80059A3C(&pos, &dir, 4, check);
+                if (flags & 0x80)
+                {
+                    f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 4, check);
+                    if (f != NULL)
+                    {
+                        b->unk118 = f;
+                    }
+                }
+                f = b->unk118;
+                b->unk148 = (Body *)D_800CDC38;
+                b->unk126 = D_800CDC24;
+                b->unk12E = D_800CDC28;
+                b->unk138 = D_800CDE04;
+                if (f != NULL)
+                {
+                    func_8005B5C4(5, 6);
+                    ret |= 2;
+                }
+                dir.vy += b->unk206;
+                if (top < b->unk1F8 + dir.vy)
+                {
+                    dir.vy = top - b->unk1F8;
+                }
+            }
+            if (D_800CDD64 && D_800CDD7C < b->unk206)
+            {
+                D_800CCCE4 = D_800CDD7C;
+            }
+        }
+        else
+        {
+            dir.vy = vel.vy;
+            top = b->unkD0;
+        }
+        if (b->unk118 != NULL)
+        {
+            if (D_800CDD64)
+            {
+                t = D_801F4210.vy;
+            }
+            else
+            {
+                t = ((Face *)func_800589CC(b, 1))->y;
+            }
+            if (abs(t) < 0xB54)
+            {
+                t = D_801F4210.vx >> 3;
+                b->unk1F4 -= (t < 0 ? -(t * t) : t * t) / 3000;
+                t = D_801F4210.vz >> 3;
+                b->unk1FC -= (t < 0 ? -(t * t) : t * t) / 3000;
+            }
+        }
+        b->unkD0 = top;
+        b->unkD8 = floor;
+        if (b->unkD0 < b->unk1F8 - (b->unk206 >> 1) ||
+            (b->unkD4 = ((0x800 - (b->unkD0 - b->unk1F8)) * (s16)b->unk204) >> 13) < 0)
+        {
+            b->unkD4 = 0;
+        }
+        t = dir.vy;
+        if (t < vel.vy)
+        {
+            if (D_800CDD64)
+            {
+                t = t * 1500 / 4096;
+            }
+            b->unk1F8 += t;
+            b->unk114 |= 0x400;
+        }
+        else
+        {
+            b->unk1F8 += t;
+        }
+
+        /* Ledge in front. */
+        D_800CDD38 = (s32)func_800589CC(b, 3);
+        D_800CDC38 = 0;
+        b->unk120 = NULL;
+        b->unk150 = NULL;
+        D_800CDC24 = b->unk12A;
+        D_800CDC28 = b->unk132;
+        D_800CDE04 = b->unk140;
+        if (flags & 8)
+        {
+            side = D_80034F24;
+            func_8005B520(b->unk23C.vx, b->unk23C.vy, b->unk23C.vz, b->unk208 - 0x50, &side);
+            side.vy = 200;
+            dir.vx = 0;
+            pos.vx = b->unk1F4 + side.vx;
+            dir.vy = 200;
+            pos.vy = b->unk1F8 - b->unk206;
+            dir.vz = 0;
+            pos.vz = b->unk1FC + side.vz;
+            b->unk120 = func_80059A3C(&pos, &dir, 8, 0);
+            if (b->unk120 == NULL && (flags & 0x80))
+            {
+                b->unk120 = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 8, 0);
+            }
+            b->unk12A = D_800CDC24;
+            b->unk132 = D_800CDC28;
+            b->unk140 = D_800CDE04;
+            if (D_800CDC38 != 0 || (b->unk120 != NULL && ((Face *)func_800589CC(b, 3))->y >= 0xDAD))
+            {
+                b->unk150 = (Body *)D_800CDC38;
+                func_8005B5C4(5, 6);
+                b->unk1F8 += dir.vy - 100;
+            }
+            else
+            {
+                b->unk120 = NULL;
+            }
+        }
+        b->unk174 = b->unk1F4;
+        b->unk178 = b->unk1F8;
+        b->unk17C = b->unk1FC;
+        b->unkC8 = (b->unkC8 & ~0x40) | D_800CDD84;
+    }
+    else
+    {
+        b->unk16C--;
+        if (b->unk118 == NULL)
+        {
+            b->unk1F8 += vel.vy;
+        }
+        if (b->unk11C == NULL)
+        {
+            b->unk1F4 += vel.vx;
+            b->unk1FC += vel.vz;
+        }
+    }
+
+    if (b->unk158 != 0 || b->unk160 != 0)
+    {
+        b->unk224 = b->unk224 * b->unk158 / 4096;
+        b->unk228 = (b->unk228 - b->unk324) * b->unk15C / 4096;
+        b->unk22C = b->unk22C * b->unk160 / 4096;
+        if (b->unk114 & 0x400)
+        {
+            b->unk228 = (b->unk228 - b->unk324) * b->unk156 / 4096;
+        }
+        if (b->unk228 < 200)
+        {
+            b->unk228 += b->unk154;
+        }
+        if (b->unk228 > 200)
+        {
+            b->unk228 = 200;
+        }
+    }
+    if (b->unk148 != NULL || b->unk14C != NULL)
+    {
+        src = b->unk14C;
+        if (src != NULL)
+        {
+            if (src->unk1E4 < b->unk1E4)
+            {
+                b->unk114 |= 0x40;
+            }
+            else
+            {
+                src->unk114 |= 0x40;
+            }
+            if (src->unk1EC < b->unk1EC)
+            {
+                b->unk114 |= 0x100;
+            }
+            else
+            {
+                src->unk114 |= 0x100;
+            }
+        }
+        src = b->unk148;
+        if (src != NULL)
+        {
+            if (src->unk1E8 < b->unk1E8)
+            {
+                t = b->unk114;
+                b->unk114 = t | 0x80;
+                if (src->unk3E6 != 0 && (src->unk110 & 0xC00))
+                {
+                    b->unk114 = t | 0x10000A0;
+                }
+            }
+            else
+            {
+                t = src->unk114;
+                src->unk114 = t | 0x80;
+                if (b->unk3E6 != 0 && (b->unk110 & 0xC00))
+                {
+                    src->unk114 = t | 0x10000A0;
+                }
+            }
+        }
+    }
+    t = b->unkC8;
+    if (!(t & 0x1000) && b != (Body *)D_800CDC9C->unk58 && D_800CDC9C->unk31C == 0 && (t & 0x40) &&
+        D_800CDC9C->unk60 >= 21)
+    {
+        b->unk1F4 = b->unk1E4;
+        b->unk1F8 = b->unk1E8;
+        b->unk1FC = b->unk1EC;
+    }
+    if (wait <= 0)
+    {
+        D_800CDF2C += 0x101;
+    }
+    else
+    {
+        D_800CDF2C += 1;
+    }
+    return ret;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005B73C);
+#endif
 
 s32 func_8005D530(void)
 {

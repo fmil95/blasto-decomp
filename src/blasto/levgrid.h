@@ -112,6 +112,25 @@ typedef struct Flags
     /* 0x50 */ u8 *flags;
 } Flags;
 
+typedef struct Face
+{
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 z;
+    /* 0x06 */ u16 bits;
+    /* 0x08 */ s16 ax;
+    /* 0x0A */ s16 ay;
+    /* 0x0C */ s16 az;
+    /* 0x0E */ u16 flags;
+    /* 0x10 */ s16 bx;
+    /* 0x12 */ s16 by;
+    /* 0x14 */ s16 bz;
+    /* 0x16 */ u16 pad16;
+    /* 0x18 */ s16 cx;
+    /* 0x1A */ s16 cy;
+    /* 0x1C */ s16 cz;
+} Face;
+
 typedef struct Body
 {
     /* 0x00 */ u8 unk0[0x1C];
@@ -123,10 +142,52 @@ typedef struct Body
     /* 0x4C */ u8 unk4C[0x60 - 0x4C];
     /* 0x60 */ s32 unk60;
     /* 0x64 */ Pad64 *unk64;
-    /* 0x68 */ u8 unk68[0x110 - 0x68];
+    /* 0x68 */ u8 unk68[0xC8 - 0x68];
+    /* 0xC8 */ s32 unkC8;
+    /* 0xCC */ s32 unkCC;
+    /* 0xD0 */ s32 unkD0;
+    /* 0xD4 */ s32 unkD4;
+    /* 0xD8 */ Face *unkD8;
+    /* 0xDC */ u8 unkDC[0x110 - 0xDC];
     /* 0x110 */ u32 unk110;
     /* 0x114 */ u32 unk114;
-    /* 0x118 */ u8 unk118[0x1E4 - 0x118];
+    /* 0x118 */ Face *unk118;
+    /* 0x11C */ Face *unk11C;
+    /* 0x120 */ Face *unk120;
+    /* 0x124 */ u8 unk124[0x126 - 0x124];
+    /* 0x126 */ s16 unk126;
+    /* 0x128 */ s16 unk128;
+    /* 0x12A */ s16 unk12A;
+    /* 0x12C */ u8 unk12C[0x12E - 0x12C];
+    /* 0x12E */ s16 unk12E;
+    /* 0x130 */ s16 unk130;
+    /* 0x132 */ s16 unk132;
+    /* 0x134 */ u8 unk134[0x138 - 0x134];
+    /* 0x138 */ s32 unk138;
+    /* 0x13C */ s32 unk13C;
+    /* 0x140 */ s32 unk140;
+    /* 0x144 */ u8 unk144[0x148 - 0x144];
+    /* 0x148 */ struct Body *unk148;
+    /* 0x14C */ struct Body *unk14C;
+    /* 0x150 */ struct Body *unk150;
+    /* 0x154 */ s16 unk154;
+    /* 0x156 */ s16 unk156;
+    /* 0x158 */ s32 unk158;
+    /* 0x15C */ s32 unk15C;
+    /* 0x160 */ s32 unk160;
+    /* 0x164 */ u8 unk164[0x16C - 0x164];
+    /* 0x16C */ s32 unk16C;
+    /* 0x170 */ s32 unk170;
+    /* 0x174 */ s32 unk174;
+    /* 0x178 */ s32 unk178;
+    /* 0x17C */ s32 unk17C;
+    /* 0x180 */ u8 unk180[0x184 - 0x180];
+    /* 0x184 */ s32 unk184;
+    /* 0x188 */ s32 unk188;
+    /* 0x18C */ s32 unk18C;
+    /* 0x190 */ u8 unk190[0x194 - 0x190];
+    /* 0x194 */ s32 unk194;
+    /* 0x198 */ u8 unk198[0x1E4 - 0x198];
     /* 0x1E4 */ s32 unk1E4;
     /* 0x1E8 */ s32 unk1E8;
     /* 0x1EC */ s32 unk1EC;
@@ -137,7 +198,7 @@ typedef struct Body
     /* 0x200 */ u8 unk200[0x204 - 0x200];
     /* 0x204 */ u16 unk204;
     /* 0x206 */ s16 unk206;
-    /* 0x208 */ u8 unk208[0x20A - 0x208];
+    /* 0x208 */ s16 unk208;
     /* 0x20A */ s16 unk20A;
     /* 0x20C */ u8 unk20C[0x20E - 0x20C];
     /* 0x20E */ s16 unk20E;
@@ -149,11 +210,22 @@ typedef struct Body
     /* 0x224 */ s32 unk224;
     /* 0x228 */ s32 unk228;
     /* 0x22C */ s32 unk22C;
-    /* 0x230 */ u8 unk230[0x35C - 0x230];
+    /* 0x230 */ u8 unk230[0x234 - 0x230];
+    /* 0x234 */ SVECTOR unk234;
+    /* 0x23C */ SVECTOR unk23C;
+    /* 0x244 */ u8 unk244[0x2B4 - 0x244];
+    /* 0x2B4 */ s32 unk2B4;
+    /* 0x2B8 */ u8 unk2B8[0x324 - 0x2B8];
+    /* 0x324 */ s32 unk324;
+    /* 0x328 */ u8 unk328[0x35C - 0x328];
     /* 0x35C */ s32 unk35C;
     /* 0x360 */ u8 unk360[0x364 - 0x360];
     /* 0x364 */ s32 unk364;
-    /* 0x368 */ u8 unk368[0x3EE - 0x368];
+    /* 0x368 */ u8 unk368[0x384 - 0x368];
+    /* 0x384 */ s16 unk384;
+    /* 0x386 */ u8 unk386[0x3E6 - 0x386];
+    /* 0x3E6 */ s16 unk3E6;
+    /* 0x3E8 */ u8 unk3E8[0x3EE - 0x3E8];
     /* 0x3EE */ s16 unk3EE;
     /* 0x3F0 */ u8 unk3F0[0x470 - 0x3F0];
     /* 0x470 */ s16 unk470;
@@ -283,10 +355,13 @@ typedef struct Ctx
     /* 0x2F8 */ s32 unk2F8;
     /* 0x2FC */ u8 unk2FC[0x310 - 0x2FC];
     /* 0x310 */ s32 unk310;
-    /* 0x314 */ u8 unk314[0x320 - 0x314];
+    /* 0x314 */ u8 unk314[0x31C - 0x314];
+    /* 0x31C */ s32 unk31C;
     /* 0x320 */ s32 unk320;
     /* 0x324 */ u8 unk324[0x470 - 0x324];
     /* 0x470 */ s32 unk470;
+    /* 0x474 */ u8 unk474[0x488 - 0x474];
+    /* 0x488 */ s32 unk488;
 } Ctx;
 
 register Script *script asm("s7");
@@ -314,7 +389,7 @@ void func_80040CE8(void);
 
 s32 func_80055BD4(void);
 
-void func_8005B73C(void);
+s32 func_8005B73C(Body *b, s32 flags, s32 cb);
 
 void func_80057E38(Handle *h, u32 n, s32 val);
 
@@ -591,25 +666,6 @@ typedef struct LinkEnt
     /* 0x18 */ s16 a;
     /* 0x1A */ s16 b;
 } LinkEnt;
-
-typedef struct Face
-{
-    /* 0x00 */ s16 x;
-    /* 0x02 */ s16 y;
-    /* 0x04 */ s16 z;
-    /* 0x06 */ u16 bits;
-    /* 0x08 */ s16 ax;
-    /* 0x0A */ s16 ay;
-    /* 0x0C */ s16 az;
-    /* 0x0E */ u16 flags;
-    /* 0x10 */ s16 bx;
-    /* 0x12 */ s16 by;
-    /* 0x14 */ s16 bz;
-    /* 0x16 */ u16 pad16;
-    /* 0x18 */ s16 cx;
-    /* 0x1A */ s16 cy;
-    /* 0x1C */ s16 cz;
-} Face;
 
 #define ACT(off, T) (*(T *)(e + (off)))
 
