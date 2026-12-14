@@ -90,6 +90,20 @@ SaveBuf *D_800CDB6C;
 
 u8 D_800CD977;
 
+s16 D_800CD95E;
+
+SlotStat *D_800CDB58;
+
+char *D_800CD948;
+
+u8 D_800CDB5C;
+
+u8 D_800CDB60;
+
+u8 D_800CDB64;
+
+u8 D_800CDB68;
+
 s16 func_8009DBC8(u8 a0, u8 a1, s32 a2)
 {
     s16 state = 0;
@@ -546,7 +560,184 @@ void func_8009EAB4(s32 a0, s8 *a1)
     func_80073464(func_8007798C(), 0, -2, -2);
 }
 
+#ifdef NON_MATCHING
+/* Memory card file list. Close: register allocation and scheduling of the
+ * highlight-box prim block differ (the GetTPage arguments get hoisted). */
+extern char D_800CD960[];
+extern char D_800CD968[];
+extern char D_800CD970[];
+extern char D_80036460[];
+extern char D_80036478[];
+extern char D_80036498[];
+extern char D_800364AC[];
+extern s16 D_800C4CF4[];
+extern DR_MODE D_800CE598[2];
+void func_8009EBE4(s32 port, s8 *mode, s16 *state)
+{
+    u8 up;
+    u8 down;
+    s16 w;
+    s16 i;
+    s16 tw;
+    s16 x;
+    s16 y;
+    POLY_F4 *p;
+    DR_MODE *dm;
+
+    up = 0;
+    down = 0;
+    if (func_800A0788() & 0xFF)
+    {
+        *mode = 2;
+        D_800CD95E = -1;
+        return;
+    }
+    if (D_800CD95E == -1)
+    {
+        func_8009E458(port, *mode);
+        D_800CD95E = 0;
+        if (port == 0)
+        {
+            D_800CDB5C = 0;
+        }
+        else
+        {
+            D_800CDB5C = 1;
+        }
+        D_800CDB58 = &D_800CDBF0[D_800CDB5C];
+        D_800CDB60 = D_800CDB58->count;
+        D_800CDB90 = 0;
+        D_800CDB64 = 0;
+        if (D_800CDB60 >= 5)
+        {
+            D_800CDB68 = 5;
+        }
+        else
+        {
+            D_800CDB68 = D_800CDB60;
+        }
+    }
+    if (D_800CDB60 == 0)
+    {
+        *mode = 1;
+        D_800CD95E = -1;
+        *state = 0;
+        return;
+    }
+    if (D_800CDB60 >= 6)
+    {
+        up = D_800CDB64 != 0;
+        down = D_800CDB68 < D_800CDB60;
+    }
+    func_800A14BC(100, 200, 200);
+    func_800A1864(D_800CDBAC - 64, D_800CDBB0, D_800CD960);
+    w = func_800A163C(D_800CD960) + 20;
+    func_800A1864(D_800CDBAC + w - 64, D_800CDBB0, D_800CD968);
+    func_800A14BC(-1, -1, -1);
+    for (i = D_800CDB64; i < D_800CDB68; i++)
+    {
+        D_800CDB5C = i - D_800CDB64;
+        func_800A1864(D_800CDBAC + ((w - 20) >> 1) - 64, D_800CDBB0 + D_800CDBA4 * (D_800CDB5C + 2), D_800CD970,
+                      ((u8 *)D_800CDDC8)[(i << 9) + 3]);
+        if (D_800CD95E == i)
+        {
+            tw = func_800A163C(D_801F88E8 + i * 33);
+            p = &D_800CE5B0[D_800CCCC4];
+            x = D_800CDBAC + w;
+            y = D_800CDBB0 + D_800CDBA4 * (D_800CDB5C + 2);
+            p->x1 = x + (tw - 62);
+            p->x0 = x - 66;
+            p->x2 = x - 66;
+            p->y0 = y - 1;
+            p->y1 = y - 1;
+            p->x3 = x + (tw - 62);
+            p->y2 = y + (D_800C4CF4[0] + 1);
+            p->y3 = y + (D_800C4CF4[0] + 1);
+            addPrim((s32)D_800CDCC4 + 0x14, p);
+            p = &D_800CE5E0[D_800CCCC4];
+            p->x0 = x - 68;
+            p->y0 = y - 2;
+            p->x1 = x + (tw - 60);
+            p->y1 = y - 2;
+            p->x2 = x - 68;
+            p->x3 = x + (tw - 60);
+            p->y2 = y + (D_800C4CF4[0] + 2);
+            p->y3 = y + (D_800C4CF4[0] + 2);
+            addPrim((s32)D_800CDCC4 + 0x14, p);
+            SetDrawMode(&D_800CE598[D_800CCCC4], 0, 0, GetTPage(2, 3, 0, 0), NULL);
+            dm = &D_800CE598[D_800CCCC4];
+            addPrim((s32)D_800CDCC4 + 8, dm);
+        }
+        func_800A1864(D_800CDBAC + w - 64, D_800CDBB0 + D_800CDBA4 * (D_800CDB5C + 2), D_800CD974, D_801F88E8 + i * 33);
+    }
+    func_800A14BC(200, 50, 50);
+    if (down)
+    {
+        func_800A1864(D_800CDBAC + w - 64, D_800CDBB0 + D_800CDBA4 * (D_800CDB5C + 3), D_800CD948);
+    }
+    if (up)
+    {
+        func_800A1864(D_800CDBAC + w - 64, D_800CDBB0 + D_800CDBA4, D_800CD948);
+    }
+    func_800A14BC(100, 200, 200);
+    func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * (D_800CDB5C + 5), D_80036460, 1);
+    func_800A1864(D_800CDBAC, D_800CDBB0 + D_800CDBA4 * (D_800CDB5C + 6), D_80036478, D_800CDB58->pad1);
+    if (D_800CD95E >= 0)
+    {
+        func_800A23B0(256, D_800CDBB0 + D_800CDBA4 * (D_800CDB5C + 8), D_80036498, 0);
+    }
+    func_800A23B0(256, D_800CDBB0 + D_800CDBA4 * (D_800CDB5C + 9), D_800364AC, 0);
+    func_800A14BC(-1, -1, -1);
+    if (func_80061190(0, 0x1000) != 0)
+    {
+        if (D_800CD95E == D_800CDB64 && D_800CD95E != 0)
+        {
+            D_800CD95E--;
+            D_800CDB64--;
+            D_800CDB68--;
+        }
+        else if (--D_800CD95E < 0)
+        {
+            D_800CD95E = 0;
+            return;
+        }
+    }
+    else if (func_80061190(0, 0x4000) != 0)
+    {
+        if (D_800CD95E == D_800CDB68 - 1 && D_800CDB68 != D_800CDB60)
+        {
+            D_800CD95E++;
+            D_800CDB68++;
+            D_800CDB64++;
+        }
+        else if (++D_800CD95E >= D_800CDB60)
+        {
+            D_800CD95E = D_800CDB60 - 1;
+            return;
+        }
+    }
+    else if (func_80061190(0, 0x10) != 0)
+    {
+        *mode = 1;
+        D_800CD95E = -1;
+        *state = 0;
+    }
+    else if (func_80061190(0, 0x40) != 0)
+    {
+        D_800CDC20 = D_800CD95E;
+        *mode = 8;
+        *state = 9;
+        D_800CD95E = -1;
+    }
+    else
+    {
+        return;
+    }
+    func_80073464(func_8007798C(), 0, -2, -2);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009EBE4);
+#endif
 void func_8009F3B4(s32 a0, s8 *a1, s16 *a2)
 {
     if (func_800A0788() & 0xFF)

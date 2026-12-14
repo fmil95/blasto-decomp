@@ -128,7 +128,7 @@ void func_800529D8(void *, s32, s32);
 
 void func_800766C0(u8 *data, s32 *arg);
 
-void func_80076F54(void);
+void func_80076F54(s32 buf, s32 state);
 
 s16 func_80073464(s32, s16, s16, s32);
 

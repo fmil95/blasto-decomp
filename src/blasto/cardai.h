@@ -133,7 +133,7 @@ typedef struct SlotStat
     s8 type;
     s8 pad1;
     s8 status;
-    s8 pad3;
+    u8 count;
 } SlotStat;
 
 typedef struct Str14

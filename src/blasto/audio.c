@@ -44,6 +44,20 @@ s32 D_800CD170;
 
 s32 D_800CDAD0;
 
+s32 D_800CDAD4;
+
+s32 D_800CDAD8;
+
+s32 D_800CDADC;
+
+s32 D_800CDAE0;
+
+s32 D_800CDAE4;
+
+s32 D_800CDAE8;
+
+s32 D_800CDAEC;
+
 s32 D_800CDE34;
 
 s32 D_800CDD9C;
@@ -284,7 +298,198 @@ void func_80076EB8(void)
     }
 }
 
+#ifdef NON_MATCHING
+/* Music track streaming state machine. Close: the original keeps the address of
+ * D_800C1588 in a register for the first load/store pair, and loads D_800CDAE4
+ * before D_800CDADC in case 2. */
+extern s32 D_800C157C;
+extern s32 D_800C1580;
+extern char D_800CD1A0[];
+extern char D_800355A8[];
+extern char D_800355B4[];
+extern char D_800355C0[];
+extern char D_800355EC[];
+s32 func_80070FB0(s32 bank, s32 data, s32 size);
+s32 func_80071038(s32 bank, s32 data, s32 size);
+s16 func_800713C0(s32 data);
+void func_800714F0(s32 a);
+void func_8009BEA4(char *msg);
+s32 func_80050BAC(char *name, s32 a, s32 b, s32 c);
+s32 func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f, s32 g, s32 h, char *name, s32 line,
+                  s32 i, s32 j);
+void func_800512E8(s32 *p);
+void func_80076F54(s32 buf, s32 state)
+{
+    char name[64];
+    char name2[64];
+    char name3[64];
+    s32 base;
+    s32 off;
+    s32 len;
+    s32 d;
+    s32 h;
+
+    off = 0;
+    len = 0;
+    func_80076EB8();
+    base = 0;
+    if (buf != 0)
+    {
+        base = buf + D_800CDE38;
+    }
+    if (D_800CDCB0 != 0 && state == 0)
+    {
+        state = 99;
+    }
+    if (state == 0 && D_800C1588 != 0)
+    {
+        D_800C1588 = 0;
+        D_800C1578 = D_800C158C;
+    }
+    sprintf(name, D_800CD1A0, D_80035530, D_800C15E8 + D_800C1578 * 0x50);
+    sprintf(name2, D_800355A8, D_80035530, D_800C15E8 + D_800C1578 * 0x50);
+    sprintf(name3, D_800355B4, D_80035530, D_800C15E8 - 12 + D_800C1578 * 0x50);
+    switch (state)
+    {
+        case 0:
+            D_800CDAD4 = func_800989D0(name);
+            D_800CDAE0 = func_80052C10(name) + func_80052C10(name2);
+            if (func_80052C10(name) > 0x10000)
+            {
+                func_8009BEA4(D_800355C0);
+                *(s32 *)-1 = 0;
+            }
+            h = func_80050BAC(name, 0, 0, 1);
+            D_800CDAD8 = h;
+            if (h != 0)
+            {
+                D_800CDADC = D_800CDAE0;
+                if (D_800CDAE0 > 0x10000)
+                {
+                    D_800CDADC = 0x10000;
+                }
+                D_800CDAE8 = 0;
+                D_800CDAE4 = 0;
+                func_80051B88(h, 0, D_800CDADC, func_8007766C, 0, 1, 0, 0, 0, D_800CD190, 669, 0, 1);
+            }
+            return;
+        case 1:
+            if (D_800C1588 != 0)
+            {
+                if (buf != 0)
+                {
+                    func_8009BD9C(buf);
+                }
+                D_800C1588 = 0;
+                D_800C1578 = D_800C158C;
+                func_800776C0(0, 0);
+                return;
+            }
+            D_800C157C = (s32)func_8003C85C(D_800CDE48);
+            off = base + (func_800989D0(name) - D_800CDAD4) / 4 * 4;
+            func_8009BC28((void *)D_800C157C, off, func_80052C10(name));
+            d = (func_800989D0(name2) - D_800CDAD4) / 4 * 4;
+            off = base + d;
+            len = D_800CDADC - d;
+        case 2:
+            D_800C1580 = buf;
+            D_800CDAE4 += D_800CDADC;
+            D_800CDAE0 -= D_800CDADC;
+            func_8007132C((s32)func_800776C0, 0, 5, D_800CDADC);
+            if (D_800CDAE8 == 0)
+            {
+                D_800CDCB0 = func_80071038(D_800C157C, off, len);
+                D_800CDAEC = off;
+            }
+            else
+            {
+                D_800CDCB0 = func_80070FB0(D_800C157C, base, D_800CDADC);
+                D_800CDAEC = base;
+            }
+            D_800CDAE8++;
+            return;
+        case 5:
+            func_8009BD9C(D_800C1580);
+            if (D_800CDAE0 > 0)
+            {
+                D_800CDADC = D_800CDAE0;
+                if (D_800CDAE0 > 0x10000)
+                {
+                    D_800CDADC = 0x10000;
+                }
+                D_800CDAD4 = 0;
+                func_80051B88(D_800CDAD8, D_800CDAE4, D_800CDADC, func_8007766C, 0, 2, 0, 0, 0, D_800CD190, 733, 0, 1);
+                return;
+            }
+            func_800512E8(&D_800CDAD8);
+            if (D_800C1588 != 0)
+            {
+                func_80071CDC(D_800CDCB0);
+                func_8003C8CC(D_800CDE48, D_800CDCB0);
+                D_800CDCB0 = 0;
+                D_800C1588 = 0;
+                D_800C1578 = D_800C158C;
+                func_800776C0(0, 0);
+                return;
+            }
+            func_80052780(name3, func_8007766C, (void *)4, 0, D_800CD190, 754, 0, D_800CD120, 0);
+            return;
+        case 99:
+            func_80052780(name3, func_8007766C, (void *)4, 0, D_800CD190, 792, 0, D_800CD120, 0);
+            return;
+        case 4:
+            if (D_800C1588 != 0)
+            {
+                func_80071CDC(D_800CDCB0);
+                func_8003C8CC(D_800CDE48, D_800CDCB0);
+                D_800CDCB0 = 0;
+                if (buf != 0 && buf != D_800CD120)
+                {
+                    func_8009BD9C(buf);
+                }
+                D_800C1588 = 0;
+                D_800C1578 = D_800C158C;
+                func_800776C0(0, 0);
+                return;
+            }
+            D_800CDD24 = base;
+            if (base == 0 || func_800713C0(base) == 0)
+            {
+                func_8009BF14(D_800355EC);
+                func_80071CDC(D_800CDCB0);
+                func_8003C8CC(D_800CDE48, D_800CDCB0);
+                if (buf != 0 && buf != D_800CD120)
+                {
+                    func_8009BD9C(buf);
+                }
+                D_800CDCB0 = 0;
+                D_800CD168 = -1;
+            }
+            else
+            {
+                if (D_800CD164 != -1)
+                {
+                    func_800714F0(D_800CDCB0);
+                    func_80071508(D_800C15F4[D_800CD164][1], D_800C15F4[D_800CD164][2]);
+                }
+                if (D_800C1584 != 0)
+                {
+                    func_800734D8(D_800CDCB0, D_800C15F4[D_800C1578][0], -2, -2);
+                    D_800CD124 = 0;
+                }
+                D_800CD168 = D_800C1578;
+            }
+            D_800C1574 = 0;
+            if (D_800CD160 != 0)
+            {
+                func_8007629C(D_800CD160);
+            }
+            break;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/audio", func_80076F54);
+#endif
 
 void func_8007766C(s32 a, s32 b)
 {
