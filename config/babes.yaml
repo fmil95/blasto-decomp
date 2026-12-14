@@ -66,6 +66,7 @@ segments:
       - [0xF00, rodata, rodata_F00]
       - [0x105C, .rodata, blasto/pad]
       - [0x1070, rodata, rodata_1070]
+      - [0x1440, .rodata, blasto/soundsys]
       - [0x1470, .rodata, blasto/sound]
       - [0x149C, rodata, rodata_149C]
       - [0x15DC, .rodata, blasto/audio]

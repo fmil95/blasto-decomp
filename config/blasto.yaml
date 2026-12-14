@@ -67,6 +67,7 @@ segments:
       - [0xF48, rodata, rodata_F48]
       - [0x10A4, .rodata, blasto/pad]
       - [0x10B8, rodata, rodata_10B8]
+      - [0x1488, .rodata, blasto/soundsys]
       - [0x14B8, .rodata, blasto/sound]
       - [0x14E4, rodata, rodata_14E4]
       - [0x1624, .rodata, blasto/audio]

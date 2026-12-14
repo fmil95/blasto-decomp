@@ -599,7 +599,289 @@ void func_80071DC0(Seq *seq)
     D_801F5970[i] = 0;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/soundsys", func_80071F8C);
+/* A running fade or slide on a bank entry (list D_800CD0F0). */
+typedef struct Fade
+{
+    /* 0x00 */ s16 type;
+    /* 0x02 */ s16 idx;
+    /* 0x04 */ Bank *bank;
+    /* 0x08 */ s16 reload;
+    /* 0x0A */ s16 step;
+    /* 0x0C */ s16 count;
+    /* 0x0E */ s16 mode;
+    /* 0x10 */ s16 target;
+    /* 0x12 */ s16 accum;
+    /* 0x14 */ s16 flag;
+    /* 0x16 */ u8 pad16[2];
+    /* 0x18 */ struct Fade *next;
+} Fade;
+
+Fade *D_800CD0F0;
+extern void func_800757C4(BankEntry *snd, s16 vol, s16 pan);
+extern s16 func_80075B5C(s32 mask, s16 n);
+extern s32 func_80097FE0(void);
+extern s32 func_80097FF8(void);
+extern void func_800739A8(void);
+
+/* Steps every running fade once per frame, then runs the pending stream callbacks. */
+void func_80071F8C(void)
+{
+    Fade *n;
+    BankEntry *entries;
+    s32 hi;
+    s32 lo;
+    s16 v;
+    s16 i;
+    s16 l;
+    s16 r;
+    s32 pos;
+    void (*f)(s32, s32, s32);
+
+    n = D_800CD0F0;
+    while (n != NULL)
+    {
+        if (n->mode == 1)
+        {
+            if (--n->count != -1)
+            {
+                break;
+            }
+            if (n->mode == 1)
+            {
+                n->count = n->reload;
+            }
+        }
+        entries = n->bank->entries;
+        switch (n->type)
+        {
+            case 0:
+                if (entries[n->idx].vab_tone != -1)
+                {
+                    hi = entries[n->idx].unk7;
+                    lo = entries[n->idx].unk8 + n->step;
+                    if (hi == n->target >> 8)
+                    {
+                        if ((n->step < 0 && lo < (n->target & 0xFF)) || (n->step > 0 && (n->target & 0xFF) < lo))
+                        {
+                            lo = (u8)n->target;
+                        }
+                    }
+                    else
+                    {
+                        if (lo >= 0x80)
+                        {
+                            hi++;
+                            lo = 0;
+                        }
+                        if (lo < 0)
+                        {
+                            hi--;
+                            lo = hi != n->target >> 8 ? 0x7F : 0;
+                        }
+                    }
+                    for (i = 0; i < entries[n->idx].vab_tone; i++)
+                    {
+                        SsUtChangePitch(func_80075B5C(*(s32 *)&entries[n->idx].unk12[2], i), entries[n->idx].unk2,
+                                        entries[n->idx].unk5, entries[n->idx].unk11, 0, hi, lo);
+                    }
+                    entries[n->idx].unk7 = hi;
+                    entries[n->idx].unk8 = lo;
+                }
+                else
+                {
+                    entries[n->idx].unk7 = n->target >> 8;
+                    entries[n->idx].unk8 = n->target;
+                }
+                if (entries[n->idx].unk7 == n->target >> 8 && entries[n->idx].unk8 == (n->target & 0xFF))
+                {
+                    n = func_80076138(n);
+                }
+                else
+                {
+                    n = n->next;
+                }
+                break;
+            case 1:
+                n = n->next;
+                break;
+            case 9:
+                func_80075324(n->bank, n->idx);
+                n = func_80076138(n);
+                break;
+            case 2:
+                entries[n->idx].unkA += n->step;
+                n->accum += n->step;
+                if (entries[n->idx].unkA < 0)
+                {
+                    entries[n->idx].unkA += 360;
+                }
+                else if (entries[n->idx].unkA > 360)
+                {
+                    entries[n->idx].unkA -= 360;
+                }
+                if ((n->step > 0 && n->accum > 0) || (n->step < 0 && n->accum < 0))
+                {
+                    entries[n->idx].unkA = n->target;
+                }
+                func_80075BAC(entries[n->idx].unk9, entries[n->idx].unkA, &l, &r, entries[n->idx].unk12[0]);
+                if (entries[n->idx].unk4 == -1)
+                {
+                    SsSeqSetVol(entries[n->idx].unk3, l, r);
+                }
+                else
+                {
+                    SsSepSetVol(entries[n->idx].unk3, entries[n->idx].unk4, l, r);
+                }
+                if (entries[n->idx].unkA == n->target)
+                {
+                    n = func_80076138(n);
+                }
+                else
+                {
+                    n = n->next;
+                }
+                break;
+            case 3:
+                if (entries[n->idx].vab_tone != -1)
+                {
+                    entries[n->idx].unkA += n->step;
+                    n->accum += n->step;
+                    if (entries[n->idx].unkA < 0)
+                    {
+                        entries[n->idx].unkA += 360;
+                    }
+                    else if (entries[n->idx].unkA > 360)
+                    {
+                        entries[n->idx].unkA -= 360;
+                    }
+                    if ((n->step > 0 && n->accum > 0) || (n->step < 0 && n->accum < 0))
+                    {
+                        entries[n->idx].unkA = n->target;
+                    }
+                    func_80075BAC(entries[n->idx].unk9, entries[n->idx].unkA, &l, &r, entries[n->idx].unk12[0]);
+                    func_800757C4(entries + n->idx, l, r);
+                }
+                else
+                {
+                    entries[n->idx].unkA = n->target;
+                }
+                if (entries[n->idx].unkA == n->target)
+                {
+                    n = func_80076138(n);
+                }
+                else
+                {
+                    n = n->next;
+                }
+                break;
+            case 4:
+                if (entries[n->idx].vab_tone != -1)
+                {
+                    v = entries[n->idx].unk9 + n->step;
+                    if ((n->step > 0 && v > n->target) || (n->step < 0 && v < n->target))
+                    {
+                        v = n->target;
+                    }
+                    func_80075BAC(v, entries[n->idx].unkA, &l, &r, entries[n->idx].unk12[0]);
+                    entries[n->idx].unk9 = v;
+                    func_800757C4(entries + n->idx, l, r);
+                }
+                else
+                {
+                    entries[n->idx].unk9 = n->target;
+                }
+                if (entries[n->idx].unk9 == n->target)
+                {
+                    if (n->flag == 1)
+                    {
+                        func_80075324(n->bank, n->idx);
+                    }
+                    n = func_80076138(n);
+                }
+                else
+                {
+                    n = n->next;
+                }
+                break;
+            case 10:
+                if (D_800CD0C4 != 0)
+                {
+                    v = entries[n->idx].unk9 + n->step;
+                    if ((n->step > 0 && v > n->target) || (n->step < 0 && v < n->target))
+                    {
+                        v = n->target;
+                    }
+                    entries[n->idx].unk9 = v;
+                    func_800739A8();
+                }
+                else
+                {
+                    entries[n->idx].unk9 = n->target;
+                }
+                if (entries[n->idx].unk9 == n->target)
+                {
+                    if (n->flag == 1)
+                    {
+                        func_800738D0();
+                    }
+                    n = func_80076138(n);
+                }
+                else
+                {
+                    n = n->next;
+                }
+                break;
+            case 11:
+                v = D_800CD0C2 + n->step;
+                if ((n->step > 0 && v > n->target) || (n->step < 0 && v < n->target))
+                {
+                    v = n->target;
+                }
+                D_800CD0C2 = v;
+                SsSetSerialVol(0, v, v);
+                if (v == n->target)
+                {
+                    n = func_80076138(n);
+                }
+                else
+                {
+                    n = n->next;
+                }
+                break;
+        }
+    }
+    if (D_800CD0E8 != -1 && func_800712D0() != 0 && D_800CD0DC != 0)
+    {
+        ((void (*)(s32, s32))D_800CD0DC)(D_800CD0E0, D_800CD0E4);
+        D_800CD0DC = 0;
+    }
+    if (D_800CD10C != 0)
+    {
+        f = (void (*)(s32, s32, s32))D_800CD10C;
+        if (D_800CDE94 == -1 && func_80097FE0() == 0)
+        {
+            D_800CD10C = 0;
+            f(D_800CDE94, -1, D_800CDDBC);
+        }
+        else if (D_800CDE94 != -1)
+        {
+            if (func_80097FE0() != 0)
+            {
+                pos = func_80097FF8();
+                if (pos >= D_800CDE94)
+                {
+                    D_800CD10C = 0;
+                    f(D_800CDE94, pos, D_800CDDBC);
+                }
+            }
+            else
+            {
+                D_800CD10C = 0;
+                f(D_800CDE94, -1, D_800CDDBC);
+            }
+        }
+    }
+}
 
 void func_8007295C(void)
 {
