@@ -179,7 +179,7 @@ extern u8 D_800D2F98[];
 
 void func_8009BD9C(s32 a);
 
-s32 func_80083C44(s32 a, s32 *v, s32 b, s32 c);
+s16 func_80083C44(s32 type, s32 *pos, s32 count, s32 scale);
 
 s32 func_800844E4(s32 a, s32 b, s32 c, s32 d);
 
@@ -490,5 +490,63 @@ extern FxDef D_800C3F7C[];
 extern FxEnt D_800D2FD8[];
 s32 func_80087E74(FxEnt *e, FxDef *def, s32 *flags);
 u8 *func_8003ECC0(char *name);
+
+typedef struct EmitDef
+{
+    /* 0x00 */ u8 kind;
+    /* 0x01 */ u8 size;
+    /* 0x02 */ u8 spread_y;
+    /* 0x03 */ u8 rise;
+    /* 0x04 */ u8 pad4;
+    /* 0x05 */ u8 life;
+    /* 0x06 */ u8 life2;
+    /* 0x07 */ u8 spread_x;
+    /* 0x08 */ u8 spread_z;
+    /* 0x09 */ u8 r;
+    /* 0x0A */ u8 g;
+    /* 0x0B */ u8 b;
+    /* 0x0C */ u8 shade;
+    /* 0x0D */ u8 spin;
+    /* 0x0E */ u8 padE[0x14 - 0xE];
+    /* 0x14 */ s32 flags;
+    /* 0x18 */ char *texture;
+} EmitDef;
+
+typedef struct Particle
+{
+    /* 0x00 */ s32 pad0[2];
+    /* 0x08 */ s16 ox;
+    /* 0x0A */ s16 oy;
+    /* 0x0C */ s16 oz;
+    /* 0x0E */ s16 padE;
+    /* 0x10 */ s16 vx;
+    /* 0x12 */ s16 vz;
+    /* 0x14 */ s32 pad14;
+    /* 0x18 */ s16 r;
+    /* 0x1A */ s16 g;
+    /* 0x1C */ s16 b;
+    /* 0x1E */ s16 size;
+    /* 0x20 */ s16 size2;
+    /* 0x22 */ s16 vy2;
+    /* 0x24 */ s16 vy;
+    /* 0x26 */ u16 life;
+    /* 0x28 */ u16 life2;
+    /* 0x2A */ s16 spin;
+} Particle;
+
+typedef struct Emitter
+{
+    /* 0x00 */ s32 pos[4];
+    /* 0x10 */ s16 unk10;
+    /* 0x12 */ s16 type;
+    /* 0x14 */ Particle *parts;
+    /* 0x18 */ u16 flags;
+    /* 0x1A */ s16 count;
+    /* 0x1C */ u8 pad1C[0x28 - 0x1C];
+    /* 0x28 */ s16 kind;
+    /* 0x2A */ s16 timer;
+} Emitter;
+
+extern Emitter D_801F4DA0[];
 
 #endif /* EFFECTS_H */

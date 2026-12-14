@@ -457,7 +457,159 @@ s32 func_80083C00(s32 x, s32 y)
     return r;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80083C44);
+s16 func_80083C44(s32 type, s32 *pos, s32 count, s32 scale)
+{
+    EmitDef *def;
+    Emitter *e;
+    Particle *p;
+    s32 i;
+    s32 n;
+    s32 life;
+    s32 life2;
+    s32 shade;
+    s32 v;
+    s32 t;
+
+    def = (EmitDef *)D_800C3C50 + type;
+    if (count > 32)
+    {
+        count = 32;
+    }
+    for (i = 0; i < 32; i++)
+    {
+        if (!(((u32)D_800CD2E0 >> i) & 1))
+        {
+            e = &D_801F4DA0[i];
+            e->type = type;
+            e->pos[0] = pos[0];
+            e->pos[1] = pos[1];
+            e->pos[2] = pos[2];
+            e->timer = 12000;
+            e->flags = 0x800;
+            if (*(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x27C) <= *(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x1F8))
+            {
+                e->flags = 0x1800;
+            }
+            if ((!(def->flags & 0x200) ||
+                 *(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x27C) > *(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x1F8)) &&
+                (!(def->flags & 0x100) ||
+                 *(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x27C) <= *(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x1F8)) &&
+                def->texture != NULL)
+            {
+                e->parts = (Particle *)func_8009BD2C(count * sizeof(Particle), 0, 1);
+                if (e->parts != NULL)
+                {
+                    func_8003E738((s32)def->texture);
+                    e->unk10 = 0;
+                    e->count = count;
+                    e->kind = def->kind;
+                    p = e->parts;
+                    if (!(def->flags & 0x80))
+                    {
+                        e->flags |= 0x20;
+                    }
+                    life = 0;
+                    if (scale != 0)
+                    {
+                        life = (def->life * scale * 40) >> 12;
+                    }
+                    life2 = 0;
+                    if (scale != 0)
+                    {
+                        if (def->life2 != 0)
+                        {
+                            life2 = (def->life2 * scale * 40) >> 12;
+                        }
+                        else
+                        {
+                            life2 = life;
+                        }
+                    }
+                    for (n = 0; n < count; p++, n++)
+                    {
+                        p->vx = def->spread_x != 0 ? rand() % (def->spread_x * 2 + 1) - def->spread_x : 0;
+                        p->vz = def->spread_z != 0 ? rand() % (def->spread_z * 2 + 1) - def->spread_z : 0;
+                        p->vy2 = def->spread_y != 0 ? rand() % (def->spread_y * 2 + 1) - def->spread_y : 0;
+                        v = 0;
+                        if (def->rise != 0)
+                        {
+                            if (def->flags & 0x800)
+                            {
+                                v = -def->rise - rand() % ((def->rise >> 1) + 1);
+                            }
+                            else if (def->flags & 0x400)
+                            {
+                                v = -(rand() % def->rise);
+                            }
+                            else
+                            {
+                                v = rand() % (def->rise * 2 + 1) - def->rise;
+                            }
+                        }
+                        p->vy = v;
+                        v = def->size != 0 ? (def->size >> 1) + ((rand() % def->size) >> 1) : 0;
+                        p->size = v;
+                        p->size2 = v;
+                        if (def->spin != 0)
+                        {
+                            v = rand() % def->spin;
+                        }
+                        else
+                        {
+                            v = 0;
+                        }
+                        p->spin = v;
+                        shade = 0;
+                        if (def->shade != 0)
+                        {
+                            shade = rand() % (def->shade * 2 + 1) - def->shade;
+                        }
+                        p->r = func_80083C00(def->r, shade);
+                        p->g = func_80083C00(def->g, shade);
+                        p->b = func_80083C00(def->b, shade);
+                        v = rand();
+                        if (life == 0)
+                        {
+                            p->life = v % def->life + 1;
+                        }
+                        else
+                        {
+                            p->life = v % life + 1;
+                        }
+                        if (def->life2 != 0)
+                        {
+                            v = rand();
+                            if (life2 == 0)
+                            {
+                                t = v % def->life2 + 1;
+                            }
+                            else
+                            {
+                                t = v % life2 + 1;
+                            }
+                        }
+                        else
+                        {
+                            t = p->life;
+                        }
+                        p->life2 = t;
+                        if (def->flags & 4)
+                        {
+                            func_800A67A4(p, 0, 8);
+                            p->ox = rand() % 64 - 32;
+                            p->oy = 0;
+                            p->oz = rand() % 64 - 32;
+                        }
+                    }
+                    D_800CD2E0 |= 1 << i;
+                    return i + 1;
+                }
+            }
+            return 0;
+        }
+    }
+    return 0;
+}
 
 void func_80084424(s32 a, s32 *v)
 {
