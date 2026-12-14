@@ -101,7 +101,10 @@ typedef struct Block
     /* 0x04 */ s32 unk4;
     /* 0x08 */ s32 unk8;
     /* 0x0C */ Cell16 cells[0x100];
-} Block;
+    /* 0x100C */ u8 unk100C[0x1174 - 0x100C];
+    /* 0x1174 */ VECTOR unk1174[3];
+    /* 0x11A4 */ s32 unk11A4[3];
+} Block; /* size 0x11B0 */
 
 typedef struct Flags
 {
@@ -176,7 +179,9 @@ typedef struct Level
     /* 0x40 */ Handle *unk40;
     /* 0x44 */ u8 unk44[0x50 - 0x44];
     /* 0x50 */ Entry *entries;
-    /* 0x54 */ u8 unk54[0x12C - 0x54];
+    /* 0x54 */ u8 unk54[0x84 - 0x54];
+    /* 0x84 */ s32 unk84;
+    /* 0x88 */ u8 unk88[0x12C - 0x88];
     /* 0x12C */ s32 unk12C;
     /* 0x130 */ u8 unk130[0x1E4 - 0x130];
     /* 0x1E4 */ s32 unk1E4;
@@ -232,12 +237,32 @@ typedef struct Ctx
     /* 0x84 */ s32 unk84;
     /* 0x88 */ u8 unk88[0x90 - 0x88];
     /* 0x90 */ s32 unk90;
-    /* 0x94 */ u8 unk94[0xB4 - 0x94];
+    /* 0x94 */ u8 unk94[0xA0 - 0x94];
+    /* 0xA0 */ s32 unkA0;
+    /* 0xA4 */ s32 unkA4;
+    /* 0xA8 */ s32 unkA8;
+    /* 0xAC */ u8 unkAC[0xB4 - 0xAC];
     /* 0xB4 */ s32 unkB4;
     /* 0xB8 */ s32 unkB8;
     /* 0xBC */ s32 unkBC;
     /* 0xC0 */ s32 unkC0;
-    /* 0xC4 */ u8 unkC4[0x170 - 0xC4];
+    /* 0xC4 */ u8 unkC4[0x134 - 0xC4];
+    /* 0x134 */ s16 unk134;
+    /* 0x136 */ s16 unk136;
+    /* 0x138 */ s16 unk138;
+    /* 0x13A */ s16 unk13A;
+    /* 0x13C */ s16 unk13C;
+    /* 0x13E */ s16 unk13E;
+    /* 0x140 */ s16 unk140;
+    /* 0x142 */ s16 unk142;
+    /* 0x144 */ s16 unk144;
+    /* 0x146 */ s16 unk146;
+    /* 0x148 */ s16 unk148;
+    /* 0x14A */ s16 unk14A;
+    /* 0x14C */ u8 unk14C[0x154 - 0x14C];
+    /* 0x154 */ s16 unk154;
+    /* 0x156 */ s16 unk156;
+    /* 0x158 */ u8 unk158[0x170 - 0x158];
     /* 0x170 */ s32 unk170;
     /* 0x174 */ u8 unk174[0x184 - 0x174];
     /* 0x184 */ s32 unk184;
@@ -248,11 +273,15 @@ typedef struct Ctx
     /* 0x1F4 */ s32 unk1F4;
     /* 0x1F8 */ s32 unk1F8;
     /* 0x1FC */ s32 unk1FC;
-    /* 0x200 */ u8 unk200[0x260 - 0x200];
+    /* 0x200 */ u8 unk200[0x220 - 0x200];
+    /* 0x220 */ s32 unk220[3];
+    /* 0x22C */ u8 unk22C[0x260 - 0x22C];
     /* 0x260 */ s32 unk260;
     /* 0x264 */ u8 unk264[0x2E0 - 0x264];
     /* 0x2E0 */ s32 unk2E0;
-    /* 0x2E4 */ u8 unk2E4[0x310 - 0x2E4];
+    /* 0x2E4 */ u8 unk2E4[0x2F8 - 0x2E4];
+    /* 0x2F8 */ s32 unk2F8;
+    /* 0x2FC */ u8 unk2FC[0x310 - 0x2FC];
     /* 0x310 */ s32 unk310;
     /* 0x314 */ u8 unk314[0x320 - 0x314];
     /* 0x320 */ s32 unk320;
@@ -510,7 +539,9 @@ typedef struct LinkSrc
 
 typedef struct LinkLv
 {
-    /* 0x00 */ u8 unk0[0x20];
+    /* 0x00 */ u8 unk0[0x14];
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ u8 unk18[0x20 - 0x18];
     /* 0x20 */ LinkSrc *src;
     /* 0x24 */ u8 *cells;
     /* 0x28 */ u8 unk28[0x2C - 0x28];
@@ -520,9 +551,10 @@ typedef struct LinkLv
     /* 0x3C */ List *list;
     /* 0x40 */ u8 unk40[0x48 - 0x40];
     /* 0x48 */ Handle *cur;
-    /* 0x4C */ u8 unk4C[0x50 - 0x4C];
+    /* 0x4C */ s16 *unk4C;
     /* 0x50 */ u8 *seen;
-    /* 0x54 */ u8 unk54[0x68 - 0x54];
+    /* 0x54 */ u8 unk54[0x64 - 0x54];
+    /* 0x64 */ s32 *unk64;
     /* 0x68 */ s32 unk68;
     /* 0x6C */ s32 unk6C;
     /* 0x70 */ s32 unk70;
@@ -536,7 +568,12 @@ typedef struct LinkLv
     /* 0x98 */ s32 unk98;
     /* 0x9C */ u8 unk9C[0xA0 - 0x9C];
     /* 0xA0 */ s32 unkA0;
-    /* 0xA4 */ u8 unkA4[0x12C - 0xA4];
+    /* 0xA4 */ u8 unkA4[0x10C - 0xA4];
+    /* 0x10C */ s32 unk10C;
+    /* 0x110 */ s32 unk110;
+    /* 0x114 */ s32 unk114;
+    /* 0x118 */ s32 unk118;
+    /* 0x11C */ VECTOR unk11C;
     /* 0x12C */ s32 unk12C;
 } LinkLv;
 

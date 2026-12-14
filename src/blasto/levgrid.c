@@ -1496,7 +1496,361 @@ void func_800566B8(Tree *t)
     }
 }
 
+/* Parses a level chunk's tagged sections into the level and the game context. */
+#ifdef NON_MATCHING
+#define CTX_POS(c)  (*(VECTOR *)&(c)->unk1F0)
+#define BODY_POS(b) (*(VECTOR *)&(b)->unk1F4)
+
+extern s32 D_800CDD74;
+extern s32 D_800CCE88;
+extern s16 D_800CDC72;
+extern s32 D_800CDEC8;
+extern VECTOR D_801F9B08;
+extern s32 D_800CDC40;
+extern s32 D_800CDC44;
+typedef struct SaveSlot
+{
+    u16 unk0;
+    u16 unk2;
+    u16 unk4;
+} SaveSlot;
+
+extern SaveSlot D_801F4230[];
+extern s32 D_800CDC14;
+extern s32 D_801F4A80[];
+extern s32 func_80067388(char *a);
+extern void func_80055A3C(s32 a, s32 mode);
+extern s32 func_80055234(LinkLv *a, List *b);
+
+/* Matches but for the s3/s4/s5 allocation of lv, n and buf. */
+void func_80056738(s32 unused, s32 *args)
+{
+    char name[0x50];
+    LinkLv *lv;
+    s32 *p;
+    Block *buf;
+    s32 tag;
+    s32 i;
+    s32 j;
+    s32 v;
+    s32 *bits;
+    s32 m;
+    s32 n;
+    s32 off;
+    u8 *base;
+    Handle *h;
+    Handle *e;
+    s32 saved;
+
+    lv = (LinkLv *)args[0];
+    i = args[5];
+    func_8003C8CC(D_800CCE08);
+    buf = func_8009BDC0(0x11B0, 1);
+    lv->list = (List *)buf;
+    D_800CDC9C->unk2E0 = 0;
+    D_800CDC9C->unk310 = 1;
+    lv->unk12C = 1;
+    lv->unkA0 = 0xDAC;
+    saved = D_800CDCEC;
+    p = lv->unk64 + i / 4;
+    for (;;)
+    {
+        tag = p[0];
+        p += 2;
+        switch (tag)
+        {
+            case 1:
+                D_800CDD74 = *p++;
+                continue;
+            case 12:
+                D_800CDC9C->unk134 = *p++;
+                continue;
+            case 13:
+                D_800CDC9C->unk136 = ((u8 *)p)[0];
+                D_800CDC9C->unk138 = ((u8 *)p)[1];
+                D_800CDC9C->unk13A = ((u8 *)p)[2];
+                p++;
+                continue;
+            case 14:
+                D_800CDC9C->unk13C = *p++;
+                continue;
+            case 15:
+                D_800CDC9C->unk13E = *p++;
+                continue;
+            case 16:
+                D_800CDC9C->unk140 = *p++;
+                continue;
+            case 17:
+                D_800CDC9C->unk142 = *p++;
+                continue;
+            case 18:
+                D_800CDC9C->unk144 = ((u8 *)p)[0];
+                D_800CDC9C->unk146 = ((u8 *)p)[1];
+                D_800CDC9C->unk148 = ((u8 *)p)[2];
+                p++;
+                continue;
+            case 19:
+                D_800CDC9C->unk14A = *p++;
+                continue;
+            case 20:
+                D_800CDC9C->unk154 = *p++;
+                continue;
+            case 21:
+                D_800CDC9C->unk156 = *p++;
+                continue;
+            case 22:
+                v = *p++;
+                lv->unkA0 = v;
+                if (v == 0)
+                {
+                    lv->unkA0 = 0xDAC;
+                }
+                if (lv == (LinkLv *)D_800CDC6C && lv->unk14 == 0)
+                {
+                    D_800CDC9C->unk2F8 = lv->unkA0;
+                    D_800CDC9C->unkA4 = D_800CDC9C->unk2F8;
+                    D_800CDC9C->unkA8 = D_800CDC9C->unkA4 + 0x1B58;
+                }
+                continue;
+            case 10:
+                func_8009BC28(lv->unk4C, p, 0x80);
+                p += 0x20;
+                for (j = 0; j < 0x40; j++)
+                {
+                    if (lv->unk4C[j] != 0)
+                    {
+                        lv->seen[lv->unk4C[j]] = 1;
+                    }
+                }
+                continue;
+            case 2:
+                strncpy(name, (char *)p, 8);
+                p += 2;
+                name[8] = 0;
+                lv->unk118 = func_80067388(name);
+                continue;
+            case 9:
+                lv->unk10C = p[0];
+                lv->unk110 = p[1];
+                lv->unk114 = p[2];
+                p += 3;
+                continue;
+            case 4:
+                p += 0xB;
+                D_800CDC9C->unkA0 = 1;
+                continue;
+            case 7:
+                if (D_800CCE88 != 0)
+                {
+                    D_800CCE88 = 0;
+                }
+                if (lv == (LinkLv *)D_800CDC6C || D_800CDC6C == NULL)
+                {
+                    func_8009BC28(&D_800CDC9C->unk1F0, p, 0x10);
+                    BODY_POS(D_800CDC9C->unk54) = CTX_POS(D_800CDC9C);
+                    func_80040CE8();
+                }
+                func_8009BC28(buf->unk1174, p, 0x30);
+                p += 0xC;
+                if (lv == (LinkLv *)D_800CDC6C || D_800CDC6C == NULL)
+                {
+                    D_800CDC40 = D_800CDC9C->unk54->unk1F4;
+                    D_800CDC44 = D_800CDC9C->unk54->unk1FC;
+                }
+                if (lv == (LinkLv *)D_800CDC6C || D_800CDC6C == NULL)
+                {
+                    D_800CCD34 = D_800CDC9C->unk220[0] = *p;
+                    buf->unk11A4[0] = *p;
+                }
+                p++;
+                if ((D_800CDEC8 & 2) && D_800CDD74 < 0x12)
+                {
+                    D_800CCD34 = D_800CDC9C->unk220[0] = D_800CDC72;
+                    BODY_POS(D_800CDC9C->unk54) = CTX_POS(D_800CDC9C) = D_801F9B08;
+                    D_800CDC40 = D_800CDC9C->unk54->unk1F4;
+                    D_800CDC44 = D_800CDC9C->unk54->unk1FC;
+                    D_800CDEC8 &= ~2;
+                }
+                D_800CCE88 = 0;
+                lv->unk11C = CTX_POS(D_800CDC9C);
+                if (lv == (LinkLv *)D_800CDC6C || D_800CDC6C == NULL)
+                {
+                    func_80040CE8();
+                }
+                continue;
+            case 3:
+                continue;
+            case 8:
+                p += 4;
+                continue;
+            case 5:
+                buf->unk4 = 0;
+                buf->unk0 = 0;
+                if (D_800CDD74 < 0xB)
+                {
+                    func_8009BC28(buf, p, 0x100C);
+                    p += 0x100C / 4;
+                }
+                if (D_800CDD74 == 0xB)
+                {
+                    func_8009BC28(buf, p, 0x114C);
+                    p += 0x114C / 4;
+                }
+                if (D_800CDD74 == 0xC)
+                {
+                    func_8009BC28(buf, p, 4);
+                    p += 2;
+                    func_8009BC28(&buf->unk8, p, 4);
+                    p += 1;
+                    func_8009BC28(buf->cells, p, 0x1000);
+                    p += 0x1500 / 4;
+                    func_8009BC28(buf->unk100C, p, 0x100);
+                    p += 0x100 / 4;
+                }
+                if (D_800CDD74 == 0xD)
+                {
+                    func_8009BC28(buf, p, 4);
+                    p += 2;
+                    func_8009BC28(&buf->unk8, p, 4);
+                    p += 1;
+                    func_8009BC28(buf->cells, p, 0x1000);
+                    p += 0x1500 / 4;
+                    func_8009BC28(buf->unk100C, p, 0x100);
+                    p += 0x100 / 4;
+                }
+                if (D_800CDD74 == 0xE || D_800CDD74 == 0xF || D_800CDD74 == 0x10)
+                {
+                    func_8009BC28(buf, p, 0x100C);
+                    p += 0x150C / 4;
+                    func_8009BC28(buf->unk100C, p, 0x168);
+                    p += 0x168 / 4;
+                }
+                if (D_800CDD74 == 0x11)
+                {
+                    func_8009BC28(buf, p, 0x1174);
+                    p += 0x1174 / 4;
+                }
+                if (D_800CDD74 >= 0x12)
+                {
+                    func_8009BC28(buf, p, 0x11B0);
+                    buf->unk1174[0].vx -= lv->unk68;
+                    buf->unk1174[0].vy -= lv->unk6C;
+                    buf->unk1174[0].vz -= lv->unk70;
+                    buf->unk1174[1].vx -= lv->unk68;
+                    buf->unk1174[1].vy -= lv->unk6C;
+                    buf->unk1174[1].vz -= lv->unk70;
+                    buf->unk1174[2].vx -= lv->unk68;
+                    buf->unk1174[2].vy -= lv->unk6C;
+                    buf->unk1174[2].vz -= lv->unk70;
+                    func_8009BC28(&D_800CDC9C->unk1F0, buf->unk1174, 0x30);
+                    func_8009BC28(D_800CDC9C->unk220, buf->unk11A4, 0xC);
+                    p += 0x11B0 / 4;
+                    if (lv == (LinkLv *)D_800CDC6C || D_800CDC6C == NULL || D_800CDC6C->unk84 == 2)
+                    {
+                        BODY_POS(D_800CDC9C->unk54) = CTX_POS(D_800CDC9C) = buf->unk1174[D_800CCE88];
+                        D_800CCD34 = D_800CDC9C->unk220[0] = buf->unk11A4[D_800CCE88];
+                    }
+                    if (D_800CDEC8 & 2)
+                    {
+                        D_800CCD34 = D_800CDC9C->unk220[0] = D_800CDC72;
+                        BODY_POS(D_800CDC9C->unk54) = CTX_POS(D_800CDC9C) = D_801F9B08;
+                        D_800CDEC8 &= ~2;
+                    }
+                    if (lv == (LinkLv *)D_800CDC6C || D_800CDC6C == NULL)
+                    {
+                        D_800CDC40 = D_800CDC9C->unk54->unk1F4;
+                        D_800CDC44 = D_800CDC9C->unk54->unk1FC;
+                    }
+                    lv->unk11C = CTX_POS(D_800CDC9C);
+                    if (D_800CDEC8 & 2)
+                    {
+                        D_800CCD34 = D_800CDC72;
+                        BODY_POS(D_800CDC9C->unk54) = D_801F9B08;
+                        D_800CDC40 = D_800CDC9C->unk54->unk1F4;
+                        D_800CDC44 = D_800CDC9C->unk54->unk1FC;
+                        D_800CDEC8 &= ~2;
+                    }
+                    if (lv == (LinkLv *)D_800CDC6C || D_800CDC6C == NULL)
+                    {
+                        func_80040CE8();
+                    }
+                }
+                D_800CCE88 = 0;
+                for (j = 0; j < 0x100; j++)
+                {
+                    if (buf->cells[j].unkC != 0 || buf->cells[j].unk14 != 0)
+                    {
+                        buf->cells[j].unkC -= lv->unk68;
+                        buf->cells[j].unk10 -= lv->unk6C;
+                        buf->cells[j].unk14 -= lv->unk70;
+                    }
+                }
+                n = buf->unk0;
+                buf->unk4 = 0;
+                buf->unk0 = 0;
+                func_80055538((Tree *)lv);
+                if (n != 0)
+                {
+                    off = 0;
+                    func_8009B3A0();
+                    func_80055D60(NULL);
+                    base = (u8 *)p;
+                    for (i = 0; i < n; i++)
+                    {
+                        off += func_80055E20((List *)buf, D_800CDD74, lv, base + off, 1);
+                    }
+                    func_8009B3A0();
+                    n = buf->unk0;
+                }
+                n += func_80055234(lv, (List *)buf);
+                lv->unk98 = 0;
+                for (h = lv->list->head; h != NULL; h = h->prev)
+                {
+                    if (h->unkA == 1)
+                    {
+                        lv->unk98++;
+                    }
+                }
+                buf->unk0 = n;
+                if (D_801F4230[lv->unk78].unk2 == 0)
+                {
+                    continue;
+                }
+                D_800CDEC8 &= ~1;
+                if (n == D_801F4230[lv->unk78].unk2)
+                {
+                    e = (Handle *)buf->unk4;
+                    for (i = 0; i < n; i++, e = e->prev)
+                    {
+                        bits = &D_801F4A80[D_801F4230[lv->unk78].unk0 + i / 32];
+                        m = 1 << (i & 0x1F);
+                        if (*bits & m)
+                        {
+                            e->unk14 = 0x7FFFFFFF;
+                        }
+                    }
+                }
+                break;
+            case 0x100:
+            default:
+                func_80055538((Tree *)lv);
+                func_80055234(lv, (List *)buf);
+                break;
+        }
+        func_80055A3C(saved, 0);
+        func_800512E8(&D_800CDC14);
+        lv->unk84 = 1;
+        if (lv->unk64 != NULL)
+        {
+            func_8009BD9C(lv->unk64);
+        }
+        lv->unk64 = NULL;
+        return;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80056738);
+#endif
 void func_80057530(s32 a, s32 *b)
 {
     b[5] = 0;
