@@ -21,7 +21,11 @@ typedef struct Game9C
     /* 0x058 */ u8 unk58[0xA4 - 0x58];
     /* 0x0A4 */ s32 unkA4;
     /* 0x0A8 */ s32 unkA8;
-    /* 0x0AC */ u8 unkAC[0x110 - 0xAC];
+    /* 0x0AC */ u8 unkAC[0xB4 - 0xAC];
+    /* 0x0B4 */ s32 unkB4;
+    /* 0x0B8 */ s32 unkB8;
+    /* 0x0BC */ s32 unkBC;
+    /* 0x0C0 */ u8 unkC0[0x110 - 0xC0];
     /* 0x110 */ s32 unk110;
     /* 0x114 */ s32 unk114;
     /* 0x118 */ s32 unk118;
@@ -63,7 +67,7 @@ void func_8009BC28(void *a, s32 b, s32 c);
 
 void func_800529D8(void *fn, s32 a, s32 b);
 
-void func_8006788C(void);
+void func_8006788C(u8 *buf, s32 *req);
 
 void func_80069804();
 
@@ -90,11 +94,70 @@ void func_8006DE90(void);
 void func_8006DE98(void);
 void func_8006DEA0(void);
 
+/* The 0x6C-byte header of a level grid file; the offsets are from the header start. */
 typedef struct BlfInfo
 {
-    /* 0x00 */ u8 pad0[0x40];
+    /* 0x00 */ s32 w;
+    /* 0x04 */ s32 d;
+    /* 0x08 */ s32 h;
+    /* 0x0C */ s32 x0;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ s32 z0;
+    /* 0x18 */ s32 sx;
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ s32 sz;
+    /* 0x24 */ u8 pad24[0x2C - 0x24];
+    /* 0x2C */ s32 colOff;
+    /* 0x30 */ s32 lightOff;
+    /* 0x34 */ s32 nlights;
+    /* 0x38 */ s32 markOff;
+    /* 0x3C */ s32 nmarks;
     /* 0x40 */ s32 count;
+    /* 0x44 */ s32 ptOff;
+    /* 0x48 */ s32 npts;
+    /* 0x4C */ s32 unk4C;
+    /* 0x50 */ s32 itemOff;
+    /* 0x54 */ u8 pad54[0x6C - 0x54];
 } BlfInfo;
+
+/* A grid cell record in the level file. */
+typedef struct BlfRec
+{
+    /* 0x00 */ s32 id;
+    /* 0x04 */ s16 a[20];
+    /* 0x2C */ s16 b[20];
+    /* 0x54 */ u16 kind;
+    /* 0x56 */ u8 pad56[0x60 - 0x56];
+} BlfRec;
+
+/* A grid cell built from a BlfRec. */
+typedef struct BlfCell
+{
+    /* 0x00 */ s32 id;
+    /* 0x04 */ s32 weight;
+    /* 0x08 */ s8 kind;
+    /* 0x09 */ u8 pad9[3];
+} BlfCell;
+
+/* A placed point in the level file: position and the slot it fills. */
+typedef struct BlfPoint
+{
+    /* 0x00 */ s32 x;
+    /* 0x04 */ s32 y;
+    /* 0x08 */ s32 z;
+    /* 0x0C */ s32 id;
+} BlfPoint;
+
+/* A level light. */
+typedef struct BlfLight
+{
+    /* 0x00 */ s32 x;
+    /* 0x04 */ s32 y;
+    /* 0x08 */ s32 z;
+    /* 0x0C */ u8 padC[0xA8 - 0xC];
+    /* 0xA8 */ s32 dist;
+    /* 0xAC */ u8 padAC[0xB8 - 0xAC];
+} BlfLight;
 
 typedef struct BlfNode
 {
@@ -102,7 +165,9 @@ typedef struct BlfNode
     /* 0x14 */ struct BlfNode *next;
     /* 0x18 */ u8 pad18[0x30 - 0x18];
     /* 0x30 */ s32 unk30;
-    /* 0x34 */ u8 pad34[0x78 - 0x34];
+    /* 0x34 */ u8 pad34[0x40 - 0x34];
+    /* 0x40 */ VECTOR *pts;
+    /* 0x44 */ u8 pad44[0x78 - 0x44];
     /* 0x78 */ s32 type;
     /* 0x7C */ s32 unk7C;
     /* 0x80 */ u8 pad80[0x88 - 0x80];
@@ -113,9 +178,26 @@ typedef struct BlfObj
 {
     /* 0x00 */ u8 pad0[0x20];
     /* 0x20 */ BlfInfo *info;
-    /* 0x24 */ u8 pad24[0x5C - 0x24];
+    /* 0x24 */ s32 *unk24;
+    /* 0x28 */ u8 pad28[0x2C - 0x28];
+    /* 0x2C */ BlfLight *lights;
+    /* 0x30 */ u8 pad30[0x34 - 0x30];
+    /* 0x34 */ BlfCell *cells;
+    /* 0x38 */ VECTOR *marks;
+    /* 0x3C */ s32 unk3C;
+    /* 0x40 */ VECTOR *pts;
+    /* 0x44 */ u8 *cols;
+    /* 0x48 */ u8 pad48[0x54 - 0x48];
+    /* 0x54 */ u8 *bits;
+    /* 0x58 */ u8 pad58[0x5C - 0x58];
     /* 0x5C */ s16 *tbl;
     /* 0x60 */ u8 *items;
+    /* 0x64 */ u8 pad64[0x68 - 0x64];
+    /* 0x68 */ s32 ox;
+    /* 0x6C */ s32 oy;
+    /* 0x70 */ s32 oz;
+    /* 0x74 */ u8 pad74[0x78 - 0x74];
+    /* 0x78 */ s32 type;
 } BlfObj;
 
 typedef struct BlfGrid

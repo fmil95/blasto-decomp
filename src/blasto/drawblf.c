@@ -37,7 +37,152 @@ s32 func_80067880(void)
     return 1000000;
 }
 
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006788C);
+extern s32 D_800CDC40;
+extern s32 D_800CDC44;
+extern s32 D_800CCA98;
+extern s32 D_800BFCD4[];
+extern void *func_8009BDC0(s32 size, s32 n);
+extern void func_800A567C(BlfObj *obj);
+extern void func_800555D0(char *name, BlfObj *obj);
+
+/* Builds a level grid object from its loaded file (buf) and frees the buffer. */
+void func_8006788C(u8 *buf, s32 *req)
+{
+    BlfObj *obj;
+    s32 base;
+    BlfPoint *pt;
+    BlfRec *rec;
+    s32 id;
+    s32 p;
+    s32 n;
+    s32 i;
+    s32 j;
+    s32 k;
+    s32 l;
+    s32 x;
+    s32 z;
+    s32 off;
+
+    obj = (BlfObj *)func_8003B5A0(req[0]);
+    off = req[5];
+    func_8003C8CC(D_800CCE08, req);
+    base = (s32)buf + off;
+    func_8009BC28(obj->info, base, 0x6C);
+    n = obj->info->w * obj->info->d * obj->info->h;
+    obj->cells = func_8009BDC0(0xC, n);
+    obj->unk24 = func_8009BDC0(4, n);
+    p = base + 0x6C;
+    rec = (BlfRec *)p;
+    obj->bits = func_8009BDC0((obj->info->w + 7) / 8 * obj->info->h, 1);
+    func_800A567C(obj);
+    z = 0;
+    x = 0;
+    for (i = 0; i < n; i++)
+    {
+        obj->cells[i].id = rec[i].id;
+        obj->cells[i].kind = rec[i].kind;
+        obj->cells[i].weight = 0x60;
+        for (j = 0; j < 20; j++)
+        {
+            switch (j)
+            {
+                case 1:
+                case 3:
+                case 17:
+                    obj->cells[i].weight += D_800BFCD4[j] * rec[i].b[j] + ((rec[i].a[j] - rec[i].b[j]) << 5);
+                    break;
+            }
+        }
+        if (obj->cells[i].weight > 0x60)
+        {
+            D_800CDC40 = obj->info->x0 + x * obj->info->sx;
+            D_800CDC44 = obj->info->z0 + z * obj->info->sz;
+            D_800CDC9C->unkB8 = 0;
+            D_800CDC9C->unkB4 = D_800CDC40;
+            D_800CDC9C->unkBC = D_800CDC44;
+        }
+        x++;
+        if (x >= obj->info->w)
+        {
+            z++;
+            x = 0;
+        }
+        if (z >= obj->info->h)
+        {
+            z = 0;
+        }
+    }
+    func_8009BC28(obj->cols, obj->info->colOff + base, 0x200);
+    p = obj->info->itemOff + base;
+    if (obj->info->count != 0)
+    {
+        obj->items = func_8009BD2C(obj->info->count * 8, 0, 1);
+        func_8009BC28(obj->items, p, obj->info->count * 8);
+    }
+    func_8006776C(obj);
+    p = obj->info->markOff + base;
+    if (obj->info->nmarks != 0)
+    {
+        obj->marks = func_8009BD2C(obj->info->nmarks * 0x10, 0, 1);
+        func_8009BC28(obj->marks, p, obj->info->nmarks * 0x10);
+    }
+    p = obj->info->ptOff + base;
+    pt = obj->info->npts != 0 ? (BlfPoint *)p : NULL;
+    obj->ox = 0;
+    obj->oy = 0;
+    obj->oz = 0;
+    if (obj->info->npts != 0)
+    {
+        for (k = 0; k < obj->info->npts; k++)
+        {
+            id = pt[k].id;
+            if (D_800CCA98 >= 0 && id == D_800CCA98)
+            {
+                obj->ox = pt[k].x - D_800CDC6C->pts[id].vx;
+                obj->oy = pt[k].y - D_800CDC6C->pts[id].vy;
+                obj->oz = pt[k].z - D_800CDC6C->pts[id].vz;
+                break;
+            }
+        }
+        for (k = 0; k < obj->info->npts; k++)
+        {
+            if (pt[k].x != 0 || pt[k].z != 0)
+            {
+                id = pt[k].id;
+                obj->pts[id].vx = pt[k].x - obj->ox;
+                obj->pts[id].vy = pt[k].y - obj->oy;
+                obj->pts[id].vz = pt[k].z - obj->oz;
+                obj->pts[id].pad = obj->type;
+            }
+        }
+        D_800CCA98 = -1;
+    }
+    for (k = 0; k < obj->info->nmarks; k++)
+    {
+        if (obj->marks[k].vx != 0 || obj->marks[k].vz != 0)
+        {
+            obj->marks[k].vx -= obj->ox;
+            obj->marks[k].vy -= obj->oy;
+            obj->marks[k].vz -= obj->oz;
+        }
+    }
+    p = obj->info->lightOff + base;
+    obj->lights = NULL;
+    if (obj->info->nlights != 0)
+    {
+        obj->lights = func_8009BD2C(obj->info->nlights * sizeof(BlfLight), 0, 1);
+        func_8009BC28(obj->lights, p, obj->info->nlights * sizeof(BlfLight));
+    }
+    for (l = 0; l < obj->info->nlights; l++)
+    {
+        obj->lights[l].dist = csqrt(obj->lights[l].x * obj->lights[l].x + obj->lights[l].y * obj->lights[l].y +
+                                    obj->lights[l].z * obj->lights[l].z) >>
+                              6;
+    }
+    obj->unk3C = 0;
+    func_8009BD9C(buf);
+    func_800555D0(D_800BFB50[obj->type], obj);
+}
 
 void func_80067F78(s32 a, s32 *b)
 {
