@@ -107,8 +107,8 @@ segments:
       - [0x425d8, c, blasto/audio]
       - [0x45b88, c, blasto/anim]
       - [0x48b20, c, blasto/gp]          # save/restore $gp (-fno-delayed-branch)
-      - [0x48b44, c, blasto/gtedraw]
-      - [0x4c834, asm, blasto/handwritten]
+      - [0x48b44, hasm, blasto/gtedraw] # hand-written GTE routines (src/blasto/gtedraw.s)
+      - [0x4cc68, c, blasto/effprim]
       - [0x4dda4, c, blasto/effectcmd]
       - [0x4e928, c, blasto/effectsel]
       - [0x4eae4, c, blasto/effects]

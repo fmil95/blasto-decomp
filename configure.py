@@ -197,7 +197,8 @@ def write_ninja(targets: list[Target]) -> None:
                   f"  version = {t.name.upper()}\n"
                   f"  cflags = {' '.join(t.cflags + t.file_cflags.get(str(rel), []))}\n")
             else:
-                w(f"build {obj}: as {src} | include/macro.inc include/labels.inc include/gte_macros.inc\n")
+                w(f"build {obj}: as {src} | include/macro.inc include/labels.inc include/gte_macros.inc\n"
+                  f"  as_flags = $as_flags --defsym VERSION_{t.name.upper()}=1\n")
 
         ld = f"linker/{t.name}.ld"
         usyms = f"linker/undefined_syms_auto.{t.name}.txt"

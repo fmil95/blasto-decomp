@@ -2,7 +2,7 @@
 #define GTEDRAW_H
 
 /*
- * gtedraw.c: GTE polygon and sprite drawing.
+ * gtedraw.s: hand-written GTE polygon and sprite drawing (assembly).
  */
 
 #include "blasto.h"
