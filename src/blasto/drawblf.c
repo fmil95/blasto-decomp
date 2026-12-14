@@ -1655,7 +1655,123 @@ next_y:;
     }
 }
 
+/* Walks the BLF cells around the player (or all of them) and loads or unloads their items by distance. */
+#ifdef NON_MATCHING
+#define BLF_ABS(x) ((x) < 0 ? -(x) : (x))
+
+/* Matches but for the cell-range setup (the original reloads the zeroed end row) and register allocation. */
+void func_8006B390(s32 all, BlfObj *o)
+{
+    s32 cx;
+    s32 cz;
+    s32 xs;
+    s32 xe;
+    s32 zs;
+    s32 ze;
+    s32 x;
+    s32 z;
+    s32 px;
+    s32 pz;
+    BlfFlag *f;
+    BlfItem *r;
+    u8 *player;
+    BlfInfo *info;
+    s32 k;
+    s32 dx;
+    s32 dz;
+    s32 d;
+    Game9C *g;
+
+    ze = 0;
+    if (func_8003B5DC((s32)o) == 0)
+    {
+        return;
+    }
+    player = D_800CDC9C->unk54;
+    info = o->info;
+    cx = (*(s32 *)(player + 0x1F4) + o->ox - info->x0) / info->sx;
+    cz = (*(s32 *)(player + 0x1FC) + o->oz - info->z0) / info->sz;
+    if (all)
+    {
+        zs = xs = ze;
+        xe = info->w;
+        ze = info->h;
+    }
+    else
+    {
+        xs = cx - 5;
+        xe = cx + 5;
+        zs = cz - 5;
+        ze = cz + 5;
+        if (info->w < xe)
+        {
+            xe = info->w;
+        }
+        if (info->h < ze)
+        {
+            ze = info->h;
+        }
+        if (xs < 0)
+        {
+            xs = 0;
+        }
+        if (zs < 0)
+        {
+            zs = 0;
+        }
+    }
+    z = zs;
+    pz = o->info->z0 + o->info->sz * z;
+    for (; z < ze; z++, pz += o->info->sz)
+    {
+        x = xs;
+        f = (BlfFlag *)(o->unk24 + z * o->info->w + x);
+        px = o->info->x0 + o->info->sx * x;
+        for (; x < xe; x++, px += o->info->sx, f++)
+        {
+            r = (BlfItem *)func_8006CA64(x, z, (u8 *)o);
+            if (r == NULL)
+            {
+                continue;
+            }
+            if (r->x != -1 && r->y != -1 && (r->x != x || r->y != z) && func_80069F2C(r, 0x15, (Grid *)o, 0) == 0)
+            {
+                continue;
+            }
+            k = f->b[3];
+            if (k == 0)
+            {
+                continue;
+            }
+            if (((u8)k == 9 || (u8)k == 7) && all)
+            {
+                D_800CD074--;
+            }
+            if (all)
+            {
+                func_80069CD8(r, 0xE, (Grid *)o, 0);
+                continue;
+            }
+            g = D_800CDC9C;
+            player = g->unk54;
+            info = o->info;
+            dx = BLF_ABS(px - (*(s32 *)(player + 0x1F4) + o->ox) + info->sx / 2) - info->sx;
+            dz = BLF_ABS(pz - (*(s32 *)(player + 0x1FC) + o->oz) + info->sz / 2) - info->sz;
+            d = g->unkA8;
+            if (dx >= d || dz >= d)
+            {
+                func_80069F2C(r, 5, (Grid *)o, 0);
+            }
+            else if (d * d < dx * dx + dz * dz)
+            {
+                func_80069F2C(r, 6, (Grid *)o, 0);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B390);
+#endif
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B7A0);
 
 s32 func_8006C9FC(void)
