@@ -1344,7 +1344,210 @@ next:
     return 2;
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation, the null test on the actor pointer, and switch
+ * layout. */
+extern CVECTOR D_800CD2E8;
+
+#define SCR_MODE   (*(s32 *)0x1F800008)
+#define SCR_SPD    (*(s32 *)0x1F800024)
+#define SCR_FLOOR  (*(s32 *)0x1F800040)
+#define SCR_FWD    (*(s32 *)0x1F80005C)
+#define FX_RAND(s) ((s) = (s) + ((s) >> 3) + 6 + 0xF0F0F0F0)
+
+s32 func_80085E34(void)
+{
+    u8 *o;
+    u8 *hdr;
+    u8 *poly;
+    MATRIX rot;
+    MATRIX inv;
+    SVECTOR dir;
+    VECTOR vel;
+    s32 seed;
+    s32 done;
+    s32 dp;
+    s32 type;
+    s32 n;
+    s32 r;
+    SVECTOR *v0;
+    SVECTOR *v1;
+    SVECTOR *v2;
+    CVECTOR *c0;
+    CVECTOR *c1;
+    CVECTOR *c2;
+
+    seed = 0x12345678;
+    done = 1;
+    o = D_800CDC64 - 0x10;
+    if (o == NULL || *(u8 **)(o + 0x64) == NULL)
+    {
+        return 2;
+    }
+    hdr = *(u8 **)(o + 0x74);
+    if (hdr == NULL)
+    {
+        hdr = *(u8 **)(*(u8 **)(o + 0x64) + 0x58);
+        if (hdr == NULL)
+        {
+            return 2;
+        }
+    }
+    poly = hdr + *(s32 *)(hdr + 0x74);
+    gte_SetFarColor(0, 0, 0);
+    dp = SCR_SPD << 2;
+    if (SCR_MODE == 2)
+    {
+        dp = SCR_SPD << 4;
+    }
+    if (dp < 0)
+    {
+        dp = 0;
+    }
+    if (dp > 0x1000)
+    {
+        dp = 0x1000;
+    }
+    if (SCR_MODE == 2)
+    {
+        PushMatrix();
+        RotMatrix((SVECTOR *)(D_800CDC64 + 0x22C), &rot);
+        inv.t[2] = 0;
+        inv.t[1] = 0;
+        inv.t[0] = 0;
+        inv.m[0][0] = rot.m[0][0];
+        inv.m[0][1] = rot.m[1][0];
+        inv.m[0][2] = rot.m[2][0];
+        inv.m[1][0] = rot.m[0][1];
+        inv.m[1][1] = rot.m[1][1];
+        inv.m[1][2] = rot.m[2][1];
+        inv.m[2][0] = rot.m[0][2];
+        inv.m[2][1] = rot.m[1][2];
+        inv.m[2][2] = rot.m[2][2];
+        gte_SetRotMatrix(&inv);
+        gte_SetTransMatrix(&inv);
+        dir.vy = 0;
+        dir.vx = SCR_FLOOR;
+        dir.vz = SCR_FWD;
+        gte_ldv0(&dir);
+        gte_rtv0tr();
+        gte_stlvnl(&vel);
+        PopMatrix();
+    }
+    for (type = 0; type < 0x14; type++)
+    {
+        for (n = ((s32 *)(hdr + 0x1C))[type]; n > 0; n--)
+        {
+            if (type == 1)
+            {
+                v0 = (SVECTOR *)(poly + 0x8);
+                v1 = (SVECTOR *)(poly + 0x10);
+                v2 = (SVECTOR *)(poly + 0x18);
+                c2 = (CVECTOR *)(poly + 0x28);
+                c1 = (CVECTOR *)(poly + 0x24);
+                c0 = (CVECTOR *)(poly + 0x20);
+                poly += 0x2C;
+            }
+            else if (type == 3)
+            {
+                v0 = (SVECTOR *)(poly + 0x8);
+                v1 = (SVECTOR *)(poly + 0x10);
+                v2 = (SVECTOR *)(poly + 0x18);
+                c2 = (CVECTOR *)(poly + 0x28);
+                c1 = (CVECTOR *)(poly + 0x24);
+                c0 = (CVECTOR *)(poly + 0x20);
+                poly += 0x38;
+            }
+            else
+            {
+                v2 = NULL;
+                v1 = NULL;
+                v0 = NULL;
+                c0 = &D_800CD2E8;
+                c1 = &D_800CD2E8;
+                c2 = &D_800CD2E8;
+            }
+            switch (SCR_MODE)
+            {
+                case 3:
+                    gte_ldrgb3(c2, c1, c0);
+                    gte_lddp(dp);
+                    gte_dpct();
+                    gte_strgb3(c2, c1, c0);
+                case 0:
+                    FX_RAND(seed);
+                    r = seed & 0xFF;
+                    v0->vx += r - 0x80;
+                    v1->vx += r - 0x80;
+                    FX_RAND(seed);
+                    v2->vx += r - 0x80;
+                    r = seed & 0xFF;
+                    v0->vy += r + (SCR_SPD - 0x80);
+                    v1->vy += r + (SCR_SPD - 0x80);
+                    v2->vy += r + (SCR_SPD - 0x80);
+                    FX_RAND(seed);
+                    r = seed & 0xFF;
+                    v0->vz += r - 0x80;
+                    v1->vz += r - 0x80;
+                    v2->vz += r - 0x80;
+                    break;
+                case 1:
+                    FX_RAND(seed);
+                    r = seed & 0x7F;
+                    v0->vy += r + SCR_SPD;
+                    v1->vy += r + SCR_SPD;
+                    v2->vy += r + SCR_SPD;
+                    if (v0->vy > SCR_FLOOR)
+                    {
+                        v0->vy = SCR_FLOOR;
+                    }
+                    else
+                    {
+                        done = 0;
+                    }
+                    if (v1->vy > SCR_FLOOR)
+                    {
+                        v1->vy = SCR_FLOOR;
+                    }
+                    else
+                    {
+                        done = 0;
+                    }
+                    if (v2->vy > SCR_FLOOR)
+                    {
+                        v2->vy = SCR_FLOOR;
+                    }
+                    else
+                    {
+                        done = 0;
+                    }
+                    break;
+                case 2:
+                    gte_ldrgb3(c2, c1, c0);
+                    gte_lddp(dp);
+                    gte_dpct();
+                    gte_strgb3(c2, c1, c0);
+                    v0->vx += vel.vx;
+                    v1->vx += vel.vx;
+                    v2->vx += vel.vx;
+                    v0->vz += vel.vz;
+                    v1->vz += vel.vz;
+                    FX_RAND(seed);
+                    v2->vz += vel.vz;
+                    r = seed & 0x3F;
+                    v0->vy += r + (SCR_SPD - 0x10);
+                    v1->vy += r + (SCR_SPD - 0x10);
+                    v2->vy += r + (SCR_SPD - 0x10);
+                    break;
+            }
+        }
+    }
+    script->result = done;
+    return 2;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80085E34);
+#endif
 
 void func_80086430(u8 *o)
 {
