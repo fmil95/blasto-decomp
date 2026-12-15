@@ -43,7 +43,17 @@ extern s32 D_80083AA4;
 /* ---- defined by the data blobs ------------------------------------------ */
 extern CardSlot D_80083BB0[2];
 extern CardDirEntry D_801BACF0[]; /* the directory of the card being read */
+#ifdef PLATFORM_PC
+/* cardPaths is an anonymous struct defined after its uses: reach it under
+ * another name the linker maps onto it. */
+extern u8 pcalias_cardPaths[];
+#pragma comment(linker, "/alternatename:_pcalias_cardPaths=_cardPaths")
+#endif
+#ifdef PLATFORM_PC
+#define D_800797E8 ((char **)((u8 *)pcalias_cardPaths + 0x0))
+#else
 extern char *D_800797E8[2];       /* "bu00:", "bu10:" */
+#endif
 
 /* Shift-JIS punctuation and the ASCII characters they stand for. */
 extern u16 D_800797FC[34];
@@ -51,8 +61,16 @@ extern u8 D_80079840[33];
 
 /* Shift-JIS ranges for digits, upper and lower case letters: pairs of
  * (first Shift-JIS code, first ASCII character). */
+#ifdef PLATFORM_PC
+#define D_800797F0 ((u16 *)((u8 *)pcalias_cardPaths + 0x8))
+#else
 extern u16 D_800797F0[];
+#endif
+#ifdef PLATFORM_PC
+#define D_800797F2 ((u16 *)((u8 *)pcalias_cardPaths + 0xA))
+#else
 extern u16 D_800797F2[];
+#endif
 
 void func_80042C48(void);
 void func_80042DDC(void);

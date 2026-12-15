@@ -2109,7 +2109,7 @@ void func_8003BE34(Screen **current)
     func_8003F744(-1, 0, -1);
     if (func_8003E198(0, 0, D_80083340) != 0)
     {
-        func_8003D9C4((void *)0x80010100, D_80083C18, D_80083C48);
+        func_8003D9C4((void *)PRIM_BUFFERS, D_80083C18, D_80083C48);
         BOOT_PARAMS->unk60 = 1;
         BOOT_PARAMS->unk64 = D_80083CFC;
         func_8003DB38(D_80083C18);
@@ -2278,7 +2278,7 @@ void func_8003C4C8(void)
     D_80083C1C = D_80087F18[D_80083744];
     func_80053FD8();
     func_80045B98();
-    D_80083C70 = (u8 *)0x80010100 + ((s32)D_24700 / 2) * D_80083744;
+    D_80083C70 = PRIM_BUFFERS + ((s32)D_24700 / 2) * D_80083744;
 }
 
 /* Debug print, empty in this build. */

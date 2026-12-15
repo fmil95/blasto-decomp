@@ -20,7 +20,7 @@
 #define PLAYER (D_80083C04->unk58)
 
 /* Flags of the particle type being drawn, kept in the scratchpad. */
-#define PFLAGS (*(s32 *)0x1F800000)
+#define PFLAGS (*(s32 *)SCRATCHPAD_ADDR(0x0))
 
 /* Sprite names of the particle types. */
 char D_800838E8[] = "FEATHR";
@@ -695,22 +695,22 @@ s32 func_8005DDD8(void)
 {
     VECTOR v;
 
-    v.vx = *(s32 *)0x1F800024;
-    v.vy = *(s32 *)0x1F800040;
-    v.vz = *(s32 *)0x1F80005C;
-    script->result = (s16)func_8005C668(*(s32 *)0x1F800008, &v, *(s32 *)0x1F800078, *(s32 *)0x1F800094);
+    v.vx = *(s32 *)SCRATCHPAD_ADDR(0x24);
+    v.vy = *(s32 *)SCRATCHPAD_ADDR(0x40);
+    v.vz = *(s32 *)SCRATCHPAD_ADDR(0x5C);
+    script->result = (s16)func_8005C668(*(s32 *)SCRATCHPAD_ADDR(0x8), &v, *(s32 *)SCRATCHPAD_ADDR(0x78), *(s32 *)SCRATCHPAD_ADDR(0x94));
     return 2;
 }
 
 s32 func_8005DE40(void)
 {
-    func_8005CF08(*(s32 *)0x1F800008, *(s32 *)0x1F800024, *(s32 *)0x1F800040, *(s32 *)0x1F80005C);
+    func_8005CF08(*(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24), *(s32 *)SCRATCHPAD_ADDR(0x40), *(s32 *)SCRATCHPAD_ADDR(0x5C));
     return 2;
 }
 
 s32 func_8005DE80(void)
 {
-    D_801BB664[*(s32 *)0x1F800008].unk2A = *(s32 *)0x1F800024;
+    D_801BB664[*(s32 *)SCRATCHPAD_ADDR(0x8)].unk2A = *(s32 *)SCRATCHPAD_ADDR(0x24);
     return 2;
 }
 
@@ -718,16 +718,16 @@ s32 func_8005DEBC(void)
 {
     VECTOR v;
 
-    v.vx = *(s32 *)0x1F800024;
-    v.vy = *(s32 *)0x1F800040;
-    v.vz = *(s32 *)0x1F80005C;
-    func_8005CE48(*(s32 *)0x1F800008, &v);
+    v.vx = *(s32 *)SCRATCHPAD_ADDR(0x24);
+    v.vy = *(s32 *)SCRATCHPAD_ADDR(0x40);
+    v.vz = *(s32 *)SCRATCHPAD_ADDR(0x5C);
+    func_8005CE48(*(s32 *)SCRATCHPAD_ADDR(0x8), &v);
     return 2;
 }
 
 s32 func_8005DF08(void)
 {
-    func_8005CEC4(*(s32 *)0x1F800008, *(s32 *)0x1F800024);
+    func_8005CEC4(*(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24));
     return 2;
 }
 

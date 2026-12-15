@@ -193,7 +193,11 @@ extern ArtEntry D_80079750[9];
 extern SpriteLayout D_800795FC[];
 extern CardTitle D_801BC3D8[];
 extern u8 D_801BED50[]; /* directory index of each save found */
+#ifdef PLATFORM_PC
+#define D_800100B0 ((u16 *)((u8 *)BOOT_PARAMS + 0xB0))
+#else
 extern u16 D_800100B0[];
+#endif
 
 /* The memory card screen states. */
 extern void (*D_80079798[])(s32 port, u8 *state, s16 *next);

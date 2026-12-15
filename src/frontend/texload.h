@@ -15,7 +15,11 @@ extern s32 D_80083C20;
 extern s32 D_80083CD4;
 
 /* ---- defined by the data blobs ------------------------------------------ */
+#ifdef PLATFORM_PC
+#define D_80035AB8 "Texture space unavailable for %s\n"
+#else
 extern char D_80035AB8[]; /* "Texture space unavailable for %s\n" */
+#endif
 extern char D_80083C88[];
 
 void func_80056C0C(void);

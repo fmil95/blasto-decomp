@@ -96,32 +96,120 @@ extern s32 D_80083B24;
 extern s32 D_80083CE8;
 
 /* ---- defined by the data blobs ------------------------------------------ */
+#ifdef PLATFORM_PC
+#define D_80079D08 ((LevelInfo *)((u8 *)D_80079CCC + 0x3C))
+#else
 extern LevelInfo D_80079D08[];
+#endif
+#ifdef PLATFORM_PC
+#define D_80079D14 ((s16 *)((u8 *)D_80079CCC + 0x48))
+#else
 extern s16 D_80079D14[]; /* D_80079D08[].unkC */
+#endif
+#ifdef PLATFORM_PC
+#define D_80079D16 ((s16 *)((u8 *)D_80079CCC + 0x4A))
+#else
 extern s16 D_80079D16[]; /* D_80079D08[].unkE */
+#endif
+#ifdef PLATFORM_PC
+#define D_80079D18 ((s16 *)((u8 *)D_80079CCC + 0x4C))
+#else
 extern s16 D_80079D18[]; /* D_80079D08[].unk10 */
+#endif
+#ifdef PLATFORM_PC
+#define D_80079D1A ((s16 *)((u8 *)D_80079CCC + 0x4E))
+#else
 extern s16 D_80079D1A[]; /* D_80079D08[].unk12 */
+#endif
 extern SongEntry D_80079CCC[];
 extern s32 *D_80079C74[];
+#ifdef PLATFORM_PC
+#define D_80079C94 (*(s32 *)((u8 *)&D_80079C74 + 0x20))
+#else
 extern s32 D_80079C94;
+#endif
+#ifdef PLATFORM_PC
+#define D_80079C98 (*(s32 *)((u8 *)&D_80079C74 + 0x24))
+#else
 extern s32 D_80079C98;
+#endif
+#ifdef PLATFORM_PC
+#define D_80079C9C (*(s32 *)((u8 *)&D_80079C74 + 0x28))
+#else
 extern s32 D_80079C9C;
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CA0 (*(s32 *)((u8 *)&D_80079C74 + 0x2C))
+#else
 extern s32 D_80079CA0;
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CA4 (*(s32 *)((u8 *)&D_80079C74 + 0x30))
+#else
 extern s32 D_80079CA4;
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CA8 ((s32 *)((u8 *)D_80079C74 + 0x34))
+#else
 extern s32 D_80079CA8[];
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CAC (*(s32 *)((u8 *)&D_80079C74 + 0x38))
+#else
 extern s32 D_80079CAC;
+#endif
 /* Music loader state; declared as arrays because the original code keeps
  * their addresses in registers. */
+#ifdef PLATFORM_PC
+#define D_80079CB0 ((s32 *)((u8 *)D_80079C74 + 0x3C))
+#else
 extern s32 D_80079CB0[];
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CB4 ((s32 *)((u8 *)D_80079C74 + 0x40))
+#else
 extern s32 D_80079CB4[];
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CB8 ((s32 *)((u8 *)D_80079C74 + 0x44))
+#else
 extern s32 D_80079CB8[];
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CBC (*(s32 *)((u8 *)&D_80079C74 + 0x48))
+#else
 extern s32 D_80079CBC;
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CC4 (*(s32 *)((u8 *)&D_80079C74 + 0x50))
+#else
 extern s32 D_80079CC4;
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CC8 (*(s32 *)((u8 *)&D_80079C74 + 0x54))
+#else
 extern s32 D_80079CC8;
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CD8 ((s32 *)((u8 *)D_80079CCC + 0xC))
+#else
 extern s32 D_80079CD8[];
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CE0 ((s32 *)((u8 *)D_80079CCC + 0x14))
+#else
 extern s32 D_80079CE0[];
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CE8 ((s32 *)((u8 *)D_80079CCC + 0x1C))
+#else
 extern s32 D_80079CE8[];
+#endif
+#ifdef PLATFORM_PC
+#define D_80079CFC ((u8 *)((u8 *)D_80079CCC + 0x30))
+#else
 extern u8 D_80079CFC[];
+#endif
 extern s8 D_8007A3AC[]; /* pairs read as s16 */
 extern s16 D_8007A3C0[];
 extern s32 D_80083BE8[];

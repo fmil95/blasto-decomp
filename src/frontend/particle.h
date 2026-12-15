@@ -102,7 +102,17 @@ extern char D_80083938[7]; /* "BUBBLE" */
 extern u32 D_80083940;
 
 /* ---- defined by the data blobs ------------------------------------------ */
+#ifdef PLATFORM_PC
+/* particleData is an anonymous struct defined after its uses: reach it under
+ * another name the linker maps onto it. */
+extern u8 pcalias_particleData[];
+#pragma comment(linker, "/alternatename:_pcalias_particleData=_particleData")
+#endif
+#ifdef PLATFORM_PC
+#define D_8007A8D0 ((ParticleDef *)((u8 *)pcalias_particleData + 0x0))
+#else
 extern ParticleDef D_8007A8D0[];
+#endif
 extern Emitter D_801BB664[];   /* indexed by handle; [0] unused */
 extern Emitter D_801BB690[32]; /* = &D_801BB664[1] */
 

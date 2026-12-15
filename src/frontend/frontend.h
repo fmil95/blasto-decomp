@@ -13,7 +13,7 @@
 #include "boot.h"
 
 /* The button remapping table of the boot parameter block (BootParams.unk30). */
-#define BUTTON_MAP ((u8 *)0x80010030)
+#define BUTTON_MAP ((u8 *)BOOT_PARAMS + 0x30)
 
 /* Runs another executable (boot/main.c, also linked into FRONTEND.EXE). */
 void RunExecutable(char *name);

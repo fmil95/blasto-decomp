@@ -15,4 +15,13 @@ typedef float f32;
 #define NULL 0
 #endif
 
+/* The 1 KB scratchpad (fast on-chip RAM at 0x1F800000). The PC port keeps
+ * it in an ordinary buffer of the platform layer. */
+#ifdef PLATFORM_PC
+extern __declspec(dllimport) u8 psx_scratchpad[0x400];
+#define SCRATCHPAD_ADDR(off) ((u32)psx_scratchpad + (off))
+#else
+#define SCRATCHPAD_ADDR(off) (0x1F800000 + (off))
+#endif
+
 #endif /* COMMON_H */

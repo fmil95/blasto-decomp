@@ -118,10 +118,26 @@ extern SpriteSlot D_80086D40[];
 extern SpriteSlot D_80086D88[]; /* D_80086D40 + 1 */
 extern u8 D_80086DA4[][0x48];   /* D_80086D40[1].layout */
 extern SlotLayout D_8007A5B0[];
+#ifdef PLATFORM_PC
+#define D_8007A5B1 ((u8(*)[0x14])((u8 *)D_8007A5B0 + 0x1))
+#else
 extern u8 D_8007A5B1[][0x14];    /* D_8007A5B0[i].h */
+#endif
+#ifdef PLATFORM_PC
+#define D_8007A5B2 ((u8(*)[0x14])((u8 *)D_8007A5B0 + 0x2))
+#else
 extern u8 D_8007A5B2[][0x14];    /* D_8007A5B0[i].unk2 */
+#endif
+#ifdef PLATFORM_PC
+#define D_8007A5B3 ((u8(*)[0x14])((u8 *)D_8007A5B0 + 0x3))
+#else
 extern u8 D_8007A5B3[][0x14];    /* D_8007A5B0[i].unk3 */
+#endif
+#ifdef PLATFORM_PC
+#define D_8007A5BC ((LayoutEntry *)((u8 *)D_8007A5B0 + 0xC))
+#else
 extern LayoutEntry D_8007A5BC[]; /* D_8007A5B0[i].image */
+#endif
 extern char D_80083824[];
 extern char D_80083898[];
 extern char D_800838A0[];
@@ -129,7 +145,11 @@ extern char D_800838A8[];
 extern char D_800838B8[];
 extern char D_800838D0[];
 extern u8 D_800838D8[];
+#ifdef PLATFORM_PC
+#define D_80079A98 (*(u8 *)((u8 *)&D_80079A94 + 0x4))
+#else
 extern u8 D_80079A98; /* D_80079A94.id (the small font) */
+#endif
 
 s32 func_8005718C(s32 a0);
 s32 func_80057208(s32 a0, s32 a1);

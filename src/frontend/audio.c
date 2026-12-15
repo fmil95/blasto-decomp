@@ -33,10 +33,10 @@ s32 D_80083B24;
 s32 D_80083CE8; /* sbss, like the above */
 
 /* Fixed argument slots of the script being executed. */
-#define SCRIPT_ARG0  (*(s32 *)0x1F800008)
-#define SCRIPT_STR0  ((char *)0x1F80000C)
-#define SCRIPT_ARG1  (*(s16 *)0x1F800024)
-#define SCRIPT_UARG1 (*(u8 *)0x1F800024)
+#define SCRIPT_ARG0  (*(s32 *)SCRATCHPAD_ADDR(0x8))
+#define SCRIPT_STR0  ((char *)SCRATCHPAD_ADDR(0xC))
+#define SCRIPT_ARG1  (*(s16 *)SCRATCHPAD_ADDR(0x24))
+#define SCRIPT_UARG1 (*(u8 *)SCRATCHPAD_ADDR(0x24))
 
 /* String literals of this file, in address order. */
 const char D_80035614[16] = "XA\\CANNED.XH";
@@ -887,7 +887,7 @@ s32 func_8004DCA8(s32 a, s32 b)
 }
 s32 func_8004DD78(void)
 {
-    script->result = func_8004DCA8(SCRIPT_ARG0, *(s32 *)0x1F800024);
+    script->result = func_8004DCA8(SCRIPT_ARG0, *(s32 *)SCRATCHPAD_ADDR(0x24));
     return 2;
 }
 /* Old-style definition on purpose: callers pass c as a full word (audio.h
@@ -1256,22 +1256,22 @@ s32 func_8004EB78(void)
 }
 s32 func_8004EBAC(void)
 {
-    func_8004936C(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)0x1F800040, -2);
+    func_8004936C(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)SCRATCHPAD_ADDR(0x40), -2);
     return 2;
 }
 s32 func_8004EBE4(void)
 {
-    func_8004936C(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)0x1F800040, *(s16 *)0x1F80005C);
+    func_8004936C(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)SCRATCHPAD_ADDR(0x40), *(s16 *)SCRATCHPAD_ADDR(0x5C));
     return 2;
 }
 s32 func_8004EC24(void)
 {
-    func_8004A3B8(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)0x1F800040, *(s16 *)0x1F80005C, *(s16 *)0x1F800078);
+    func_8004A3B8(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)SCRATCHPAD_ADDR(0x40), *(s16 *)SCRATCHPAD_ADDR(0x5C), *(s16 *)SCRATCHPAD_ADDR(0x78));
     return 2;
 }
 s32 func_8004EC6C(void)
 {
-    script->result = (s16)func_8004A540(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)0x1F800040);
+    script->result = (s16)func_8004A540(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)SCRATCHPAD_ADDR(0x40));
     return 2;
 }
 s32 func_8004ECB0(void)
@@ -1286,9 +1286,9 @@ s32 func_8004ECE0(void)
 }
 s32 func_8004ED1C(void)
 {
-    func_800488E8(0, *(s16 *)0x1F800008);
+    func_800488E8(0, *(s16 *)SCRATCHPAD_ADDR(0x8));
     func_800488E8(1, SCRIPT_ARG1);
-    func_800488E8(2, *(s16 *)0x1F800040);
+    func_800488E8(2, *(s16 *)SCRATCHPAD_ADDR(0x40));
     return 2;
 }
 s32 func_8004ED64(void)
@@ -1308,7 +1308,7 @@ s32 func_8004EDB8(void)
 }
 s32 func_8004EDE8(void)
 {
-    func_800508EC(*(u8 *)0x1F800008);
+    func_800508EC(*(u8 *)SCRATCHPAD_ADDR(0x8));
     return 2;
 }
 s32 func_8004EE10(void)
@@ -1324,7 +1324,7 @@ s32 func_8004EE34(void)
 s32 func_8004EE60(void)
 {
     s32 a = SCRIPT_ARG0;
-    s32 b = *(s32 *)0x1F800024;
+    s32 b = *(s32 *)SCRATCHPAD_ADDR(0x24);
 
     if (a < 0)
     {
@@ -1342,13 +1342,13 @@ s32 func_8004EE60(void)
     {
         b = 0xF;
     }
-    func_800509D4(a, b, *(s32 *)0x1F800040, *(s32 *)0x1F80005C, *(s32 *)0x1F800078);
+    func_800509D4(a, b, *(s32 *)SCRATCHPAD_ADDR(0x40), *(s32 *)SCRATCHPAD_ADDR(0x5C), *(s32 *)SCRATCHPAD_ADDR(0x78));
     return 2;
 }
 s32 func_8004EEDC(void)
 {
     s32 a = SCRIPT_ARG0;
-    s32 b = *(s32 *)0x1F800024;
+    s32 b = *(s32 *)SCRATCHPAD_ADDR(0x24);
     s32 x;
     s32 y;
     s32 z;
@@ -1370,7 +1370,7 @@ s32 func_8004EEDC(void)
         b = 0xF;
     }
     func_80050978(a, b, &x, &y, &z);
-    switch (*(s32 *)0x1F800040)
+    switch (*(s32 *)SCRATCHPAD_ADDR(0x40))
     {
         case 0:
             script->result = x;
@@ -1423,12 +1423,12 @@ s32 func_8004F08C(void)
 }
 s32 func_8004F0C8(void)
 {
-    func_8004B054(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)0x1F800040, *(s16 *)0x1F80005C, *(s16 *)0x1F800078);
+    func_8004B054(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)SCRATCHPAD_ADDR(0x40), *(s16 *)SCRATCHPAD_ADDR(0x5C), *(s16 *)SCRATCHPAD_ADDR(0x78));
     return 2;
 }
 s32 func_8004F110(void)
 {
-    script->result = (s16)func_8004B1CC(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)0x1F800040);
+    script->result = (s16)func_8004B1CC(SCRIPT_ARG0, SCRIPT_ARG1, *(s16 *)SCRATCHPAD_ADDR(0x40));
     return 2;
 }
 s32 func_8004F154(void)
@@ -1458,7 +1458,7 @@ s32 func_8004F1E0(void)
 }
 s32 func_8004F200(void)
 {
-    func_8004B408(*(s16 *)0x1F800008, SCRIPT_ARG1);
+    func_8004B408(*(s16 *)SCRATCHPAD_ADDR(0x8), SCRIPT_ARG1);
     return 2;
 }
 s32 func_8004F230(void)

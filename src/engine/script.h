@@ -18,7 +18,12 @@ typedef struct Script
     /* 0x40 */ s32 result;
 } Script;
 
+#ifdef PLATFORM_PC
+/* No global register variables on PC: an ordinary global instead. */
+extern Script *script;
+#else
 register Script *script asm("s7");
+#endif
 
 /* Script call arguments, kept in the scratchpad. */
 typedef struct ScriptArg
@@ -29,7 +34,7 @@ typedef struct ScriptArg
     /* 0x0C */ u8 unkC[0x1C - 0xC];
 } ScriptArg; /* size 0x1C */
 
-#define ARGS   ((ScriptArg *)0x1F800000)
+#define ARGS   ((ScriptArg *)SCRATCHPAD_ADDR(0x0))
 #define ARG(i) (ARGS[i].value)
 
 #endif /* SCRIPT_H */

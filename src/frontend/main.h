@@ -180,7 +180,11 @@ extern s32 D_800839D0;
 extern char *D_800791AC[];
 extern s32 D_801BBC60[];
 extern s16 D_800794D4[]; /* sound for each menu cue */
+#ifdef PLATFORM_PC
+#define D_800794E8 ((s16 *)((u8 *)D_800794D4 + 0x14))
+#else
 extern s16 D_800794E8[];
+#endif
 
 extern Screen D_800791A0;
 extern Screen D_80079164; /* main menu */
@@ -204,13 +208,25 @@ extern SpriteLayout D_80078CD0[];
 extern SpriteLayout D_80079054[];
 
 extern char *D_80078C60[12]; /* action names, then the two editable ones (D_80078C80) */
+#ifdef PLATFORM_PC
+#define D_80078C80 (*(char * *)((u8 *)&D_80078C60 + 0x20))
+#else
 extern char *D_80078C80;     /* the two editable action names */
+#endif
+#ifdef PLATFORM_PC
+#define D_80078C84 (*(char * *)((u8 *)&D_80078C60 + 0x24))
+#else
 extern char *D_80078C84;
+#endif
 extern char *D_80078C90[3]; /* "CONFIG", "EXIT", "ANALOG" */
 extern TextPos D_80078C9C[];
 
 extern char *D_800794F0[]; /* calibration prompts, NULL-terminated */
+#ifdef PLATFORM_PC
+#define D_80079214 ((Cheat *)((u8 *)D_800791AC + 0x68))
+#else
 extern Cheat D_80079214[16];
+#endif
 
 void func_80036980(s32 r, s32 g, s32 b);
 void func_80036A08(void);

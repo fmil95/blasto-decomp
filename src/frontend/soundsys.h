@@ -212,7 +212,11 @@ void SsUtReverbOn(void);
 void SsUtSetReverbType(s16 type);
 void SsUtSetReverbDepth(s16 l, s16 r);
 void SpuClearReverbWorkArea(s16 mode);
+#ifdef PLATFORM_PC
+#define func_800709B4 SsUtReverbOff
+#else
 void func_800709B4(void); /* libsnd (ut_roff.s) */
+#endif
 
 s32 func_80046B20(s32 arg0);
 void func_80046CC0(void);

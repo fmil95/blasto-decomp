@@ -32,6 +32,18 @@ void DebugHook(void)
 {
 }
 
+#ifdef PLATFORM_PC
+/* Run the next executable: the platform layer unloads this overlay and loads
+ * the one named in the boot parameters. Does not return. */
+void RunExecutable(char *name)
+{
+    if (name != NULL)
+    {
+        strcpy(BOOT_PARAMS->exeName, name);
+    }
+    psx_run_executable(BOOT_PARAMS->exeName);
+}
+#else
 /* Load "\<name>.EXE;1" from the disc and run it. With a name, store it in
  * the boot parameters and go through BOOTUP instead. */
 void RunExecutable(char *name)
@@ -181,6 +193,8 @@ s32 ReadSectors(s32 size, u_long *dest, s32 mode, CdlLOC *pos)
     DebugHook();
     return 1;
 }
+
+#endif /* PLATFORM_PC */
 
 void InitSystem(void)
 {

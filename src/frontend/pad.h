@@ -58,8 +58,13 @@ extern s32 D_80083CC0[];
 extern s32 D_80083CC8[];
 extern s32 D_80083C28[];
 extern s32 D_80083C30[];
+#ifdef PLATFORM_PC
+#define D_80010008 (*(s32 *)((u8 *)BOOT_PARAMS + 0x8))  /* BootParams.unk8 */
+#define D_800100B2 (*(s16 *)((u8 *)BOOT_PARAMS + 0xB2)) /* BootParams.unkB2 */
+#else
 extern s32 D_80010008; /* BootParams.unk8 */
 extern s16 D_800100B2; /* BootParams.unkB2 */
+#endif
 
 void func_800536A0(s32 a, s32 b);
 void func_800536B0(s32 a, s32 b, s32 c, s32 d);

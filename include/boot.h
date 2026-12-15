@@ -38,6 +38,12 @@ typedef struct BootParams
     /* 0xBC */ s32 unkBC;
 } BootParams; /* size 0xC0 */
 
+#ifdef PLATFORM_PC
+/* Kept by the platform layer, so it survives switching executables. */
+extern __declspec(dllimport) BootParams psx_boot_params;
+#define BOOT_PARAMS (&psx_boot_params)
+#else
 #define BOOT_PARAMS ((BootParams *)0x80010000)
+#endif
 
 #endif /* BOOT_H */

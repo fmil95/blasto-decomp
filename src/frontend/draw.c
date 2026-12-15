@@ -337,7 +337,7 @@ s32 func_800579DC(s32 a0, s16 a1)
 }
 s32 func_80057A40(void)
 {
-    func_800579DC(*(s32 *)0x1F800008, *(s16 *)0x1F800024);
+    func_800579DC(*(s32 *)SCRATCHPAD_ADDR(0x8), *(s16 *)SCRATCHPAD_ADDR(0x24));
     return 2;
 }
 s32 func_80057A70(s32 a0, s32 a1)
@@ -1019,7 +1019,7 @@ done:
 }
 s32 func_800592C4(void)
 {
-    script->result = (s16)func_80057934(*(s32 *)0x1F800008, *(s32 *)0x1F800024, *(s32 *)0x1F800040, *(s32 *)0x1F80005C);
+    script->result = (s16)func_80057934(*(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24), *(s32 *)SCRATCHPAD_ADDR(0x40), *(s32 *)SCRATCHPAD_ADDR(0x5C));
     return 2;
 }
 s32 func_80059310(void)
@@ -1055,55 +1055,55 @@ s32 func_80059310(void)
 }
 s32 func_80059400(void)
 {
-    func_80057544(*(s32 *)0x1F800008);
+    func_80057544(*(s32 *)SCRATCHPAD_ADDR(0x8));
     return 2;
 }
 s32 func_80059428(void)
 {
-    func_8005756C(*(s32 *)0x1F800008);
+    func_8005756C(*(s32 *)SCRATCHPAD_ADDR(0x8));
     return 2;
 }
 s32 func_80059450(void)
 {
-    script->result = (s16)func_80057448(*(s16 *)0x1F800008, *(s32 *)0x1F800024);
+    script->result = (s16)func_80057448(*(s16 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24));
     return 2;
 }
 s32 func_8005948C(void)
 {
-    script->result = (s16)func_80057518(*(s16 *)0x1F800008, *(s32 *)0x1F800024);
+    script->result = (s16)func_80057518(*(s16 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24));
     return 2;
 }
 s32 func_800594C8(void)
 {
     s32 a0;
 
-    a0 = func_8005764C(*(s32 *)0x1F800008);
+    a0 = func_8005764C(*(s32 *)SCRATCHPAD_ADDR(0x8));
     script->result = a0;
     if (a0 != 0)
     {
-        if (*(s32 *)0x1F80001C == 2)
+        if (*(s32 *)SCRATCHPAD_ADDR(0x1C) == 2)
         {
-            *(s16 *)*(s32 *)0x1F800020 = *(s32 *)a0;
+            *(s16 *)*(s32 *)SCRATCHPAD_ADDR(0x20) = *(s32 *)a0;
         }
         else
         {
-            *(s32 *)*(s32 *)0x1F800020 = *(s32 *)a0;
+            *(s32 *)*(s32 *)SCRATCHPAD_ADDR(0x20) = *(s32 *)a0;
         }
-        if (*(s32 *)0x1F800038 == 2)
+        if (*(s32 *)SCRATCHPAD_ADDR(0x38) == 2)
         {
-            *(s16 *)*(s32 *)0x1F80003C = *(s32 *)(a0 + 4);
-        }
-        else
-        {
-            *(s32 *)*(s32 *)0x1F80003C = *(s32 *)(a0 + 4);
-        }
-        if (*(s32 *)0x1F800054 == 2)
-        {
-            *(s16 *)*(s32 *)0x1F800058 = *(s32 *)(a0 + 8);
+            *(s16 *)*(s32 *)SCRATCHPAD_ADDR(0x3C) = *(s32 *)(a0 + 4);
         }
         else
         {
-            *(s32 *)*(s32 *)0x1F800058 = *(s32 *)(a0 + 8);
+            *(s32 *)*(s32 *)SCRATCHPAD_ADDR(0x3C) = *(s32 *)(a0 + 4);
+        }
+        if (*(s32 *)SCRATCHPAD_ADDR(0x54) == 2)
+        {
+            *(s16 *)*(s32 *)SCRATCHPAD_ADDR(0x58) = *(s32 *)(a0 + 8);
+        }
+        else
+        {
+            *(s32 *)*(s32 *)SCRATCHPAD_ADDR(0x58) = *(s32 *)(a0 + 8);
         }
     }
     return 2;
@@ -1112,30 +1112,30 @@ s32 func_800595B0(void)
 {
     s32 v[3];
 
-    v[0] = *(s32 *)0x1F800024;
-    v[1] = *(s32 *)0x1F800040;
-    v[2] = *(s32 *)0x1F80005C;
-    script->result = (s16)func_80057674(*(s32 *)0x1F800008, v);
+    v[0] = *(s32 *)SCRATCHPAD_ADDR(0x24);
+    v[1] = *(s32 *)SCRATCHPAD_ADDR(0x40);
+    v[2] = *(s32 *)SCRATCHPAD_ADDR(0x5C);
+    script->result = (s16)func_80057674(*(s32 *)SCRATCHPAD_ADDR(0x8), v);
     return 2;
 }
 s32 func_80059608(void)
 {
-    script->result = (s16)func_80057714(*(s32 *)0x1F800008, *(s32 *)0x1F800024);
+    script->result = (s16)func_80057714(*(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24));
     return 2;
 }
 s32 func_80059644(void)
 {
-    script->result = (s16)func_80057208(*(s32 *)0x1F800008, *(s32 *)0x1F800024);
+    script->result = (s16)func_80057208(*(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24));
     return 2;
 }
 s32 func_80059680(void)
 {
-    script->result = func_800576DC(*(s32 *)0x1F800008);
+    script->result = func_800576DC(*(s32 *)SCRATCHPAD_ADDR(0x8));
     return 2;
 }
 s32 func_800596AC(void)
 {
-    script->result = (s16)func_800577B0(*(s32 *)0x1F800008);
+    script->result = (s16)func_800577B0(*(s32 *)SCRATCHPAD_ADDR(0x8));
     return 2;
 }
 s32 func_800596E0(void)
@@ -1343,7 +1343,7 @@ s32 func_80059DBC(void)
     s32 mode;
     Sprite *s;
 
-    mode = *(s32 *)0x1F800008;
+    mode = *(s32 *)SCRATCHPAD_ADDR(0x8);
     if (*(s16 *)((u8 *)D_80083C04 + 0x4E2) < 0)
     {
         return 2;
@@ -1374,7 +1374,7 @@ s32 func_80059DBC(void)
 }
 s32 func_80059EEC(void)
 {
-    script->result = (s32)func_80059C98((char *)0x1F80000C);
+    script->result = (s32)func_80059C98((char *)SCRATCHPAD_ADDR(0xC));
     return 2;
 }
 s32 func_80059F14(void)
@@ -1416,7 +1416,7 @@ s32 func_80059F54(void)
 }
 s32 func_80059FE4(void)
 {
-    func_80059D54(*(s32 *)0x1F800008);
+    func_80059D54(*(s32 *)SCRATCHPAD_ADDR(0x8));
     return 2;
 }
 s32 func_8005A00C(void)
@@ -1783,7 +1783,7 @@ void func_8005AD48(s32 value, s32 max)
 }
 s32 func_8005AF00(void)
 {
-    func_8005AD48(*(s32 *)0x1F800008, *(s32 *)0x1F800024);
+    func_8005AD48(*(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24));
     return 2;
 }
 void func_8005AF30(s32 a0)
