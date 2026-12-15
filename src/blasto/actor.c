@@ -832,7 +832,360 @@ void func_80042174(Act *p)
     }
     p->update(p);
 }
+
+#ifdef NON_MATCHING
+/* Same logic; the shared camera tail sits after case 0 in the original and the register allocation
+ * differs. */
+typedef struct Foe
+{
+    /* 0x000 */ u8 pad0[0x1F4];
+    /* 0x1F4 */ s32 unk1F4;
+    /* 0x1F8 */ s32 unk1F8;
+    /* 0x1FC */ s32 unk1FC;
+    /* 0x200 */ u8 pad200[0x206 - 0x200];
+    /* 0x206 */ s16 unk206;
+    /* 0x208 */ u8 pad208[0x228 - 0x208];
+    /* 0x228 */ s32 unk228;
+    /* 0x22C */ u8 pad22C[0x23C - 0x22C];
+    /* 0x23C */ s16 unk23C;
+    /* 0x23E */ s16 unk23E;
+    /* 0x240 */ s16 unk240;
+    /* 0x242 */ u8 pad242[0x2F2 - 0x242];
+    /* 0x2F2 */ s16 unk2F2;
+    /* 0x2F4 */ u8 pad2F4[0x30A - 0x2F4];
+    /* 0x30A */ s16 unk30A;
+    /* 0x30C */ u8 pad30C[0x394 - 0x30C];
+    /* 0x394 */ s16 unk394;
+    /* 0x396 */ u8 pad396[0x39C - 0x396];
+    /* 0x39C */ s32 unk39C;
+    /* 0x3A0 */ s32 unk3A0;
+    /* 0x3A4 */ u8 pad3A4[0x470 - 0x3A4];
+    /* 0x470 */ s16 unk470;
+} Foe;
+
+typedef struct Cam
+{
+    /* 0x000 */ u8 pad0[0x2C];
+    /* 0x02C */ Foe *target;
+    /* 0x030 */ u8 pad30[0x54 - 0x30];
+    /* 0x054 */ Foe *unk54;
+    /* 0x058 */ u8 pad58[0x11C - 0x58];
+    /* 0x11C */ s32 unk11C;
+    /* 0x120 */ u8 pad120[0x168 - 0x120];
+    /* 0x168 */ s32 unk168;
+    /* 0x16C */ u8 pad16C[0x1E4 - 0x16C];
+    /* 0x1E4 */ VECTOR unk1E4;
+    /* 0x1F4 */ VECTOR unk1F4;
+    /* 0x204 */ u8 pad204[0x224 - 0x204];
+    /* 0x224 */ VECTOR unk224;
+    /* 0x234 */ u8 pad234[0x23C - 0x234];
+    /* 0x23C */ SVECTOR unk23C;
+    /* 0x244 */ u8 pad244[0x27C - 0x244];
+    /* 0x27C */ s32 unk27C;
+    /* 0x280 */ u8 pad280[0x380 - 0x280];
+    /* 0x380 */ s32 unk380;
+    /* 0x384 */ u8 pad384[0x388 - 0x384];
+    /* 0x388 */ s32 unk388;
+    /* 0x38C */ u8 pad38C[0x394 - 0x38C];
+    /* 0x394 */ s16 unk394;
+} Cam;
+
+typedef struct CamPad
+{
+    /* 0x000 */ u8 pad0[0x14];
+    /* 0x014 */ VECTOR unk14;
+    /* 0x024 */ u8 pad24[0x28 - 0x24];
+    /* 0x028 */ s32 unk28;
+    /* 0x02C */ u8 pad2C[0x34 - 0x2C];
+    /* 0x034 */ SVECTOR unk34;
+    /* 0x03C */ SVECTOR unk3C;
+    /* 0x044 */ u8 pad44[0x54 - 0x44];
+    /* 0x054 */ Foe *unk54;
+    /* 0x058 */ Foe *unk58;
+    /* 0x05C */ u8 pad5C[0x60 - 0x5C];
+    /* 0x060 */ s32 unk60;
+    /* 0x064 */ u8 pad64[0x78 - 0x64];
+    /* 0x078 */ s32 unk78;
+    /* 0x07C */ s32 unk7C;
+    /* 0x080 */ u8 pad80[0x90 - 0x80];
+    /* 0x090 */ s32 unk90;
+    /* 0x094 */ u8 pad94[0x484 - 0x94];
+    /* 0x484 */ s32 unk484;
+    /* 0x488 */ u8 pad488[0x4A4 - 0x488];
+    /* 0x4A4 */ s32 unk4A4;
+    /* 0x4A8 */ u8 pad4A8[0x4AC - 0x4A8];
+    /* 0x4AC */ s32 unk4AC;
+    /* 0x4B0 */ s32 unk4B0;
+    /* 0x4B4 */ s32 unk4B4;
+    /* 0x4B8 */ s32 unk4B8;
+    /* 0x4BC */ s32 unk4BC;
+    /* 0x4C0 */ s32 unk4C0;
+    /* 0x4C4 */ u8 pad4C4[0x4D8 - 0x4C4];
+    /* 0x4D8 */ s32 unk4D8;
+} CamPad;
+
+#define CAMPAD ((CamPad *)D_800CDC9C)
+
+extern VECTOR D_80034B6C;
+extern SVECTOR D_800CCD78;
+extern s32 D_800CCCC8;
+extern s32 D_800CCD80;
+extern s32 D_800CCD84;
+extern s16 D_800CDA76;
+extern VECTOR D_800CDFF8;
+extern s32 D_801F20A0;
+extern s32 D_801F44A0;
+extern s32 D_801F44A4;
+extern s32 D_801F4660;
+extern s32 D_801FB4F8;
+extern s32 D_801FB4FC;
+extern s32 D_801FB500;
+extern s32 D_801FB504;
+extern void func_80096514(CamPad *p);
+
+void func_80042288(Act *arg)
+{
+    Cam *c = (Cam *)arg;
+    MATRIX m;
+    VECTOR pos;
+    SVECTOR rot2;
+    SVECTOR rot;
+    s32 h;
+    s32 moved;
+    s32 v;
+    s32 sv;
+    s32 d;
+
+    pos = D_80034B6C;
+    memset((u8 *)&rot, 0, sizeof(SVECTOR));
+    rot.vx = 0;
+    rot.vz = -100;
+    rot.vy = -0x2BC000 / CAMPAD->unk28;
+    rot2 = rot;
+    rot = D_800CCD78;
+    h = func_8006F2F4(c->unk1F4.vx, c->unk1F4.vz);
+    if (h > 0xFFFFFE)
+    {
+        if (CAMPAD->unk90 == 4)
+        {
+            h = -0xFFFFFF;
+        }
+        else
+        {
+            h = 0xFFFFFF;
+        }
+    }
+    c->unk27C = h;
+    if (c->unk27C < c->unk1F4.vy)
+    {
+        if (!(c->unk380 & 0x80))
+        {
+            func_8006371C(c, 0x12, 0);
+        }
+        c->unk380 = (c->unk380 | 0x80) & ~0x8000;
+    }
+    else
+    {
+        if (!(c->unk380 & 0x8000))
+        {
+            func_8006371C(c, 0x1B, 0);
+        }
+        c->unk380 = (c->unk380 | 0x8000) & ~0x80;
+    }
+    if (c->unk394 != 0xB)
+    {
+        if (D_800BFDA4[0] > 0)
+        {
+            D_800BFDA4[0]--;
+        }
+        else
+        {
+            D_800D4168 = c->target->unk1F4;
+            D_800D4170 = c->target->unk1FC;
+        }
+        if (D_800BFDA4[1] > 0)
+        {
+            D_800BFDA4[1]--;
+        }
+        else
+        {
+            D_800D416C = c->target->unk1F8 - c->target->unk206;
+        }
+    }
+    D_801F44A0 = CAMPAD->unk4BC;
+    D_801F44A4 = CAMPAD->unk4BC / 2;
+    D_801F20A0 = 0;
+    D_801F4660 = CAMPAD->unk4C0;
+    D_801F20A4 = CAMPAD->unk4AC;
+    D_801F20A8 = CAMPAD->unk4B0;
+    if (c->unk394 == 9)
+    {
+        c->target = c->unk54;
+    }
+    else
+    {
+        c->target = CAMPAD->unk54;
+    }
+    switch (c->unk394)
+    {
+        case 0:
+            D_800CDD42 = D_800CDD5A = (D_800CCD34 + 0x400) & 0xFFF;
+            func_80041F44((u8 *)c);
+            break;
+        case 1:
+            sv = CAMPAD->unk4A4;
+            if (D_800BFDA4[1] == 0)
+            {
+                d = CAMPAD->unk54->unk228;
+                if (d > 0x32)
+                {
+                    CAMPAD->unk4A4 = sv - (d - 0x32) * 0x1B58 / 4096;
+                }
+            }
+            func_80041F44((u8 *)c);
+            D_800CDD44 = D_800CDD5C = 0;
+            CAMPAD->unk4A4 = sv;
+            break;
+        case 2:
+            D_800CDD42 = D_800CDD5A = (D_800CCD34 - 0x155) & 0xFFF;
+            func_80041F44((u8 *)c);
+            break;
+        case 3:
+            D_800CDD5A = D_800CDD42 = (D_800CDD42 + 0x22) & 0xFFF;
+            func_80041F44((u8 *)c);
+            break;
+        case 7:
+            D_800CDD42 = D_800CDD5A = (D_800CCD34 + D_801FB4FC) & 0xFFF;
+            D_800CDD44 = D_800CDD5C = D_801FB500 & 0xFFF;
+            D_801F20A8 = D_801FB504;
+            D_800CDD40 = D_801FB4F8 & 0xFFF;
+            D_800CDD58 = (D_800CDD40 + 0x136) & 0xFFF;
+            break;
+        case 4:
+            if (CAMPAD->unk90 != 5 && CAMPAD->unk78 == 0 && CAMPAD->unk7C == 0)
+            {
+                func_80096514(CAMPAD);
+            }
+            D_800CDD44 = D_800CDD5C = 0;
+            D_801F20A4 = -0x3E8;
+            break;
+        case 5:
+            D_800D416C = c->target->unk1F8 - (c->target->unk206 >> 1);
+            D_801F72F0 = CAMPAD->unk4B4;
+            D_801F8600 = CAMPAD->unk4B8;
+            D_800CDD5C = 0;
+            D_800CDD42 = D_800CDD5A = D_800CCD34;
+            D_800CDD40 = D_800CDD58 = (c->target->unk23C + CAMPAD->unk4A4) & 0xFFF;
+            D_800CDD44 = D_800CDD5C = c->target->unk240;
+            break;
+        case 6:
+            D_800CDD5A = D_800CDD42 = (D_800CDD42 + 0x22) & 0xFFF;
+            c->target->unk23E = c->unk388;
+            c->target->unk2F2 = 0;
+            c->target->unk30A = 0;
+            func_80041F44((u8 *)c);
+            break;
+        case 9:
+            if (c->unk54 == NULL)
+            {
+                c->target = CAMPAD->unk54;
+                CAMPAD->unk58->unk394 = 1;
+                return;
+            }
+            if (c->unk54->unk470 != 0)
+            {
+                if (c->target != CAMPAD->unk54)
+                {
+                    func_80060E0C();
+                }
+                return;
+            }
+            func_80041EC0(&CAMPAD->unk3C.vx, &CAMPAD->unk3C.vx, &c->unk54->unk23C,
+                          c->unk54->unk39C == 0 ? 0x1000 : 0x1000 / c->unk54->unk39C);
+            v = c->unk54->unk3A0 == 0 ? 0x1000 : 0x1000 / c->unk54->unk3A0;
+            func_80041DA0((s32 *)&CAMPAD->unk14, (s32 *)&CAMPAD->unk14, (s32 *)&c->unk54->unk1F4, v, v);
+            c->unk1F4.vx = c->unk54->unk1F4;
+            c->unk1F4.vy = c->unk54->unk1F8;
+            c->unk1F4.vz = c->unk54->unk1FC;
+            D_801F20A8 = CAMPAD->unk4B0;
+            return;
+        case 10:
+            D_801F20A4 = 0x6E;
+            D_800D416C -= 0x6E;
+            CAMPAD->unk54->unk23C = 0;
+            func_80041F44((u8 *)c);
+            break;
+        case 8:
+        case 11:
+            func_80041F44((u8 *)c);
+            break;
+    }
+    func_80041E30(&CAMPAD->unk34.vx, &CAMPAD->unk34.vx, &D_801F20A0, D_801F4660, D_801F4660);
+    func_80041EC0(&CAMPAD->unk3C.vx, &CAMPAD->unk3C.vx, &D_800CDD40, D_801F72F0);
+    func_80041EC0(&c->unk23C.vx, &c->unk23C.vx, &D_800CDD58, D_801F8600);
+    RotMatrixYXZ(&c->unk23C, &m);
+    TransMatrix(&m, &pos);
+    ApplyMatrix(&m, &CAMPAD->unk34, &c->unk224);
+    c->unk1F4.vx = D_800D4168;
+    c->unk1F4.vy = D_800D416C;
+    c->unk1F4.vz = D_800D4170;
+    func_8005B710(c, c->unk168, 0);
+    if (CAMPAD->unk4D8 != 0)
+    {
+        moved = 0;
+        if (D_800CCD08 != 0)
+        {
+            D_800CCD80 = 0;
+        }
+        if (D_800CDFF8.vx != D_800D4168 || D_800CDFF8.vy != D_800D416C || D_800CDFF8.vz != D_800D4170 ||
+            D_800CDA76 != (s16)D_800CDD42)
+        {
+            moved = 1;
+        }
+        if (D_800CCD80 != 0 && D_800CCD84 == 0 && c->unk11C == D_800CCD80 && moved == 0)
+        {
+            c->unk1F4 = c->unk1E4;
+        }
+        else
+        {
+            D_800CCD80 = D_800CCD84;
+            D_800CCD84 = c->unk11C;
+        }
+        D_800CDFF8 = *(VECTOR *)&D_800D4168;
+        D_800CDA76 = D_800CDD42;
+    }
+    if (c->unk1F4.vy <= c->unk27C + 0x12C && c->unk1F4.vy >= c->unk27C - 0x3E8)
+    {
+        D_801F44A0 = 0x800;
+        if (c->unk27C >= c->unk1F4.vy)
+        {
+            c->unk1F4.vy = c->unk27C - 0x4E2;
+        }
+        else
+        {
+            c->unk1F4.vy = c->unk27C + 0x12C;
+        }
+    }
+    func_80041DA0((s32 *)&CAMPAD->unk14, (s32 *)&CAMPAD->unk14, (s32 *)&c->unk1F4, D_801F44A0, D_801F44A4);
+    CAMPAD->unk484 = 1;
+    if (c->unk27C < c->unk1F4.vy)
+    {
+        CAMPAD->unk484 = 0;
+    }
+    if (CAMPAD->unk60 & 1)
+    {
+        CAMPAD->unk14.vy += D_800CCCC8 * D_801F44A4 / 4096;
+    }
+    else
+    {
+        v = D_800CCCC8 * D_801F44A4 / 4096;
+        D_800CCCC8 /= 2;
+        CAMPAD->unk14.vy -= v;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/actor", func_80042288);
+#endif
 
 s32 func_80042D9C(s16 *p)
 {
