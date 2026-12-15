@@ -3042,7 +3042,380 @@ s32 func_8005999C(s32 *a, s32 *b, s16 *m, s16 *out)
     return 1;
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation, stack layout and branch layout of the cell checks. */
+#include <inline_c.h>
+
+extern s32 D_800CDEF4;
+extern s32 D_800CDEF8;
+s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri);
+extern s32 D_800CDD38;
+extern s16 D_800BFE54[];
+extern s32 D_801F43A0[];
+extern s32 D_801F43A4;
+extern s32 D_801F43A8;
+extern s32 D_801F43AC;
+extern s32 D_801F43B0;
+extern s32 D_801F43B4;
+extern s32 D_801F43B8;
+extern s32 D_801F43BC;
+extern u8 *D_800CCF98;
+extern s32 D_800CDC24;
+extern s32 D_800CDC28;
+extern s32 D_800CDD64;
+extern s32 D_800CDD7C;
+extern s32 D_800CDD84;
+extern s32 D_800CDE04;
+extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
+extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
+
+#define RCS(t, off)    (*(t *)(0x1F800000 + (off)))
+#define RCG(g, t, off) (*(t *)((u8 *)(g) + (off)))
+#define RCDIM(g, i)    (RCG(g, s32 *, 0x20)[i])
+
+Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check)
+{
+    VECTOR base;
+    u8 *bestTri;
+    u8 *bestGrid;
+    u8 *bestCell;
+    s32 key;
+    u8 *mesh;
+    u8 *tri;
+    u8 *cell;
+    u8 *g;
+    s32 cx;
+    s32 cz;
+    s32 cx2;
+    s32 cz2;
+    s32 grids;
+    s32 outside;
+    s32 cells;
+    s32 k;
+    s32 mask;
+    s32 pass;
+    s32 n;
+    s32 i;
+    s32 stride;
+    s32 lo;
+    s32 hi;
+    s32 fl;
+    s32 skip;
+    s32 r;
+    s32 dist;
+
+    bestCell = NULL;
+    bestGrid = NULL;
+    key = 0;
+    bestTri = NULL;
+    outside = 0;
+    D_801F43B8 = check;
+    D_801F43BC = 0x3FFFFFFF;
+    if (D_800CDD38 != 0 && func_8006CA64(D_800CDC24, D_800CDC28, (Tree *)D_800CDE04) == NULL)
+    {
+        D_800CDD38 = 0;
+    }
+    grids = 0;
+    D_800CDD84 = 0x40;
+    for (g = (u8 *)D_800CDC6C; g != NULL; g = RCG(g, u8 *, 0x14))
+    {
+        pos->vx += RCG(g, s32, 0x68);
+        pos->vy += RCG(g, s32, 0x6C);
+        pos->vz += RCG(g, s32, 0x70);
+        if (RCG(g, s32, 0x84) != 1 || RCG(g, s32, 0x88) == 0)
+        {
+            goto next;
+        }
+        cx = (pos->vx - RCDIM(g, 3)) / RCDIM(g, 6);
+        cz = (pos->vz - RCDIM(g, 5)) / RCDIM(g, 8);
+        cx2 = (pos->vx + dir->vx - RCDIM(g, 3)) / RCDIM(g, 6);
+        cz2 = (pos->vz + dir->vz - RCDIM(g, 5)) / RCDIM(g, 8);
+        grids++;
+        if (RCDIM(g, 3) >= pos->vx || pos->vx >= RCDIM(g, 3) + RCDIM(g, 0) * RCDIM(g, 6) || RCDIM(g, 5) >= pos->vz ||
+            pos->vz >= RCDIM(g, 5) + RCDIM(g, 2) * RCDIM(g, 8))
+        {
+            outside++;
+            goto next;
+        }
+        cells = 1;
+        if (func_8006CA64(cx, cz, (Tree *)g) != func_8006CA64(cx2, cz2, (Tree *)g))
+        {
+            cells = 2;
+        }
+        for (k = 0; k < cells; k++)
+        {
+            if (k == 0)
+            {
+                RCS(s32, 0x10) = (pos->vx - RCDIM(g, 3)) % RCDIM(g, 6);
+                RCS(s32, 0x14) = pos->vy;
+                RCS(s32, 0x18) = (pos->vz - RCDIM(g, 5)) % RCDIM(g, 8);
+                cell = func_8006CA64(cx, cz, (Tree *)g);
+            }
+            else
+            {
+                RCS(s32, 0x10) = (pos->vx - RCDIM(g, 3)) % RCDIM(g, 6) + (cx - cx2) * RCDIM(g, 6);
+                RCS(s32, 0x14) = pos->vy;
+                RCS(s32, 0x18) = (pos->vz - RCDIM(g, 5)) % RCDIM(g, 8) + (cz - cz2) * RCDIM(g, 8);
+                cx = cx2;
+                cz = cz2;
+                cell = func_8006CA64(cx, cz, (Tree *)g);
+            }
+            if (RCG(g, u8 *, 0x34)[(cz * RCDIM(g, 0) + cx) * 12 + 4] < 0x61)
+            {
+                D_800CDD84 = 0;
+                continue;
+            }
+            if (cell == NULL || *(s16 *)(cell + 0x24) != cx || *(s16 *)(cell + 0x28) != cz ||
+                RCG(g, u8 *, 0x24)[(cz * RCDIM(g, 0) + cx) * 4 + 3] != 4 || *(u8 **)cell == NULL)
+            {
+                continue;
+            }
+            D_800CDD84 = 0;
+            mesh = *(u8 **)cell + 0x60;
+            switch (kind)
+            {
+                case 1:
+                case 32:
+                default:
+                    mask = 3;
+                    break;
+                case 4:
+                case 8:
+                    mask = 1;
+                    break;
+                case 3:
+                case 16:
+                    mask = 2;
+                    break;
+            }
+            RCS(s16, 0x30) = RCS(s32, 0x10);
+            RCS(s16, 0x32) = RCS(s32, 0x14);
+            RCS(s16, 0x34) = RCS(s32, 0x18);
+            RCS(s16, 0x36) = RCS(s32, 0x10) + dir->vx;
+            RCS(s16, 0x38) = RCS(s32, 0x14) + dir->vy;
+            RCS(s16, 0x3A) = RCS(s32, 0x18) + dir->vz;
+            gte_SetLightMatrix((MATRIX *)0x1F800030);
+            if (D_800CDD38 == 0)
+            {
+                tri = mesh;
+                D_800CDEF4 = (RCDIM(g, 3) + cx * RCDIM(g, 6) + 0x100000) & 0x3FFF;
+                D_800CDEF8 = (RCDIM(g, 5) + cz * RCDIM(g, 8) + 0x100000) & 0x3FFF;
+                pass = 0;
+            }
+            else
+            {
+                tri = (u8 *)D_800CDD38;
+                pass = -1;
+                D_800CDEF4 = (RCDIM(g, 3) + D_800CDC24 * RCDIM(D_800CDE04, 6) + 0x100000) & 0x3FFF;
+                D_800CDEF8 = (RCDIM(g, 5) + D_800CDC28 * RCDIM(D_800CDE04, 8) + 0x100000) & 0x3FFF;
+            }
+            D_800CDD38 = 0;
+            if (dir->vy < 0)
+            {
+                lo = RCS(s32, 0x14) + dir->vy - 0xA8C;
+                hi = RCS(s32, 0x14) + 0xA8C;
+            }
+            else
+            {
+                lo = RCS(s32, 0x14) - 0xA8C;
+                hi = RCS(s32, 0x14) + dir->vy + 0xA8C;
+            }
+            for (; pass < 8; pass++)
+            {
+                if (pass >= 0)
+                {
+                    stride = D_800BFE54[pass];
+                    if (pass & 1)
+                    {
+                        if ((pass >> 1) == 1)
+                        {
+                            n = *(s16 *)(cell + 0xE);
+                        }
+                        else if ((pass >> 1) == 3)
+                        {
+                            n = *(s16 *)(cell + 0x10);
+                        }
+                        else if ((pass >> 1) == 17)
+                        {
+                            n = *(s16 *)(cell + 0x12);
+                        }
+                        else
+                        {
+                            n = 0;
+                        }
+                    }
+                    else
+                    {
+                        if ((pass >> 1) == 1)
+                        {
+                            n = *(s16 *)(cell + 0x8);
+                        }
+                        else if ((pass >> 1) == 3)
+                        {
+                            n = *(s16 *)(cell + 0xA);
+                        }
+                        else if ((pass >> 1) == 17)
+                        {
+                            n = *(s16 *)(cell + 0xC);
+                        }
+                        else
+                        {
+                            n = 0;
+                        }
+                    }
+                }
+                else
+                {
+                    n = 1;
+                    stride = 0;
+                }
+                for (i = 0; i < n - 8; i += 8)
+                {
+                    if (*(s16 *)(tri + stride * 8 + 0xA) >= lo)
+                    {
+                        break;
+                    }
+                    tri += stride * 8;
+                }
+                for (; i < n; i++, tri += stride)
+                {
+                    if (hi < *(s16 *)(tri + 0xA))
+                    {
+                        tri += (n - i) * stride;
+                        break;
+                    }
+                    gte_ldv0(tri);
+                    gte_llv0();
+                    if (!(*(s16 *)(tri + 6) & mask))
+                    {
+                        continue;
+                    }
+                    gte_stsv((SVECTOR *)0x1F800000);
+                    if ((s16)(RCS(s16, 0x02) -= *(u16 *)(tri + 6)) < 0 ||
+                        (s16)(RCS(s16, 0x00) -= *(u16 *)(tri + 6)) > 0)
+                    {
+                        skip = (*(u16 *)(tri + 0x1E) & 0xF0) >> 4;
+                        i += skip;
+                        tri += skip * stride * 0x2C;
+                        continue;
+                    }
+                    if (func_8005A940((s32 *)dir, (s32 *)0x1F800020, (s16 *)0x1F800000, (s16 *)tri) == 0)
+                    {
+                        continue;
+                    }
+                    fl = *(u16 *)(tri + 0xE);
+                    if (!(fl & 0x100) && (fl & 0xF) != 0xE && !(kind == 1 && (fl & 0x10)))
+                    {
+                        if ((fl & 0xF) == 5)
+                        {
+                            RCS(s16, 0x38) = RCS(s32, 0x24);
+                            D_800CDD7C = (s16)RCS(s32, 0x24) - RCS(s32, 0x14);
+                        }
+                        else
+                        {
+                            RCS(s16, 0x36) = RCS(s32, 0x20);
+                            dir->vx = (s16)RCS(s32, 0x20) - RCS(s32, 0x10);
+                            RCS(s16, 0x38) = RCS(s32, 0x24);
+                            dir->vy = (s16)RCS(s32, 0x24) - RCS(s32, 0x14);
+                            RCS(s16, 0x3A) = RCS(s32, 0x28);
+                            dir->vz = (s16)RCS(s32, 0x28) - RCS(s32, 0x18);
+                            gte_SetLightMatrix((MATRIX *)0x1F800030);
+                            D_800CDC24 = cx;
+                            D_800CDC28 = cz;
+                            D_800CDE04 = (s32)g;
+                            D_800CCF98 = g;
+                            key = (cx << 16) + (cz << 24) + (s32)tri - *(s32 *)cell;
+                        }
+                    }
+                    if (D_800CDD64 == 0)
+                    {
+                        continue;
+                    }
+                    fl = *(u16 *)(tri + 0xE);
+                    if ((fl & 0x100) && kind == 1)
+                    {
+                        continue;
+                    }
+                    if (((s16)fl >> 10) == 0)
+                    {
+                        continue;
+                    }
+                    r = func_80080D58((s16)fl >> 10, *(u8 *)(tri + 0x16), NULL, 0);
+                    if (r == 0)
+                    {
+                        continue;
+                    }
+                    dist = RCS(s16, 0x00);
+                    if (dist < 0)
+                    {
+                        dist = -dist;
+                    }
+                    if (dist < D_801F43BC)
+                    {
+                        bestTri = tri;
+                        bestCell = cell;
+                        bestGrid = g;
+                        D_801F43B4 = r;
+                        D_801F43BC = dist;
+                        D_801F43A0[0] = *(u16 *)(tri + 0x16) >> 8;
+                    }
+                }
+                if (pass == -1)
+                {
+                    if (key != 0)
+                    {
+                        k = cells;
+                        pass = 40;
+                    }
+                    else
+                    {
+                        tri = mesh;
+                        D_800CDEF4 = (RCDIM(g, 3) + cx * RCDIM(g, 6) + 0x100000) & 0x3FFF;
+                        D_800CDEF8 = (RCDIM(g, 5) + cz * RCDIM(g, 8) + 0x100000) & 0x3FFF;
+                    }
+                }
+            }
+        }
+next:
+        pos->vx -= RCG(g, s32, 0x68);
+        pos->vy -= RCG(g, s32, 0x6C);
+        pos->vz -= RCG(g, s32, 0x70);
+    }
+    if (grids == outside)
+    {
+        D_800CDD84 = 0;
+    }
+    if (D_801F43BC < 0x3FFFFFFF)
+    {
+        if (key != 0)
+        {
+            D_801F43A4 = pos->vx + dir->vx;
+            D_801F43A8 = pos->vy + dir->vy;
+            D_801F43AC = pos->vz + dir->vz;
+        }
+        else
+        {
+            base.vx =
+                ((RCDIM(bestGrid, 3) + *(s16 *)(bestCell + 0x24) * RCDIM(bestGrid, 6) + 0x100000) & ~0x3FFF) - 0x100000;
+            base.vy = RCG(bestGrid, s32, 0x6C);
+            base.vz =
+                ((RCDIM(bestGrid, 5) + *(s16 *)(bestCell + 0x28) * RCDIM(bestGrid, 8) + 0x100000) & ~0x3FFF) - 0x100000;
+            D_801F43A4 = base.vx + (*(s16 *)(bestTri + 0x8) + *(s16 *)(bestTri + 0x10) + *(s16 *)(bestTri + 0x18)) / 3;
+            D_801F43A8 = base.vy + (*(s16 *)(bestTri + 0xA) + *(s16 *)(bestTri + 0x12) + *(s16 *)(bestTri + 0x1A)) / 3;
+            D_801F43AC = base.vz + (*(s16 *)(bestTri + 0xC) + *(s16 *)(bestTri + 0x14) + *(s16 *)(bestTri + 0x1C)) / 3;
+        }
+        D_801F43B0 = D_800CCFA0;
+        if (check != 0)
+        {
+            func_80062540(D_801F43B4, D_800CCFA0, kind, D_801F43A0, 5);
+        }
+    }
+    return (Face *)key;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80059A3C);
+#endif
+
 s32 D_800CDEF4;
 s32 D_800CDEF8;
 
