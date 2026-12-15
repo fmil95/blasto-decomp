@@ -5376,7 +5376,668 @@ void func_8008E118(u8 *o)
     }
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation, stack layout and branch layout (shared case tails are
+ * not merged). */
+/* Effect definition table entry (0x28 bytes), indexed by effect type. */
+typedef struct FxType
+{
+    s16 unk0;
+    s16 len;
+    u8 pad4[2];
+    u8 snd2;
+    u8 up;
+    s32 bank;
+    u16 sflags;
+    u8 padE[6];
+    s16 life;
+    u8 pad16[2];
+    s32 kind;
+    void *script;
+    s32 flags;
+    u8 pad24[4];
+} FxType;
+
+/* Per-model body record (0x64 bytes) with its sound reference range. */
+typedef struct FxBody
+{
+    u8 pad0[0x30];
+    u32 nsnd;
+    u8 pad34[4];
+    u32 sndbase;
+    u8 pad3C[0x64 - 0x3C];
+} FxBody;
+
+typedef struct FxSnd
+{
+    s16 id;
+    s16 flags;
+} FxSnd;
+
+extern u8 D_800C42AC[];
+extern u8 D_800C1CD8[];
+extern s32 D_800CDC88;
+extern s32 D_800CD5C0;
+extern s32 D_800CD5C4;
+extern s32 D_800CD5C8[];
+extern s16 D_800CD524;
+extern void func_8004FD0C(u8 *o, MATRIX *m, s32 a);
+extern s32 func_8007BE5C(u8 *o);
+extern s32 func_8007C678(u8 *o);
+extern s32 func_80059A3C(s32 *a, s32 *b, s32 c, s32 d);
+extern s32 func_8005B46C(s32 *a, s32 *b, s32 c, s32 d);
+extern void func_80059824(u8 *o, s32 a);
+extern void func_8006371C(s32 a, s32 b, s32 c);
+extern s32 func_80077904(void);
+extern void func_8009A178(void);
+extern u8 *func_8003EDE4(s32 a, s32 b);
+extern u8 *func_8003CB50(u8 *a, s32 b, s32 c, s32 d);
+extern u8 *func_8008DC60(s32 *a, VECTOR *out, s32 id, s32 off);
+
+#define FX(i)     (&((FxType *)D_800C42AC)[i])
+#define FXBODY(o) (&((FxBody *)D_800C1CD8)[*(s32 *)((o) + 0x2C8)])
+#define FXSND(o)                                                                                                       \
+    ((s32)(FXBODY(o)->nsnd >> 27) > 0 ? &((FxSnd *)D_801F28E0)[FXBODY(o)->sndbase & 0x7FF] : (FxSnd *)&D_800CDC88)
+#define PLAYER                   (*(u8 **)(D_800CDC9C + 0x54))
+#define FRAME                    (*(s32 *)(D_800CDC9C + 0x60))
+#define OS16(o, x)               (*(s16 *)((o) + (x)))
+#define OS32(o, x)               (*(s32 *)((o) + (x)))
+#define LIGHT(who, tbl, r, g, b) func_80062E50(func_80062D60((s32)(who), tbl, D_800CD554, 0), 3, r, g, b)
+
+/* Spawn an effect object of the type in the low byte of w, attached to src or at pos. */
+s32 func_8008E160(u8 *src, s32 w, s32 c, void *pos)
+{
+    SVECTOR off;
+    SVECTOR rot;
+    MATRIX m;
+    long flag;
+    s16 ang[2];
+    s32 from[3];
+    s32 dir[3];
+    s32 col[3];
+    s32 type;
+    s32 lo;
+    s32 hi;
+    s32 shift;
+    s32 under;
+    s32 range;
+    s32 snd;
+    s32 bank;
+    s32 e;
+    s32 add;
+    u8 *who;
+    u8 *o;
+    u8 *t;
+    FxType *d;
+
+    add = 0;
+    type = w & 0xFF;
+    lo = (w >> 8) & 0xFF;
+    hi = (w >> 16) & 0xFF;
+    shift = 0;
+    if ((u32)(type - 1) >= 31)
+    {
+        return 0;
+    }
+    d = FX(type);
+    o = func_8003F728(0, (void *)d->kind);
+    if (o == NULL)
+    {
+        return 0;
+    }
+    OS32(o, 0xC8) |= 0x1000;
+    if (src == NULL)
+    {
+        OS32(o, 0x224) = ((s16 *)pos)[0];
+        OS32(o, 0x228) = ((s16 *)pos)[1];
+        OS32(o, 0x22C) = ((s16 *)pos)[2];
+    }
+    else
+    {
+        func_8004FD0C(src, &m, (d->flags & 0x20) ? c : OS32(src, 0x358));
+        PushMatrix();
+        SetTransMatrix(&m);
+        SetRotMatrix(&m);
+        if (pos != NULL)
+        {
+            RotTrans((SVECTOR *)pos, (VECTOR *)(o + 0x1F4), &flag);
+        }
+        else
+        {
+            off.vz = 0;
+            off.vx = 0;
+            off.vy = d->up;
+            RotTrans(&off, (VECTOR *)(o + 0x1F4), &flag);
+        }
+        if (d->flags & 0x80)
+        {
+            rot.vx = 0;
+            rot.vy = 0;
+            rot.vz = d->len;
+        }
+        else
+        {
+            rot.vx = 0;
+            rot.vz = 0;
+            rot.vy = d->len;
+        }
+        RotTrans(&rot, (VECTOR *)(o + 0x224), &flag);
+        OS32(o, 0x224) -= m.t[0];
+        OS32(o, 0x228) -= m.t[1];
+        OS32(o, 0x22C) -= m.t[2];
+        if ((d->flags & 1) && (src != PLAYER || !(D_800CDE80 & 4)))
+        {
+            if (lo != 0 && type == 1)
+            {
+                add = 15000;
+            }
+            *(u8 **)(o + 0x54) = func_8008DC60((s32 *)(o + 0x1F4), (VECTOR *)(o + 0x224), w, add);
+        }
+        else if (d->flags & 0x40)
+        {
+            *(u8 **)(o + 0x54) =
+                func_8008DED0((s32 *)(o + 0x1F4), (s32 *)(o + 0x224), d->len, (d->flags & 0x20) ? 1 : 0x4802, 0);
+        }
+        if (d->flags & 0x20)
+        {
+            if ((src != NULL && (OS32(src, 0xC8) & 0x40)) || (OS32(PLAYER, 0xC8) & 0x8000))
+            {
+                func_80062E50(func_80062D60((s32)o, D_800CD5C8, D_800CD554, 0), 1, 0);
+                PopMatrix();
+                return (s32)o;
+            }
+            range = func_8007BE5C(src);
+            if (range == 0)
+            {
+                range = 100;
+            }
+            if (src != NULL)
+            {
+                if (OS16(src, 0x47E) == 0)
+                {
+                    e = (OS32(src, 0xC8) & 0xC) / 4;
+                    if (e < 3)
+                    {
+                        OS32(src, 0xC8) = (OS32(src, 0xC8) & ~0xC) | ((e + 1) * 4);
+                        rot.vx = rand() % ((range * 0x1180) >> 12) - ((range * 0x1180) >> 13);
+                        rot.vy = rand() % ((range * 0x5DC0) >> 12) - ((range * 0x5DC0) >> 13);
+                    }
+                    else
+                    {
+                        rot.vx = rand() % ((range * 0x1180) >> 12) - ((range * 0x1180) >> 13);
+                        rot.vy = rand() % ((range * 0x3480) >> 12) - ((range * 0x3480) >> 13);
+                    }
+                    rot.vz = 0;
+                }
+                else
+                {
+                    OS32(src, 0xC8) &= ~0xC;
+                    rot.vx = rand() % ((range * 0x1180) >> 12) - ((range * 0x1180) >> 13);
+                    rot.vy = rand() % ((range * 0x1180) >> 12) - ((range * 0x1180) >> 13);
+                    rot.vz = 0;
+                }
+            }
+            RotMatrix(&rot, &m);
+            rot.vx = OS32(o, 0x224);
+            rot.vy = OS32(o, 0x228);
+            m.t[2] = 0;
+            m.t[1] = 0;
+            m.t[0] = 0;
+            rot.vz = OS32(o, 0x22C);
+            SetRotMatrix(&m);
+            SetTransMatrix(&m);
+            RotTrans(&rot, (VECTOR *)(o + 0x224), &flag);
+        }
+        PopMatrix();
+        if (d->kind != 0 || (d->flags & 0x100))
+        {
+            func_8008684C((s32 *)(o + 0x224), &ang[0], &ang[1]);
+            OS16(o, 0x23C) = ang[0];
+            if (OS32(o, 0x228) > 0)
+            {
+                OS16(o, 0x23C) = -ang[0];
+            }
+            OS16(o, 0x240) = 0;
+            OS16(o, 0x23E) = ang[1];
+        }
+    }
+    OS16(o, 0x208) = 0x50;
+    OS16(o, 0x204) = 0x50;
+    OS16(o, 0x206) = 0x50;
+    OS32(o, 0x110) = (d->flags & 0x20) ? 8 : 4;
+    OS16(o, 0x3E4) = 0;
+    if (!(d->flags & 0x20) || src == NULL || (e = func_8007C678(src)) == 0)
+    {
+        e = d->life;
+    }
+    OS16(o, 0x3E6) = e;
+    if (src != NULL)
+    {
+        if (src == PLAYER)
+        {
+            from[0] = OS32(src, 0x1F4);
+            from[1] = OS32(o, 0x1F8);
+            from[2] = OS32(src, 0x1FC);
+            dir[0] = OS32(o, 0x1F4) - from[0];
+            dir[1] = OS32(o, 0x1F8) - from[1];
+            dir[2] = OS32(o, 0x1FC) - from[2];
+        }
+        else
+        {
+            from[0] = OS32(o, 0x1F4) - (OS32(o, 0x224) >> 3);
+            from[1] = OS32(o, 0x1F8) - (OS32(o, 0x228) >> 3);
+            from[2] = OS32(o, 0x1FC) - (OS32(o, 0x22C) >> 3);
+            dir[0] = OS32(PLAYER, 0x1F4) - OS32(o, 0x1F4);
+            if (OS16(PLAYER, 0x20E) == 0)
+            {
+                dir[1] =
+                    OS32(PLAYER, 0x1F8) - ((OS16(PLAYER, 0x206) >> 1) + (OS16(PLAYER, 0x206) >> 2)) - OS32(o, 0x1F8);
+            }
+            else
+            {
+                dir[1] = OS32(PLAYER, 0x1F8) - OS32(o, 0x1F8);
+            }
+            dir[2] = OS32(PLAYER, 0x1FC) - OS32(o, 0x1FC);
+        }
+        if (func_80059A3C(from, dir, 1, 1) != 0)
+        {
+            OS32(o, 0x39C) = 1;
+        }
+        else
+        {
+            func_80059824(o, *(s32 *)(D_800CDC9C + 0x48));
+            if (func_8005B46C(from, dir, 1, 1) != 0)
+            {
+                OS32(o, 0x39C) = 1;
+            }
+        }
+    }
+    under = 0;
+    if (d->flags & 0x400)
+    {
+        under = OS32(PLAYER, 0x27C) < OS32(o, 0x1F8);
+    }
+    if (under)
+    {
+        D_800CD51C = -3;
+        D_800CD51E = -3;
+    }
+    switch (type)
+    {
+        case 2:
+            if ((D_800CD5C4++ & 7) == 0)
+            {
+                func_80083C44(1, (s32 *)(o + 0x1F4), 0x10, 0);
+                func_80083C44(9, (s32 *)(o + 0x1F4), 8, 0);
+            }
+            t = D_800C429C + (lo + hi) * 4;
+            LIGHT(PLAYER, D_800CD5D0, t[0], t[1], t[2]);
+        case 1:
+            if (type == 1)
+            {
+                func_80087C40(func_8008B8EC(5, (s32 *)(o + 0x1F4), 0, 0x1E, lo, hi), &col[0], &col[1], &col[2]);
+                LIGHT(PLAYER, D_800CD5D0, col[0], col[1], col[2]);
+            }
+            if ((lo != 0 || hi != 0) && type == 1)
+            {
+                OS16(o, 0x39A) = 1;
+            }
+            OS32(o, 0x3A0) = (type == 2) ? 15 : 20;
+            OS16(o, 0x3E6) += d->life * (lo + hi);
+            func_8007514C(0x31306C62, hi + 0x1C, (s16)(func_800752C4(0x31306C62, hi + 0x1C, -1) - lo * 3), 0, 2);
+            func_80073464(0x31306C62, hi + 0x1C,
+                          ((s16)func_80074638(0x31306C62, hi + 0x1C, -1) * (lo * 10 + 0x5A) * 0x280) >> 16, -2);
+            func_8008E118(o);
+            func_8009A178();
+            break;
+        case 7:
+            if (under)
+            {
+                OS16(o, 0x484) = 1;
+                func_800844E4(func_80083C44(8, (s32 *)(o + 0x1F4), 0xC, 0), 0xAA, 0xAA, 0xAA);
+            }
+            else
+            {
+                func_8008E060(o, lo * 0x62, 4, 0xF);
+                func_80087CB0(OS32(o, 0x3F0), 0x8C, 0x64, 0);
+                OS32(o, 0x228) -= 0xC8;
+                LIGHT(PLAYER, D_800CD5D0, 0x8C, 0x64, 0);
+            }
+            break;
+        case 5:
+            if (!under)
+            {
+                func_8008E060(o, lo * 0x222, 0, 0);
+            }
+            break;
+        case 30:
+            if (!under)
+            {
+                func_8008E060(o, lo * 0x52, 2, 0x12);
+                OS32(o, 0x228) -= 0xFA;
+                LIGHT(PLAYER, D_800CD5D0, 0xB4, 0xB4, 0);
+            }
+            break;
+        case 31:
+            if (!under)
+            {
+                func_8008E060(o, lo * 0x52, 7, 0x12);
+                func_80087CB0(OS32(o, 0x3F0), 0x96, 0x96, 0xFA);
+                OS32(o, 0x228) -= 0xFA;
+                LIGHT(PLAYER, D_800CD5D0, 0, 0, 0xB4);
+            }
+            break;
+        case 22:
+            OS32(o, 0x3A4) = 1;
+            break;
+        case 25:
+            func_8008E060(o, (rand() & 3) | 0x148, 2, 0x12);
+            OS32(o, 0x228) = OS32(o, 0x228) - 0x46 - (rand() & 0x7F);
+            break;
+        case 26:
+            func_8008E060(o, (rand() & 3) | 0x148, 7, 0x12);
+            func_80087CB0(OS32(o, 0x3F0), 0x64, 0x64, 0xFF);
+            OS32(o, 0x228) = OS32(o, 0x228) - 0x46 - (rand() & 0x7F);
+            break;
+        case 24:
+            OS32(o, 0x228) -= 0xFA;
+            break;
+        case 3:
+            if (!under)
+            {
+                e = func_8008810C(0xB, (s32 *)(o + 0x1F4), 0);
+                OS32(o, 0x3F0) = e;
+                func_80087A90(e, 0x14);
+                if (D_800CD5C0 >= FRAME - 4 && ++D_800CD5C4 < 6)
+                {
+                    OS16(o, 0x398) = 1;
+                }
+                else
+                {
+                    func_80083C44(0xE, (s32 *)(o + 0x1F4), 2, 0);
+                    D_800CD5C4 = 0;
+                }
+                LIGHT(PLAYER, D_800CD5D8, 0x96, 0x64, 0);
+            }
+            D_800CD5C0 = FRAME;
+            break;
+        case 6:
+        case 28:
+            func_80083C44(0x10, (s32 *)(o + 0x1F4), 4, 0);
+            LIGHT(src, D_800CD5D8, 0x32, 0x32, 0xE6);
+            break;
+        case 8:
+            e = func_8008810C(4, (s32 *)(o + 0x1F4), 0);
+            OS32(o, 0x3F0) = e;
+            func_80087A90(e, 0x1E);
+            break;
+        case 4:
+            LIGHT(PLAYER, D_800CD5D0, 0x96, 0x50, 0);
+            *(s32 *)(o + 0x54) = D_801F4858[0];
+            *(s32 *)(o + 0x58) = D_801F4858[1];
+            if (D_801F4858[1] == 0 || (*(s32 *)(o + 0x5C) = D_801F4858[2]) == 0)
+            {
+                OS32(PLAYER, 0xC8) |= 0x200;
+            }
+            func_8008B460();
+            break;
+        case 29:
+            OS32(PLAYER, 0xC8) |= 0x200;
+            break;
+        case 27:
+            if (OS16(src, 0x3E6) == 0x2A0)
+            {
+                func_8006371C((s32)PLAYER, 0x24, 0);
+            }
+            *(u8 **)(o + 0x54) = PLAYER;
+            LIGHT(src, D_800CD5D0, 0x96, 0x50, 0);
+            break;
+        case 14:
+            shift = 1;
+        case 13:
+        case 16:
+        case 17:
+            e = func_8008810C(2, (s32 *)(o + 0x1F4), 0) << 8;
+            e |= func_8008810C(0x16, (s32 *)(o + 0x1F4), 0);
+            OS32(o, 0x3F0) = e;
+            func_80087A90((u32)(e << 16) >> 24, 10 >> shift);
+            func_80087A90(o[0x3F0], 20 >> shift);
+            func_80087584(o[0x3F0], 0);
+            if (!(w & ~0xFF))
+            {
+                w |= 0x965A0000;
+            }
+            break;
+        case 9:
+            OS16(o, 0x258) = 0x2000;
+            OS16(o, 0x256) = 0x2000;
+            OS16(o, 0x254) = 0x2000;
+            t = *(u8 **)(D_800CDC9C + 0x58);
+            if (OS32(t, 0x1F8) >= OS32(t, 0x27C))
+            {
+                func_80062D60((s32)PLAYER, D_800CD574, D_800CD554, 0);
+                func_80083C44(0, (s32 *)(o + 0x1F4), 8, 0);
+            }
+            OS32(o, 0x3A0) = 0x3C;
+            break;
+        case 10:
+            if (!(w & ~0xFF))
+            {
+                w |= 0x829600;
+            }
+            e = func_8008810C(7, (s32 *)(o + 0x1F4), 0);
+            OS32(o, 0x3F0) = e;
+            if (e != 0)
+            {
+                func_80087A90(e, 0x23);
+                func_80087CB0(OS32(o, 0x3F0), 0, 0, (w >> 8) & 0xFF);
+            }
+            OS32(o, 0x3F0) |= func_8008810C(6, (s32 *)(o + 0x1F4), 0) << 8;
+            if ((OS32(o, 0x3F0) >> 8) & 0xFF)
+            {
+                func_80087A90((OS32(o, 0x3F0) >> 8) & 0xFF, 0x1E);
+                func_80087CB0(o[0x3F1], 0x64, (w >> 16) & 0xFF, 0);
+            }
+            break;
+        case 15:
+            if (OS32(o, 0x39C) == 0)
+            {
+                OS32(o, 0x3A0) = 0x23;
+                OS32(o, 0x3A4) = func_80083C44(1, (s32 *)(o + 0x1F4), 0x1E, 0);
+                e = func_8008810C(0xB, (s32 *)(o + 0x1F4), 0) << 8;
+                e |= func_8008810C(0x16, (s32 *)(o + 0x1F4), 0);
+                OS32(o, 0x3F0) = e;
+                func_80087A90((u32)(e << 16) >> 24, 10);
+                func_80087A90(o[0x3F0], 20);
+                col[0] = (u32)w >> 24;
+                col[1] = (w >> 16) & 0xFF;
+                col[2] = (w >> 8) & 0xFF;
+                func_80087CB0(o[0x3F0], col[0], col[1], col[2]);
+                func_80087CB0(o[0x3F1], col[0] >> 1, col[1] >> 1, col[2] >> 1);
+                func_800844E4((s16)OS32(o, 0x3A4), col[2] + (col[2] >> 1), col[1] + (col[1] >> 1),
+                              col[0] + (col[0] >> 1));
+                func_80087584(o[0x3F0], 0);
+            }
+            break;
+        case 20:
+            if (OS32(o, 0x39C) == 0)
+            {
+                OS32(o, 0x3A0) = 0x32;
+                func_80083C44(0xB, (s32 *)(o + 0x1F4), 0x10, 0);
+                col[0] = (u32)w >> 24;
+                col[1] = (w >> 16) & 0xFF;
+                col[2] = (w >> 8) & 0xFF;
+                e = func_8008810C(7, (s32 *)(o + 0x1F4), 0);
+                OS32(o, 0x3F0) = e;
+                if (e != 0)
+                {
+                    func_80087A90(e, 0x12);
+                    func_80087CB0(OS32(o, 0x3F0), col[0], col[1], col[2]);
+                }
+                OS32(o, 0x3F0) |= func_8008810C(6, (s32 *)(o + 0x1F4), 0) << 8;
+                if ((OS32(o, 0x3F0) >> 8) & 0xFF)
+                {
+                    func_80087A90((OS32(o, 0x3F0) >> 8) & 0xFF, 0xF);
+                    func_80087CB0(o[0x3F1], col[2], col[1], col[0]);
+                }
+                if (src != NULL)
+                {
+                    LIGHT(src, D_800CD5D0, col[0], col[1], col[2]);
+                }
+            }
+            break;
+        case 21:
+            func_80083C44(0xB, (s32 *)(o + 0x1F4), 0x10, 0);
+        case 11:
+            if (OS32(o, 0x39C) == 0)
+            {
+                OS32(o, 0x3A0) = 0x14;
+                OS16(o, 0x39A) = 1;
+                e = func_8008810C(5, (s32 *)(o + 0x1F4), 0);
+                func_80087A90(e, 0xF);
+                if (!(w & ~0xFF))
+                {
+                    w |= 0xC86400;
+                }
+                col[0] = (u32)w >> 24;
+                col[1] = (w >> 16) & 0xFF;
+                col[2] = (w >> 8) & 0xFF;
+                func_80087CB0(e & 0xFF, col[0], col[1], col[2]);
+                if (src != NULL)
+                {
+                    LIGHT(src, D_800CD5D0, col[0], col[1], col[2]);
+                }
+            }
+            break;
+        case 18:
+            if (OS32(o, 0x39C) == 0)
+            {
+                e = func_8008810C(0x1E, (s32 *)(o + 0x1F4), 0) << 8;
+                e |= func_8008810C(0x1F, (s32 *)(o + 0x1F4), 0);
+                OS32(o, 0x3F0) = e;
+                func_80087A90((u32)(e << 16) >> 24, 0x23);
+                func_80087A90(o[0x3F0], 0x28);
+                func_80087CB0(o[0x3F1], 0x64, 0x96, 0x96);
+                func_80087CB0(o[0x3F0], 0x96, 0x64, 0x96);
+                func_80087584(o[0x3F0], 0);
+            }
+            else
+            {
+                break;
+            }
+        case 19:
+            OS32(o, 0x3A0) = (type == 18) ? 0x28 : 0x14;
+            if (OS32(o, 0x39C) == 0)
+            {
+                OS16(o, 0x39A) = 1;
+                e = func_8008810C(5, (s32 *)(o + 0x1F4), 0);
+                func_80087A90(e, 0xF);
+                if (!(w & ~0xFF))
+                {
+                    w |= 0x965A0000;
+                }
+                col[0] = (u32)w >> 24;
+                col[1] = (w >> 16) & 0xFF;
+                col[2] = (w >> 8) & 0xFF;
+                func_80087CB0(e, col[0], col[1], col[2]);
+                if (src != NULL)
+                {
+                    LIGHT(src, D_800CD5D0, col[0], col[1], col[2]);
+                }
+                if (OS32(o, 0x3F0) == 0)
+                {
+                    e = func_8008810C(0xB, (s32 *)(o + 0x1F4), 0) << 8;
+                    e |= func_8008810C(0x16, (s32 *)(o + 0x1F4), 0);
+                    OS32(o, 0x3F0) = e;
+                    func_80087A90((u32)(e << 16) >> 24, 10);
+                    func_80087A90(o[0x3F0], 20);
+                    func_80087CB0(o[0x3F1], col[0] >> 1, col[1] >> 1, col[2] >> 1);
+                    func_80087CB0(o[0x3F0], col[0], col[1], col[2]);
+                    func_80087584(o[0x3F0], 0);
+                }
+            }
+            break;
+        case 12:
+            e = func_8008810C(0xB, (s32 *)(o + 0x1F4), 0);
+            OS32(o, 0x3F0) = e;
+            func_80087A90(e, 0x14);
+            if (FRAME & 3)
+            {
+                OS16(o, 0x398) = 1;
+            }
+            break;
+    }
+    OS32(o, 0x3AC) = w;
+    OS32(o, 0x3A8) = d->len;
+    func_8008BAC8((s32)o, type);
+    if (under)
+    {
+        func_80062E50(func_80062D60((s32)o, D_800CD5C8, D_800CD554, 0), 1, 1);
+    }
+    else
+    {
+        func_80062D60((s32)o, d->script, D_800CD554, 0);
+    }
+    if (!under && D_800CD524 == 0 && D_800CCD08 == 0 && src != NULL && (!(d->flags & 0x20) || OS32(o, 0x39C) == 0))
+    {
+        who = (src != PLAYER) ? src : NULL;
+        bank = 0;
+        if (d->sflags & 0x200)
+        {
+            if (OS32(src, 0x2C8) >= 0)
+            {
+                snd = FXSND(src)->flags;
+                if (FXSND(src)->id != -1)
+                {
+                    snd = -1;
+                }
+            }
+            else
+            {
+                snd = -1;
+            }
+            if ((s16)snd != -1 || (d->sflags & 0x100))
+            {
+                bank = func_80077904();
+            }
+            else
+            {
+                snd = d->sflags & 0xFF;
+                bank = d->bank;
+            }
+        }
+        else
+        {
+            snd = -1;
+            if (!(d->sflags & 0x100))
+            {
+                snd = d->sflags & 0xFF;
+                bank = d->bank;
+            }
+        }
+        if ((s16)snd != -1)
+        {
+            func_8008E118(o);
+            if (d->flags & 0x200)
+            {
+                t = func_8003EDE4(OS32(src, 0x460), 0x29A);
+                if (t != NULL || (t = func_8003CB50(src + 0x460, bank, (s16)snd, 0x29A)) != NULL)
+                {
+                    OS32(t, 0x24) = d->snd2 + 5;
+                }
+            }
+            else
+            {
+                func_80078204(who, bank, (s16)snd);
+            }
+        }
+    }
+    OS16(o, 0x482) = 0;
+    return (s32)o;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008E160);
+#endif
 
 void func_8008FAAC(void)
 {
