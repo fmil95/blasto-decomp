@@ -2194,7 +2194,356 @@ void func_8006CC18(void)
 {
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and scheduling around the inline GTE sequences. */
+#include <inline_c.h>
+
+/* A gouraud triangle of a shadow/reflection mesh. */
+typedef struct ShTri
+{
+    /* 0x00 */ u8 pad0[8];
+    /* 0x08 */ SVECTOR v[3];
+    /* 0x20 */ CVECTOR c[3];
+} ShTri; /* size 0x2C */
+
+extern s32 D_800CDD8C;
+extern MATRIX D_800C14AC;
+extern u8 *D_800CDCC4;
+
+#define SPAD(t, off) (*(t *)(0x1F800000 + (off)))
+
+/* Depth-cue factor for a vertex depth. */
+#define SH_DP(d, z)                                                                                                    \
+    d = ((z) - fogz) * 4;                                                                                              \
+    if (d >= 0x1000)                                                                                                   \
+    {                                                                                                                  \
+        d = 0xFFF;                                                                                                     \
+    }                                                                                                                  \
+    if (d < 0)                                                                                                         \
+    {                                                                                                                  \
+        d = 0;                                                                                                         \
+    }
+
+/* Fog the three vertex colours of a triangle into the primitive. */
+#define SH_FOG(p, e, d)                                                                                                \
+    gte_ldrgb(&(e)->c[0]);                                                                                             \
+    SH_DP(d, SPAD(s32, 0x10));                                                                                         \
+    if (!((e)->c[0].cd & 2))                                                                                           \
+    {                                                                                                                  \
+        gte_SetFarColor(SPAD(s32, 0x2C) & 0xFF, (SPAD(s32, 0x2C) >> 8) & 0xFF, (SPAD(s32, 0x2C) >> 16) & 0xFF);        \
+    }                                                                                                                  \
+    else                                                                                                               \
+    {                                                                                                                  \
+        gte_SetFarColor(0, 0, 0);                                                                                      \
+    }                                                                                                                  \
+    gte_lddp(d);                                                                                                       \
+    gte_dpcs();                                                                                                        \
+    SH_DP(d, SPAD(s32, 0x14));                                                                                         \
+    gte_strgb(&(p)->r0);                                                                                               \
+    gte_ldrgb(&(e)->c[1]);                                                                                             \
+    gte_lddp(d);                                                                                                       \
+    gte_dpcs();                                                                                                        \
+    SH_DP(d, SPAD(s32, 0x18));                                                                                         \
+    gte_strgb(&(p)->r1);                                                                                               \
+    gte_ldrgb(&(e)->c[2]);                                                                                             \
+    gte_lddp(d);                                                                                                       \
+    gte_dpcs();                                                                                                        \
+    gte_strgb(&(p)->r2);
+
+/* OT slot of a triangle from its average depth, screen height and layer. */
+#define SH_OTZ(p, e, z)                                                                                                \
+    z = 0x178 - ((p)->y0 + (p)->y1 + (p)->y2);                                                                         \
+    z = SPAD(s32, 0x04) + ((z < 0 ? -z : z) >> 2) + (((e)->v[2].pad & 0xF) << 5);
+
+void func_8006CC20(void *arg, s32 unused)
+{
+    SVECTOR tri[3];
+    SVECTOR out[3];
+    s32 idx[3];
+    POLY_G3 loc;
+    s32 t[3];
+    ShTri *e;
+    u8 *pc;
+    u8 *pv;
+    s32 n;
+    s32 fogz;
+    s32 mask;
+    s32 cnt;
+    s32 side;
+    s32 px;
+    s32 py;
+    s32 pz;
+    s32 i;
+    s32 k;
+    s32 z;
+    s32 d;
+    u8 *prev;
+    POLY_G3 *p;
+    SVECTOR *v;
+
+    prev = NULL;
+    e = (ShTri *)(*(u8 **)arg + 0x60);
+    n = *(s16 *)((u8 *)arg + 8);
+    fogz = D_800CDD8C;
+    for (; n > 0; n--, e++)
+    {
+        gte_ldv3c(e->v);
+        gte_rtpt();
+        gte_stsz3c((s32 *)0x1F800010);
+        if (SPAD(s32, 0x10) < 0x80)
+        {
+            continue;
+        }
+        if (e->v[0].vy >= D_800CDC30 && e->v[1].vy >= D_800CDC30 && e->v[2].vy >= D_800CDC30)
+        {
+            if (D_800CDC34 >= e->v[0].vy && D_800CDC34 >= e->v[1].vy && D_800CDC34 >= e->v[2].vy)
+            {
+                gte_nclip();
+                gte_stopz((s32 *)0x1F800008);
+                if (SPAD(s32, 0x08) <= 0)
+                {
+                    continue;
+                }
+                p = (POLY_G3 *)D_800CDD98;
+                setPolyG3(p);
+                D_800CDD98 += sizeof(POLY_G3);
+                gte_stsxy3_g3(p);
+                gte_avsz3();
+                gte_stotz((s32 *)0x1F800004);
+                SH_OTZ(p, e, z);
+                SPAD(s32, 0x1C) = SPAD(s32, 0x04) * 4 - fogz;
+                if (SPAD(s32, 0x1C) < -0x6C0)
+                {
+                    *(u32 *)&p->r0 = *(u32 *)&e->c[0];
+                    *(u32 *)&p->r1 = *(u32 *)&e->c[1];
+                    *(u32 *)&p->r2 = *(u32 *)&e->c[2];
+                    addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+                    continue;
+                }
+                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+                SH_FOG(p, e, d);
+                continue;
+            }
+            if (e->v[0].vy > D_800CDC34 + 0x6C0)
+            {
+                continue;
+            }
+            side = 1;
+            mask = 0;
+            cnt = 0;
+            if (e->v[0].vy < D_800CDC34)
+            {
+                mask = 1;
+                cnt = 1;
+            }
+            if (e->v[1].vy < D_800CDC34)
+            {
+                mask += 2;
+                cnt++;
+            }
+            if (e->v[2].vy < D_800CDC34)
+            {
+                mask += 4;
+                cnt++;
+            }
+        }
+        else
+        {
+            if (e->v[0].vy < D_800CDC30 - 0x6C0)
+            {
+                continue;
+            }
+            side = 0;
+            mask = 0;
+            cnt = 0;
+            if (D_800CDC30 < e->v[0].vy)
+            {
+                mask = 1;
+                cnt = 1;
+            }
+            if (D_800CDC30 < e->v[1].vy)
+            {
+                mask += 2;
+                cnt++;
+            }
+            if (D_800CDC30 < e->v[2].vy)
+            {
+                mask += 4;
+                cnt++;
+            }
+        }
+        if (side < 0 || cnt == 0)
+        {
+            continue;
+        }
+        tri[0] = e->v[0];
+        tri[1] = e->v[1];
+        tri[2] = e->v[2];
+        if (cnt == 1)
+        {
+            k = mask >> 1;
+            px = tri[k].vx;
+            py = tri[k].vy;
+            pz = tri[k].vz;
+            for (i = 0; i < 3; i++)
+            {
+                if (i == k)
+                {
+                    continue;
+                }
+                v = &tri[i];
+                if (side == 1)
+                {
+                    t[i] = ((v->vy - D_800CDC34) << 12) / ((v->vy - py) | 1);
+                }
+                else
+                {
+                    t[i] = ((D_800CDC30 - v->vy) << 12) / ((py - v->vy) | 1);
+                }
+                v->vx -= (v->vx - px) * t[i] / 4096;
+                v->vz -= (v->vz - pz) * t[i] / 4096;
+                v->vy = (&D_800CDC30)[side];
+            }
+            gte_ldv0(&tri[0]);
+            gte_rtv0tr();
+            gte_stsv(&tri[0]);
+            gte_ldv0(&tri[1]);
+            gte_rtv0tr();
+            gte_stsv(&tri[1]);
+            gte_ldv0(&tri[2]);
+            gte_rtv0tr();
+            gte_stsv(&tri[2]);
+            gte_ldv3c(tri);
+            PushMatrix();
+            SetRotMatrix(&D_800C14AC);
+            SetTransMatrix(&D_800C14AC);
+            gte_rtpt();
+            gte_nclip();
+            gte_stopz((s32 *)0x1F800008);
+            if (SPAD(s32, 0x08) > 0)
+            {
+                p = (POLY_G3 *)D_800CDD98;
+                setPolyG3(p);
+                D_800CDD98 += sizeof(POLY_G3);
+                gte_stsxy3_g3(p);
+                pc = &p->r0;
+                *(u32 *)&p->r0 = *(u32 *)&e->c[0];
+                *(u32 *)&p->r1 = *(u32 *)&e->c[1];
+                *(u32 *)&p->r2 = *(u32 *)&e->c[2];
+                for (i = 0; i < 3; i++)
+                {
+                    if (i == k)
+                    {
+                        continue;
+                    }
+                    pv = pc + i * 8;
+                    pv[0] -= (pv[0] - pc[k * 8 + 0]) * t[i] / 4096;
+                    pv[1] -= (pv[1] - pc[k * 8 + 1]) * t[i] / 4096;
+                    pv[2] -= (pv[2] - pc[k * 8 + 2]) * t[i] / 4096;
+                }
+                gte_avsz3();
+                gte_stotz((s32 *)0x1F800004);
+                SH_OTZ(p, e, z);
+                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+                SH_FOG(p, e, d);
+            }
+            PopMatrix();
+            continue;
+        }
+        *(u32 *)&loc.r0 = *(u32 *)&e->c[0];
+        *(u32 *)&loc.r1 = *(u32 *)&e->c[1];
+        *(u32 *)&loc.r2 = *(u32 *)&e->c[2];
+        if (!(mask & 1))
+        {
+            idx[0] = 0;
+            idx[1] = 1;
+            idx[2] = 2;
+        }
+        if (!(mask & 2))
+        {
+            idx[0] = 1;
+            idx[1] = 0;
+            idx[2] = 2;
+        }
+        if (!(mask & 4))
+        {
+            idx[0] = 2;
+            idx[1] = 1;
+            idx[2] = 0;
+        }
+        px = tri[idx[0]].vx;
+        py = tri[idx[0]].vy;
+        pz = tri[idx[0]].vz;
+        for (i = 1; i < 3; i++)
+        {
+            p = (POLY_G3 *)D_800CDD98;
+            setPolyG3(p);
+            D_800CDD98 += sizeof(POLY_G3);
+            *(u32 *)&p->r0 = *(u32 *)&loc.r0;
+            *(u32 *)&p->r1 = *(u32 *)&loc.r1;
+            *(u32 *)&p->r2 = *(u32 *)&loc.r2;
+            pc = &p->r0;
+            if (i == 2)
+            {
+                tri[idx[1]].vx = tri[idx[0]].vx;
+                tri[idx[1]].vy = tri[idx[0]].vy;
+                tri[idx[1]].vz = tri[idx[0]].vz;
+                *(u32 *)(pc + idx[1] * 8) = *(u32 *)(prev + idx[0] * 8);
+            }
+            if (side == 1)
+            {
+                t[0] = ((py - D_800CDC34) << 12) / ((py - tri[idx[i]].vy) | 1);
+            }
+            else
+            {
+                t[0] = ((D_800CDC30 - py) << 12) / ((tri[idx[i]].vy - py) | 1);
+            }
+            tri[idx[0]].vx = px + (tri[idx[i]].vx - px) * t[0] / 4096;
+            tri[idx[0]].vz = pz + (tri[idx[i]].vz - pz) * t[0] / 4096;
+            tri[idx[0]].vy = (&D_800CDC30)[side];
+            gte_ldv0(&tri[0]);
+            gte_rtv0tr();
+            gte_stsv(&out[0]);
+            gte_ldv0(&tri[1]);
+            gte_rtv0tr();
+            gte_stsv(&out[1]);
+            gte_ldv0(&tri[2]);
+            gte_rtv0tr();
+            gte_stsv(&out[2]);
+            PushMatrix();
+            SetRotMatrix(&D_800C14AC);
+            SetTransMatrix(&D_800C14AC);
+            gte_ldv3c(out);
+            gte_rtpt();
+            pv = pc + idx[0] * 8;
+            pv[0] -= (pv[0] - pc[idx[i] * 8 + 0]) * t[0] / 4096;
+            pv[1] -= (pv[1] - pc[idx[i] * 8 + 1]) * t[0] / 4096;
+            pv[2] -= (pv[2] - pc[idx[i] * 8 + 2]) * t[0] / 4096;
+            if (i == 1)
+            {
+                gte_nclip();
+                gte_stopz((s32 *)0x1F800008);
+                if (SPAD(s32, 0x08) <= 0)
+                {
+                    PopMatrix();
+                    break;
+                }
+                prev = pc;
+            }
+            gte_stsxy3_g3(p);
+            gte_avsz3();
+            gte_stotz((s32 *)0x1F800004);
+            SH_OTZ(p, e, z);
+            p->code = e->c[0].cd;
+            addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+            SH_FOG(p, e, d);
+            PopMatrix();
+        }
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006CC20);
+#endif
 
 void func_8006DE88(void)
 {
