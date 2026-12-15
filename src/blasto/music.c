@@ -614,3 +614,11 @@ u8 func_80097D68(s32 i)
 {
     return D_800CE108[i].unk0;
 }
+
+/* Initialised data (.data) of this file. */
+/* Channel mute masks per sequence. */
+s32 D_800C4844[32] = {0};
+u8 D_800C48C4[32] = {0};
+u8 D_800C48E4[32] = {0};
+u8 D_800C4904[32] = {0};
+u8 D_800C4924[32] = {0};

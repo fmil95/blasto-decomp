@@ -370,3 +370,6 @@ s32 func_800987AC(void)
     script->result = D_801F9A80[ARG(0)];
     return 2;
 }
+
+/* Initialised data (.data) of this file. */
+s16 D_800C4944[9][2] = {{0, 0}, {1, 0}, {2, 0}, {6, 0}, {3, 0}, {5, 0}, {8, 0}, {7, 0}, {9, 0}};

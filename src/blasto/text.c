@@ -1065,3 +1065,32 @@ s32 func_800A2760(s32 key)
     }
     return 0;
 }
+
+/* Initialised data (.data) of this file. */
+extern char X_800368FC[];
+extern char X_80036944[];
+extern char X_8003699C[];
+extern char X_800369D4[];
+extern char X_80036A18[];
+extern char X_80036A74[];
+extern char X_80036AA8[];
+extern char X_80036AE4[];
+extern char X_80036B10[];
+extern char X_80036B48[];
+extern char X_80036B74[];
+extern char X_80036BA8[];
+extern char X_80036BD8[];
+extern char X_80036C18[];
+
+u16 D_800C4E90[33] = {0x8140, 0x8149, 0x8168, 0x8194, 0x8190, 0x8193, 0x8195, 0x8166, 0x8169, 0x816A, 0x8196,
+                      0x817B, 0x8143, 0x817C, 0x8144, 0x815E, 0x8146, 0x8147, 0x8171, 0x8181, 0x8172, 0x8148,
+                      0x8197, 0x816D, 0x818F, 0x816E, 0x814F, 0x8151, 0x8165, 0x816F, 0x8162, 0x8170, 0x8150};
+u8 D_800C4ED4[33] = {0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x22, 0x28, 0x29, 0x2A,
+                     0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F,
+                     0x40, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F, 0x60, 0x7B, 0x7C, 0x7D, 0x7E};
+/* {key, name} pairs; a key of 0 ends the table. */
+s32 D_800C4EF8[29] = {
+    0,  (s32)X_80036C18, 1,  (s32)X_80036BD8, 2,  (s32)X_80036BA8, 7,  (s32)X_80036B74, 8,  (s32)X_80036B48,
+    9,  (s32)X_80036B10, 12, (s32)X_80036AE4, 14, (s32)X_80036AA8, 15, (s32)X_80036A74, 17, (s32)X_80036A18,
+    23, (s32)X_800369D4, 24, (s32)X_8003699C, 6,  (s32)X_80036944, 21, (s32)X_800368FC, 0,
+};

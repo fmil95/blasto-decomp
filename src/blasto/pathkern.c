@@ -2976,3 +2976,1073 @@ void func_80067180(s32 a, s32 *b)
     }
     func_800529D8(func_800670F0, a, (s32)b);
 }
+
+/* Initialised data (.data) of this file. */
+
+s32 func_8003C388(void);
+s32 func_8003CCA4(void);
+s32 func_8003CD00(void);
+s32 func_8003CD20(void);
+s32 func_8003CD78(void);
+s32 func_8003CDC4(void);
+s32 func_8003CDE8(void);
+s32 func_8003CE28(void);
+s32 func_8003CE80(void);
+s32 func_8003CEC0(void);
+s32 func_8003CF2C(void);
+s32 func_8003CF70(void);
+s32 func_8003CFB4(void);
+s32 func_8003CFFC(void);
+s32 func_8003D044(void);
+s32 func_8003D090(void);
+s32 func_8003D0DC(void);
+s32 func_8003D124(void);
+s32 func_8003D16C(void);
+s32 func_8003D1FC(void);
+s32 func_8003D3C0(void);
+s32 func_8003D4BC(void);
+s32 func_8003D4C4(void);
+s32 func_8003ED40(void);
+s32 func_800400C0(void);
+s32 func_80040CAC(void);
+s32 func_8004D560(void);
+s32 func_80050AEC(void);
+s32 func_80052980(void);
+s32 func_80052CA4(void);
+s32 func_80053188(void);
+s32 func_80053190(void);
+s32 func_80053230(void);
+s32 func_800532FC(void);
+s32 func_80053334(void);
+s32 func_80053370(void);
+s32 func_800533A8(void);
+s32 func_800533E0(void);
+s32 func_80053418(void);
+s32 func_80053450(void);
+s32 func_80053490(void);
+s32 func_800534CC(void);
+s32 func_8005350C(void);
+s32 func_800535EC(void);
+s32 func_800535F4(void);
+s32 func_80054998(void);
+s32 func_800549A0(void);
+s32 func_800549E0(void);
+s32 func_800549E8(void);
+s32 func_800549F0(void);
+s32 func_80055878(void);
+s32 func_80055970(void);
+s32 func_800559F4(void);
+s32 func_800559FC(void);
+s32 func_80055A04(void);
+s32 func_80055A0C(void);
+s32 func_80055A14(void);
+s32 func_80055A1C(void);
+s32 func_80055A24(void);
+s32 func_80055A2C(void);
+s32 func_80055A34(void);
+s32 func_80055BD4(void);
+s32 func_80055C40(void);
+s32 func_80055C60(void);
+s32 func_80055CB0(void);
+s32 func_80055D58(void);
+s32 func_800576C4(void);
+s32 func_800576DC(void);
+s32 func_800579AC(void);
+s32 func_800579BC(void);
+s32 func_8005800C(void);
+s32 func_800588EC(void);
+s32 func_80058944(void);
+s32 func_8005899C(void);
+s32 func_800589A4(void);
+s32 func_800589AC(void);
+s32 func_800589B4(void);
+s32 func_800589BC(void);
+s32 func_800589C4(void);
+s32 func_8005D530(void);
+s32 func_8005D564(void);
+s32 func_8005D578(void);
+s32 func_8005D598(void);
+s32 func_8005D5C8(void);
+s32 func_8005D614(void);
+s32 func_8005D61C(void);
+s32 func_8005D624(void);
+s32 func_8005D62C(void);
+s32 func_8005D634(void);
+s32 func_8005D6A0(void);
+s32 func_8005D714(void);
+s32 func_8005D780(void);
+s32 func_8005D8A4(void);
+s32 func_8005D930(void);
+s32 func_8005D998(void);
+s32 func_8005DA00(void);
+s32 func_8005DBEC(void);
+s32 func_8005DC28(void);
+s32 func_8005DCA0(void);
+s32 func_8005DD0C(void);
+s32 func_8005DD34(void);
+s32 func_8005DD54(void);
+s32 func_8005DD74(void);
+s32 func_8005DD94(void);
+s32 func_8005DF08(void);
+s32 func_8005DF2C(void);
+s32 func_8005DF4C(void);
+s32 func_8005DF94(void);
+s32 func_8005DFE8(void);
+s32 func_8005E018(void);
+s32 func_8005E0B0(void);
+s32 func_8005E0D0(void);
+s32 func_8005E0F0(void);
+s32 func_8005E110(void);
+s32 func_8005E130(void);
+s32 func_8005E154(void);
+s32 func_8005E19C(void);
+s32 func_8005E1C4(void);
+s32 func_8005E1E8(void);
+s32 func_8005E230(void);
+s32 func_8005E258(void);
+s32 func_8005E2C4(void);
+s32 func_8005E348(void);
+s32 func_8005E368(void);
+s32 func_8005E3F8(void);
+s32 func_8005E454(void);
+s32 func_8005E4E4(void);
+s32 func_8005E51C(void);
+s32 func_8005E548(void);
+s32 func_8005E578(void);
+s32 func_8005E5DC(void);
+s32 func_8005E648(void);
+s32 func_8005E694(void);
+s32 func_8005E6E0(void);
+s32 func_8005E72C(void);
+s32 func_8005E778(void);
+s32 func_8005E800(void);
+s32 func_8005EB84(void);
+s32 func_8005EC08(void);
+s32 func_8005EC9C(void);
+s32 func_8005EDF0(void);
+s32 func_8005F074(void);
+s32 func_8005F16C(void);
+s32 func_8005F1D0(void);
+s32 func_8005F1FC(void);
+s32 func_8005F388(void);
+s32 func_8005F3BC(void);
+s32 func_8005F3F4(void);
+s32 func_8005F440(void);
+s32 func_8005F600(void);
+s32 func_8005F854(void);
+s32 func_8005F8A0(void);
+s32 func_8005F8C8(void);
+s32 func_8005F8F0(void);
+s32 func_8005F918(void);
+s32 func_8005F940(void);
+s32 func_8005F97C(void);
+s32 func_8005F990(void);
+s32 func_8005F9DC(void);
+s32 func_8005FB08(void);
+s32 func_8005FB30(void);
+s32 func_8005FC64(void);
+s32 func_8005FCD0(void);
+s32 func_8005FD60(void);
+s32 func_8005FD68(void);
+s32 func_8005FD78(void);
+s32 func_8005FDA8(void);
+s32 func_8005FDE0(void);
+s32 func_8005FE3C(void);
+s32 func_8005FEA8(void);
+s32 func_8005FF14(void);
+s32 func_8005FF80(void);
+s32 func_8005FFEC(void);
+s32 func_80060078(void);
+s32 func_800600CC(void);
+s32 func_8006015C(void);
+s32 func_800601B4(void);
+s32 func_800601E8(void);
+s32 func_80060230(void);
+s32 func_800603EC(void);
+s32 func_8006043C(void);
+s32 func_800604C0(void);
+s32 func_8006054C(void);
+s32 func_80060580(void);
+s32 func_800605F8(void);
+s32 func_80060638(void);
+s32 func_80060664(void);
+s32 func_80060684(void);
+s32 func_800606B4(void);
+s32 func_800606D4(void);
+s32 func_8006070C(void);
+s32 func_80060738(void);
+s32 func_8006075C(void);
+s32 func_800607A4(void);
+s32 func_800607EC(void);
+s32 func_80060834(void);
+s32 func_80060860(void);
+s32 func_80060884(void);
+s32 func_800608A0(void);
+s32 func_800608D4(void);
+s32 func_80060908(void);
+s32 func_80060934(void);
+s32 func_80060960(void);
+s32 func_8006098C(void);
+s32 func_800609C0(void);
+s32 func_800609EC(void);
+s32 func_80060A28(void);
+s32 func_80060AB8(void);
+s32 func_80060AC0(void);
+s32 func_80060AC8(void);
+s32 func_80060AD0(void);
+s32 func_80060AD8(void);
+s32 func_80060AE0(void);
+s32 func_80060AE8(void);
+s32 func_80060B2C(void);
+s32 func_80060C6C(void);
+s32 func_80060CC8(void);
+s32 func_80060D30(void);
+s32 func_80060D70(void);
+s32 func_80060D90(void);
+s32 func_80060DD8(void);
+s32 func_80060EBC(void);
+s32 func_80060F48(void);
+s32 func_8006732C(void);
+s32 func_80067408(void);
+s32 func_80067458(void);
+s32 func_80067504(void);
+s32 func_8006C9FC(void);
+s32 func_8006CA28(void);
+s32 func_8006CA4C(void);
+s32 func_8006CB70(void);
+s32 func_8006F540(void);
+s32 func_8006F574(void);
+s32 func_8006F66C(void);
+s32 func_8006F684(void);
+s32 func_8006F6B0(void);
+s32 func_8006F6E4(void);
+s32 func_8006F708(void);
+s32 func_8006F72C(void);
+s32 func_8006F74C(void);
+s32 func_8006F76C(void);
+s32 func_8006F790(void);
+s32 func_8006F7B4(void);
+s32 func_8006F804(void);
+s32 func_8006F854(void);
+s32 func_8006F874(void);
+s32 func_8006F894(void);
+s32 func_8006F8B8(void);
+s32 func_8006F904(void);
+s32 func_8006F924(void);
+s32 func_8006F944(void);
+s32 func_8006F94C(void);
+s32 func_8006F96C(void);
+s32 func_8006F98C(void);
+s32 func_8006F9D4(void);
+s32 func_8006F9DC(void);
+s32 func_8006F9E4(void);
+s32 func_8006F9EC(void);
+s32 func_8006FA14(void);
+s32 func_8006FA1C(void);
+s32 func_8006FA24(void);
+s32 func_8006FA2C(void);
+s32 func_8006FA64(void);
+s32 func_8006FA94(void);
+s32 func_8006FAC8(void);
+s32 func_8006FAFC(void);
+s32 func_8006FB2C(void);
+s32 func_8006FB34(void);
+s32 func_8006FB68(void);
+s32 func_8006FB9C(void);
+s32 func_8006FBCC(void);
+s32 func_8006FBFC(void);
+s32 func_8006FC30(void);
+s32 func_8006FC88(void);
+s32 func_8006FCB8(void);
+s32 func_8006FCE8(void);
+s32 func_8006FD18(void);
+s32 func_8006FD48(void);
+s32 func_8006FD78(void);
+s32 func_8006FD80(void);
+s32 func_8006FD88(void);
+s32 func_8006FDC0(void);
+s32 func_8006FDF8(void);
+s32 func_8006FE00(void);
+s32 func_8006FE08(void);
+s32 func_8006FE40(void);
+s32 func_8006FE48(void);
+s32 func_8006FE50(void);
+s32 func_8006FE58(void);
+s32 func_8006FE60(void);
+s32 func_8006FE9C(void);
+s32 func_8006FED8(void);
+s32 func_8006FEE0(void);
+s32 func_8006FEE8(void);
+s32 func_8006FEF0(void);
+s32 func_8006FEF8(void);
+s32 func_8006FF34(void);
+s32 func_8006FF70(void);
+s32 func_8006FFB4(void);
+s32 func_8007001C(void);
+s32 func_80070058(void);
+s32 func_80070094(void);
+s32 func_800700D0(void);
+s32 func_800700D8(void);
+s32 func_800700E0(void);
+s32 func_80070148(void);
+s32 func_80070150(void);
+s32 func_80070158(void);
+s32 func_80070160(void);
+s32 func_80070168(void);
+s32 func_80070170(void);
+s32 func_80070178(void);
+s32 func_80070180(void);
+s32 func_80070188(void);
+s32 func_80070190(void);
+s32 func_80070198(void);
+s32 func_800701A0(void);
+s32 func_800701A8(void);
+s32 func_800701B0(void);
+s32 func_800701C8(void);
+s32 func_80070204(void);
+s32 func_80070240(void);
+s32 func_80070284(void);
+s32 func_800702EC(void);
+s32 func_80070328(void);
+s32 func_80070364(void);
+s32 func_8007036C(void);
+s32 func_80070374(void);
+s32 func_8007037C(void);
+s32 func_80070384(void);
+s32 func_8007038C(void);
+s32 func_80070394(void);
+s32 func_8007039C(void);
+s32 func_800703A4(void);
+s32 func_800703AC(void);
+s32 func_80070408(void);
+s32 func_80070464(void);
+s32 func_800704EC(void);
+s32 func_8007054C(void);
+s32 func_80070554(void);
+s32 func_800705B0(void);
+s32 func_8007060C(void);
+s32 func_80070668(void);
+s32 func_800706AC(void);
+s32 func_80070708(void);
+s32 func_80070764(void);
+s32 func_8007076C(void);
+s32 func_80070774(void);
+s32 func_8007077C(void);
+s32 func_80070784(void);
+s32 func_8007078C(void);
+s32 func_80070794(void);
+s32 func_8007079C(void);
+s32 func_800707A4(void);
+s32 func_800707AC(void);
+s32 func_800707B4(void);
+s32 func_800707BC(void);
+s32 func_800707C4(void);
+s32 func_80070840(void);
+s32 func_80070848(void);
+s32 func_80070850(void);
+s32 func_80070858(void);
+s32 func_80070860(void);
+s32 func_80070868(void);
+s32 func_80070870(void);
+s32 func_80070878(void);
+s32 func_800708D8(void);
+s32 func_800708E0(void);
+s32 func_800708E8(void);
+s32 func_800708F0(void);
+s32 func_800708F8(void);
+s32 func_80070900(void);
+s32 func_80070908(void);
+s32 func_80070910(void);
+s32 func_80070918(void);
+s32 func_80070920(void);
+s32 func_80070928(void);
+s32 func_80070930(void);
+s32 func_80070938(void);
+s32 func_80070940(void);
+s32 func_80070948(void);
+s32 func_80070950(void);
+s32 func_80070978(void);
+s32 func_80070980(void);
+s32 func_80070988(void);
+s32 func_80070990(void);
+s32 func_80070998(void);
+s32 func_800709A0(void);
+s32 func_800709A8(void);
+s32 func_800709B0(void);
+s32 func_800709E4(void);
+s32 func_80070A18(void);
+s32 func_80070A20(void);
+s32 func_80070A48(void);
+s32 func_80070A50(void);
+s32 func_80070A58(void);
+s32 func_80070A60(void);
+s32 func_80070A68(void);
+s32 func_80070A70(void);
+s32 func_80070AAC(void);
+s32 func_80070ACC(void);
+s32 func_80070AE4(void);
+s32 func_80070AFC(void);
+s32 func_80070B14(void);
+s32 func_80070B44(void);
+s32 func_80076CBC(void);
+s32 func_80077810(void);
+s32 func_800778C8(void);
+s32 func_80077E70(void);
+s32 func_80078C70(void);
+s32 func_80078CA4(void);
+s32 func_80078CDC(void);
+s32 func_80078D1C(void);
+s32 func_80078D64(void);
+s32 func_80078DA8(void);
+s32 func_80078DD8(void);
+s32 func_80078E14(void);
+s32 func_80078E5C(void);
+s32 func_80078E84(void);
+s32 func_80078EB0(void);
+s32 func_80078EE0(void);
+s32 func_80078F2C(void);
+s32 func_80078F58(void);
+s32 func_80078FD4(void);
+s32 func_80079138(void);
+s32 func_80079158(void);
+s32 func_80079184(void);
+s32 func_800791C0(void);
+s32 func_80079208(void);
+s32 func_8007924C(void);
+s32 func_80079270(void);
+s32 func_80079294(void);
+s32 func_800792B8(void);
+s32 func_800792D8(void);
+s32 func_800792F8(void);
+s32 func_80079328(void);
+s32 func_80079538(void);
+s32 func_80079560(void);
+s32 func_80079810(void);
+s32 func_80079834(void);
+s32 func_80079858(void);
+s32 func_8007987C(void);
+s32 func_8007A008(void);
+s32 func_8007B2E8(void);
+s32 func_8007B9D4(void);
+s32 func_8007B9F8(void);
+s32 func_8007BA30(void);
+s32 func_8007BA74(void);
+s32 func_8007BAB8(void);
+s32 func_8007BAFC(void);
+s32 func_8007BB40(void);
+s32 func_8007BB84(void);
+s32 func_8007BBC8(void);
+s32 func_8007BC30(void);
+s32 func_8007BC74(void);
+s32 func_8007BCB8(void);
+s32 func_8007BCFC(void);
+s32 func_8007BD40(void);
+s32 func_8007BDF8(void);
+s32 func_8007BEA0(void);
+s32 func_8007C0B0(void);
+s32 func_8007C130(void);
+s32 func_8007C16C(void);
+s32 func_8007C210(void);
+s32 func_8007C2B4(void);
+s32 func_8007C4F8(void);
+s32 func_8007C52C(void);
+s32 func_8007C560(void);
+s32 func_8007C594(void);
+s32 func_8007C5C8(void);
+s32 func_8007C644(void);
+s32 func_8007C6BC(void);
+s32 func_8007C6E8(void);
+s32 func_8007C6F0(void);
+s32 func_8007C6F8(void);
+s32 func_8007C718(void);
+s32 func_8007C800(void);
+s32 func_8007C968(void);
+s32 func_8007CA34(void);
+s32 func_8007CA90(void);
+s32 func_8007CAF4(void);
+s32 func_8007CB48(void);
+s32 func_80080F54(void);
+s32 func_80080FB0(void);
+s32 func_80080FF8(void);
+s32 func_800810AC(void);
+s32 func_800810F4(void);
+s32 func_80081678(void);
+s32 func_80081CF0(void);
+s32 func_80081E8C(void);
+s32 func_80081EDC(void);
+s32 func_8008200C(void);
+s32 func_800821B0(void);
+s32 func_800824A4(void);
+s32 func_80082698(void);
+s32 func_80082728(void);
+s32 func_80082A08(void);
+s32 func_80082A10(void);
+s32 func_80082BCC(void);
+s32 func_80082EC0(void);
+s32 func_80082F64(void);
+s32 func_80082FC8(void);
+s32 func_80082FD0(void);
+s32 func_80083000(void);
+s32 func_8008361C(void);
+s32 func_800853B4(void);
+s32 func_8008541C(void);
+s32 func_8008545C(void);
+s32 func_80085498(void);
+s32 func_800854E4(void);
+s32 func_80085514(void);
+s32 func_80085CE4(void);
+s32 func_80085E34(void);
+s32 func_80086474(void);
+s32 func_8008674C(void);
+s32 func_80086A70(void);
+s32 func_80086F54(void);
+s32 func_800872C4(void);
+s32 func_800872F0(void);
+s32 func_80087320(void);
+s32 func_80087360(void);
+s32 func_800873D8(void);
+s32 func_800874DC(void);
+s32 func_80087DBC(void);
+s32 func_80089640(void);
+s32 func_8008968C(void);
+s32 func_8008977C(void);
+s32 func_800897A4(void);
+s32 func_800897CC(void);
+s32 func_80089808(void);
+s32 func_80089844(void);
+s32 func_8008992C(void);
+s32 func_80089984(void);
+s32 func_800899C0(void);
+s32 func_800899FC(void);
+s32 func_80089A28(void);
+s32 func_80089A5C(void);
+s32 func_80089ACC(void);
+s32 func_8008A138(void);
+s32 func_8008A268(void);
+s32 func_8008A290(void);
+s32 func_8008A2D0(void);
+s32 func_8008A360(void);
+s32 func_8008A388(void);
+s32 func_8008B27C(void);
+s32 func_8008B3D8(void);
+s32 func_8008B404(void);
+s32 func_8008B684(void);
+s32 func_8008BA34(void);
+s32 func_80092D44(void);
+s32 func_80093AD0(void);
+s32 func_80093B10(void);
+s32 func_80093B28(void);
+s32 func_80093BAC(void);
+s32 func_80093C10(void);
+s32 func_80093C38(void);
+s32 func_80093FF8(void);
+s32 func_800941AC(void);
+s32 func_80094430(void);
+s32 func_800944B8(void);
+s32 func_8009465C(void);
+s32 func_8009497C(void);
+s32 func_800949C0(void);
+s32 func_80094EA8(void);
+s32 func_80094F4C(void);
+s32 func_800957BC(void);
+s32 func_80095800(void);
+s32 func_80095830(void);
+s32 func_80095888(void);
+s32 func_800958B8(void);
+s32 func_80095930(void);
+s32 func_800959F4(void);
+s32 func_80095A88(void);
+s32 func_80095B34(void);
+s32 func_80095C48(void);
+s32 func_800961DC(void);
+s32 func_800962AC(void);
+s32 func_800966DC(void);
+s32 func_800969EC(void);
+s32 func_8009858C(void);
+s32 func_80098784(void);
+s32 func_800987AC(void);
+s32 func_800991C0(void);
+s32 func_800995C4(void);
+s32 func_80099640(void);
+s32 func_80099F84(void);
+s32 func_80099FAC(void);
+s32 func_8009A0D0(void);
+s32 func_8009A2D4(void);
+s32 func_8009A3B0(void);
+s32 func_8009A430(void);
+s32 func_8009B274(void);
+s32 func_800A515C(void);
+s32 func_800A53D0(void);
+s32 func_800A54D0(void);
+s32 func_800A65D8(void);
+
+s32 (*D_800BFEA4[706])(void) = {func_800656B4, func_8006568C,
+                                func_8003D1FC, func_8003D16C,
+                                func_8003D124, func_8003D0DC,
+                                func_8003CF70, func_8003CE80,
+                                func_8003CE28, func_800668AC,
+                                func_80065660, func_80065634,
+                                func_80065608, func_800655DC,
+                                func_8008361C, func_80092D44,
+                                func_8005D998, func_8005D714,
+                                func_80080FB0, func_800810F4,
+                                func_800810AC, func_80080F54,
+                                func_80080FF8, func_80081678,
+                                func_80082728, func_800824A4,
+                                func_80082698, func_800821B0,
+                                func_80081CF0, func_8008200C,
+                                func_80081EDC, func_80081E8C,
+                                func_80066840, func_800961DC,
+                                func_800962AC, func_800400C0,
+                                func_80065CA0, func_80065908,
+                                func_8006597C, func_80066A44,
+                                func_80095B34, func_8003D090,
+                                func_8003D044, func_8003CFFC,
+                                func_8003CFB4, func_8003CDC4,
+                                func_8003CD78, func_8003CF2C,
+                                func_8007C594, func_8007C52C,
+                                func_8007C560, func_8007C4F8,
+                                func_800959F4, func_80095A88,
+                                func_80087320, func_80082F64,
+                                func_8003CDE8, func_8003CD20,
+                                func_8003CEC0, func_8003D3C0,
+                                func_8008B3D8, func_80089ACC,
+                                func_800958B8, func_80095800,
+                                func_800941AC, func_80093BAC,
+                                func_8008BA34, func_80093FF8,
+                                func_80095930, func_80066078,
+                                func_80066030, func_8008674C,
+                                func_800655B0, func_80065584,
+                                func_80065558, func_8006552C,
+                                func_80082EC0, func_80066868,
+                                func_80055C40, func_80055BD4,
+                                func_8007BDF8, func_80066300,
+                                func_80066004, func_80086474,
+                                func_80085E34, func_80085CE4,
+                                func_80050AEC, func_80065EA8,
+                                func_80065E14, func_80065DB0,
+                                func_80065D90, func_80065D54,
+                                func_800969EC, func_8007BEA0,
+                                func_80093B28, func_80093AD0,
+                                func_800944B8, func_800949C0,
+                                func_80093C38, func_80093C10,
+                                func_800958B8, func_80095888,
+                                func_80093B10, func_80094430,
+                                func_80064BC4, func_80053334,
+                                func_800532FC, func_80064FEC,
+                                func_80060F48, func_80060EBC,
+                                func_8006500C, func_80064DE8,
+                                func_8006054C, func_80060AE8,
+                                func_80060AC0, func_80060AB8,
+                                func_80060AD8, func_80060AE0,
+                                func_80060AC8, func_80060AD0,
+                                func_80060DD8, func_80060D90,
+                                func_800604C0, func_8006043C,
+                                func_800603EC, func_80060230,
+                                func_800601E8, func_800601B4,
+                                func_8006015C, func_800600CC,
+                                func_80060078, func_8005FF80,
+                                func_8005FF14, func_8005FEA8,
+                                func_8005FE3C, func_8005FFEC,
+                                func_8005FDE0, func_8005FDA8,
+                                func_8005FD78, func_8005FD68,
+                                func_8005FD60, func_8005FCD0,
+                                func_8005FC64, func_8005FB30,
+                                func_8005FB08, func_8005F9DC,
+                                func_8005F990, func_8005F97C,
+                                func_8005F918, func_8005F8F0,
+                                func_8005F8C8, func_8005F8A0,
+                                func_8005F854, func_8007C6BC,
+                                func_8007C644, func_8005F600,
+                                func_8005F440, func_8005F3F4,
+                                func_8005F3BC, func_8005F388,
+                                func_80064FB8, func_8005F1FC,
+                                func_8005F1D0, func_8005F16C,
+                                func_80060860, func_80060834,
+                                func_800607EC, func_800607A4,
+                                func_8006075C, func_80040CAC,
+                                func_80060738, func_80060A28,
+                                func_800609EC, func_800609C0,
+                                func_8006098C, func_80060960,
+                                func_80060934, func_800608D4,
+                                func_80060908, func_800608A0,
+                                func_80060884, func_8005E72C,
+                                func_8005E548, func_8005E51C,
+                                func_80060D70, func_80060D30,
+                                func_80060CC8, func_80060C6C,
+                                func_80060B2C, func_8006070C,
+                                func_800606D4, func_800606B4,
+                                func_80060684, func_80060664,
+                                func_80060638, func_800605F8,
+                                func_80060580, func_8005F074,
+                                func_8005EC9C, func_8005EDF0,
+                                func_8005EB84, func_8005E800,
+                                func_8005E778, func_8005E6E0,
+                                func_8005E694, func_8005E648,
+                                func_8005E548, func_8005E51C,
+                                func_8005E4E4, func_8005E454,
+                                func_8005E3F8, func_8005E368,
+                                func_8005E348, func_8005E2C4,
+                                func_8005E258, func_8007B2E8,
+                                func_8005E110, func_8005E0F0,
+                                func_8005E0D0, func_8005E0B0,
+                                func_8005E230, func_8005E1E8,
+                                func_8005E1C4, func_8005E19C,
+                                func_8005E154, func_8005E130,
+                                func_8005DD94, func_8005E018,
+                                func_8005DFE8, func_8005DF94,
+                                func_8005DF4C, func_8005DF2C,
+                                func_8005DF08, func_8005DBEC,
+                                func_8005DCA0, func_8005DC28,
+                                func_8005DD74, func_8005DD54,
+                                func_8005DD34, func_8005DD0C,
+                                func_8005D930, func_8005D634,
+                                func_8005D62C, func_8005D624,
+                                func_8005D61C, func_8005D614,
+                                func_8005D5C8, func_8007A008,
+                                func_8005D6A0, func_8005DA00,
+                                func_800708E8, func_800708E0,
+                                func_800708D8, func_80070878,
+                                func_80070870, func_80070868,
+                                func_80070860, func_80070858,
+                                func_80070850, func_80070848,
+                                func_80070840, func_800707C4,
+                                func_800707BC, func_800707B4,
+                                func_800707AC, func_800707A4,
+                                func_8007079C, func_80070794,
+                                func_8007078C, func_80070784,
+                                func_8007077C, func_80070774,
+                                func_8007076C, func_80070764,
+                                func_80070708, func_800706AC,
+                                func_80070668, func_8007060C,
+                                func_800705B0, func_80070554,
+                                func_8007054C, func_800704EC,
+                                func_80070464, func_80070408,
+                                func_800703AC, func_80070978,
+                                func_80070980, func_80070988,
+                                func_80070990, func_80070998,
+                                func_800709A0, func_800709A8,
+                                func_800709B0, func_800709E4,
+                                func_80070A18, func_80070A48,
+                                func_80070A50, func_80070A58,
+                                func_80070A60, func_80070A68,
+                                func_80070AE4, func_80070AFC,
+                                func_80070A70, func_80070AAC,
+                                func_80070ACC, func_800703A4,
+                                func_8007039C, func_80070394,
+                                func_8007038C, func_80070948,
+                                func_80070384, func_80070940,
+                                func_80070938, func_8007037C,
+                                func_80070930, func_80070374,
+                                func_8007036C, func_80070364,
+                                func_80070328, func_800702EC,
+                                func_80070284, func_80070240,
+                                func_80070204, func_800701C8,
+                                func_80070928, func_80070920,
+                                func_80070918, func_80070910,
+                                func_80070908, func_80070900,
+                                func_800708F8, func_800708F0,
+                                func_800701B0, func_800701A8,
+                                func_800701A0, func_80070198,
+                                func_80070190, func_80070188,
+                                func_80070180, func_80070178,
+                                func_80070170, func_80070168,
+                                func_80070160, func_80070158,
+                                func_80070150, func_80070148,
+                                func_800700E0, func_800700D8,
+                                func_800700D0, func_80070094,
+                                func_80070058, func_8007001C,
+                                func_8006FFB4, func_8006FF70,
+                                func_8006FF34, func_8006FEF8,
+                                func_8006FEF0, func_8006FEE8,
+                                func_8006FEE0, func_8006FED8,
+                                func_8006FE9C, func_8006FE60,
+                                func_8006FE58, func_8006FE50,
+                                func_8006FE48, func_8006FE40,
+                                func_8006FE08, func_8006FE00,
+                                func_8006FDF8, func_8006FDC0,
+                                func_8006FD88, func_8006FD80,
+                                func_8006FD78, func_8006FD48,
+                                func_8006FD18, func_8006FCE8,
+                                func_8006FCB8, func_8006FC88,
+                                func_8006FC30, func_8006FBFC,
+                                func_8006FBCC, func_8006FB9C,
+                                func_8006FB68, func_8006FB34,
+                                func_8006FB2C, func_8006FAFC,
+                                func_8006FAC8, func_8006FA94,
+                                func_8006FA64, func_8006FA2C,
+                                func_8006FA24, func_8006FA1C,
+                                func_8006FA14, func_8006F9EC,
+                                func_8006F9E4, func_8006F9DC,
+                                func_8006F9D4, func_8006F98C,
+                                func_8006F96C, func_8006F94C,
+                                func_8006F944, func_8006F924,
+                                func_8006F904, func_8006F8B8,
+                                func_8006F894, func_8006F874,
+                                func_8006F854, func_8006F804,
+                                func_8006F7B4, func_8006F790,
+                                func_8006F76C, func_8006F74C,
+                                func_8006F72C, func_8006F708,
+                                func_8006F6E4, func_8006F6B0,
+                                func_8006F684, func_8006F66C,
+                                func_80070B44, func_80070A20,
+                                func_80070B14, func_80070950,
+                                func_8005F940, func_8003ED40,
+                                func_800535F4, func_8005350C,
+                                func_800534CC, func_80053490,
+                                func_80053450, func_80053418,
+                                func_800533E0, func_80053370,
+                                func_800533A8, func_80053370,
+                                func_80064AA4, func_8007CB48,
+                                func_8007CAF4, func_8007CA90,
+                                func_8007CA34, func_8007C968,
+                                func_8007C800, func_8007C718,
+                                func_8007C6F8, func_8007C6F0,
+                                func_8007C6E8, func_8007BAB8,
+                                func_8007C5C8, func_8007BB84,
+                                func_8007BB40, func_8007C2B4,
+                                func_8007C210, func_8007C16C,
+                                func_8007C130, func_8007C0B0,
+                                func_8007BCFC, func_8007BD40,
+                                func_8007BCB8, func_8007BC74,
+                                func_8007BC30, func_8007BBC8,
+                                func_8007BAFC, func_8007BA74,
+                                func_8007BA30, func_8007B9F8,
+                                func_8007B9D4, func_8008B404,
+                                func_80066CA0, func_80066C74,
+                                func_80066C4C, func_800A515C,
+                                func_80065950, func_800658C0,
+                                func_80066C38, func_800576C4,
+                                func_800872F0, func_80094EA8,
+                                func_80095C48, func_80066C30,
+                                func_80066C20, func_80066C28,
+                                func_80066BF8, func_80066B9C,
+                                func_80066AF0, func_8008A388,
+                                func_80077E70, func_800874DC,
+                                func_80087360, func_8003C388,
+                                func_80067504, func_80067458,
+                                func_8006CB70, func_800778C8,
+                                func_80077810, func_80079560,
+                                func_80079538, func_80085514,
+                                func_8005800C, func_800873D8,
+                                func_80086F54, func_800854E4,
+                                func_80085498, func_800668D8,
+                                func_80065DA8, func_8009A430,
+                                func_8009A3B0, func_8009A2D4,
+                                func_80099FAC, func_80099F84,
+                                func_800995C4, func_800645C0,
+                                func_8009B274, func_800987AC,
+                                func_80098784, func_80078D1C,
+                                func_8007987C, func_80079858,
+                                func_80079834, func_80079810,
+                                func_80079208, func_800791C0,
+                                func_80066228, func_8005D780,
+                                func_8005D598, func_8005899C,
+                                func_800589C4, func_800589BC,
+                                func_800589B4, func_800589AC,
+                                func_800589A4, func_800966DC,
+                                func_8004D560, func_800A54D0,
+                                func_800A53D0, func_8003D4C4,
+                                func_8003D4BC, func_80065D98,
+                                func_80066AD8, func_80067408,
+                                func_800A65D8, func_8005EC08,
+                                func_8006696C, func_8009465C,
+                                func_800579BC, func_80054998,
+                                func_80083000, func_80082FD0,
+                                func_80082FC8, func_80082BCC,
+                                func_80082A10, func_80082A08,
+                                func_80086A70, func_800664A0,
+                                func_800659D8, func_80065864,
+                                func_80066474, func_80065F84,
+                                func_80065EF8, func_80094F4C,
+                                func_80095830, func_8009497C,
+                                func_800957BC, func_8008B684,
+                                func_800872C4, func_80053190,
+                                func_80053188, func_80055878,
+                                func_800535EC, func_80065E90,
+                                func_80065DA0, func_80065D3C,
+                                func_80065D14, func_8006F574,
+                                func_8006F540, func_8006C9FC,
+                                func_8008A2D0, func_8008A360,
+                                func_8008A290, func_8008A268,
+                                func_8008A138, func_80089A5C,
+                                func_80089984, func_8008992C,
+                                func_8008B27C, func_80089844,
+                                func_80089808, func_800897CC,
+                                func_800897A4, func_8008977C,
+                                func_8008968C, func_800899C0,
+                                func_80089A28, func_80087DBC,
+                                func_800899FC, func_80089640,
+                                func_8008541C, func_8008545C,
+                                func_800853B4, func_80065CCC,
+                                func_80065C74, func_80065AC4,
+                                func_800652AC, func_800652FC,
+                                func_80065258, func_80065220,
+                                func_800651F0, func_8006CA4C,
+                                func_8006CA28, func_80065080,
+                                func_80065A68, func_80065A1C,
+                                func_80053230, func_800576DC,
+                                func_8005E5DC, func_8005E578,
+                                func_800588EC, func_80058944,
+                                func_80055A2C, func_80055A24,
+                                func_80055A1C, func_80055A14,
+                                func_80055A0C, func_80055A04,
+                                func_800559FC, func_800559F4,
+                                func_80055A34, func_80099640,
+                                func_8009A0D0, func_80078DA8,
+                                func_80078D64, func_80078CDC,
+                                func_80078CA4, func_80078DD8,
+                                func_800792D8, func_800792B8,
+                                func_800792F8, func_80078E5C,
+                                func_80052980, func_80078F2C,
+                                func_80078F58, func_80078FD4,
+                                func_80078F58, func_80078EE0,
+                                func_80078EB0, func_80078E84,
+                                func_80079328, func_80055D58,
+                                func_800991C0, func_8009858C,
+                                func_80079294, func_80079270,
+                                func_8007924C, func_80079184,
+                                func_80079158, func_80079138,
+                                func_80076CBC, func_8003CD00,
+                                func_8003CCA4, func_80078C70,
+                                func_80078E14, func_80064C60,
+                                func_80064C3C, func_80064AAC,
+                                func_80064A58, func_80064A0C,
+                                func_800649D8, func_8006498C,
+                                func_8006495C, func_80064938,
+                                func_80064938, func_80064914,
+                                func_80064914, func_800648F0,
+                                func_800648F0, func_80066514,
+                                func_800647B8, func_800643BC,
+                                func_800647B0, func_80064764,
+                                func_8006475C, func_80064718,
+                                func_800646C0, func_80064694,
+                                func_80064664, func_800645E0,
+                                func_800645A0, func_8006447C,
+                                func_8006445C, func_800643E4,
+                                func_800642FC, func_800642F4,
+                                func_800642EC, func_8006732C,
+                                func_80055970, func_800549A0,
+                                func_80055CB0, func_80055C60,
+                                func_800549E8, func_800549F0,
+                                func_80052CA4, func_8005D8A4,
+                                func_800549E0, func_800579AC,
+                                func_8005D578, func_8005D564,
+                                func_8005D530, 0};
+u8 D_800C09AC[768] = {
+    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x1D, 0x15,
+    0x1E, 0xB,  0x1F, 0x1D, 0,    1,    2,    3,    0x15, 0x1E, 0x1D, 8,    9,    0xA,  0x16, 0x14, 0x1B, 0xF,  0x18,
+    0x1A, 4,    5,    6,    7,    0x1C, 0x1B, 0x1A, 0xC,  0xD,  0xE,  0x1B, 0x1A, 0x17, 0x13, 0x14, 0x1C, 0x14, 0x14,
+    0x1A, 0x1B, 0x14, 0x14, 0x1B, 0x10, 0x11, 0x12, 0x14, 0x14, 0x1C, 0x1B, 0x14, 0x14, 0x1B, 0x1C, 0x14, 0x14, 0x14,
+    0x1A, 0x1C, 0x14, 0x1B, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14,
+    0x14, 0x14, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1D,
+    0xB,  0,    1,    2,    3,    0xB,  0x1D, 0xB,  8,    9,    0xA,  0xB,  0x1D, 0xB,  0xB,  0x1E, 0x1C, 4,    5,
+    6,    7,    0x1E, 0x1C, 0xF,  0xC,  0xD,  0xE,  0x1C, 0x1E, 0xF,  0x1C, 0x15, 0x13, 0x1F, 0x1A, 0x13, 0x13, 0x13,
+    0x13, 0x1F, 0x10, 0x11, 0x12, 0x1A, 0x13, 0x1F, 0x14, 0x19, 0x1A, 0x13, 0x13, 0x13, 0x13, 0x13, 0x1A, 0x13, 0x1A,
+    0x13, 0x13, 0x13, 0x13, 0x13, 0x18, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13, 0x13,
+    0x13, 0x13, 0x13, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19, 0x19,
+    0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x12, 0,    1,    2,    3,    0x18, 0x18, 0x18, 0x1C, 8,    9,
+    0xA,  0xB,  0x1C, 0x1A, 0x13, 0x1B, 4,    5,    6,    7,    0x1C, 0x10, 0x11, 0x1F, 0xC,  0xD,  0xE,  0xF,  0x1F,
+    0x16, 0x1D, 0x1F, 0x1F, 0x1F, 0x1F, 0x17, 0x1D, 0x14, 0x15, 0x17, 0x1F, 0x1D, 0x1F, 0x1F, 0x17, 0x1F, 0x1F, 0x1F,
+    0x17, 0x1F, 0x1D, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F, 0x1F,
+    0x1F, 0x1F, 0x1F, 0x1F, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16,
+    0x16, 0xB,  8,    0x15, 9,    0x14, 0xD,  0,    1,    2,    8,    7,    9,    8,    0xD,  0x14, 0xA,  0xF,  0xC,
+    0x10, 0x11, 3,    0x13, 4,    5,    6,    0xC,  3,    3,    3,    0xC,  3,    0xE,  3,    0x11, 3,    3,    3,
+    3,    3,    3,    3,    0x11, 3,    0x10, 3,    0x12, 3,    3,    0x13, 3,    3,    0x12, 3,    3,    0x13, 3,
+    3,    3,    0x13, 3,    3,    3,    3,    3,    3,    3,    3,    3,    3,    3,    3,    3,    3,    3,    3,
+    3,    3,    3,    3,    3,    0x1D, 0x1D, 0x1D, 0x1D, 0x1D, 0x1D, 0x1D, 0x1D, 0x1D, 0x1D, 0x1D, 0x1D, 0x1D, 0x1D,
+    0x1D, 0x1D, 0x1D, 0x1C, 0,    1,    2,    0x1C, 0x1C, 0x19, 0x1C, 0x1D, 0x19, 0x1A, 0x1B, 0x19, 0x1C, 0x1C, 0x1C,
+    0x1D, 4,    5,    6,    0x1D, 0xC,  0xD,  0xE,  0xF,  0x1D, 0x1E, 0x1F, 0x1D, 0x1D, 0x1D, 0x1D, 0x19, 8,    9,
+    0xA,  0x1D, 0x10, 0x11, 0x12, 0x13, 0x1C, 0x1D, 0x1D, 0x1C, 0x19, 0x1C, 7,    3,    7,    0xB,  0xB,  3,    0x14,
+    0x15, 0x16, 0x17, 3,    7,    0xB,  3,    7,    0xB,  0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18,
+    0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12, 0x12,
+    0x12, 0x12, 0x12, 0x17, 0x1F, 0x12, 0x1D, 0x12, 0x12, 0,    1,    2,    3,    0x12, 0x1F, 0x13, 0x12, 0x1D, 0x1E,
+    0x1E, 0x16, 0xC,  0xD,  0x12, 0x1E, 4,    5,    6,    7,    0x12, 0x12, 0x1E, 0x1F, 0x14, 0x15, 0x1D, 0x12, 0x10,
+    0x11, 0xF,  0x12, 8,    9,    0xA,  0xB,  0x1D, 0x1F, 0x12, 0x12, 0x18, 0x19, 0x1A, 0xE,  0x1B, 0xE,  0xE,  0x1A,
+    0xE,  0xE,  0xE,  0x1B, 0xE,  0x1A, 0xE,  0xE,  0x1B, 0xE,  0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x1C,
+    0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0x1C, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+    0,    0,    0,    0,    0,    0,    0,    0};
+u16 D_800C0CAC[1024] = {
+    0x0FFF, 0x0FAD, 0x0F8B, 0x0F71, 0x0F5B, 0x0F48, 0x0F37, 0x0F27, 0x0F18, 0x0F0A, 0x0EFC, 0x0EF0, 0x0EE4, 0x0ED8,
+    0x0ECD, 0x0EC2, 0x0EB8, 0x0EAD, 0x0EA4, 0x0E9A, 0x0E91, 0x0E88, 0x0E7F, 0x0E76, 0x0E6E, 0x0E65, 0x0E5D, 0x0E55,
+    0x0E4D, 0x0E45, 0x0E3E, 0x0E36, 0x0E2F, 0x0E28, 0x0E21, 0x0E1A, 0x0E13, 0x0E0C, 0x0E05, 0x0DFE, 0x0DF8, 0x0DF1,
+    0x0DEB, 0x0DE4, 0x0DDE, 0x0DD8, 0x0DD1, 0x0DCB, 0x0DC5, 0x0DBF, 0x0DB9, 0x0DB3, 0x0DAE, 0x0DA8, 0x0DA2, 0x0D9C,
+    0x0D97, 0x0D91, 0x0D8C, 0x0D86, 0x0D81, 0x0D7B, 0x0D76, 0x0D71, 0x0D6B, 0x0D66, 0x0D61, 0x0D5C, 0x0D57, 0x0D52,
+    0x0D4D, 0x0D48, 0x0D43, 0x0D3E, 0x0D39, 0x0D34, 0x0D2F, 0x0D2A, 0x0D25, 0x0D20, 0x0D1C, 0x0D17, 0x0D12, 0x0D0E,
+    0x0D09, 0x0D04, 0x0D00, 0x0CFB, 0x0CF6, 0x0CF2, 0x0CED, 0x0CE9, 0x0CE4, 0x0CE0, 0x0CDC, 0x0CD7, 0x0CD3, 0x0CCE,
+    0x0CCA, 0x0CC6, 0x0CC2, 0x0CBD, 0x0CB9, 0x0CB5, 0x0CB1, 0x0CAC, 0x0CA8, 0x0CA4, 0x0CA0, 0x0C9C, 0x0C98, 0x0C93,
+    0x0C8F, 0x0C8B, 0x0C87, 0x0C83, 0x0C7F, 0x0C7B, 0x0C77, 0x0C73, 0x0C6F, 0x0C6B, 0x0C67, 0x0C63, 0x0C5F, 0x0C5C,
+    0x0C58, 0x0C54, 0x0C50, 0x0C4C, 0x0C48, 0x0C44, 0x0C41, 0x0C3D, 0x0C39, 0x0C35, 0x0C32, 0x0C2E, 0x0C2A, 0x0C26,
+    0x0C23, 0x0C1F, 0x0C1B, 0x0C18, 0x0C14, 0x0C10, 0x0C0D, 0x0C09, 0x0C05, 0x0C02, 0x0BFE, 0x0BFA, 0x0BF7, 0x0BF3,
+    0x0BF0, 0x0BEC, 0x0BE9, 0x0BE5, 0x0BE2, 0x0BDE, 0x0BDB, 0x0BD7, 0x0BD4, 0x0BD0, 0x0BCD, 0x0BC9, 0x0BC6, 0x0BC2,
+    0x0BBF, 0x0BBB, 0x0BB8, 0x0BB4, 0x0BB1, 0x0BAE, 0x0BAA, 0x0BA7, 0x0BA3, 0x0BA0, 0x0B9D, 0x0B99, 0x0B96, 0x0B93,
+    0x0B8F, 0x0B8C, 0x0B89, 0x0B85, 0x0B82, 0x0B7F, 0x0B7C, 0x0B78, 0x0B75, 0x0B72, 0x0B6E, 0x0B6B, 0x0B68, 0x0B65,
+    0x0B61, 0x0B5E, 0x0B5B, 0x0B58, 0x0B55, 0x0B51, 0x0B4E, 0x0B4B, 0x0B48, 0x0B45, 0x0B41, 0x0B3E, 0x0B3B, 0x0B38,
+    0x0B35, 0x0B32, 0x0B2E, 0x0B2B, 0x0B28, 0x0B25, 0x0B22, 0x0B1F, 0x0B1C, 0x0B19, 0x0B15, 0x0B12, 0x0B0F, 0x0B0C,
+    0x0B09, 0x0B06, 0x0B03, 0x0B00, 0x0AFD, 0x0AFA, 0x0AF7, 0x0AF4, 0x0AF1, 0x0AED, 0x0AEA, 0x0AE7, 0x0AE4, 0x0AE1,
+    0x0ADE, 0x0ADB, 0x0AD8, 0x0AD5, 0x0AD2, 0x0ACF, 0x0ACC, 0x0AC9, 0x0AC6, 0x0AC3, 0x0AC0, 0x0ABD, 0x0ABA, 0x0AB8,
+    0x0AB5, 0x0AB2, 0x0AAF, 0x0AAC, 0x0AA9, 0x0AA6, 0x0AA3, 0x0AA0, 0x0A9D, 0x0A9A, 0x0A97, 0x0A94, 0x0A91, 0x0A8E,
+    0x0A8C, 0x0A89, 0x0A86, 0x0A83, 0x0A80, 0x0A7D, 0x0A7A, 0x0A77, 0x0A74, 0x0A72, 0x0A6F, 0x0A6C, 0x0A69, 0x0A66,
+    0x0A63, 0x0A60, 0x0A5D, 0x0A5B, 0x0A58, 0x0A55, 0x0A52, 0x0A4F, 0x0A4C, 0x0A4A, 0x0A47, 0x0A44, 0x0A41, 0x0A3E,
+    0x0A3B, 0x0A39, 0x0A36, 0x0A33, 0x0A30, 0x0A2D, 0x0A2B, 0x0A28, 0x0A25, 0x0A22, 0x0A1F, 0x0A1D, 0x0A1A, 0x0A17,
+    0x0A14, 0x0A12, 0x0A0F, 0x0A0C, 0x0A09, 0x0A06, 0x0A04, 0x0A01, 0x09FE, 0x09FB, 0x09F9, 0x09F6, 0x09F3, 0x09F0,
+    0x09EE, 0x09EB, 0x09E8, 0x09E5, 0x09E3, 0x09E0, 0x09DD, 0x09DB, 0x09D8, 0x09D5, 0x09D2, 0x09D0, 0x09CD, 0x09CA,
+    0x09C8, 0x09C5, 0x09C2, 0x09BF, 0x09BD, 0x09BA, 0x09B7, 0x09B5, 0x09B2, 0x09AF, 0x09AC, 0x09AA, 0x09A7, 0x09A4,
+    0x09A2, 0x099F, 0x099C, 0x099A, 0x0997, 0x0994, 0x0992, 0x098F, 0x098C, 0x098A, 0x0987, 0x0984, 0x0982, 0x097F,
+    0x097C, 0x097A, 0x0977, 0x0974, 0x0972, 0x096F, 0x096C, 0x096A, 0x0967, 0x0964, 0x0962, 0x095F, 0x095C, 0x095A,
+    0x0957, 0x0955, 0x0952, 0x094F, 0x094D, 0x094A, 0x0947, 0x0945, 0x0942, 0x093F, 0x093D, 0x093A, 0x0938, 0x0935,
+    0x0932, 0x0930, 0x092D, 0x092B, 0x0928, 0x0925, 0x0923, 0x0920, 0x091D, 0x091B, 0x0918, 0x0916, 0x0913, 0x0910,
+    0x090E, 0x090B, 0x0909, 0x0906, 0x0903, 0x0901, 0x08FE, 0x08FC, 0x08F9, 0x08F6, 0x08F4, 0x08F1, 0x08EF, 0x08EC,
+    0x08E9, 0x08E7, 0x08E4, 0x08E2, 0x08DF, 0x08DC, 0x08DA, 0x08D7, 0x08D5, 0x08D2, 0x08D0, 0x08CD, 0x08CA, 0x08C8,
+    0x08C5, 0x08C3, 0x08C0, 0x08BE, 0x08BB, 0x08B8, 0x08B6, 0x08B3, 0x08B1, 0x08AE, 0x08AC, 0x08A9, 0x08A6, 0x08A4,
+    0x08A1, 0x089F, 0x089C, 0x089A, 0x0897, 0x0894, 0x0892, 0x088F, 0x088D, 0x088A, 0x0888, 0x0885, 0x0882, 0x0880,
+    0x087D, 0x087B, 0x0878, 0x0876, 0x0873, 0x0871, 0x086E, 0x086B, 0x0869, 0x0866, 0x0864, 0x0861, 0x085F, 0x085C,
+    0x085A, 0x0857, 0x0854, 0x0852, 0x084F, 0x084D, 0x084A, 0x0848, 0x0845, 0x0843, 0x0840, 0x083D, 0x083B, 0x0838,
+    0x0836, 0x0833, 0x0831, 0x082E, 0x082C, 0x0829, 0x0827, 0x0824, 0x0821, 0x081F, 0x081C, 0x081A, 0x0817, 0x0815,
+    0x0812, 0x0810, 0x080D, 0x080A, 0x0808, 0x0805, 0x0803, 0x0800, 0x07FE, 0x07FB, 0x07F9, 0x07F6, 0x07F4, 0x07F1,
+    0x07EE, 0x07EC, 0x07E9, 0x07E7, 0x07E4, 0x07E2, 0x07DF, 0x07DD, 0x07DA, 0x07D7, 0x07D5, 0x07D2, 0x07D0, 0x07CD,
+    0x07CB, 0x07C8, 0x07C6, 0x07C3, 0x07C1, 0x07BE, 0x07BB, 0x07B9, 0x07B6, 0x07B4, 0x07B1, 0x07AF, 0x07AC, 0x07AA,
+    0x07A7, 0x07A4, 0x07A2, 0x079F, 0x079D, 0x079A, 0x0798, 0x0795, 0x0793, 0x0790, 0x078D, 0x078B, 0x0788, 0x0786,
+    0x0783, 0x0781, 0x077E, 0x077C, 0x0779, 0x0776, 0x0774, 0x0771, 0x076F, 0x076C, 0x076A, 0x0767, 0x0764, 0x0762,
+    0x075F, 0x075D, 0x075A, 0x0758, 0x0755, 0x0752, 0x0750, 0x074D, 0x074B, 0x0748, 0x0746, 0x0743, 0x0740, 0x073E,
+    0x073B, 0x0739, 0x0736, 0x0734, 0x0731, 0x072E, 0x072C, 0x0729, 0x0727, 0x0724, 0x0722, 0x071F, 0x071C, 0x071A,
+    0x0717, 0x0715, 0x0712, 0x070F, 0x070D, 0x070A, 0x0708, 0x0705, 0x0702, 0x0700, 0x06FD, 0x06FB, 0x06F8, 0x06F5,
+    0x06F3, 0x06F0, 0x06EE, 0x06EB, 0x06E8, 0x06E6, 0x06E3, 0x06E1, 0x06DE, 0x06DB, 0x06D9, 0x06D6, 0x06D3, 0x06D1,
+    0x06CE, 0x06CC, 0x06C9, 0x06C6, 0x06C4, 0x06C1, 0x06BF, 0x06BC, 0x06B9, 0x06B7, 0x06B4, 0x06B1, 0x06AF, 0x06AC,
+    0x06A9, 0x06A7, 0x06A4, 0x06A2, 0x069F, 0x069C, 0x069A, 0x0697, 0x0694, 0x0692, 0x068F, 0x068C, 0x068A, 0x0687,
+    0x0684, 0x0682, 0x067F, 0x067C, 0x067A, 0x0677, 0x0674, 0x0672, 0x066F, 0x066C, 0x066A, 0x0667, 0x0664, 0x0662,
+    0x065F, 0x065C, 0x065A, 0x0657, 0x0654, 0x0652, 0x064F, 0x064C, 0x0649, 0x0647, 0x0644, 0x0641, 0x063F, 0x063C,
+    0x0639, 0x0636, 0x0634, 0x0631, 0x062E, 0x062C, 0x0629, 0x0626, 0x0623, 0x0621, 0x061E, 0x061B, 0x0619, 0x0616,
+    0x0613, 0x0610, 0x060E, 0x060B, 0x0608, 0x0605, 0x0603, 0x0600, 0x05FD, 0x05FA, 0x05F8, 0x05F5, 0x05F2, 0x05EF,
+    0x05EC, 0x05EA, 0x05E7, 0x05E4, 0x05E1, 0x05DF, 0x05DC, 0x05D9, 0x05D6, 0x05D3, 0x05D1, 0x05CE, 0x05CB, 0x05C8,
+    0x05C5, 0x05C3, 0x05C0, 0x05BD, 0x05BA, 0x05B7, 0x05B4, 0x05B2, 0x05AF, 0x05AC, 0x05A9, 0x05A6, 0x05A3, 0x05A1,
+    0x059E, 0x059B, 0x0598, 0x0595, 0x0592, 0x058F, 0x058C, 0x058A, 0x0587, 0x0584, 0x0581, 0x057E, 0x057B, 0x0578,
+    0x0575, 0x0572, 0x0570, 0x056D, 0x056A, 0x0567, 0x0564, 0x0561, 0x055E, 0x055B, 0x0558, 0x0555, 0x0552, 0x054F,
+    0x054C, 0x0549, 0x0546, 0x0544, 0x0541, 0x053E, 0x053B, 0x0538, 0x0535, 0x0532, 0x052F, 0x052C, 0x0529, 0x0526,
+    0x0523, 0x0520, 0x051D, 0x051A, 0x0517, 0x0514, 0x0511, 0x050D, 0x050A, 0x0507, 0x0504, 0x0501, 0x04FE, 0x04FB,
+    0x04F8, 0x04F5, 0x04F2, 0x04EF, 0x04EC, 0x04E9, 0x04E5, 0x04E2, 0x04DF, 0x04DC, 0x04D9, 0x04D6, 0x04D3, 0x04D0,
+    0x04CC, 0x04C9, 0x04C6, 0x04C3, 0x04C0, 0x04BD, 0x04B9, 0x04B6, 0x04B3, 0x04B0, 0x04AD, 0x04A9, 0x04A6, 0x04A3,
+    0x04A0, 0x049D, 0x0499, 0x0496, 0x0493, 0x0490, 0x048C, 0x0489, 0x0486, 0x0482, 0x047F, 0x047C, 0x0479, 0x0475,
+    0x0472, 0x046F, 0x046B, 0x0468, 0x0465, 0x0461, 0x045E, 0x045B, 0x0457, 0x0454, 0x0450, 0x044D, 0x044A, 0x0446,
+    0x0443, 0x043F, 0x043C, 0x0438, 0x0435, 0x0431, 0x042E, 0x042A, 0x0427, 0x0423, 0x0420, 0x041C, 0x0419, 0x0415,
+    0x0412, 0x040E, 0x040B, 0x0407, 0x0404, 0x0400, 0x03FC, 0x03F9, 0x03F5, 0x03F1, 0x03EE, 0x03EA, 0x03E6, 0x03E3,
+    0x03DF, 0x03DB, 0x03D8, 0x03D4, 0x03D0, 0x03CC, 0x03C9, 0x03C5, 0x03C1, 0x03BD, 0x03BA, 0x03B6, 0x03B2, 0x03AE,
+    0x03AA, 0x03A6, 0x03A2, 0x039F, 0x039B, 0x0397, 0x0393, 0x038F, 0x038B, 0x0387, 0x0383, 0x037F, 0x037B, 0x0377,
+    0x0373, 0x036F, 0x036B, 0x0366, 0x0362, 0x035E, 0x035A, 0x0356, 0x0352, 0x034D, 0x0349, 0x0345, 0x0341, 0x033C,
+    0x0338, 0x0334, 0x0330, 0x032B, 0x0327, 0x0322, 0x031E, 0x031A, 0x0315, 0x0311, 0x030C, 0x0308, 0x0303, 0x02FE,
+    0x02FA, 0x02F5, 0x02F0, 0x02EC, 0x02E7, 0x02E2, 0x02DE, 0x02D9, 0x02D4, 0x02CF, 0x02CA, 0x02C5, 0x02C0, 0x02BB,
+    0x02B6, 0x02B1, 0x02AC, 0x02A7, 0x02A2, 0x029D, 0x0298, 0x0293, 0x028D, 0x0288, 0x0283, 0x027D, 0x0278, 0x0272,
+    0x026D, 0x0267, 0x0262, 0x025C, 0x0256, 0x0250, 0x024B, 0x0245, 0x023F, 0x0239, 0x0233, 0x022D, 0x0226, 0x0220,
+    0x021A, 0x0213, 0x020D, 0x0206, 0x0200, 0x01F9, 0x01F2, 0x01EB, 0x01E4, 0x01DD, 0x01D6, 0x01CF, 0x01C8, 0x01C0,
+    0x01B9, 0x01B1, 0x01A9, 0x01A1, 0x0199, 0x0190, 0x0188, 0x017F, 0x0176, 0x016D, 0x0164, 0x015A, 0x0151, 0x0146,
+    0x013C, 0x0131, 0x0126, 0x011A, 0x010E, 0x0102, 0x00F4, 0x00E6, 0x00D7, 0x00C7, 0x00B6, 0x00A3, 0x008D, 0x0073,
+    0x0051, 0x0000};

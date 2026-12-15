@@ -50,8 +50,6 @@ void func_80097D18(s32, s32, s32, s32, s32);
 
 extern char D_800CD198[];
 
-extern char D_800C15AC[];
-
 extern s16 D_800C15F4[][40];
 
 void func_80077FF0(s32, s32, s32, s32, s32);
@@ -136,7 +134,7 @@ void func_80097C30(u8);
 
 extern s32 D_800C1584;
 
-extern s32 D_800C1574;
+extern s32 D_800C1574[];
 
 s32 func_80097C54(void);
 

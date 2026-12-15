@@ -2926,3 +2926,7 @@ void func_8006DEA8(void *arg, s32 unused)
 #else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006DEA8);
 #endif
+
+/* Initialised data (.data) of this file. */
+MATRIX D_800C14AC = {{{0x1000, 0, 0}, {0, 0x1000, 0}, {0, 0, 0x1000}}, {0, 0, 0}};
+s32 D_800C14CC[18] = {20, 28, 32, 40, 24, 36, 40, 52, 32, 40, 40, 52, 32, 40, 40, 52, 40, 40};

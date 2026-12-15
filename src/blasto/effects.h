@@ -418,7 +418,6 @@ extern u8 D_800CD280[];
 extern u8 *func_8006276C(u8 *a, s32 b, s32 c);
 extern void func_80081BF0();
 extern FxSlot D_801F4D74[];
-extern char D_800C3C50[];
 extern u8 *D_800CCC74;
 extern char D_800D11E0[];
 extern u8 *func_80057800(u8 *p);
@@ -513,6 +512,8 @@ typedef struct EmitDef
     /* 0x14 */ s32 flags;
     /* 0x18 */ char *texture;
 } EmitDef;
+
+extern EmitDef D_800C3C50[];
 
 typedef struct Particle
 {

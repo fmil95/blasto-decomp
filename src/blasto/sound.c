@@ -1657,7 +1657,7 @@ void func_8007629C(s32 song)
         D_800C15A8 = song;
         return;
     }
-    if (D_800C1574 != 0)
+    if (D_800C1574[0] != 0)
     {
         D_800CD160 = song;
         return;

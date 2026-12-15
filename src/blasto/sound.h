@@ -138,20 +138,10 @@ extern char D_800352E8[];
 extern char D_8003531C[];
 extern char D_800353FC[];
 
-typedef struct BlastoSongEntry
-{
-    /* 0x00 */ char name[0xC];
-    /* 0x0C */ s32 ids[8];
-    /* 0x2C */ s32 count;
-    /* 0x30 */ u8 unk30[0xC];
-    /* 0x3C */ char vh[0x14];
-} BlastoSongEntry;
-
 extern s32 D_800C1590[];
 extern s32 D_800C15A4;
 extern s32 D_800C15A8;
-extern s32 D_800C1574;
-extern BlastoSongEntry D_800C15AC[];
+extern s32 D_800C1574[];
 extern s32 *D_800C1554[8];
 extern s32 D_801F20B0[];
 extern char D_80035504[];

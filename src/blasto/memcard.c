@@ -611,3 +611,14 @@ s32 func_8009DB70(s32 a0)
     }
     return -1;
 }
+
+/* Initialised data (.data) of this file. */
+extern char X_800CD900[];
+extern char X_800CD908[];
+
+/* Sound ids played by the card screens, then the two card device paths (D_800C4B9C). */
+struct
+{
+    s16 sfx[10];
+    char *path[2];
+} D_800C4B88 = {{38, 50, 261, 71, 57, 47, 42, 222, 103, 249}, {X_800CD908, X_800CD900}};

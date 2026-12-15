@@ -247,4 +247,20 @@ void func_80073EAC(Bank *p, s16 a, s16 b, s16 c, s16 d);
 s32 func_800756CC(void);
 s32 func_8007574C(void);
 
+/* Four characters packed into a little-endian word, as the sound bank ids are stored. */
+#define ID4(a, b, c, d) ((a) | ((b) << 8) | ((c) << 16) | ((d) << 24))
+
+/* One entry of the per-level sound table D_800C15AC. */
+typedef struct BlastoSongEntry
+{
+    /* 0x00 */ char name[0xC];
+    /* 0x0C */ s32 ids[8];    /* sound banks, as ID4 words */
+    /* 0x2C */ s32 count;     /* number of ids in use */
+    /* 0x30 */ char mmd[0xC]; /* music file (%s%s.MMD) */
+    /* 0x3C */ char vab[0xC]; /* VAB name (%s%s.VH / .VHB) */
+    /* 0x48 */ s16 unk48[4];
+} BlastoSongEntry;
+
+extern BlastoSongEntry D_800C15AC[];
+
 #endif /* BLASTO_H */

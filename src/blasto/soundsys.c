@@ -954,3 +954,6 @@ void func_800729E0(s32 cat, s16 vol)
         }
     }
 }
+
+/* Initialised data (.data) of this file. */
+u32 D_800C1514[16] = {0x1040, 0x6FA40, 0x31D00, 0x42640, 0x55840, 0, 0, 0, 0x47740, 0, 0, 0, 0, 0, 0, 0};
