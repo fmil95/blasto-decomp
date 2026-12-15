@@ -363,7 +363,8 @@ segments:
       - [0x44b04, asm, psyq/libpress/build]
       - [0x44bf4, asm, psyq/libds/dscb]
       # psyq:end
-      - [0x44C54, data, data]
+      - [0x44C54, .data, boot/main]
+      - [0x44C60, .data, frontend/data]
       - [0x46C04, data, data_libs]
       - [0x4F340, .sdata, frontend/main]
       - [0x4F488, .sdata, engine/heap]

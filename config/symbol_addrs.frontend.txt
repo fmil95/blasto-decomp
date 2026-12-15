@@ -7,6 +7,7 @@ RunExecutable = 0x8005B090; // type:func
 LoadExecutable = 0x8005B184; // type:func
 ReadSectors = 0x8005B2E0; // type:func
 InitSystem = 0x8005B490; // type:func
+unk30Defaults = 0x80078C54; // type:u8 size:0xC
 bootupExeName = 0x800838E0; // type:asciz size:0x8
 padBuffers = 0x80083B88; // type:u8 size:0x2
 exeHeader = 0x80083BF4; // type:u32 size:0x4

@@ -7,13 +7,14 @@
  *   BOOTUP.EXE  (VERSION_BOOTUP)  runs whatever executable the previous
  *                                 program stored in the boot parameter block.
  *   INIT2.EXE   (VERSION_INIT2)   link the loader functions only (no main(),
- *   FRONTEND.EXE (VERSION_FRONTEND) no defaults table) to start the next program.
+ *   FRONTEND.EXE (VERSION_FRONTEND) to start the next program; FRONTEND keeps the
+ *                                 defaults table, INIT2 doesn't).
  */
 
 #include "main.h"
 #include "boot.h"
 
-#if defined(VERSION_SCUS) || defined(VERSION_BOOTUP)
+#if defined(VERSION_SCUS) || defined(VERSION_BOOTUP) || defined(VERSION_FRONTEND)
 /* Copied into the boot parameters; meaning unknown. */
 u8 unk30Defaults[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
 #endif
