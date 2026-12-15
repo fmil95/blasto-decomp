@@ -173,7 +173,7 @@ s32 func_80050AB4(char *name, s32 b, s32 c, s32 d)
     u32 i;
     char *q;
 
-    if (strncmp(name, D_800359D0, 12) != 0 && strcmp(name, D_800359E0) != 0 && strcmp(name, D_800359EC) != 0)
+    if (strncmp(name, (char *)D_800359D0, 12) != 0 && strcmp(name, D_800359E0) != 0 && strcmp(name, D_800359EC) != 0)
     {
         strcpy(buf, name);
         f = (u8 *)func_8005E05C(buf);
@@ -295,7 +295,7 @@ u_long *func_80050E10(s32 name)
     size = func_80050A4C((s32 *)entry);
     if (size == 0)
     {
-        sprintf(msg, D_800359F8, (char *)name);
+        sprintf(msg, (char *)D_800359F8, (char *)name);
         func_8003DC40(msg);
     }
     D_800836A4 = size;
@@ -399,7 +399,7 @@ void *func_80051268(char *name)
         D_800836E4 = -1;
         return 0;
     }
-    func_80051348(D_80083700, 0x225, D_80035A1C);
+    func_80051348(D_80083700, 0x225, (char *)D_80035A1C);
     D_800836E4 = -1;
     return p;
 }
@@ -1121,7 +1121,7 @@ s32 func_80052888(void)
 }
 s32 func_80052898(char *a, char *b)
 {
-    sprintf(D_80084438, D_80035A28, b, a, b);
+    sprintf(D_80084438, (char *)D_80035A28, b, a, b);
     return (s32)D_80084438;
 }
 void func_800528E0(s32 a, s32 b, s32 c)

@@ -67,7 +67,7 @@ s16 func_800535FC(char *name)
             return i;
         }
     }
-    sprintf(buf, D_80034E14, 0xA0);
+    sprintf(buf, (char *)D_80034E14, 0xA0);
     func_8009BEA4(buf);
     return -1;
 }
@@ -93,7 +93,7 @@ void func_800537A0(u8 id)
 {
     if (id >= 0xA0)
     {
-        func_8009BEA4(D_80034E40);
+        func_8009BEA4((char *)D_80034E40);
     }
     if (D_801FC458[id].count == 0)
     {
@@ -535,7 +535,7 @@ s32 func_80054390(Handle *h, LinkLv *lv)
                 func_80052780(buf, func_80053BF0, item2, 1, D_80034E70, 0x32A, 1, 0, w);
                 return 0;
             case 1:
-                sprintf(buf, D_80034E7C, e);
+                sprintf(buf, (char *)D_80034E7C, e);
                 for (i = 0; i < lv->src->count; i++)
                 {
                     if (strcmp((char *)e, lv->recs[i].name) == 0)
@@ -565,7 +565,7 @@ s32 func_80054390(Handle *h, LinkLv *lv)
                     }
                     return 0;
                 }
-                sprintf(buf, D_80034E7C, e);
+                sprintf(buf, (char *)D_80034E7C, e);
                 e->b9 = 1;
                 item2 = func_8003C85C(D_800CCE08);
                 item2[0] = (s32)e;
@@ -784,7 +784,7 @@ void func_80054BAC(u8 *name, s32 kind)
         D_800CDCEC++;
         if (D_800CDCEC >= 0x12C)
         {
-            sprintf(buf, D_80034E90, 0x12C, name, kind);
+            sprintf(buf, (char *)D_80034E90, 0x12C, name, kind);
             func_8009BEA4(buf);
         }
     }
@@ -1149,11 +1149,11 @@ void func_80055A3C(s32 a, s32 mode)
             {
                 if (D_801F7400[i].b8 == 0)
                 {
-                    sprintf(buf, D_80034ECC, &D_801F7400[i]);
+                    sprintf(buf, (char *)D_80034ECC, &D_801F7400[i]);
                 }
                 else
                 {
-                    sprintf(buf, D_80034EE4, &D_801F7400[i]);
+                    sprintf(buf, (char *)D_80034EE4, &D_801F7400[i]);
                 }
                 func_80098AA8(buf);
                 off = func_800989D0(buf) - D_800CDE50;
@@ -1940,7 +1940,7 @@ s32 func_800576DC(void)
         }
         else
         {
-            sprintf(buf, D_80034E7C, name);
+            sprintf(buf, (char *)D_80034E7C, name);
             func_80052FC8(buf, (u8 *)D_800CDC64 - 0x10, name, func_80085774, D_800CCF60);
         }
     }

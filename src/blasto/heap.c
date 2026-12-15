@@ -37,7 +37,7 @@ void func_8009B3A8(Block *b, u32 size)
     D_800CD8D8 = 0;
     if ((u32)D_801FCA98 > 0x801FCFFF)
     {
-        func_8009BEA4(D_800361BC);
+        func_8009BEA4((char *)D_800361BC);
     }
 }
 
@@ -425,13 +425,13 @@ void *func_8009B950(u32 size, s32 fromLargest)
     {
         if (func_8009B408())
         {
-            sprintf(text, D_800361E8, size, func_8009B56C());
+            sprintf(text, (char *)D_800361E8, size, func_8009B56C());
             func_8009BF14(text);
             return func_8009B950(request, fromLargest);
         }
-        sprintf(text, D_8003622C, size, func_8009B56C(), func_8009B540());
+        sprintf(text, (char *)D_8003622C, size, func_8009B56C(), func_8009B540());
         func_8009BEA4(text);
-        sprintf(text, D_80036274, func_8009B56C(), func_8009B540(), size);
+        sprintf(text, (char *)D_80036274, func_8009B56C(), func_8009B540(), size);
         func_8009BEA4(text);
     }
     return block;
@@ -559,11 +559,11 @@ void func_8009BEA4(char *a0)
     D_800CDC9C->unk122 = 1;
     if (D_800CDC9C != 0)
     {
-        sprintf(buf, D_8003629C, D_800CDC9C->frame, a0);
+        sprintf(buf, (char *)D_8003629C, D_800CDC9C->frame, a0);
     }
     else
     {
-        sprintf(buf, D_800362B8, a0);
+        sprintf(buf, (char *)D_800362B8, a0);
     }
     func_8009B3A0();
     *(s32 *)-1 = 0x63;
@@ -580,11 +580,11 @@ void func_8009BF14(char *a0)
         {
             return;
         }
-        sprintf(buf, D_800362CC, D_800CDC9C->frame, a0);
+        sprintf(buf, (char *)D_800362CC, D_800CDC9C->frame, a0);
     }
     else
     {
-        sprintf(buf, D_800362E4, a0);
+        sprintf(buf, (char *)D_800362E4, a0);
     }
     D_800CDC9C->unk122 = 1;
     func_8009B3A0();

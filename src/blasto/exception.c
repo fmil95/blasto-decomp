@@ -28,7 +28,7 @@ extern void func_8009BEA4(char *msg);
 
 void func_8003B7E8(void)
 {
-    char *msg;
+    const char *msg;
     u32 *r;
     char buf[0x80];
 
@@ -72,6 +72,6 @@ void func_8003B7E8(void)
             break;
     }
     r = **(u32 ***)0x108;
-    sprintf(buf, D_80034A64, msg, r[0x88 / 4], r[0x7C / 4]);
+    sprintf(buf, (char *)D_80034A64, msg, r[0x88 / 4], r[0x7C / 4]);
     func_8009BEA4(buf);
 }

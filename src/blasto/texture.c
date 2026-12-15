@@ -290,7 +290,7 @@ s32 func_8003DBF8(void)
             return i & 0xFFFF;
         }
     }
-    func_8009BEA4(D_80034AEC);
+    func_8009BEA4((char *)D_80034AEC);
     D_800CCC8C = 1;
     return 0x7F;
 }
@@ -593,7 +593,7 @@ NameNode *func_8003E538(char *name, void *a)
         {
             ((TexW20 *)&n->f20)->x = 0;
             ((TexW1C *)&n->f1C)->y = 0;
-            sprintf(buf, D_80034B00, n->name);
+            sprintf(buf, (char *)D_80034B00, n->name);
             func_8009BF14(buf);
         }
         else
@@ -762,7 +762,7 @@ void func_8003EB94(void)
             {
                 ((TexW20 *)&n->f20)->x = 0;
                 ((TexW1C *)&n->f1C)->y = 0;
-                sprintf((char *)&D_800CDDC4, D_80034B00, n->name);
+                sprintf((char *)&D_800CDDC4, (char *)D_80034B00, n->name);
                 func_8009BF14((char *)&D_800CDDC4);
             }
             else

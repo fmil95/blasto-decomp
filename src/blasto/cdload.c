@@ -153,7 +153,7 @@ void func_80052FC8(s32 name, u8 *a, char *b, s32 c, s32 d)
     job = func_80050BAC((s32)buf, 0, 0, 1);
     if (job == 0)
     {
-        sprintf(buf2, D_80034DE8, name);
+        sprintf(buf2, (char *)D_80034DE8, name);
         func_8009BEA4(buf2);
         return;
     }

@@ -30,7 +30,7 @@ s32 func_80050BAC(char *name, s32 a, s32 b, s32 c)
     char *p;
     s32 size;
 
-    if (strncmp(name, D_80034D80, 12) != 0 && strcmp(name, D_80034D90) != 0 && strcmp(name, D_80034D9C) != 0)
+    if (strncmp(name, (char *)D_80034D80, 12) != 0 && strcmp(name, D_80034D90) != 0 && strcmp(name, D_80034D9C) != 0)
     {
         strcpy(buf, name);
         n = (u8 *)func_800988E4(buf);
@@ -161,7 +161,7 @@ void *func_80050F08(char *name)
     size = func_80050B44((u8 *)h);
     if (size == 0)
     {
-        sprintf(msg, D_80034DA8, name);
+        sprintf(msg, (char *)D_80034DA8, name);
         func_8009BEA4(msg);
     }
     D_800CCDF8 = size;

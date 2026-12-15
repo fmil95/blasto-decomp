@@ -26,7 +26,7 @@ void func_8009C3AC(char *a0)
     {
         arg = (char *)0x8001000C;
     }
-    sprintf(buf, D_800362F0, arg);
+    sprintf(buf, (char *)D_800362F0, arg);
     func_8009C3A4();
     CdInit();
     func_8009C3A4();

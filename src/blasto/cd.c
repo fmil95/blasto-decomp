@@ -55,7 +55,7 @@ FileBuf *func_80051360(char *name)
         D_800CCE38 = -1;
         return 0;
     }
-    func_80051440(D_800CCE54, 0x225, D_80034DCC);
+    func_80051440(D_800CCE54, 0x225, (char *)D_80034DCC);
     D_800CCE38 = -1;
     return buf;
 }
@@ -837,7 +837,7 @@ s32 func_80052980(void)
 
 char *func_80052990(s32 a, s32 b)
 {
-    sprintf(D_800CE008, D_80034DD8, b, a, b);
+    sprintf(D_800CE008, (char *)D_80034DD8, b, a, b);
     return D_800CE008;
 }
 

@@ -15,8 +15,8 @@ s32 D_800CDCA0;
 
 void func_800987D8(void)
 {
-    D_800CDE2C = (struct Named *)func_80050F08(D_80036114);
-    D_800CDCA0 = func_80050BAC(D_80036120, 0, 0, 1);
+    D_800CDE2C = (struct Named *)func_80050F08((char *)D_80036114);
+    D_800CDCA0 = func_80050BAC((char *)D_80036120, 0, 0, 1);
 }
 
 Named *func_80098820(Named *e, char *name)

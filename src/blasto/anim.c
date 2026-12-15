@@ -32,7 +32,7 @@ void func_80079C70(s32 a, char *b, char *c, s32 *d)
     }
     else
     {
-        sprintf(buf, D_80035660, D_800CD1BC, c, b);
+        sprintf(buf, (char *)D_80035660, D_800CD1BC, c, b);
         func_8009B3A0();
         v = func_80050D18(buf, 0xA0)[0x98 / 4];
     }
@@ -46,7 +46,7 @@ void func_80079D44(void)
     if (D_800CD1C4 == 0)
     {
         v = 0;
-        sprintf(buf, D_8003566C);
+        sprintf(buf, (char *)D_8003566C);
         if (func_80098AA8(buf) != 0)
         {
             v = func_80050E50(buf);
@@ -231,7 +231,7 @@ s32 func_8007A3B4(s32 kind, s32 b)
     switch (kind)
     {
         case 4:
-            sprintf(buf, D_80035680, b);
+            sprintf(buf, (char *)D_80035680, b);
             func_8009B3A0();
             *(s32 *)(D_801F4134 + kind * 16) = func_8007A73C(buf);
             D_801F3958[kind] = 1;
@@ -1422,7 +1422,7 @@ s32 func_8007C800(void)
 
     if (D_800CDE88 == 0)
     {
-        func_8009BEA4(D_8003569C);
+        func_8009BEA4((char *)D_8003569C);
     }
     x = ARG(0);
     e = (Entry *)(D_800CDE3C * 12 + (s32)D_800CDE88);
