@@ -632,7 +632,13 @@ loop:
                 chan->unkC = chan->unk8;
             }
         }
+#ifdef PLATFORM_PC
+        /* CD volume fades (type 11) have no bank: the PS1 read address 4 of
+         * kernel RAM here, and that case never uses `tones`. */
+        tones = chan->unk4 != 0 ? ((VabWork *)chan->unk4)->tones : NULL;
+#else
         tones = ((VabWork *)chan->unk4)->tones;
+#endif
         switch (chan->unk0)
         {
             case 0:
