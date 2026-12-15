@@ -15,6 +15,13 @@
 #include "text.h"
 #include "texture.h"
 
+/* Sprite names, unused by the code that survived. */
+const char D_80035B24[] = "EXP_16BW";
+const char D_80035B30[] = "FIREGLOW";
+const char D_80035B3C[] = "BLSTPLAS";
+const char D_80035B48[] = "CHARGING";
+const char D_80035B54[] = "FIREBALL";
+
 u32 D_8008388C; /* slots 1-32 in use */
 u32 D_80083890; /* slots 33-62 in use */
 s32 D_800837AC; /* Sprite list */

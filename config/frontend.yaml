@@ -68,7 +68,7 @@ segments:
       - [0x19D0, rodata, rodata3]        # sound.c literals (asm)
       - [0x1A38, .rodata, frontend/pad]  # key demo file name, jump table of func_80053C70
       - [0x1A6C, .rodata, frontend/texture]
-      - [0x1B24, rodata, rodata_draw]    # sprite names (draw.c)
+      - [0x1B24, .rodata, frontend/draw] # sprite names
       - [0x1b60, .rodata, boot/main]   # "\\%s.EXE;1"
       - [0x1b6c, .rodata, frontend/lfs]
       - [0x1b90, rodata, rodata2]
