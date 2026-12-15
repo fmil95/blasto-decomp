@@ -13,6 +13,12 @@
 #include "dongle.h"
 #include "gfx.h"
 
+/* The card status messages (sprites.c). */
+extern const char D_80054814[];
+extern const char D_80054824[];
+extern const char D_80054830[];
+extern const char D_80054844[];
+
 /* ---- .sdata (in address order; the strings and the later group become
  * literals / static locals once the rest of the file is C) ---------------- */
 s32 D_80069190 = 0;
@@ -36,6 +42,29 @@ char D_800691D8[] = "%.2x";
 char D_800691E0[] = "%s ";
 char D_800691E4[] = "%s\n";
 
+/* ---- .data ---------------------------------------------------------------- */
+
+/* The card status messages (no code refers to this table). */
+const char *D_800669E4[4] = {D_80054844, D_80054830, D_80054824, D_80054814};
+
+/* Where each of the 22 sprites is drawn on screen. */
+RECT D_800669F4[22] = {
+    {190, 21, 255, 28},  {0, 0, 32, 32},      {0, 0, 32, 32},      {0, 0, 32, 32},      {0, 0, 32, 32},
+    {0, 0, 50, 20},      {0, 0, 50, 20},      {0, 0, 50, 20},      {190, 135, 255, 15}, {190, 135, 213, 15},
+    {230, 100, 195, 14}, {215, 130, 230, 14}, {205, 160, 251, 14}, {170, 82, 110, 14},  {170, 102, 116, 14},
+    {170, 122, 114, 14}, {170, 142, 36, 14},  {170, 162, 26, 14},  {220, 190, 200, 32}, {60, 205, 108, 16},
+    {190, 205, 174, 16}, {230, 130, 180, 14},
+};
+
+/* Where each sprite is cut from the sprite sheet (u, v, w, h). */
+RECT D_80066AA4[22] = {
+    {0, 0, 255, 28},   {1, 238, 17, 17},   {16, 238, 17, 17},  {32, 238, 17, 17},   {48, 238, 17, 17},
+    {0, 236, 60, 19},  {58, 236, 70, 19},  {124, 236, 64, 19}, {0, 27, 255, 15},    {0, 41, 213, 15},
+    {0, 56, 195, 14},  {0, 70, 230, 14},   {0, 84, 251, 14},   {119, 116, 110, 14}, {1, 101, 116, 14},
+    {1, 116, 114, 14}, {127, 101, 36, 14}, {182, 101, 26, 14}, {0, 152, 200, 32},   {0, 221, 108, 16},
+    {0, 204, 174, 16}, {0, 132, 180, 14},
+};
+
 /* The dongle being edited. */
 DongleInfo D_80066B54 = {
     "TITLE NAME          ",
@@ -58,9 +87,7 @@ extern s32 D_800692C8;
  * 9 confirm, 10-12 main menu items, 13-18 make dongle, 19-20 file list,
  * 21 "dongle not found". */
 extern POLY_FT4 D_800692D8[22];
-extern RECT D_800669F4[22]; /* sprite positions on screen */
-extern RECT D_80066AA4[22]; /* sprite texture coordinates */
-extern u_long D_80034814[]; /* sprite sheet pixels (256x256, 4-bit) */
+extern u_long D_80034814[]; /* the sprite sheet pixels (D_80034800) */
 extern char D_800549D0[];   /* "~c080%c%c~c444/~c080%c%c~c444/~c080%c%c" */
 extern char D_800549F8[];   /* "~c444Dongle ~c880%d~c444/~c660%d" */
 extern POLY_F4 D_80069648;  /* file list cursor */

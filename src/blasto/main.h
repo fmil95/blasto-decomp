@@ -9,13 +9,13 @@
 #include "psyq.h"
 #include "scriptapi.h"
 
-extern char D_80034960[];
+extern const char D_80034960[];
 
 extern s32 D_800CDC40, D_800CDC44;
 extern char *D_800BFB2C[];
 extern void func_800671CC(char *name, s32 id);
 
-extern char D_8003496C[];
+extern const char D_8003496C[];
 
 typedef struct Node
 {
@@ -269,7 +269,7 @@ extern s32 D_800CCCC4;
 extern u8 D_24700[];
 extern void func_800404DC(u_long *ot);
 extern void func_800528C8(void);
-extern char D_80034988[], D_80034994[];
+extern const char D_80034988[], D_80034994[];
 extern u8 D_800CCBE4[], D_800CCBFC[], D_800CCC04[], D_800CCC0C[], D_800CCC14[];
 extern u8 D_800C4CE4[];
 extern u8 D_800C4CE8;
@@ -321,7 +321,7 @@ extern void func_800512E8();
 extern void func_800549A8();
 extern void func_800566B8();
 extern void func_800578C8();
-extern char D_8003480C[];
+extern const char D_8003480C[][12];
 extern char D_800CCB7C[];
 extern s32 D_800CD030;
 extern void func_80040CE8(void);
@@ -349,14 +349,14 @@ char *func_80098B8C(char *path);
 char *func_80098C70(char *s);
 char *func_80098CD0(char *path);
 extern char *D_800BFC1C[];
-extern char D_800348B0[];
-extern char D_800348CC[];
-extern char D_800348E0[];
-extern char D_800348F4[];
-extern char D_80034904[];
-extern char D_8003491C[];
-extern char D_80034934[];
-extern char D_8003494C[];
+extern const char D_800348B0[];
+extern const char D_800348CC[];
+extern const char D_800348E0[];
+extern const char D_800348F4[];
+extern const char D_80034904[];
+extern const char D_8003491C[];
+extern const char D_80034934[];
+extern const char D_8003494C[];
 extern char D_800CCBD8[];
 extern char D_800CCBDC[];
 extern char D_800CCBE0[];
@@ -405,7 +405,7 @@ extern char D_800CCC38[];
 extern s32 D_800CCE88;
 extern s32 D_800CDD60;
 extern s32 D_800CDCF4;
-extern char D_800349A0[];
+extern const char D_800349A0[];
 void __main(void);
 void func_8009B3A8();
 void func_8007CB94(void);

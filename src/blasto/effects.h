@@ -186,7 +186,7 @@ s32 func_800844E4(s32 a, s32 b, s32 c, s32 d);
 s32 func_8008E160(u8 *a, s32 b, s32 c, void *d);
 
 void func_80082BD4(s32 *v, s32 a);
-extern VECTOR D_8003571C;
+extern const VECTOR D_8003571C; /* effprim.c */
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 

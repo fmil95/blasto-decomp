@@ -38,8 +38,15 @@ class Target:
     file_cflags: dict[str, list[str]] = field(default_factory=dict)
     # Sources whose uninitialised globals are real .bss definitions (placed by
     # their position in the link) instead of COMMON symbols that merge with the
-    # asm bss blob (path under src/ without .c)
+    # asm bss blob (path under src/ without .c; a directory covers its files)
     bss_files: frozenset[str] = frozenset()
+    # Assets embedded in the executable, extracted at build time from the
+    # user's copy to build/assets/<name>.inc: name -> (file offset, size)
+    assets: dict[str, tuple[int, int]] = field(default_factory=dict)
+
+
+def is_bss_file(t: "Target", rel: str) -> bool:
+    return any(rel == b or rel.startswith(b + "/") for b in t.bss_files)
 
 
 TARGETS = {
@@ -48,7 +55,8 @@ TARGETS = {
     # Alternate boot executable (same layout as SCUS_944.12).
     "bootup": Target("bootup", "BOOTUP.EXE", 0xC000),
     # Loaded before the front end.
-    "init2": Target("init2", "INIT2.EXE", 0x35800),
+    "init2": Target("init2", "INIT2.EXE", 0x35800, bss_files=frozenset({"init2/bss"}),
+                    assets={"init2/sprites": (0x800, 0x20014)}),
     # Front end / menus.
     "frontend": Target("frontend", "FRONTEND.EXE", 0x50000,
                        file_cflags={"frontend/texload": ["-fno-expensive-optimizations"],
@@ -166,6 +174,10 @@ def write_ninja(targets: list[Target]) -> None:
       "  deps = gcc\n"
       "  description = CC $in\n\n")
 
+    w("rule bin2inc\n"
+      "  command = $python tools/bin2inc.py $in $offset $size $out\n"
+      "  description = ASSET $out\n\n")
+
     w("rule ld\n"
       "  command = ${cross}ld -EL -nostdlib --no-check-sections -Map $map"
       " -T $ldscript -T $undef_syms -T $undef_funcs $extra_syms -o $out\n"
@@ -192,19 +204,26 @@ def write_ninja(targets: list[Target]) -> None:
         bdir = f"build/{t.name}"
         objs = []
         w(f"# ---- {t.name} ({t.exe}) ----\n")
+        assets = []
+        for name, (offset, size) in t.assets.items():
+            inc = f"build/assets/{name}.inc"
+            assets.append(inc)
+            w(f"build {inc}: bin2inc disks/us/{t.exe} | tools/bin2inc.py\n"
+              f"  offset = {offset:#x}\n"
+              f"  size = {size:#x}\n")
         for obj, src in objects_from_ld(t):
             objs.append(obj)
             if src.endswith(".c"):
                 # INCLUDE_ASM pulls in .s files the C preprocessor never sees
                 rel = Path(src).relative_to("src").with_suffix("")
                 inc = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "asm" / t.name / "nonmatchings" / rel).glob("*.s"))
-                w(f"build {obj}: cc {src} | tools/cc.sh {MASPSX} {' '.join(inc)}\n"
+                w(f"build {obj}: cc {src} | tools/cc.sh {MASPSX} {' '.join(inc + assets)}\n"
                   f"  cc1 = tools/gcc-{t.gcc}/cc1\n"
                   f"  aspsx = {t.aspsx}\n"
                   f"  g = {t.g}\n"
                   f"  version = {t.name.upper()}\n"
                   f"  cflags = {' '.join(t.cflags + t.file_cflags.get(str(rel), []))}\n"
-                  + ("  comm =\n" if str(rel) in t.bss_files else ""))
+                  + ("  comm =\n" if is_bss_file(t, str(rel)) else ""))
             else:
                 w(f"build {obj}: as {src} | include/macro.inc include/labels.inc include/gte_macros.inc\n"
                   f"  as_flags = $as_flags --defsym VERSION_{t.name.upper()}=1\n")

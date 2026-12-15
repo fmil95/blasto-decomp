@@ -395,5 +395,42 @@ segments:
       - [0x4f950, .sdata, frontend/buttons]
       - { start: 0x4F960, type: .bss, vram: 0x80083960, name: frontend/bss }
       - { start: 0x53F18, type: .bss, name: frontend/buffers, vram: 0x80087F18 }
-      - { start: 0x185F18, type: bss, name: bss_tail, vram: 0x801B9F18 }
+      - { start: 0x185F18, type: bss, vram: 0x801B9F18, name: bss_801B9F18_libs }
+      - { start: 0x1864BC, type: .bss, vram: 0x801BA4BC, name: frontend/bss_tail/801BA4BC }
+      - { start: 0x1872C0, type: bss, vram: 0x801BB2C0, name: bss_801BB2C0_libs }
+      - { start: 0x1872D8, type: .bss, vram: 0x801BB2D8, name: frontend/bss_tail/801BB2D8 }
+      - { start: 0x1872F8, type: bss, vram: 0x801BB2F8, name: bss_801BB2F8_libs }
+      - { start: 0x187308, type: .bss, vram: 0x801BB308, name: frontend/bss_tail/801BB308 }
+      - { start: 0x187388, type: bss, vram: 0x801BB388, name: bss_801BB388_libs }
+      - { start: 0x187480, type: .bss, vram: 0x801BB480, name: frontend/bss_tail/801BB480 }
+      - { start: 0x187490, type: bss, vram: 0x801BB490, name: bss_801BB490_libs }
+      - { start: 0x187498, type: .bss, vram: 0x801BB498, name: frontend/bss_tail/801BB498 }
+      - { start: 0x1874A8, type: bss, vram: 0x801BB4A8, name: bss_801BB4A8_libs }
+      - { start: 0x1874E8, type: bss, vram: 0x801BB4E8, name: bss_801BB4E8 }
+      - { start: 0x1874F0, type: bss, vram: 0x801BB4F0, name: bss_801BB4F0_libs }
+      - { start: 0x187590, type: .bss, vram: 0x801BB590, name: frontend/bss_tail/801BB590 }
+      - { start: 0x18765C, type: bss, vram: 0x801BB65C, name: bss_801BB65C_libs }
+      - { start: 0x187664, type: bss, vram: 0x801BB664, name: bss_801BB664 }
+      - { start: 0x187668, type: bss, vram: 0x801BB668, name: bss_801BB668_libs }
+      - { start: 0x187690, type: .bss, vram: 0x801BB690, name: frontend/bss_tail/801BB690 }
+      - { start: 0x187C10, type: bss, vram: 0x801BBC10, name: bss_801BBC10_libs }
+      - { start: 0x187C18, type: .bss, vram: 0x801BBC18, name: frontend/bss_tail/801BBC18 }
+      - { start: 0x187C34, type: bss, vram: 0x801BBC34, name: bss_801BBC34_libs }
+      - { start: 0x187C48, type: .bss, vram: 0x801BBC48, name: frontend/bss_tail/801BBC48 }
+      - { start: 0x187E60, type: bss, vram: 0x801BBE60, name: bss_801BBE60_libs }
+      - { start: 0x187E68, type: .bss, vram: 0x801BBE68, name: frontend/bss_tail/801BBE68 }
+      - { start: 0x1881C0, type: bss, vram: 0x801BC1C0, name: bss_801BC1C0_libs }
+      - { start: 0x188390, type: .bss, vram: 0x801BC390, name: frontend/bss_tail/801BC390 }
+      - { start: 0x1883D0, type: bss, vram: 0x801BC3D0, name: bss_801BC3D0_libs }
+      - { start: 0x1883D8, type: .bss, vram: 0x801BC3D8, name: frontend/bss_tail/801BC3D8 }
+      - { start: 0x189328, type: bss, vram: 0x801BD328, name: bss_801BD328_libs }
+      - { start: 0x189330, type: .bss, vram: 0x801BD330, name: frontend/bss_tail/801BD330 }
+      - { start: 0x189380, type: bss, vram: 0x801BD380, name: bss_801BD380_libs }
+      - { start: 0x189388, type: .bss, vram: 0x801BD388, name: frontend/bss_tail/801BD388 }
+      - { start: 0x189468, type: bss, vram: 0x801BD468, name: bss_801BD468_libs }
+      - { start: 0x18AC68, type: .bss, vram: 0x801BEC68, name: frontend/bss_tail/801BEC68 }
+      - { start: 0x18AD48, type: bss, vram: 0x801BED48, name: bss_801BED48_libs }
+      - { start: 0x18AD50, type: .bss, vram: 0x801BED50, name: frontend/bss_tail/801BED50 }
+      - { start: 0x18AD60, type: bss, vram: 0x801BED60, name: bss_801BED60_libs }
+      - { start: 0x18BC50, type: .bss, vram: 0x801BFC50, name: frontend/bss_tail/801BFC50 }
   - [0x50000]

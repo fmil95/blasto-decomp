@@ -578,3 +578,8 @@ void func_80081D58(EffNode *n, s32 kind, s32 r, s32 g, s32 b)
         }
     }
 }
+
+/* Read-only data (.rodata) of this file: two zero vectors (effects.c resets
+ * an object's position from the first). */
+const VECTOR D_8003571C = {0, 0, 0, 0};
+const VECTOR D_8003572C = {0, 0, 0, 0};

@@ -54,7 +54,7 @@ segments:
     vram: 0x80034800
     bss_size: 0x12F038
     subsegments:
-      - [0x800, rodata, rodata]
+      - [0x800, .rodata, blasto/main]
       - [0xA80, .rodata, blasto/exception]
       - [0xAB4, .rodata, blasto/objects]
       - [0xAC4, .rodata, blasto/texture]
@@ -74,7 +74,7 @@ segments:
       - [0x14E4, rodata, rodata_14E4]
       - [0x1624, .rodata, blasto/audio]
       - [0x1660, .rodata, blasto/anim]
-      - [0x171C, rodata, rodata_171C]
+      - [0x171C, .rodata, blasto/effprim]
       - [0x173C, .rodata, blasto/effectsel]
       - [0x1764, rodata, rodata_1764]
       - [0x195C, .rodata, blasto/effects]
@@ -424,5 +424,54 @@ segments:
       - [0x98AB0, .sdata, blasto/sdata]
       - { start: 0x99A60, type: .bss, vram: 0x800CDA60, name: blasto/bss }
       - { start: 0xA0178, type: .bss, name: blasto/buffers, vram: 0x800D4178 }
-      - { start: 0x1BD978, type: bss, name: bss_tail, vram: 0x801F1978 }
+      - { start: 0x1BD978, type: bss, vram: 0x801F1978, name: bss_801F1978_libs }
+      - { start: 0x1BDA10, type: .bss, vram: 0x801F1A10, name: blasto/bss_tail/801F1A10 }
+      - { start: 0x1BDB90, type: bss, vram: 0x801F1B90, name: bss_801F1B90_libs }
+      - { start: 0x1BE0A0, type: .bss, vram: 0x801F20A0, name: blasto/bss_tail/801F20A0 }
+      - { start: 0x1C0048, type: bss, vram: 0x801F4048, name: bss_801F4048_libs }
+      - { start: 0x1C0060, type: .bss, vram: 0x801F4060, name: blasto/bss_tail/801F4060 }
+      - { start: 0x1C0118, type: bss, vram: 0x801F4118, name: bss_801F4118_libs }
+      - { start: 0x1C0130, type: .bss, vram: 0x801F4130, name: blasto/bss_tail/801F4130 }
+      - { start: 0x1C03D8, type: bss, vram: 0x801F43D8, name: bss_801F43D8_libs }
+      - { start: 0x1C04A0, type: .bss, vram: 0x801F44A0, name: blasto/bss_tail/801F44A0 }
+      - { start: 0x1C04E8, type: bss, vram: 0x801F44E8, name: bss_801F44E8_libs }
+      - { start: 0x1C0660, type: .bss, vram: 0x801F4660, name: blasto/bss_tail/801F4660 }
+      - { start: 0x1C0670, type: bss, vram: 0x801F4670, name: bss_801F4670_libs }
+      - { start: 0x1C0688, type: .bss, vram: 0x801F4688, name: blasto/bss_tail/801F4688 }
+      - { start: 0x1C0864, type: bss, vram: 0x801F4864, name: bss_801F4864_libs }
+      - { start: 0x1C0868, type: .bss, vram: 0x801F4868, name: blasto/bss_tail/801F4868 }
+      - { start: 0x1C0A78, type: bss, vram: 0x801F4A78, name: bss_801F4A78_libs }
+      - { start: 0x1C0A80, type: .bss, vram: 0x801F4A80, name: blasto/bss_tail/801F4A80 }
+      - { start: 0x1C1320, type: bss, vram: 0x801F5320, name: bss_801F5320_libs }
+      - { start: 0x1C1328, type: .bss, vram: 0x801F5328, name: blasto/bss_tail/801F5328 }
+      - { start: 0x1C1928, type: bss, vram: 0x801F5928, name: bss_801F5928_libs }
+      - { start: 0x1C1930, type: .bss, vram: 0x801F5930, name: blasto/bss_tail/801F5930 }
+      - { start: 0x1C194C, type: bss, vram: 0x801F594C, name: bss_801F594C_libs }
+      - { start: 0x1C1970, type: .bss, vram: 0x801F5970, name: blasto/bss_tail/801F5970 }
+      - { start: 0x1C45F8, type: bss, vram: 0x801F85F8, name: bss_801F85F8_libs }
+      - { start: 0x1C4600, type: .bss, vram: 0x801F8600, name: blasto/bss_tail/801F8600 }
+      - { start: 0x1C4610, type: bss, vram: 0x801F8610, name: bss_801F8610_libs }
+      - { start: 0x1C4630, type: .bss, vram: 0x801F8630, name: blasto/bss_tail/801F8630 }
+      - { start: 0x1C46D0, type: bss, vram: 0x801F86D0, name: bss_801F86D0_libs }
+      - { start: 0x1C4868, type: .bss, vram: 0x801F8868, name: blasto/bss_tail/801F8868 }
+      - { start: 0x1C5838, type: bss, vram: 0x801F9838, name: bss_801F9838_libs }
+      - { start: 0x1C5840, type: .bss, vram: 0x801F9840, name: blasto/bss_tail/801F9840 }
+      - { start: 0x1C5B00, type: bss, vram: 0x801F9B00, name: bss_801F9B00_libs }
+      - { start: 0x1C5B08, type: .bss, vram: 0x801F9B08, name: blasto/bss_tail/801F9B08 }
+      - { start: 0x1C5BF8, type: bss, vram: 0x801F9BF8, name: bss_801F9BF8_libs }
+      - { start: 0x1C73F8, type: .bss, vram: 0x801FB3F8, name: blasto/bss_tail/801FB3F8 }
+      - { start: 0x1C74D8, type: bss, vram: 0x801FB4D8, name: bss_801FB4D8_libs }
+      - { start: 0x1C74E0, type: .bss, vram: 0x801FB4E0, name: blasto/bss_tail/801FB4E0 }
+      - { start: 0x1C7508, type: bss, vram: 0x801FB508, name: bss_801FB508_libs }
+      - { start: 0x1C7588, type: .bss, vram: 0x801FB588, name: blasto/bss_tail/801FB588 }
+      - { start: 0x1C7688, type: bss, vram: 0x801FB688, name: bss_801FB688_libs }
+      - { start: 0x1C7E88, type: .bss, vram: 0x801FBE88, name: blasto/bss_tail/801FBE88 }
+      - { start: 0x1C8400, type: bss, vram: 0x801FC400, name: bss_801FC400_libs }
+      - { start: 0x1C8408, type: .bss, vram: 0x801FC408, name: blasto/bss_tail/801FC408 }
+      - { start: 0x1C8418, type: bss, vram: 0x801FC418, name: bss_801FC418_libs }
+      - { start: 0x1C8458, type: .bss, vram: 0x801FC458, name: blasto/bss_tail/801FC458 }
+      - { start: 0x1C89F8, type: bss, vram: 0x801FC9F8, name: bss_801FC9F8_libs }
+      - { start: 0x1C8A00, type: .bss, vram: 0x801FCA00, name: blasto/bss_tail/801FCA00 }
+      - { start: 0x1C8A10, type: bss, vram: 0x801FCA10, name: bss_801FCA10_libs }
+      - { start: 0x1C8A98, type: .bss, vram: 0x801FCA98, name: blasto/bss_tail/801FCA98 }
   - [0x9A000]

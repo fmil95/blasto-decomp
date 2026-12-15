@@ -1,5 +1,5 @@
 /*
- * main_data.c: initialised data (.data) of the BABES main object.
+ * main_data.c: read-only and initialised data of the BABES main object.
  *
  * BABES.EXE has its own main (still asm, debug code removed); its data is the
  * same as src/blasto/main.c's.
@@ -7,18 +7,42 @@
 
 #include "../blasto/main.h"
 
-extern char X_80034800[];
-extern char X_8003480C[];
-extern char X_80034818[];
-extern char X_80034824[];
-extern char X_80034830[];
-extern char X_8003483C[];
-extern char X_80034848[];
-extern char X_80034854[];
-extern char X_80034860[];
-extern char X_8003486C[];
-extern char X_80034878[];
-extern char X_80034884[];
+/* Read-only data (.rodata): src/blasto/main.c's, without the three Blasto
+ * model files (so the names past D_80034904 are at other addresses here). */
+
+/* Level change movies. */
+const char D_80034800[] = "SWPTOEND";
+const char D_8003480C[][12] = {
+    "SP3TOSWP", "SEW2SPIR", "CIT2SEWR", "SWP2DES1", "DES2SWM3", "DES2SWM2",
+    "DES2SWM1", "DES2ANT2", "DES2ANT1", "DESRTSWM", "DESRTANT",
+};
+/* Colour steps of the screen fade (r, g, b, unused). */
+const u8 D_80034890[8][4] = {{0, 0, 0, 0},     {96, 92, 88, 0}, {110, 20, 20, 0}, {20, 96, 20, 0},
+                             {20, 20, 110, 0}, {20, 96, 96, 0}, {96, 20, 96, 0},  {96, 96, 20, 0}};
+const char D_800348B0[] = "LEVEL1\\PRELOAD\\ASPLAT.TIM";
+const char D_800348CC[] = "LEVEL1\\BOF\\ANT.BOF";
+const char D_800348E0[] = "LEVEL1\\BLO\\BARB.BLO";
+const char D_800348F4[] = "MODULES\\%s.gp";
+const char D_80034904[] = "LEVEL1\\TIM\\DEMO.TIM";
+const char D_80034960[] = "LOADIN%d";
+const char D_8003496C[] = "CheckForRemoveableLevels";
+const char D_80034988[] = "SetupGame";
+const char D_80034994[] = "BFNTSMSM";
+const char D_80034958[] = "FRONTEND";
+
+/* The CPU exception names, then the report format: exception.c prints them. */
+const char D_800349AC[] = "External Interrupt";
+const char D_800349C0[] = "Address read error";
+const char D_800349D4[] = "Address write error";
+const char D_800349E8[] = "Command bus error";
+const char D_800349FC[] = "Data bus error";
+const char D_80034A0C[] = "System call";
+const char D_80034A18[] = "Break point";
+const char D_80034A24[] = "Undefined command";
+const char D_80034A38[] = "Co-processor not mounted";
+const char D_80034A54[] = "Math overflow";
+const char D_80034A64[] = "'%s' at address %x [%x]\n";
+
 extern char X_800CCAB0[];
 extern char X_800CCAB8[];
 extern char X_800CCAC0[];
@@ -58,13 +82,57 @@ extern char X_800CCBCC[];
 
 char *D_800BFB2C[9] = {X_800CCAE8, X_800CCAE0, X_800CCAD8, X_800CCAD0, X_800CCAC8,
                        X_800CCAC0, X_800CCAB8, X_800CCAB0, 0};
-char *D_800BFB50[51] = {X_800CCAE0, X_800CCAD8, X_800CCAD0, X_800CCB8C, X_800CCB84, X_800CCB84, X_800CCB84, X_800CCB7C,
-                        X_80034884, X_80034878, X_800CCB84, X_800CCB84, X_800CCB74, X_800CCB84, X_800CCB6C, X_800CCB64,
-                        X_800CCB84, X_800CCB5C, X_800CCB84, X_800CCB84, X_800CCB84, X_800CCB54, X_800CCB84, X_800CCB4C,
-                        X_800CCB44, X_8003486C, X_80034860, X_80034854, X_80034848, X_8003483C, X_800CCB3C, X_800CCB34,
-                        X_80034830, X_800CCB84, X_800CCB2C, X_800CCB84, X_800CCB84, X_800CCB24, X_800CCB1C, X_800CCB14,
-                        X_80034824, X_80034818, X_800CCB84, X_800CCB84, X_800CCB0C, X_800CCB04, X_800CCAFC, X_8003480C,
-                        X_800CCAF4, X_80034800, 0};
+char *D_800BFB50[51] = {X_800CCAE0,
+                        X_800CCAD8,
+                        X_800CCAD0,
+                        X_800CCB8C,
+                        X_800CCB84,
+                        X_800CCB84,
+                        X_800CCB84,
+                        X_800CCB7C,
+                        (char *)D_8003480C[10],
+                        (char *)D_8003480C[9],
+                        X_800CCB84,
+                        X_800CCB84,
+                        X_800CCB74,
+                        X_800CCB84,
+                        X_800CCB6C,
+                        X_800CCB64,
+                        X_800CCB84,
+                        X_800CCB5C,
+                        X_800CCB84,
+                        X_800CCB84,
+                        X_800CCB84,
+                        X_800CCB54,
+                        X_800CCB84,
+                        X_800CCB4C,
+                        X_800CCB44,
+                        (char *)D_8003480C[8],
+                        (char *)D_8003480C[7],
+                        (char *)D_8003480C[6],
+                        (char *)D_8003480C[5],
+                        (char *)D_8003480C[4],
+                        X_800CCB3C,
+                        X_800CCB34,
+                        (char *)D_8003480C[3],
+                        X_800CCB84,
+                        X_800CCB2C,
+                        X_800CCB84,
+                        X_800CCB84,
+                        X_800CCB24,
+                        X_800CCB1C,
+                        X_800CCB14,
+                        (char *)D_8003480C[2],
+                        (char *)D_8003480C[1],
+                        X_800CCB84,
+                        X_800CCB84,
+                        X_800CCB0C,
+                        X_800CCB04,
+                        X_800CCAFC,
+                        (char *)D_8003480C[0],
+                        X_800CCAF4,
+                        (char *)D_80034800,
+                        0};
 char *D_800BFC1C[13] = {X_800CCBCC, X_800CCBC4, X_800CCBBC, X_800CCBB4, X_800CCBAC, X_800CCBA4, X_800CCB9C,
                         X_800CCB94, 0,          0,          0,          0,          0};
 PadMap D_800BFC50[14] = {

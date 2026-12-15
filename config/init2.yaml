@@ -52,7 +52,7 @@ segments:
     vram: 0x80034800
     bss_size: 0x4E788
     subsegments:
-      - [0x800, rodata, rodata]
+      - [0x800, .rodata, init2/sprites]   # sprite sheet, card messages
       - [0x20854, .rodata, init2/main]   # strings and switch tables
       - [0x20c20, .rodata, init2/card]
       - [0x20e04, .rodata, init2/dongle]
@@ -162,8 +162,7 @@ segments:
       - [0x3290c, asm, psyq/libsn/read]
       - [0x329cc, asm, psyq/libsn/snread]
       # psyq:end
-      - [0x329E4, data, data]
-      - [0x32b54, .data, init2/main]   # dongleInfo
+      - [0x329E4, .data, init2/main]   # sprite rects, dongleInfo
       - [0x32b9c, .data, init2/card]
       - [0x32bac, .data, init2/dongle]
       - [0x32C04, .data, init2/ascii]
@@ -175,5 +174,15 @@ segments:
       - [0x35234, .sdata, init2/ascii]
       - [0x3523C, .sdata, boot/main]    # "BOOTUP"
       - [0x35244, sdata, sdata]
-      - { start: 0x35248, type: bss, vram: 0x80069248, name: bss }
+      - { start: 0x35248, type: bss, vram: 0x80069248, name: bss_80069248_libs }
+      - { start: 0x35268, type: .bss, vram: 0x80069268, name: init2/bss/80069268 }
+      - { start: 0x352BC, type: bss, vram: 0x800692BC, name: bss_800692BC_libs }
+      - { start: 0x352C0, type: .bss, vram: 0x800692C0, name: init2/bss/800692C0 }
+      - { start: 0x36368, type: bss, vram: 0x8006A368, name: bss_8006A368_libs }
+      - { start: 0x49598, type: .bss, vram: 0x8007D598, name: init2/bss/8007D598 }
+      - { start: 0x4B808, type: bss, vram: 0x8007F808, name: bss_8007F808_libs }
+      - { start: 0x4C808, type: .bss, vram: 0x80080808, name: init2/bss/80080808 }
+      - { start: 0x602F8, type: bss, vram: 0x800942F8, name: bss_800942F8_libs }
+      - { start: 0x61BD0, type: .bss, vram: 0x80095BD0, name: init2/bss/80095BD0 }
+      - { start: 0x839D0, type: bss, vram: 0x800B79D0, name: bss_800B79D0_libs }
   - [0x35800]

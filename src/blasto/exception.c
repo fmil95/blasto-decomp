@@ -9,17 +9,20 @@
 extern u8 *D_800CDC9C;
 s32 D_800CDF0C;
 extern char D_800CCC68[];
-extern char D_800349AC[];
-extern char D_800349C0[];
-extern char D_800349D4[];
-extern char D_800349E8[];
-extern char D_800349FC[];
-extern char D_80034A0C[];
-extern char D_80034A18[];
-extern char D_80034A24[];
-extern char D_80034A38[];
-extern char D_80034A54[];
-extern char D_80034A64[];
+
+/* The exception names, then the report format (in main.c's read-only data). */
+extern const char D_800349AC[];
+extern const char D_800349C0[];
+extern const char D_800349D4[];
+extern const char D_800349E8[];
+extern const char D_800349FC[];
+extern const char D_80034A0C[];
+extern const char D_80034A18[];
+extern const char D_80034A24[];
+extern const char D_80034A38[];
+extern const char D_80034A54[];
+extern const char D_80034A64[];
+
 extern void func_8007CC08(void);
 extern void func_8009BEA4(char *msg);
 
