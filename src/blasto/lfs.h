@@ -19,9 +19,9 @@ extern s32 func_80050F08(void *a);
 
 extern s32 func_80050BAC(void *a, s32 b, s32 c, s32 d);
 
-extern u8 D_80036114[];
+extern const u8 D_80036114[];
 
-extern u8 D_80036120[];
+extern const u8 D_80036120[];
 
 typedef struct Named
 {

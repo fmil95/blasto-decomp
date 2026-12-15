@@ -6,6 +6,9 @@
 #include "asmpath.h"
 #include "text.h"
 
+const char D_800366A8[] = "0123456789ABCDEF";
+const char D_800366BC[] = "";
+
 u16 D_800CD996;
 
 u16 D_800CDBD0;

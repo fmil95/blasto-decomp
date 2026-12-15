@@ -6,6 +6,9 @@
 #include "asmpath.h"
 #include "lfs.h"
 
+const u8 D_80036114[] = "BLASTO.LFS";
+const u8 D_80036120[] = "BLASTO.DAT";
+
 struct Named *D_800CDE2C;
 
 s32 D_800CDCA0;

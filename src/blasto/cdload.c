@@ -6,6 +6,8 @@
 #include "asmpath.h"
 #include "cd.h"
 
+const char D_80034DE8[] = "Error:Asynch call couldn't open file %s\n";
+
 s32 func_80052CA4(void)
 {
     return 2;

@@ -25,7 +25,7 @@ void func_8009C8C8(s32 a0, s32 a1, s32 a2, volatile s32 a3);
 void func_8009CAA8(void);
 
 extern char D_800CD8F4[];
-extern char D_800362F0[];
+extern const char D_800362F0[];
 extern void func_8009C4A0(char *cmd);
 extern DRAWENV D_801FB3F8[2];
 extern DISPENV D_801FB4B0[2];

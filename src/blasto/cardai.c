@@ -6,6 +6,50 @@
 #include "asmpath.h"
 #include "cardai.h"
 
+const u8 D_80036350[] = "MEMORY CARD";
+const u8 D_8003635C[] = "Accessing";
+const u8 D_80036368[] = "Memory Card Slot %d";
+const u8 D_8003637C[] = "Japanese Game";
+const u8 D_8003638C[] = "Unknown Game Type";
+const u8 D_800363A0[] = "NO MEMORY CARD IN";
+const u8 D_800363B4[] = "MEMORY CARD SLOT %d";
+const u8 D_800363C8[] = "Insert a Memory Card";
+const u8 D_800363E0[] = "Or Press # to Exit";
+const u8 D_800363F4[] = "Memory Card is Full.";
+const u8 D_8003640C[] = "Insert another memory card";
+const u8 D_80036428[] = "or delete other saved games.";
+const u8 D_80036448[] = "Press X For Delete Menu";
+const char D_80036460[] = "need %d block to save";
+const char D_80036478[] = "currently have %d blocks free";
+const char D_80036498[] = "Press X to delete";
+const char D_800364AC[] = "Press # to return to previous screen";
+const u8 D_800364D4[] = "Delete %s+";
+const u8 D_800364E0[] = "Press X to Delete";
+const u8 D_800364F4[] = "Are you sure you want";
+const u8 D_8003650C[] = "to delete %s+";
+const u8 D_8003651C[] = "Deleting";
+const u8 D_80036528[] = "Memory Card in";
+const u8 D_80036538[] = "is UnFormatted";
+const u8 D_80036548[] = "Press X to format";
+const u8 D_8003655C[] = "Formatting";
+const u8 D_80036568[] = "is formatted";
+const u8 D_80036578[] = "Press X to Continue";
+const u8 D_8003658C[] = "Can't Format Card";
+const u8 D_800365A0[] = "Card might be bad";
+const u8 D_800365B4[] = "OverWrite %s";
+const u8 D_800365C4[] = "with %s+";
+const u8 D_800365D0[] = "Press X to Overwrite";
+const u8 D_800365E8[] = "Are you sure you";
+const u8 D_800365FC[] = "want to overwrite+";
+const u8 D_80036610[] = "Save Completed";
+const u8 D_80036620[] = "Load Completed";
+const u8 D_80036630[] = "Press X to Start";
+const char D_80036644[] = "Save %s+";
+const char D_80036650[] = "(ONE MEMORY CARD BLOCK REQUIRED)";
+const char D_80036674[] = "Press X to Save";
+const u8 D_80036684[] = "Data In %s";
+const u8 D_80036690[] = "is bad.  Cannot Load";
+
 s16 D_800CDEB4;
 
 u8 *D_800CDCBC;
@@ -566,10 +610,10 @@ void func_8009EAB4(s32 a0, s8 *a1)
 extern char D_800CD960[];
 extern char D_800CD968[];
 extern char D_800CD970[];
-extern char D_80036460[];
-extern char D_80036478[];
-extern char D_80036498[];
-extern char D_800364AC[];
+extern const char D_80036460[];
+extern const char D_80036478[];
+extern const char D_80036498[];
+extern const char D_800364AC[];
 extern s16 D_800C4CF4[];
 extern DR_MODE D_800CE598[2];
 void func_8009EBE4(s32 port, s8 *mode, s16 *state)

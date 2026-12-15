@@ -139,7 +139,7 @@ typedef struct Tbl16
     u8 b[16];
 } Tbl16;
 
-extern Tbl16 D_80034AB4;
+extern const Tbl16 D_80034AB4;
 extern u16 D_800CCCAC[];
 
 extern u8 *func_80057800();

@@ -6,6 +6,13 @@
 #include "asmpath.h"
 #include "anim.h"
 
+const char D_80035660[] = "%s%s\\%s.BOF";
+const char D_8003566C[] = "LEVEL1\\ANIMDAT.STE";
+const char D_80035680[] = "BLASTS%d";
+const VECTOR D_8003568C = {0, 0, 0, 0};
+const char D_8003569C[] = "Canned charater file Invalid";
+const char D_800356BC[] = "";
+
 s32 D_800CDE3C;
 
 s32 D_800CD1C4;
@@ -213,7 +220,7 @@ s32 func_8007A390(s32 i)
     return v;
 }
 
-extern char D_80035680[];
+extern const char D_80035680[];
 
 s32 func_8007A3B4(s32 kind, s32 b)
 {
@@ -816,7 +823,7 @@ s32 func_8007B454(s32 *a, s32 b)
 
 #ifdef NON_MATCHING
 extern SVECTOR D_800CD218;
-extern VECTOR D_8003568C;
+extern const VECTOR D_8003568C;
 
 void func_8007B478(s32 *a, s32 flag)
 {

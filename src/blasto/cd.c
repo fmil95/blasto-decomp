@@ -6,6 +6,9 @@
 #include "asmpath.h"
 #include "cd.h"
 
+const char D_80034DCC[] = "CDOpenFile";
+const char D_80034DD8[] = "LEVEL1\\%s\\%s.%s";
+
 Node *D_800CCE34;
 
 s32 D_800CCE38;

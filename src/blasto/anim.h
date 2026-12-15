@@ -8,9 +8,9 @@
 #include "blasto.h"
 #include "scriptapi.h"
 
-extern char D_80035660[];
+extern const char D_80035660[];
 
-extern char D_8003566C[];
+extern const char D_8003566C[];
 
 extern s32 D_801F413C[][4];
 
@@ -223,7 +223,7 @@ u8 func_8007CBE4(s32 a);
 
 extern s32 D_801F4168;
 extern u8 D_801F3958[];
-extern char D_8003569C[];
+extern const char D_8003569C[];
 extern void func_8009BEA4(char *msg);
 typedef struct Row
 {

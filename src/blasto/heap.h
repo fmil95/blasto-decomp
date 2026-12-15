@@ -57,21 +57,21 @@ extern Outer *D_800CDC9C;
 
 extern u8 D_801FCA98[];
 
-extern char D_800361BC[];
+extern const char D_800361BC[];
 
-extern char D_800361E8[];
+extern const char D_800361E8[];
 
-extern char D_8003622C[];
+extern const char D_8003622C[];
 
-extern char D_80036274[];
+extern const char D_80036274[];
 
-extern char D_8003629C[];
+extern const char D_8003629C[];
 
-extern char D_800362B8[];
+extern const char D_800362B8[];
 
-extern char D_800362CC[];
+extern const char D_800362CC[];
 
-extern char D_800362E4[];
+extern const char D_800362E4[];
 
 extern s32 D_800CDC4C;
 

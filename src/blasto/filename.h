@@ -18,10 +18,10 @@ typedef struct FileHandle
     /* 0x5C */ s32 unk5C;
 } FileHandle;
 
-extern char D_80034DA8[];
-extern char D_80034D80[];
-extern char D_80034D90[];
-extern char D_80034D9C[];
+extern const char D_80034DA8[];
+extern const char D_80034D80[];
+extern const char D_80034D90[];
+extern const char D_80034D9C[];
 extern char D_800CCE40[];
 extern char D_800CCE44[];
 extern s32 func_80050B50(void);

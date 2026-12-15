@@ -121,7 +121,7 @@ s32 func_8003DBF8(void);
 s32 func_8003C574(u32 *arg);
 u32 *func_8003C580(u32 *arg);
 
-extern char D_80034AEC[];
+extern const char D_80034AEC[];
 extern u8 D_801F47A8[];
 extern u8 D_801F47A9;
 extern u8 D_801F4089;
@@ -144,7 +144,7 @@ extern MATRIX D_801F85D8;
 extern s16 D_801F85DC;
 extern s16 D_801F85E2;
 extern s16 D_801F85E8;
-extern char D_80034B00[];
+extern const char D_80034B00[];
 extern s32 D_800CDDC4;
 
 extern void func_8009BEA4(char *msg);

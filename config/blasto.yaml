@@ -37,7 +37,7 @@ options:
   include_asm_macro_style: maspsx_hack
   section_order: [".rodata", ".text", ".data", ".bss"]
 
-  subalign: 2
+  subalign: 4
   string_encoding: ASCII
   data_string_encoding: ASCII
   rodata_string_guesser_level: 2
@@ -56,14 +56,16 @@ segments:
     subsegments:
       - [0x800, rodata, rodata]
       - [0xA80, .rodata, blasto/exception]
-      - [0xAB4, rodata, rodata_AB4]
-      - [0xB24, .rodata, blasto/texture]
+      - [0xAB4, .rodata, blasto/objects]
+      - [0xAC4, .rodata, blasto/texture]
       - [0xB6C, rodata, rodata_B6C]
       - [0xCFC, .rodata, blasto/actor]
       - [0xD1C, rodata, rodata_D1C]
       - [0xD3C, .rodata, blasto/actor_remap]
-      - [0xD80, rodata, rodata_D80]
-      - [0xF34, .rodata, blasto/levgrid]
+      - [0xD80, .rodata, blasto/filename]
+      - [0xDCC, .rodata, blasto/cd]
+      - [0xDE8, .rodata, blasto/cdload]
+      - [0xE14, .rodata, blasto/levgrid]
       - [0xF48, rodata, rodata_F48]
       - [0x10A4, .rodata, blasto/pad]
       - [0x10B8, rodata, rodata_10B8]
@@ -71,8 +73,7 @@ segments:
       - [0x14B8, .rodata, blasto/sound]
       - [0x14E4, rodata, rodata_14E4]
       - [0x1624, .rodata, blasto/audio]
-      - [0x1660, rodata, rodata_1660]
-      - [0x16C0, .rodata, blasto/anim]
+      - [0x1660, .rodata, blasto/anim]
       - [0x171C, rodata, rodata_171C]
       - [0x173C, .rodata, blasto/effectsel]
       - [0x1764, rodata, rodata_1764]
@@ -82,10 +83,13 @@ segments:
       - [0x1DEC, .rodata, blasto/actordraw]
       - [0x1EB0, rodata, rodata_1EB0]
       - [0x20F0, .rodata, blasto/cdstream]
-      - [0x2114, rodata, rodata_2114]
+      - [0x2114, .rodata, blasto/lfs]
       - [0x212C, .rodata, blasto/soundcmd]
-      - [0x21BC, rodata, rodata_21BC]
-      - [0x26C0, .rodata, blasto/text]
+      - [0x21BC, .rodata, blasto/heap]
+      - [0x22F0, .rodata, blasto/boot]
+      - [0x22FC, .rodata, blasto/memcard]
+      - [0x2350, .rodata, blasto/cardai]
+      - [0x26A8, .rodata, blasto/text]
       - [0x2838, rodata, rodata_2838]
       - [0x3c1c, c, blasto/main]
       - [0x77e8, c, blasto/exception]

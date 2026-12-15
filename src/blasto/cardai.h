@@ -44,66 +44,66 @@ typedef struct SaveBuf
     s32 unk204;
 } SaveBuf;
 
-extern u8 D_800363A0[];
-extern u8 D_800363B4[];
-extern u8 D_800363C8[];
-extern u8 D_800363E0[];
-extern u8 D_800365E8[];
-extern u8 D_800365FC[];
+extern const u8 D_800363A0[];
+extern const u8 D_800363B4[];
+extern const u8 D_800363C8[];
+extern const u8 D_800363E0[];
+extern const u8 D_800365E8[];
+extern const u8 D_800365FC[];
 extern u8 D_800CD974[];
 extern void func_800A0E5C(void);
-extern u8 D_800364D4[];
-extern u8 D_800364E0[];
+extern const u8 D_800364D4[];
+extern const u8 D_800364E0[];
 extern u8 D_801F88E8[];
 extern u8 D_801FB4E0[];
 extern s16 func_8009D674(CardDirEntry *e, s32 port, void *buf);
 void func_8009E6A4(u8 *src, u8 *dst, u8 *a2);
-extern u8 D_8003637C[];
-extern u8 D_8003638C[];
+extern const u8 D_8003637C[];
+extern const u8 D_8003638C[];
 extern u8 D_800C5251[];
 extern s32 func_800A2430();
-extern u8 D_800365B4[];
-extern u8 D_800365C4[];
-extern u8 D_800365D0[];
+extern const u8 D_800365B4[];
+extern const u8 D_800365C4[];
+extern const u8 D_800365D0[];
 extern u8 D_800C4BA4[];
-extern u8 D_80036610[];
-extern u8 D_80036620[];
-extern u8 D_80036630[];
+extern const u8 D_80036610[];
+extern const u8 D_80036620[];
+extern const u8 D_80036630[];
 
-extern u8 D_800363F4[];
+extern const u8 D_800363F4[];
 
-extern u8 D_8003640C[];
+extern const u8 D_8003640C[];
 
-extern u8 D_80036428[];
+extern const u8 D_80036428[];
 
-extern u8 D_80036448[];
+extern const u8 D_80036448[];
 
-extern u8 D_80036528[];
+extern const u8 D_80036528[];
 
-extern u8 D_80036368[];
-extern u8 D_80036538[];
-extern u8 D_80036548[];
-extern u8 D_8003655C[];
-extern u8 D_80036350[];
+extern const u8 D_80036368[];
+extern const u8 D_80036538[];
+extern const u8 D_80036548[];
+extern const u8 D_8003655C[];
+extern const u8 D_80036350[];
 extern s32 func_8009D3C4(s32 a0);
 
-extern u8 D_80036568[];
+extern const u8 D_80036568[];
 
-extern u8 D_80036578[];
+extern const u8 D_80036578[];
 
-extern u8 D_8003658C[];
+extern const u8 D_8003658C[];
 
-extern u8 D_800365A0[];
+extern const u8 D_800365A0[];
 
 extern s32 func_800A0788();
 
-extern u8 D_80036684[];
+extern const u8 D_80036684[];
 
-extern u8 D_80036690[];
+extern const u8 D_80036690[];
 
-extern char D_80036644[];
-extern char D_80036650[];
-extern char D_80036674[];
+extern const char D_80036644[];
+extern const char D_80036650[];
+extern const char D_80036674[];
 
 extern s32 func_8009D408();
 extern s32 func_8009D484();
@@ -154,10 +154,10 @@ extern u8 *D_800CDCC4;
 extern u8 D_800C4CE8[];
 extern void (*D_800C4C94[])();
 extern SlotStat D_800CDBF0[];
-extern u8 D_8003635C[];
-extern u8 D_800364F4[];
-extern u8 D_8003650C[];
-extern u8 D_8003651C[];
+extern const u8 D_8003635C[];
+extern const u8 D_800364F4[];
+extern const u8 D_8003650C[];
+extern const u8 D_8003651C[];
 extern void func_800528C8();
 extern void func_800A1528();
 extern s16 func_800A15E8();

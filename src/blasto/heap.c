@@ -5,6 +5,15 @@
 #include "include_asm.h"
 #include "heap.h"
 
+const char D_800361BC[] = "Heap size is too large - change main.h!\n";
+const char D_800361E8[] = "NewMalloc almost ran out of space allocating %d, largest block %d";
+const char D_8003622C[] = "NewMalloc ran out of space trying %d, largest block %d, total free %d";
+const char D_80036274[] = "MALLOC Block %d %d available wanted %d\n";
+const char D_8003629C[] = "Frame %d, FATAL ERROR :%s\n";
+const char D_800362B8[] = "FATAL ERROR :%s\n";
+const char D_800362CC[] = "Frame %d MESSAGE %s\n";
+const char D_800362E4[] = "MESSAGE %s\n";
+
 Block *D_800CDCF8;
 
 s32 D_800CD8D8;

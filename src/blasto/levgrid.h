@@ -413,7 +413,7 @@ extern Named D_801F7400[];
 
 extern Sym D_801FC458[];
 
-extern char D_80034E40[];
+extern const char D_80034E40[];
 
 void func_8009BEA4(char *s);
 
@@ -671,7 +671,7 @@ typedef struct LinkEnt
 
 #define CTX_U16(off) (*(u16 *)((u8 *)D_800CDC9C + (off)))
 
-extern char D_80034E14[];
+extern const char D_80034E14[];
 extern char D_800CCEA4[];
 extern char D_800CCEAC[];
 extern char D_800CCEB4[];
@@ -679,9 +679,9 @@ extern char D_800CCEBC[];
 extern char D_800CCEC4[];
 extern char D_800CCEC8[];
 extern char D_800CCED0[];
-extern char D_80034E70[];
-extern char D_80034EC0[];
-extern char D_80034E7C[];
+extern const char D_80034E70[];
+extern const char D_80034EC0[];
+extern const char D_80034E7C[];
 extern char D_800CCED8[];
 extern char D_800CCEDC[];
 extern char D_800CCEE4[];
@@ -690,10 +690,10 @@ extern char D_800CCEF0[];
 extern char D_800CCEF4[];
 extern char D_800CCEFC[];
 extern char D_800CCF04[];
-extern char D_80034E90[];
-extern char D_80034ECC[];
-extern char D_80034EE4[];
-extern char D_80034EFC[];
+extern const char D_80034E90[];
+extern const char D_80034ECC[];
+extern const char D_80034EE4[];
+extern const char D_80034EFC[];
 extern char D_800CCF10[];
 extern char D_800CCF18[];
 extern char D_800CCF20[];
@@ -708,7 +708,7 @@ extern s32 *D_800CDE40;
 extern char D_800CCF54[];
 extern char D_800CCF5C[];
 extern char D_800CCF64[];
-extern LinkPath D_80034F08;
+extern const LinkPath D_80034F08;
 extern char D_800CCF6C[];
 extern LinkEnt D_801FBE88[];
 

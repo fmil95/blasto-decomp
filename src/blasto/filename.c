@@ -6,6 +6,11 @@
 #include "asmpath.h"
 #include "filename.h"
 
+const char D_80034D80[] = "LEVEL1\\MOVIES";
+const char D_80034D90[] = "BLASTO.DAT";
+const char D_80034D9C[] = "BLASTO.LFS";
+const char D_80034DA8[] = "File %s of size 0 tried to load!\n";
+
 void *D_800CCE48;
 
 void *D_800CCE50;

@@ -6,6 +6,8 @@
 #include "asmpath.h"
 #include "boot.h"
 
+const char D_800362F0[] = "\\%s.EXE;1";
+
 s32 D_800CDE20;
 
 struct XF_HDR *D_800CDC60;

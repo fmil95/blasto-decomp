@@ -7,6 +7,18 @@
 #include "levgrid.h"
 #include <inline_c.h>
 
+const char D_80034E14[] = "Too many object typenames and strats %d\n";
+const char D_80034E40[] = "Reference to object type out of array bounds";
+const char D_80034E70[] = "levgrid.c";
+const char D_80034E7C[] = "LEVEL1\\BLO\\%s.BLO";
+const char D_80034E90[] = "numobjfiles more than %d adding %s type %d!\n";
+const char D_80034EC0[] = "InitLevel";
+const char D_80034ECC[] = "LEVEL1\\PRELOAD\\%s.BOF";
+const char D_80034EE4[] = "LEVEL1\\PRELOAD\\%s.BLO";
+const char D_80034EFC[] = "DESRTANT";
+const LinkPath D_80034F08 = {"level1\\LevelLnk\\levels.lk"};
+const VECTOR D_80034F24 = {0, 0, 0, 0};
+
 s32 D_800CCF60;
 
 s32 D_800CDE98;
@@ -3845,7 +3857,7 @@ typedef struct BodyHist
     /* 0x0C */ s32 rot;
 } BodyHist;
 
-extern VECTOR D_80034F24;
+extern const VECTOR D_80034F24;
 extern VECTOR D_800CE048;
 extern VECTOR D_801F4210;
 extern BodyHist D_801F7260[];

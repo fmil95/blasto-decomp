@@ -234,7 +234,7 @@ extern Ctx *D_800CDC9C;
 
 extern char D_800CE008[];
 
-extern char D_80034DD8[];
+extern const char D_80034DD8[];
 
 extern Entry24 D_801F3CE8[];
 
@@ -253,7 +253,7 @@ s32 func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f
 
 void func_8007CC08(void);
 
-extern char D_80034DCC[];
+extern const char D_80034DCC[];
 
 void func_8003C8CC(s32 a, void *b);
 
@@ -334,7 +334,7 @@ extern u8 D_801F20E0[];
 extern u8 *D_800CDC6C;
 extern u8 *D_800CD228;
 extern char D_800CCE7C[];
-extern char D_80034DE8[];
+extern const char D_80034DE8[];
 extern char D_800CCE80[];
 extern s32 D_800CCE1C;
 extern s32 D_800CCE6C;

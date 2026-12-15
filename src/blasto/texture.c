@@ -6,6 +6,10 @@
 #include "asmpath.h"
 #include "texture.h"
 
+const char D_80034AC4[] = "Out of VRAM allocating texture %d %d";
+const char D_80034AEC[] = "Out of CLUT space";
+const char D_80034B00[] = "Texture space unavailable for %s\n";
+
 NameNode *D_800CCC70;
 u8 *D_800CCC74;
 
@@ -15,7 +19,7 @@ s32 D_800CCC8C;
 Pool *D_800CDD0C;
 
 #ifdef NON_MATCHING
-extern char D_80034AC4[];
+extern const char D_80034AC4[];
 extern u8 D_800BFD88[];
 extern void func_8003C710(s32 level, s32 col, s32 bit, s32 *x, s32 *y);
 

@@ -6,6 +6,12 @@
 #include "asmpath.h"
 #include "memcard.h"
 
+const char D_800362FC[] = "BASCUS-94412-Blasto";
+const char D_80036310[] = "PRESS # TO CANCEL";
+const char D_80036324[] = "PRESS # TO EXIT";
+const char D_80036334[] = "MORE.....";
+const char D_80036340[] = "DON'T REMOVE";
+
 s32 D_800CDB38;
 
 s32 D_800CDB3C;
