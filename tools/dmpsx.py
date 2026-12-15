@@ -26,6 +26,9 @@ GTE_MACROS = ROOT / "include" / "gte_macros.inc"
 PLACEHOLDER_MASK = 0x3F
 PLACEHOLDER_LIMIT = 0x10000
 
+# inline_c.h macros whose gte_macros.inc instruction has a different name.
+ALIASES = {"rtir": "rtir12"}
+
 WORD = re.compile(r"\.word\s+(0x[0-9a-fA-F]+)")
 SECTION = re.compile(r"^\s*(?:\.section\s+)?(\.\w+)")
 DATA_SECTIONS = {".data", ".rdata", ".rodata", ".bss", ".sdata", ".sbss"}
@@ -36,7 +39,12 @@ def placeholder_table() -> dict[int, str]:
     of inline_c.h that has a matching `.macro xxx` in gte_macros.inc."""
     known = set(re.findall(r"^\.macro\s+(\w+)", GTE_MACROS.read_text(), re.M))
     defs = re.findall(r"#define\s+gte_(\w+)\(\)[^#]*?\.word\s+(0x[0-9a-fA-F]+)", INLINE_C.read_text(), re.S)
-    return {int(word, 16): name for name, word in defs if name in known}
+    table = {}
+    for name, word in defs:
+        name = ALIASES.get(name, name)
+        if name in known:
+            table[int(word, 16)] = name
+    return table
 
 
 def expand(match: re.Match[str], table: dict[int, str]) -> str:

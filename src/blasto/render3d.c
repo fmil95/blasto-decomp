@@ -637,7 +637,360 @@ s32 func_8004EEA0(u8 *a, s8 *b)
     return r;
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and stack slots. Adds the rtir GTE macro used by
+ * gte_rtir(). */
+typedef struct SkNode
+{
+    /* 0x00 */ u16 frame;
+    /* 0x02 */ u16 verts;
+    /* 0x04 */ u16 child;
+    /* 0x06 */ u8 end;
+    /* 0x07 */ u8 flags;
+    /* 0x08 */ s32 bone;
+    /* 0x0C */ u8 padC[0x1C - 0xC];
+} SkNode;
+
+typedef struct SkHdr
+{
+    /* 0x00 */ u8 pad0[0x10];
+    /* 0x10 */ s32 frameSize;
+    /* 0x14 */ u8 pad14[0x94 - 0x14];
+    /* 0x94 */ s32 vertOfs;
+    /* 0x98 */ s32 frameOfs;
+} SkHdr;
+
+typedef struct SkRes
+{
+    /* 0x00 */ u8 pad0[0x54];
+    /* 0x54 */ u8 *data;
+} SkRes;
+
+typedef struct SkAct
+{
+    /* 0x000 */ u8 pad0[0x64];
+    /* 0x064 */ SkRes *unk64;
+    /* 0x068 */ u8 pad68[0xA4 - 0x68];
+    /* 0x0A4 */ SkRes *unkA4;
+    /* 0x0A8 */ u8 padA8[0x288 - 0xA8];
+    /* 0x288 */ s32 unk288;
+    /* 0x28C */ s32 unk28C;
+    /* 0x290 */ u8 pad290[0x2A4 - 0x290];
+    /* 0x2A4 */ s32 unk2A4;
+    /* 0x2A8 */ s32 unk2A8;
+    /* 0x2AC */ s32 unk2AC;
+    /* 0x2B0 */ s32 unk2B0;
+    /* 0x2B4 */ u8 pad2B4[0x2E8 - 0x2B4];
+    /* 0x2E8 */ s32 unk2E8;
+    /* 0x2EC */ s32 unk2EC;
+    /* 0x2F0 */ s16 unk2F0;
+    /* 0x2F2 */ s16 unk2F2;
+    /* 0x2F4 */ s16 unk2F4;
+    /* 0x2F6 */ u8 pad2F6[0x2FA - 0x2F6];
+    /* 0x2FA */ s16 unk2FA;
+    /* 0x2FC */ u8 pad2FC[0x300 - 0x2FC];
+    /* 0x300 */ s32 unk300;
+    /* 0x304 */ u8 pad304[0x308 - 0x304];
+    /* 0x308 */ s16 unk308;
+    /* 0x30A */ s16 unk30A;
+    /* 0x30C */ s16 unk30C;
+    /* 0x30E */ u8 pad30E[0x318 - 0x30E];
+    /* 0x318 */ s32 unk318;
+    /* 0x31C */ s32 unk31C;
+    /* 0x320 */ u8 pad320[0x350 - 0x320];
+    /* 0x350 */ s16 unk350;
+    /* 0x352 */ s16 unk352;
+    /* 0x354 */ s16 unk354;
+    /* 0x356 */ u8 pad356[0x358 - 0x356];
+    /* 0x358 */ s32 unk358;
+    /* 0x35C */ s32 unk35C;
+    /* 0x360 */ u8 *unk360;
+    /* 0x364 */ u8 *unk364;
+    /* 0x368 */ u8 pad368[0x476 - 0x368];
+    /* 0x476 */ s16 unk476;
+} SkAct;
+
+#define SCR_ANG (*(SVECTOR *)0x1F800000)
+#define SCR_FB  (*(s8 **)0x1F800008)
+#define SCR_SXY (*(s32 **)0x1F80000C)
+#define SCR_DP  (*(s32 **)0x1F800010)
+#define SCR_SZ  (*(s32 **)0x1F800014)
+#define SCR_FOG (*(s32 *)0x1F800018)
+#define SCR_FA  (*(s8 **)0x1F80001C)
+
+#define ROTX(p)    (((p)[0] << 4) | (((p)[3] & 7) << 1))
+#define ROTY(p)    (((p)[1] << 4) | (((u8)(p)[3] >> 2) & 0xE))
+#define ROTZ(p)    (((p)[2] << 4) | (((u8)(p)[3] >> 6) << 2))
+#define LERP(a, b) ((a) + ((((b) - (a)) * D_800CDD04) >> 8))
+
+s32 D_800CDD04;
+u8 *D_800CDE8C;
+u8 *D_800CDEE4;
+s32 D_800CCDD8;
+SVECTOR *D_800CDDC0;
+extern SVECTOR D_800CCDE4;
+extern s32 func_8004EDD0(s8 *p);
+extern s32 func_8004EE08(s8 *p);
+extern s32 func_8004EE24(u8 *a, s8 *b);
+extern s32 func_8004EE60(u8 *a, s8 *b);
+extern s32 func_8004EEA0(u8 *a, s8 *b);
+
+s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s32 target)
+{
+    SkNode *node = (SkNode *)nodep;
+    SkAct *a = (SkAct *)actp;
+    MATRIX m;
+    MATRIX rot;
+    SVECTOR unused;
+    VECTOR scale;
+    VECTOR tmp;
+    s8 **fa;
+    s8 **fb;
+    MATRIX *rp;
+    s32 found;
+    s32 bone;
+    s32 n;
+    s32 i;
+    SVECTOR *v;
+    SkHdr *mdl;
+    SkHdr *hdr;
+
+    unused = D_800CCDE4;
+    fa = &SCR_FA;
+    fb = &SCR_FB;
+    rp = &rot;
+    found = 0;
+    while (1)
+    {
+        hdr = (SkHdr *)D_800CDE90;
+        if (a->unk288 > 0 && a->unk288 - 1 < D_800CDD90)
+        {
+            D_800CDE8C = a->unk64->data + hdr->frameOfs + hdr->frameSize * (a->unk2AC >> 8);
+            if (a->unk476 == 0)
+            {
+                D_800CDEE4 = a->unk64->data + hdr->frameOfs + hdr->frameSize * (a->unk2B0 >> 8);
+            }
+            else
+            {
+                D_800CDEE4 = D_800CDE8C;
+            }
+            D_800CDD04 = (u8)a->unk2AC;
+        }
+        else
+        {
+            D_800CDE8C = a->unk64->data + hdr->frameOfs + hdr->frameSize * (a->unk2A4 >> 8);
+            if (a->unk476 == 0)
+            {
+                D_800CDEE4 = a->unk64->data + hdr->frameOfs + hdr->frameSize * (a->unk2A8 >> 8);
+            }
+            else
+            {
+                D_800CDEE4 = D_800CDE8C;
+            }
+            D_800CDD04 = (u8)a->unk2A4;
+        }
+        SCR_FA = (s8 *)D_800CDE8C + node->frame;
+        SCR_FB = (s8 *)D_800CDEE4 + node->frame;
+        if (((SkAct *)D_800CDCE8)->unk2E8 < 0x40 && ((SkAct *)D_800CDCE8)->unk2EC < 0x40 &&
+            ((SkAct *)D_800CDCE8)->unk300 < 0x40 && ((SkAct *)D_800CDCE8)->unk31C < 0x40)
+        {
+            bone = D_800CDD90 + 1;
+        }
+        else
+        {
+            bone = node->bone;
+        }
+        if (bone != ((SkAct *)D_800CDCE8)->unk2E8 && bone != ((SkAct *)D_800CDCE8)->unk2EC &&
+            bone != ((SkAct *)D_800CDCE8)->unk300)
+        {
+            SCR_ANG.vx = LERP(ROTX(SCR_FA), ROTX(SCR_FB));
+            SCR_ANG.vy = -LERP(ROTY(SCR_FA), ROTY(SCR_FB));
+            SCR_ANG.vz = -LERP(ROTZ(SCR_FA), ROTZ(SCR_FB));
+        }
+        else if (bone == ((SkAct *)D_800CDCE8)->unk2E8)
+        {
+            SCR_ANG.vx = ((SkAct *)D_800CDCE8)->unk2F0;
+            SCR_ANG.vy = -((SkAct *)D_800CDCE8)->unk2F2;
+            SCR_ANG.vz = -((SkAct *)D_800CDCE8)->unk2F4;
+        }
+        else if (bone == ((SkAct *)D_800CDCE8)->unk2EC)
+        {
+            SCR_ANG.vx = LERP(func_8004EDD0(*fa), func_8004EDD0(*fb));
+            SCR_ANG.vy = -((SkAct *)D_800CDCE8)->unk2FA - 0x4F;
+            SCR_ANG.vz = -LERP(func_8004EE08(*fa), func_8004EE08(*fb));
+        }
+        else
+        {
+            SCR_ANG.vx = ((SkAct *)D_800CDCE8)->unk308;
+            SCR_ANG.vy = -((SkAct *)D_800CDCE8)->unk30A;
+            SCR_ANG.vz = -((SkAct *)D_800CDCE8)->unk30C;
+        }
+        if (D_800CDD90 == a->unk318 + 1)
+        {
+            SCR_ANG.vy = 0;
+            RotMatrixZYX(&SCR_ANG, rp);
+            if (bone == a->unk31C)
+            {
+                scale.vx = a->unk350;
+                scale.vy = a->unk352;
+                scale.vz = a->unk354;
+                ScaleMatrix(rp, &scale);
+            }
+            SCR_ANG.vx = 0;
+            if (a->unk28C == 0)
+            {
+                SCR_ANG.vy = LERP(func_8004EE60((u8 *)node, *fa), func_8004EE60((u8 *)node, SCR_FB));
+            }
+            else
+            {
+                SCR_ANG.vy = -0xDC;
+            }
+            SCR_ANG.vz = 0;
+        }
+        else
+        {
+            RotMatrixZYX(&SCR_ANG, rp);
+            if (bone == a->unk31C)
+            {
+                scale.vx = a->unk350;
+                scale.vy = a->unk352;
+                scale.vz = a->unk354;
+                ScaleMatrix(rp, &scale);
+            }
+            SCR_ANG.vx = LERP(func_8004EE24((u8 *)node, *fa), func_8004EE24((u8 *)node, *fb));
+            SCR_ANG.vy = LERP(func_8004EE60((u8 *)node, *fa), func_8004EE60((u8 *)node, *fb));
+            SCR_ANG.vz = LERP(func_8004EEA0((u8 *)node, *fa), func_8004EEA0((u8 *)node, *fb));
+        }
+        gte_ldv0(&SCR_ANG);
+        gte_rtv0tr();
+        gte_stlvnl(m.t);
+        if (a->unkA4 != NULL && out == NULL)
+        {
+            mdl = (SkHdr *)a->unkA4->data;
+        }
+        else
+        {
+            mdl = (SkHdr *)D_800CDE90;
+        }
+        v = (SVECTOR *)((u8 *)mdl + mdl->vertOfs + node->verts);
+        PushMatrix();
+        gte_SetRotMatrix(parent);
+        gte_ldclmv(&rp->m[0][0]);
+        gte_rtir();
+        n = *(s32 *)v;
+        v = (SVECTOR *)((u8 *)v + 4);
+        gte_stclmv(&m.m[0][0]);
+        gte_ldclmv(&rp->m[0][1]);
+        gte_rtir();
+        gte_stclmv(&m.m[0][1]);
+        gte_ldclmv(&rp->m[0][2]);
+        gte_rtir();
+        gte_stclmv(&m.m[0][2]);
+        gte_SetRotMatrix(&m);
+        gte_SetTransMatrix(&m);
+        if (out == NULL)
+        {
+            if (D_800CDD90 == ((SkAct *)D_800CDCE8)->unk358 - 1)
+            {
+                *(MATRIX *)(((SkAct *)D_800CDCE8)->unk360 + 0x80) = m;
+            }
+            if (D_800CDD90 == ((SkAct *)D_800CDCE8)->unk35C - 1)
+            {
+                *(MATRIX *)(((SkAct *)D_800CDCE8)->unk364 + 0x80) = m;
+            }
+            if (D_800CCDD8 == 0)
+            {
+                SCR_FOG = 0;
+                SCR_SXY -= 3;
+                SCR_DP -= 3;
+                SCR_SZ -= 3;
+                for (i = 0; i < n - 2; i += 3)
+                {
+                    gte_ldv3(&v[0], (u8 *)v + 0xC, (u8 *)v + 0x18);
+                    gte_rtpt();
+                    v = (SVECTOR *)((u8 *)v + 0x24);
+                    if (SCR_FOG != 0)
+                    {
+                        SCR_DP[2] = SCR_FOG;
+                        SCR_DP[1] = SCR_FOG;
+                        SCR_DP[0] = SCR_FOG;
+                    }
+                    SCR_DP += 3;
+                    SCR_SZ += 3;
+                    SCR_SXY += 3;
+                    gte_stsxy3(SCR_SXY, SCR_SXY + 1, SCR_SXY + 2);
+                    gte_stdp(*(s32 **)0x1F800018);
+                    gte_stsz3(SCR_SZ, SCR_SZ + 1, SCR_SZ + 2);
+                }
+                if (SCR_FOG != 0)
+                {
+                    SCR_DP[2] = SCR_FOG;
+                    SCR_DP[1] = SCR_FOG;
+                    SCR_DP[0] = SCR_FOG;
+                    SCR_DP += 3;
+                }
+                SCR_SXY += 3;
+                SCR_SZ += 3;
+                SCR_SXY -= 1;
+                SCR_DP -= 1;
+                SCR_SZ -= 1;
+                for (; i < n; i++)
+                {
+                    gte_ldv0(v);
+                    gte_rtps();
+                    SCR_SXY++;
+                    SCR_DP++;
+                    SCR_SZ++;
+                    gte_stsxy(SCR_SXY);
+                    gte_stdp(SCR_DP);
+                    gte_stsz(SCR_SZ);
+                    v = (SVECTOR *)((u8 *)v + 0xC);
+                }
+                SCR_SXY++;
+                SCR_DP++;
+                SCR_SZ++;
+            }
+            if (D_800CCDD8 != 0)
+            {
+                for (i = 0; i < n; i++)
+                {
+                    gte_ldv0(v);
+                    gte_rtv0tr();
+                    gte_stlvnl(&tmp);
+                    D_800CDDC0->vx = tmp.vx;
+                    D_800CDDC0->vy = tmp.vy;
+                    D_800CDDC0->vz = tmp.vz;
+                    D_800CDDC0++;
+                    v = (SVECTOR *)((u8 *)v + 0xC);
+                }
+            }
+        }
+        D_800CDD90++;
+        if (out != NULL && (found = (D_800CDD90 == target)) != 0)
+        {
+            *out = m;
+        }
+        else if (node->child != 0 &&
+                 func_8004EEDC(&m, base, base + node->child * sizeof(SkNode), actp, out, target) != 0)
+        {
+            found = out != NULL;
+        }
+        PopMatrix();
+        if (found != 0 || node->end == 0xFF)
+        {
+            break;
+        }
+        node++;
+    }
+    if (out == NULL)
+    {
+        return (s32)node;
+    }
+    return found;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004EEDC);
+#endif
 
 void func_8004FCDC(void)
 {
@@ -865,7 +1218,7 @@ void func_8004FE88(u8 *arg, MATRIX *m)
     D_800CDE90 = (u8 *)o->unk64->unk54;
     data = (u8 *)model + ((R3Model *)D_800CDE90)->unk9C;
     PushMatrix();
-    func_8004EEDC(m, data, data, o, 0, 0);
+    func_8004EEDC(m, data, data, (u8 *)o, 0, 0);
     PopMatrix();
     func_8004D5C8(D_800CDCCC);
     D_800CDDA4 = 0;
@@ -875,7 +1228,7 @@ void func_8004FE88(u8 *arg, MATRIX *m)
         {
             R3G->unk54->unk60->unkD0 = R3G->unk54->unkD0;
         }
-        func_8004E4F4(o, m);
+        func_8004E4F4((u8 *)o, m);
     }
     D_800CDCF0 = func_8004D5C0(0x64, 0x64, 0);
     if (o->unkA4 != NULL)
@@ -1067,7 +1420,7 @@ void func_8005045C(u8 *arg, s32 unused)
     *(s32 *)0x1F80000C = 0x1F800040;
     *(u8 **)0x1F800014 = D_80034080;
     PushMatrix();
-    func_8004EEDC(&m, data, data, o, 0, 0);
+    func_8004EEDC(&m, data, data, (u8 *)o, 0, 0);
     PopMatrix();
     D_800CCDD8 = 0;
     if (o->unkA4 != NULL)
