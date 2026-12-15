@@ -3162,7 +3162,219 @@ s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri)
     }
     return 0;
 }
+
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and branch layout (the switch is compiled as a jump
+ * table in both). */
+#include <inline_c.h>
+
+extern s32 D_800CDEF4;
+extern s32 D_800CDD38;
+extern MATRIX D_800D2FB8;
+extern MATRIX D_801F42F0;
+extern s16 D_800BFE54[];
+extern s32 D_801F43A0[];
+extern s32 D_801F43A4;
+extern s32 D_801F43A8;
+extern s32 D_801F43AC;
+extern s32 D_801F43B0;
+extern s32 D_801F43B4;
+extern s32 D_801F43BC;
+extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
+extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
+
+#define LGS(t, off) (*(t *)(0x1F800000 + (off)))
+
+s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e)
+{
+    VECTOR dir;
+    SVECTOR v;
+    u8 *hit;
+    u8 *base;
+    u8 *model;
+    s32 mask;
+    u8 *who;
+    s32 *from;
+    VECTOR *out;
+    s32 pass;
+    s32 n;
+    s32 i;
+    s32 stride;
+    s32 r;
+    s32 dist;
+    u8 *tri;
+
+    who = (u8 *)a;
+    from = (s32 *)b;
+    out = (VECTOR *)c;
+    dir = *out;
+    model = *(u8 **)(*(u8 **)(who + 0x64) + 0x58);
+    hit = NULL;
+    base = model + *(s32 *)(model + 0x74);
+    if (base == NULL || *(s32 *)(model + 0x74) == 0)
+    {
+        return 0;
+    }
+    LGS(s32, 0x10) = from[0] - *(s32 *)(who + 0x1F4);
+    LGS(s32, 0x14) = from[1] - *(s32 *)(who + 0x1F8);
+    LGS(s32, 0x18) = from[2] - *(s32 *)(who + 0x1FC);
+    PushMatrix();
+    v.vx = *(s16 *)(who + 0x23C);
+    v.vy = *(s16 *)(who + 0x23E);
+    v.vz = *(s16 *)(who + 0x240);
+    RotMatrixYXZ(&v, &D_800D2FB8);
+    D_801F42F0.m[0][0] = D_800D2FB8.m[0][0];
+    D_801F42F0.m[0][1] = D_800D2FB8.m[1][0];
+    D_801F42F0.m[0][2] = D_800D2FB8.m[2][0];
+    D_801F42F0.m[1][0] = D_800D2FB8.m[0][1];
+    D_801F42F0.m[1][1] = D_800D2FB8.m[1][1];
+    D_801F42F0.m[1][2] = D_800D2FB8.m[2][1];
+    D_801F42F0.m[2][0] = D_800D2FB8.m[0][2];
+    D_801F42F0.m[2][1] = D_800D2FB8.m[1][2];
+    D_801F42F0.m[2][2] = D_800D2FB8.m[2][2];
+    v.vx = LGS(s32, 0x10);
+    v.vy = LGS(s32, 0x14);
+    v.vz = LGS(s32, 0x18);
+    ApplyMatrix(&D_801F42F0, &v, (VECTOR *)0x1F800010);
+    v.vx = dir.vx;
+    v.vy = dir.vy;
+    v.vz = dir.vz;
+    ApplyMatrix(&D_801F42F0, &v, &dir);
+    LGS(s16, 0x30) = LGS(s32, 0x10);
+    LGS(s16, 0x36) = LGS(s32, 0x10) + dir.vx;
+    LGS(s16, 0x32) = LGS(s32, 0x14);
+    LGS(s16, 0x34) = LGS(s32, 0x18);
+    LGS(s16, 0x38) = LGS(s32, 0x14) + dir.vy;
+    LGS(s16, 0x3A) = LGS(s32, 0x18) + dir.vz;
+    gte_SetLightMatrix((MATRIX *)0x1F800030);
+    mask = 3;
+    D_800CDEF8 = 0;
+    D_800CDEF4 = 0;
+    if ((*(u16 *)(who + 0x240) | *(u16 *)(who + 0x23C) | *(u16 *)(who + 0x23E)) == 0)
+    {
+        switch (d)
+        {
+            case 1:
+            case 32:
+                mask = 3;
+                break;
+            case 4:
+            case 8:
+                if (*(s16 *)(who + 0x23C) == 0 && *(s16 *)(who + 0x240) == 0)
+                {
+                    mask = 1;
+                }
+                break;
+            case 3:
+            case 16:
+                if (*(s16 *)(who + 0x23E) == 0)
+                {
+                    mask = 2;
+                }
+                break;
+        }
+    }
+    tri = (u8 *)D_800CDD38;
+    if (tri == NULL)
+    {
+        tri = base;
+        pass = 0;
+    }
+    else
+    {
+        pass = -2;
+    }
+    for (; pass < 8; pass += 2)
+    {
+        if (pass >= 0)
+        {
+            n = ((s32 *)(model + 0x1C))[pass >> 1];
+            stride = D_800BFE54[pass];
+        }
+        else
+        {
+            n = 1;
+            stride = 0;
+        }
+        for (i = 0; i < n; i++, tri += stride)
+        {
+            if (!(*(s16 *)(tri + 6) & mask))
+            {
+                continue;
+            }
+            gte_ldv0(tri);
+            gte_llv0();
+            gte_stsv((SVECTOR *)0x1F800000);
+            if ((s16)(LGS(s16, 0x02) -= *(u16 *)(tri + 6)) > 0 && (s16)(LGS(s16, 0x00) -= *(u16 *)(tri + 6)) < 0 &&
+                func_8005A940((s32 *)&dir, (s32 *)0x1F800020, (s16 *)0x1F800000, (s16 *)tri) != 0)
+            {
+                if (!(*(u16 *)(tri + 0xE) & 0x100))
+                {
+                    LGS(s16, 0x36) = LGS(s32, 0x20);
+                    dir.vx = (s16)LGS(s32, 0x20) - LGS(s32, 0x10);
+                    LGS(s16, 0x38) = LGS(s32, 0x24);
+                    dir.vy = (s16)LGS(s32, 0x24) - LGS(s32, 0x14);
+                    LGS(s16, 0x3A) = LGS(s32, 0x28);
+                    dir.vz = (s16)LGS(s32, 0x28) - LGS(s32, 0x18);
+                    gte_SetLightMatrix((MATRIX *)0x1F800030);
+                    hit = tri;
+                    D_800CDC38 = (s32)who;
+                }
+                if ((*(s16 *)(tri + 0xE) >> 10) != 0 && D_800CCFA0 != *(s32 *)((u8 *)D_800CDC9C + 0x58))
+                {
+                    r = func_80080D58(*(s16 *)(tri + 0xE) >> 10, *(u8 *)(tri + 0x16), who, 0);
+                    if (r != 0 && (!(*(u16 *)(tri + 0xE) & 0x100) || d != 1))
+                    {
+                        dist = LGS(s16, 0x00);
+                        if (dist < 0)
+                        {
+                            dist = -dist;
+                        }
+                        if (dist < D_801F43BC)
+                        {
+                            D_801F43B4 = r;
+                            D_801F43BC = dist;
+                            D_801F43A0[0] = *(u16 *)(tri + 0x16) >> 8;
+                        }
+                    }
+                }
+            }
+            if (pass == -2)
+            {
+                if (hit != NULL)
+                {
+                    i = n;
+                    pass = 40;
+                }
+                else
+                {
+                    tri = base;
+                }
+            }
+        }
+    }
+    if (D_801F43BC < 0x3FFFFFFF && e != 0)
+    {
+        D_801F43A4 = from[0] + dir.vx;
+        D_801F43A8 = from[1] + dir.vy;
+        D_801F43B0 = D_800CCFA0;
+        D_801F43AC = from[2] + dir.vz;
+        func_80062540(D_801F43B4, D_800CCFA0, d, D_801F43A0, 5);
+    }
+    if (hit != NULL)
+    {
+        v.vx = dir.vx;
+        v.vy = dir.vy;
+        v.vz = dir.vz;
+        ApplyMatrix(&D_800D2FB8, &v, &dir);
+        *out = dir;
+    }
+    PopMatrix();
+    return (s32)hit;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005AD00);
+#endif
 
 s32 func_8005B46C(s32 a, s32 b, s32 c, s32 d)
 {
