@@ -2744,7 +2744,311 @@ void func_800884C8(void)
         addPrim((u32 *)D_800CDCC4 + (s->depth & 0x7FF), p);
     }
 }
+
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and in branch layout of the distance/visibility tests. */
+extern s8 D_801F8AD8[];
+extern void func_8008AEC0(void);
+
+#define FXDEF_S(d, i) (((s16 *)(d)->unk4)[i])
+#define FXP_ABS(x)    ((x) < 0 ? -(x) : (x))
+
+void func_80088B58(MATRIX *m)
+{
+    FxEnt *e;
+    FxDef *def;
+    s16 sxy[2];
+    SVECTOR v;
+    s32 dp;
+    s32 flag;
+    s32 flags;
+    s32 dflags;
+    s32 anim;
+    s32 i;
+    s32 z;
+    s32 life;
+    s32 scale;
+    s32 w;
+    s32 h;
+    s32 fw;
+    s32 fh;
+    s32 a;
+    s32 sn;
+    s32 cs;
+    s32 x0;
+    s32 x1;
+    s32 y0;
+    s32 y1;
+    POLY_FT4 *prim;
+    POLY_FT3 *t;
+
+    func_800884C8();
+    func_8008AEC0();
+    if (*(s16 *)(D_800CDC9C + 0x164) != 0)
+    {
+        return;
+    }
+    PushMatrix();
+    for (i = 0; i < 0x3E; i++)
+    {
+        if (i < 0x20 ? !((1 << i) & D_800CD3DC) : !((1 << (i - 0x20)) & D_800CD3E0))
+        {
+            continue;
+        }
+        e = &D_800D2FD8[i];
+        def = &D_800C3F7C[e->kind];
+        flags = e->flags;
+        dflags = def->flags;
+        if (flags & 2)
+        {
+            if (def->name != 0)
+            {
+                func_8003E638(func_8003E0F8(def->name));
+            }
+            func_800883E4(i);
+        }
+        else if (flags & 1)
+        {
+            flags |= 2;
+        }
+        else if (!(flags & 0x400) && (!(flags & 0x800) || (s16)func_80087E74(e, def, &flags) != 0))
+        {
+            e->unk10++;
+            prim = (POLY_FT4 *)func_80087DEC((u8 *)e, (u8 *)def);
+            anim = flags & 0x2100;
+            if (anim == 0 && (flags & 0x10))
+            {
+                func_80087B64((u8 *)e, FXDEF_S(def, 0), e->unk10, (u8 *)prim);
+                if (e->unk10 >= FXDEF_S(def, 1))
+                {
+                    if (dflags & 0x20)
+                    {
+                        flags |= 8;
+                    }
+                    e->unk10 = 0;
+                    flags &= ~0x10;
+                    if ((dflags & 0x900) && (dflags & 0x10))
+                    {
+                        flags |= 1;
+                    }
+                }
+            }
+            else if (anim == 0 && (flags & 8))
+            {
+                func_80087B64((u8 *)e, FXDEF_S(def, 0), FXDEF_S(def, 1) - e->unk10, (u8 *)prim);
+                if (e->unk10 >= FXDEF_S(def, 1))
+                {
+                    e->unk10 = 0;
+                    flags = (flags | 0x10) & ~8;
+                }
+            }
+            else
+            {
+                func_80087C0C((u8 *)e, (u8 *)prim);
+            }
+            if (e->owner == NULL && !(flags & 0x200) &&
+                (FXP_ABS(e->pos[0] - *(s32 *)(D_800CDC9C + 0x14)) > 0x2EE0 ||
+                 FXP_ABS(e->pos[1] - *(s32 *)(D_800CDC9C + 0x18)) > 0x2EE0 ||
+                 FXP_ABS(e->pos[2] - *(s32 *)(D_800CDC9C + 0x1C)) > 0x2EE0))
+            {
+                if (dflags & 0x10)
+                {
+                    flags |= 1;
+                }
+            }
+            else if (e->owner == NULL || *(s16 *)(e->owner + 0x47E) != 0)
+            {
+                if (e->owner != NULL)
+                {
+                    v.vx = e->pos[0];
+                    v.vy = e->pos[1];
+                    v.vz = e->pos[2];
+                    SetRotMatrix((MATRIX *)(e->owner + 0x80));
+                    SetTransMatrix((MATRIX *)(e->owner + 0x80));
+                    z = RotTransPers(&v, (long *)sxy, (long *)&dp, (long *)&flag);
+                }
+                else if (flags & 0x200)
+                {
+                    SetRotMatrix(m);
+                    SetTransMatrix(m);
+                    z = func_80086C98(prim, (SVECTOR *)((u8 *)e + 0x28), 0) >> 2;
+                }
+                else
+                {
+                    SetRotMatrix(m);
+                    z = func_800871A8((s32 *)e, 0, (long *)sxy);
+                }
+                fw = def->w;
+                fh = def->h;
+                if (fh * fw < 2)
+                {
+                    if ((dflags & 0x210) == 0x210 && FXDEF_S(def, 1) == 0)
+                    {
+                        flags |= 1;
+                    }
+                }
+                else if (anim == 0 && (FXDEF_S(def, 2) == 0 || *(s32 *)(D_800CDC9C + 0x60) % FXDEF_S(def, 2) == 0))
+                {
+                    if (++e->unk20 >= fw)
+                    {
+                        e->unk20 = 0;
+                        if (++e->unk1F >= fh)
+                        {
+                            if (dflags & 0x200)
+                            {
+                                e->unk20 = fw - 1;
+                                e->unk1F = fh - 1;
+                                flags |= 0x2000;
+                                if (dflags & 0x100)
+                                {
+                                    if (!(flags & 0x10))
+                                    {
+                                        flags |= 0x10;
+                                        e->unk10 = 0;
+                                    }
+                                }
+                                else if (dflags & 0x10)
+                                {
+                                    flags |= 1;
+                                    z = -1;
+                                }
+                            }
+                            else
+                            {
+                                e->unk1F = 0;
+                            }
+                        }
+                    }
+                }
+                func_800876B8((u8 *)e, (u8 *)prim);
+                life = e->life;
+                if (life < z + 0x32)
+                {
+                    z -= life;
+                }
+                else if (z > 0x32)
+                {
+                    z = 0x32;
+                }
+                if ((u32)(z - 0x33) < 0x79D)
+                {
+                    if (z > 0x5D0)
+                    {
+                        gte_SetFarColor(0, 0, 0);
+                        gte_ldrgb(&prim->r0);
+                        gte_lddp((z - 0x5D0) << 3);
+                        gte_dpcs();
+                        gte_strgb(&prim->r0);
+                        if (!(flags & 0x18))
+                        {
+                            flags |= 0x80;
+                        }
+                    }
+                    if (dflags & 0x1000)
+                    {
+                        t = (POLY_FT3 *)D_800CDD98;
+                        setPolyFT3(t);
+                        D_800CDD98 += sizeof(POLY_FT3);
+                        t->tpage = GetTPage(0, 1, 0, 0);
+                        t->x0 = -10;
+                        t->y0 = -10;
+                        t->x1 = -10;
+                        t->y1 = -10;
+                        t->x2 = -10;
+                        t->y2 = -10;
+                        SetSemiTrans(t, 1);
+                        addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, t);
+                    }
+                    if (flags & 0x200)
+                    {
+                        addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, prim);
+                    }
+                    else if (sxy[0] < 1000 && sxy[1] < 1000)
+                    {
+                        scale = 0x3C000 / z;
+                        w = ((scale * e->w) >> 12) + 1;
+                        h = ((scale * e->h) >> 12) + 1;
+                        if (dflags & 4)
+                        {
+                            prim->x0 = sxy[0] - w;
+                            prim->x2 = sxy[0] - w;
+                            prim->y0 = sxy[1];
+                            prim->x1 = sxy[0] + w;
+                            prim->y1 = sxy[1];
+                            prim->y2 = sxy[1] + h;
+                            prim->x3 = sxy[0] + w;
+                            prim->y3 = sxy[1] + h;
+                        }
+                        else if (dflags & 2)
+                        {
+                            prim->y0 = sxy[1] - h;
+                            prim->y1 = sxy[1] - h;
+                            prim->x0 = sxy[0] - w;
+                            prim->x1 = sxy[0] + w;
+                            prim->x2 = sxy[0] - w;
+                            prim->y2 = sxy[1];
+                            prim->x3 = sxy[0] + w;
+                            prim->y3 = sxy[1];
+                        }
+                        else if (dflags & 8)
+                        {
+                            prim->x0 = sxy[0] - w;
+                            prim->y1 = sxy[1] - h;
+                            prim->y2 = sxy[1] + h;
+                            prim->y0 = sxy[1];
+                            prim->x1 = sxy[0];
+                            prim->x2 = sxy[0];
+                            prim->x3 = sxy[0] + w;
+                            prim->y3 = sxy[1];
+                        }
+                        else if (dflags & 0x440)
+                        {
+                            if ((dflags & 0x440) == 0x400)
+                            {
+                                a = sxy[0] >> FXDEF_S(def, 3);
+                            }
+                            else
+                            {
+                                a = e->unk12 += (u16)FXDEF_S(def, 3);
+                            }
+                            sn = D_801F8AD8[a & 0xFF];
+                            cs = D_801F8AD8[(a + 0x40) & 0xFF];
+                            x0 = (sn * w) >> 7;
+                            prim->x0 = sxy[0] - x0 + 1;
+                            prim->x3 = sxy[0] + x0;
+                            y0 = (cs * h) >> 7;
+                            y1 = (sn * h) >> 7;
+                            prim->y1 = sxy[1] - y1;
+                            prim->y2 = sxy[1] + y1;
+                            prim->y0 = sxy[1] - y0;
+                            prim->y3 = sxy[1] + y0;
+                            x1 = (cs * w) >> 7;
+                            prim->x1 = sxy[0] + x1;
+                            prim->x2 = sxy[0] - x1 + 1;
+                        }
+                        else
+                        {
+                            prim->y0 = sxy[1] - h;
+                            prim->y1 = sxy[1] - h;
+                            prim->x0 = sxy[0] - w;
+                            prim->x1 = sxy[0] + w;
+                            prim->x2 = sxy[0] - w;
+                            prim->y2 = sxy[1] + h;
+                            prim->x3 = sxy[0] + w;
+                            prim->y3 = sxy[1] + h;
+                        }
+                        addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, prim);
+                    }
+                }
+            }
+        }
+        e->flags = flags;
+    }
+    PopMatrix();
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80088B58);
+#endif
 
 s32 func_80089640(void)
 {
