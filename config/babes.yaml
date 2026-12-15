@@ -403,4 +403,6 @@ segments:
       # psyq:end
       - [0x8BA44, data, data]
       - { start: 0x99968, type: bss, vram: 0x800CD968, name: bss }
+      - { start: 0xA0088, type: .bss, name: blasto/buffers, vram: 0x800D4088 }
+      - { start: 0x1BD888, type: bss, name: bss_tail, vram: 0x801F1888 }
   - [0x9A000]

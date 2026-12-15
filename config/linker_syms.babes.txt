@@ -20,3 +20,6 @@ D_8001009C = 0x8001009C;
 D_800100A0 = 0x800100A0;
 D_800100A4 = 0x800100A4;
 D_800100B2 = 0x800100B2;
+/* Fragments of the buffers in src/blasto/buffers.c that the asm refers to. */
+D_800D6084 = 0x800D6084;
+D_800D6088 = 0x800D6088;

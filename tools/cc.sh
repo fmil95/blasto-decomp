@@ -12,5 +12,5 @@ mipsel-linux-gnu-cpp -Iinclude -Ibuild/psyq/include -undef -Wall -Wno-endif-labe
     $defs -MMD -MF "$out.d" -MT "$out" "$in" \
   | "$cc1" -quiet -mcpu=3000 -mgas -msoft-float -fgnu-linker -G"$g" "$@" \
   | "$python" "$here/dmpsx.py" \
-  | "$python" "$here/maspsx/maspsx.py" --aspsx-version="$aspsx" --expand-div --use-comm-section -G"$g" \
+  | "$python" "$here/maspsx/maspsx.py" --aspsx-version="$aspsx" --expand-div ${MASPSX_COMM---use-comm-section} -G"$g" \
   | mipsel-linux-gnu-as -EL -Iinclude -march=r3000 -mtune=r3000 -no-pad-sections -G0 -o "$out"

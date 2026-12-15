@@ -1,0 +1,3 @@
+/* Fragments of the buffers in src/blasto/buffers.c that the asm refers to. */
+D_800D6174 = 0x800D6174;
+D_800D6178 = 0x800D6178;

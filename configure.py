@@ -36,6 +36,10 @@ class Target:
     cflags: list[str] = field(default_factory=lambda: ["-O2"])
     # Extra flags for some source files (path under src/ without .c)
     file_cflags: dict[str, list[str]] = field(default_factory=dict)
+    # Sources whose uninitialised globals are real .bss definitions (placed by
+    # their position in the link) instead of COMMON symbols that merge with the
+    # asm bss blob (path under src/ without .c)
+    bss_files: frozenset[str] = frozenset()
 
 
 TARGETS = {
@@ -48,13 +52,16 @@ TARGETS = {
     # Front end / menus.
     "frontend": Target("frontend", "FRONTEND.EXE", 0x50000,
                        file_cflags={"frontend/texload": ["-fno-expensive-optimizations"],
-                                    "frontend/gp": ["-fno-delayed-branch"]}),
+                                    "frontend/gp": ["-fno-delayed-branch"]},
+                       bss_files=frozenset({"frontend/buffers"})),
     # Main game executable.
     "blasto": Target("blasto", "BLASTO.EXE", 0x9A000,
-                     file_cflags={"blasto/gp": ["-fno-delayed-branch"]}),
+                     file_cflags={"blasto/gp": ["-fno-delayed-branch"]},
+                     bss_files=frozenset({"blasto/buffers"})),
     # Variant of the game executable (same load address and size as BLASTO.EXE).
     "babes": Target("babes", "BABES.EXE", 0x9A000,
-                    file_cflags={"blasto/gp": ["-fno-delayed-branch"]}),
+                    file_cflags={"blasto/gp": ["-fno-delayed-branch"]},
+                    bss_files=frozenset({"blasto/buffers"})),
 }
 
 
@@ -152,8 +159,9 @@ def write_ninja(targets: list[Target]) -> None:
       "  description = AS $in\n\n")
 
     # cpp -> PsyQ cc1 -> maspsx -> GNU as (see tools/cc.sh)
+    w("comm = --use-comm-section\n\n")
     w("rule cc\n"
-      "  command = PYTHON=$python tools/cc.sh $in $out $cc1 $aspsx $g '-DVERSION_$version' -- $cflags\n"
+      "  command = PYTHON=$python MASPSX_COMM=$comm tools/cc.sh $in $out $cc1 $aspsx $g '-DVERSION_$version' -- $cflags\n"
       "  depfile = $out.d\n"
       "  deps = gcc\n"
       "  description = CC $in\n\n")
@@ -195,7 +203,8 @@ def write_ninja(targets: list[Target]) -> None:
                   f"  aspsx = {t.aspsx}\n"
                   f"  g = {t.g}\n"
                   f"  version = {t.name.upper()}\n"
-                  f"  cflags = {' '.join(t.cflags + t.file_cflags.get(str(rel), []))}\n")
+                  f"  cflags = {' '.join(t.cflags + t.file_cflags.get(str(rel), []))}\n"
+                  + ("  comm =\n" if str(rel) in t.bss_files else ""))
             else:
                 w(f"build {obj}: as {src} | include/macro.inc include/labels.inc include/gte_macros.inc\n"
                   f"  as_flags = $as_flags --defsym VERSION_{t.name.upper()}=1\n")
