@@ -4901,7 +4901,206 @@ void func_8008FAAC(void)
     }
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and spills. */
+void func_8008FB78(u8 *o)
+{
+    SVECTOR v[5];
+    s32 sz[3];
+    s16 wideZ;
+    s32 r;
+    s32 g;
+    s32 b;
+    s32 len;
+    s32 w;
+    s32 z;
+    s32 i;
+    s32 k;
+    s32 cr;
+    s32 cg;
+    s32 cb;
+    s32 ir;
+    s32 ig;
+    s32 ib;
+    s32 c;
+    s32 e;
+    s32 f;
+    u8 *pal;
+    s32 dx;
+    s32 dz;
+    POLY_G3 *g3;
+    POLY_F3 *f3;
+    POLY_G4 *g4;
+
+    c = *(s32 *)(o + 0x3AC);
+    f = o[0x3AE];
+    e = o[0x3AD];
+    len = *(s16 *)(o + 0x396);
+    if ((u32)((c & 0xFF) - 1) < 2)
+    {
+        pal = &D_800C429C[(e + f) * 4];
+        r = pal[0];
+        g = pal[1];
+        b = pal[2];
+    }
+    else
+    {
+        r = (u32)c >> 24;
+        g = f;
+        b = e;
+    }
+    PushMatrix();
+    v[0].vx = *(s32 *)(o + 0x1F4) - *(s32 *)(D_800CDC9C + 0x14);
+    v[0].vy = *(s32 *)(o + 0x1F8) - *(s32 *)(D_800CDC9C + 0x18);
+    v[0].vz = *(s32 *)(o + 0x1FC) - *(s32 *)(D_800CDC9C + 0x1C);
+    v[1] = v[0];
+    v[1].vx -= len * *(s32 *)(o + 0x25C);
+    v[1].vy -= len * *(s32 *)(o + 0x260);
+    v[1].vz -= len * *(s32 *)(o + 0x264);
+    v[2] = v[1];
+    dx = *(s32 *)(o + 0x25C);
+    dz = *(s32 *)(o + 0x264);
+    if (dx < 0)
+    {
+        dx = -dx;
+    }
+    if (dz < 0)
+    {
+        dz = -dz;
+    }
+    wideZ = dz < dx;
+    if (wideZ)
+    {
+        w = len * 13;
+        v[1].vz += w;
+        v[2].vz -= w;
+    }
+    else
+    {
+        w = len * 13;
+        v[1].vx += w;
+        v[2].vx -= w;
+    }
+    gte_ldv3(&v[0], &v[1], &v[2]);
+    gte_rtpt();
+    gte_stsz3(&sz[0], &sz[1], &sz[2]);
+    z = sz[0];
+    if (sz[1] < z)
+    {
+        z = sz[1];
+    }
+    if (z >= 0xB)
+    {
+        g3 = (POLY_G3 *)D_800CDD98;
+        setPolyG3(g3);
+        D_800CDD98 += sizeof(POLY_G3);
+        gte_stsxy3_g3(g3);
+        setRGB1(g3, 0, 0, 0);
+        setRGB2(g3, 0, 0, 0);
+        g3->r0 = r >> 1;
+        g3->g0 = g >> 1;
+        g3->b0 = b >> 1;
+        SetSemiTrans(g3, 1);
+        addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, g3);
+        if (wideZ)
+        {
+            v[1].vz = v[1].vz + 0xF - w;
+            v[2].vz = v[2].vz - 0xF + w;
+        }
+        else
+        {
+            v[1].vx = v[1].vx + 0xF - w;
+            v[2].vx = v[2].vx - 0xF + w;
+        }
+        gte_ldv3(&v[0], &v[1], &v[2]);
+        gte_rtpt();
+        f3 = (POLY_F3 *)D_800CDD98;
+        setPolyF3(f3);
+        D_800CDD98 += sizeof(POLY_F3);
+        gte_stsxy3_f3(f3);
+        f3->r0 = r;
+        f3->g0 = g;
+        f3->b0 = b;
+        SetSemiTrans(f3, 1);
+        addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, f3);
+    }
+    if (*(u16 *)(o + 0x39A) & 1)
+    {
+        v[0].vx -= len * *(s32 *)(o + 0x25C);
+        v[0].vy -= len * *(s32 *)(o + 0x260);
+        v[0].vz -= len * *(s32 *)(o + 0x264);
+        if (*(s16 *)(o + 0x398) > 10)
+        {
+            *(s16 *)(o + 0x398) = 10;
+        }
+        k = *(s16 *)(o + 0x398);
+        cr = (r * k * 0x199) >> 12;
+        cg = (g * k * 0x199) >> 12;
+        cb = (b * k * 0x199) >> 12;
+        ir = (k - 1) * r;
+        ig = (k - 1) * g;
+        ib = (k - 1) * b;
+        for (i = k - 1; i >= 0; i--)
+        {
+            g4 = (POLY_G4 *)D_800CDD98;
+            setPolyG4(g4);
+            v[1] = v[2] = v[0];
+            D_800CDD98 += sizeof(POLY_G4);
+            if (wideZ)
+            {
+                v[1].vz += 0x1E;
+                v[2].vz -= 0x1E;
+            }
+            else
+            {
+                v[1].vx += 0x1E;
+                v[2].vx -= 0x1E;
+            }
+            v[3] = v[0];
+            v[3].vx -= *(s32 *)(o + 0x25C);
+            v[3].vy -= *(s32 *)(o + 0x260);
+            v[3].vz -= *(s32 *)(o + 0x264);
+            v[4] = v[3];
+            if (wideZ)
+            {
+                v[3].vz += 0x1E;
+                v[4].vz -= 0x1E;
+            }
+            else
+            {
+                v[3].vx += 0x1E;
+                v[4].vx -= 0x1E;
+            }
+            z = func_80086D5C(g4, &v[1], 1) - 0x78;
+            if (z >= 0xB)
+            {
+                SetSemiTrans(g4, 1);
+                g4->g0 = cg;
+                g4->g1 = cg;
+                g4->b0 = cb;
+                g4->b1 = cb;
+                g4->r0 = cr;
+                g4->r1 = cr;
+                cr = (ir * 0x199) >> 12;
+                cg = (ig * 0x199) >> 12;
+                cb = (ib * 0x199) >> 12;
+                setRGB2(g4, cr, cg, cb);
+                setRGB3(g4, cr, cg, cb);
+                addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, g4);
+            }
+            ib -= b;
+            v[0].vx -= *(s32 *)(o + 0x25C);
+            ig -= g;
+            v[0].vy -= *(s32 *)(o + 0x260);
+            ir -= r;
+            v[0].vz -= *(s32 *)(o + 0x264);
+        }
+    }
+    PopMatrix();
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008FB78);
+#endif
 
 void func_80090448(s32 arg)
 {
