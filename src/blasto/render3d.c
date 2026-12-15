@@ -463,7 +463,251 @@ s32 func_8004FD0C(u8 *o, MATRIX *mat, s32 c)
     PopMatrix();
     return r;
 }
+
+#ifdef NON_MATCHING
+/* Same logic; the original passes the actor to the empty stubs func_8004FCDC/func_8004FCE4, which a
+ * (void) prototype cannot do, and allocates the rotation matrices differently. */
+typedef struct R3Model
+{
+    /* 0x00 */ u8 pad0[0x1C];
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8 pad20[0x24 - 0x20];
+    /* 0x24 */ s32 unk24;
+    /* 0x28 */ u8 pad28[0x58 - 0x28];
+    /* 0x58 */ s32 unk58;
+    /* 0x5C */ u8 pad5C[0x90 - 0x5C];
+    /* 0x90 */ s32 unk90;
+    /* 0x94 */ u8 pad94[0x9C - 0x94];
+    /* 0x9C */ s32 unk9C;
+} R3Model;
+
+typedef struct R3Res
+{
+    /* 0x00 */ u8 pad0[0x54];
+    /* 0x54 */ R3Model *unk54;
+} R3Res;
+
+typedef struct R3Obj
+{
+    /* 0x000 */ u8 pad0[0x60];
+    /* 0x060 */ struct R3Obj *unk60;
+    /* 0x064 */ R3Res *unk64;
+    /* 0x068 */ u8 pad68[0x70 - 0x68];
+    /* 0x070 */ u8 *unk70;
+    /* 0x074 */ u8 pad74[0x78 - 0x74];
+    /* 0x078 */ u8 *unk78;
+    /* 0x07C */ u8 pad7C[0xA4 - 0x7C];
+    /* 0x0A4 */ R3Res *unkA4;
+    /* 0x0A8 */ u8 padA8[0xD0 - 0xA8];
+    /* 0x0D0 */ s32 unkD0;
+    /* 0x0D4 */ u8 padD4[0x1F4 - 0xD4];
+    /* 0x1F4 */ s32 unk1F4;
+    /* 0x1F8 */ s32 unk1F8;
+    /* 0x1FC */ s32 unk1FC;
+    /* 0x200 */ u8 pad200[0x23C - 0x200];
+    /* 0x23C */ SVECTOR unk23C;
+    /* 0x244 */ u8 pad244[0x27C - 0x244];
+    /* 0x27C */ s32 unk27C;
+    /* 0x280 */ u8 pad280[0x37C - 0x280];
+    /* 0x37C */ s32 unk37C;
+    /* 0x380 */ u8 pad380[0x464 - 0x380];
+    /* 0x464 */ s32 unk464;
+    /* 0x468 */ u8 unk468;
+    /* 0x469 */ u8 pad469;
+    /* 0x46A */ u8 unk46A;
+    /* 0x46B */ u8 pad46B;
+    /* 0x46C */ u8 unk46C;
+    /* 0x46D */ u8 pad46D;
+    /* 0x46E */ u8 unk46E;
+    /* 0x46F */ u8 pad46F[0x478 - 0x46F];
+    /* 0x478 */ s16 unk478;
+    /* 0x47A */ u8 pad47A[0x48A - 0x47A];
+    /* 0x48A */ s16 unk48A;
+} R3Obj;
+
+typedef struct R3Game
+{
+    /* 0x000 */ u8 pad0[0x14];
+    /* 0x014 */ s32 unk14;
+    /* 0x018 */ s32 unk18;
+    /* 0x01C */ s32 unk1C;
+    /* 0x020 */ u8 pad20[0x54 - 0x20];
+    /* 0x054 */ R3Obj *unk54;
+    /* 0x058 */ u8 pad58[0x98 - 0x58];
+    /* 0x098 */ s32 unk98;
+    /* 0x09C */ u8 pad9C[0x10C - 0x9C];
+    /* 0x10C */ s16 unk10C;
+    /* 0x10E */ u8 pad10E[0x484 - 0x10E];
+    /* 0x484 */ s32 unk484;
+} R3Game;
+
+#define R3G ((R3Game *)D_800CDC9C)
+
+s32 D_800CDC10;
+u8 *D_800CDC80;
+s32 D_800CDC84;
+s32 D_800CDDA4;
+s32 D_800CDE60;
+extern s32 D_800CDCCC;
+extern s32 D_800CDCF0;
+extern u8 D_80034080[];
+extern u8 D_80034440[];
+extern MATRIX D_801F4788;
+extern s32 func_8004D5C0(s32 a, s32 b, s32 c);
+extern void func_8004D5C8(s32 a);
+extern void func_8004E4F4();
+extern void func_8007CC2C(R3Obj *o, s32 b, R3Res *c);
+extern void func_8007D0EC(R3Obj *o, s32 b);
+extern void func_8007D608();
+
+void func_8004FE88(u8 *arg, MATRIX *m)
+{
+    R3Obj *o = (R3Obj *)arg;
+    R3Model *model;
+    u8 *data;
+    SVECTOR v;
+    DVECTOR sxy;
+    MATRIX rot;
+    MATRIX tmp;
+    s32 n;
+
+    model = o->unk64->unk54;
+    D_800CDCCC = func_8004D5C0(0xC8, 0, 0);
+    D_800CDC84 = o->unk468 | (o->unk46A << 8) | (o->unk46C << 16) | (o->unk46E << 24);
+    if (o->unk48A != 0)
+    {
+        D_800CDE60 = o->unk464;
+    }
+    if (o->unk48A == 0 && (R3G->unk484 == 0 || !(o->unk37C & 0x80) || (D_800CDE60 = o->unk27C) > 100000))
+    {
+        D_800CDE60 = 100000;
+        D_800CDC10 = 0;
+    }
+    else
+    {
+        PushMatrix();
+        gte_SetRotMatrix(&D_801F4788);
+        gte_SetTransMatrix(&D_801F4788);
+        v.vx = o->unk1F4 - R3G->unk14;
+        v.vy = D_800CDE60 - R3G->unk18;
+        v.vz = o->unk1FC - R3G->unk1C;
+        if (v.vy < 0)
+        {
+            D_800CDC10 = -1;
+        }
+        else
+        {
+            D_800CDC10 = 0;
+        }
+        gte_ldv0(&v);
+        gte_rtps();
+        gte_stsxy(&sxy);
+        D_800CDE60 = sxy.vy;
+        PopMatrix();
+    }
+    if (R3G->unk98 == 0)
+    {
+        func_8004D5C8(D_800CDCCC);
+        return;
+    }
+    D_800CDD90 = 1;
+    *(u8 **)0x1F800010 = D_80034440;
+    D_800CDCE8 = (u8 *)o;
+    *(s32 *)0x1F80000C = 0x1F800040;
+    *(u8 **)0x1F800014 = D_80034080;
+    D_800CDE90 = (u8 *)o->unk64->unk54;
+    data = (u8 *)model + ((R3Model *)D_800CDE90)->unk9C;
+    PushMatrix();
+    func_8004EEDC(m, data, data, o, 0, 0);
+    PopMatrix();
+    func_8004D5C8(D_800CDCCC);
+    D_800CDDA4 = 0;
+    if ((o == R3G->unk54 && o->unk60 == NULL) || o == R3G->unk54->unk60)
+    {
+        if (R3G->unk54->unk60 != NULL)
+        {
+            R3G->unk54->unk60->unkD0 = R3G->unk54->unkD0;
+        }
+        func_8004E4F4(o, m);
+    }
+    D_800CDCF0 = func_8004D5C0(0x64, 0x64, 0);
+    if (o->unkA4 != NULL)
+    {
+        D_800CDE90 = (u8 *)o->unkA4->unk54;
+        D_800CDC80 = (u8 *)o->unkA4->unk54 + o->unk64->unk54->unk90;
+    }
+    else
+    {
+        D_800CDC80 = (u8 *)o->unk64->unk54 + o->unk64->unk54->unk90;
+    }
+    if (o->unk70 != NULL)
+    {
+        D_800CDC80 = o->unk70;
+    }
+    if (o->unk478 == 0)
+    {
+        if (R3G->unk10C != 0)
+        {
+            if (((R3Model *)D_800CDE90)->unk1C != 0)
+            {
+                func_8007CC2C(o, -1, o->unkA4);
+            }
+            if (((R3Model *)D_800CDE90)->unk24 != 0)
+            {
+                func_8007D0EC(o, -1);
+            }
+        }
+        else
+        {
+            if (((R3Model *)D_800CDE90)->unk1C != 0)
+            {
+                func_8004FCDC();
+            }
+            if (((R3Model *)D_800CDE90)->unk24 != 0)
+            {
+                func_8004FCE4();
+            }
+        }
+        if (((R3Model *)D_800CDE90)->unk58 != 0)
+        {
+            PushMatrix();
+            rot.t[2] = 0;
+            rot.t[1] = 0;
+            rot.t[0] = 0;
+            RotMatrixYXZ(&o->unk23C, &rot);
+            MulMatrix0(&rot, &D_801F4788, &tmp);
+            MulMatrix0(&tmp, &D_801F4788, &rot);
+            gte_SetRotMatrix(&rot);
+            gte_SetTransMatrix(&rot);
+            func_8007D608(o);
+            PopMatrix();
+        }
+    }
+    else
+    {
+        PushMatrix();
+        rot.t[2] = 0;
+        rot.t[1] = 0;
+        rot.t[0] = 0;
+        RotMatrixYXZ(&o->unk23C, &rot);
+        MulMatrix0(&rot, &D_801F4788, &tmp);
+        MulMatrix0(&tmp, &D_801F4788, &rot);
+        gte_SetRotMatrix(&rot);
+        gte_SetTransMatrix(&rot);
+        D_800CDC80 = o->unk78;
+        n = ((R3Model *)D_800CDE90)->unk24 + ((R3Model *)D_800CDE90)->unk1C + ((R3Model *)D_800CDE90)->unk58;
+        if (n != 0)
+        {
+            func_8007D608(o, n);
+        }
+        PopMatrix();
+    }
+    func_8004D5C8(D_800CDCF0);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004FE88);
+#endif
+
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8005045C);
 s32 func_80050AEC(void)
 {
