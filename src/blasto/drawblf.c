@@ -1772,7 +1772,351 @@ void func_8006B390(s32 all, BlfObj *o)
 #else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B390);
 #endif
+
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and in a few reordered loads and branches. */
+#include <inline_c.h>
+#include <libapi.h>
+
+#define BLG(t, off)    (*(t *)((u8 *)D_800CDC9C + (off)))
+#define BLP(t, off)    (*(t *)(BLG(u8 *, 0x54) + (off)))
+#define GRF(g, t, off) (*(t *)((u8 *)(g) + (off)))
+
+s32 D_800CD0A0;
+s32 D_800CD09C;
+s32 D_800CDECC;
+extern s16 D_800CDF30;
+extern s16 D_800CDF34;
+extern s32 D_800CDE54;
+extern s32 D_800CDD8C;
+extern s32 D_800CD0B8;
+extern VECTOR D_801FCA00;
+extern SVECTOR D_800CD0A4;
+extern s32 D_800CCD0C;
+extern u8 D_24700[];
+extern s32 func_8004D5C0(s32 a, s32 b, s32 c);
+extern void func_8004D5C8(s32 a);
+extern void func_800779DC(void);
+extern void func_80042288(u8 *a);
+extern void func_800528C8(void);
+extern void func_80052A40(void);
+extern void func_800559EC(s32 a, s32 b, s32 c);
+extern void func_80051440(char *file, s32 line, s32 *a);
+extern void func_8007DAE8(u8 *o, s32 a, s32 y, s32 b);
+extern void func_8007E00C(u8 *o, s32 a, s32 y, s32 b);
+extern void func_8007E688(u8 *o, s32 a, s32 y, s32 b);
+extern void func_8007F6F4(u8 *o, s32 a, s32 y, s32 b);
+
+void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
+{
+    SVECTOR sv10;
+    SVECTOR sv18;
+    SVECTOR rot;
+    VECTOR v28;
+    MATRIX m48;
+    MATRIX m68;
+    s32 vis;
+    s32 depth;
+    s32 lim;
+    s32 n;
+    s32 x0;
+    s32 y0;
+    BlfFlag *fl;
+    s32 dz;
+    s32 wz;
+    s32 handle;
+    s32 wzr;
+    s32 saveA4;
+    s32 dx;
+    s32 x;
+    s32 y;
+    s32 wx;
+    s32 i;
+    s32 s;
+    s32 *dims;
+    u8 *pl;
+    Grid *g;
+    BlfItem *o;
+
+    rot = D_800CD0A4;
+    D_800CD0A0 = 0;
+    D_800CD09C = 0;
+    for (g = (Grid *)D_800CDC6C; g != NULL; g = GRF(g, Grid *, 0x14))
+    {
+        if (GRF(g, s32, 0x84) != 1)
+        {
+            continue;
+        }
+        dims = g->dims;
+        pl = BLG(u8 *, 0x54);
+        y = (*(s32 *)(pl + 0x1FC) + g->unk70 - dims[5]) / dims[8];
+        x0 = (*(s32 *)(pl + 0x1F4) + g->unk68 - dims[3]) / dims[6] - 5;
+        y0 = y - 5;
+        for (y = y0; y < y0 + 10 && y < g->dims[2]; y++)
+        {
+            if (y < 0)
+            {
+                continue;
+            }
+            for (x = x0; x < x0 + 10 && x < g->dims[0]; x++)
+            {
+                if (x < 0)
+                {
+                    continue;
+                }
+                o = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
+                if (o != NULL && (o->x != -1 || o->y != -1) && (o->x != x || o->y != y))
+                {
+                    func_80069F2C(o, 0x1C, g, 0);
+                }
+            }
+        }
+    }
+    saveA4 = BLG(s32, 0xA4);
+    if (BLG(s32, 0x258) == 0)
+    {
+        func_800779DC();
+    }
+    if (D_800CCD0C != 0 && BLG(u8 *, 0x58) != NULL)
+    {
+        s = BLG(s32, 0x328);
+        BLG(s32, 0x328) = 0;
+        *(s32 *)(BLG(u8 *, 0x58) + 0x394) = 1;
+        for (i = 0; i < 10; i++)
+        {
+            func_80042288(BLG(u8 *, 0x58));
+        }
+        BLG(s32, 0x328) = s;
+    }
+    if (BLG(s32, 0x60) < 0x14)
+    {
+        BLG(s32, 0x14) = BLP(s32, 0x1F4) + GRF(D_800CDC6C, s32, 0x68);
+        BLG(s32, 0x18) = BLP(s32, 0x1F8) + GRF(D_800CDC6C, s32, 0x6C) - 900;
+        BLG(s32, 0x1C) = BLP(s32, 0x1FC) + GRF(D_800CDC6C, s32, 0x70) - 1500;
+    }
+    for (g = (Grid *)D_800CDC6C; g != NULL; g = GRF(g, Grid *, 0x14))
+    {
+        if (GRF(g, s32, 0x84) != 1)
+        {
+            continue;
+        }
+        sv18.vy = 0;
+        sv18.vx = g->dims[6] / 2;
+        sv18.vz = g->dims[8] / 2;
+        dims = g->dims;
+        pl = BLG(u8 *, 0x54);
+        x0 = (*(s32 *)(pl + 0x1F4) + g->unk68 - dims[3]) / dims[6] - 5;
+        D_800CDF30 = x0;
+        y0 = (*(s32 *)(pl + 0x1FC) + g->unk70 - dims[5]) / dims[8] - 5;
+        D_800CDF34 = y0;
+        if (BLG(s32, 0x60) == 0x1E)
+        {
+            func_8006F5A8(BLG(s32, 0x234));
+        }
+        D_800CDE54 = 0;
+        if (BLG(s32, 0x9C) == 0 || BLG(s32, 0x60) == 0)
+        {
+            BLG(s32, 0xA4) = saveA4;
+            return;
+        }
+        handle = func_8004D5C0(200, 100, 100);
+        PushMatrix();
+        RotMatrixYXZ(&rot, &m48);
+        m68 = *view;
+        PopMatrix();
+        SetRotMatrix(&m68);
+        sv18.vy = 0;
+        sv18.vx = g->dims[6] / 2;
+        sv18.vz = g->dims[8] / 2;
+        RotTrans(&sv18, &D_801FCA00, (long *)0x1F80000C);
+        D_800CDD8C = BLG(s32, 0xA4);
+        func_8009BC28((void *)0x1F80002C, (s32)&D_800CDEA4, 4);
+        func_800528C8();
+        do
+        {
+            func_800516DC(0);
+            if (BLG(s32, 0x60) == 2)
+            {
+                func_80052A40();
+            }
+            for (y = y0, wz = g->dims[5] + g->dims[8] * y; y < y0 + 10 && y < g->dims[2]; y++, wz += g->dims[8])
+            {
+                dz = wz - (BLG(s32, 0x1C) + g->unk70) + g->dims[8] / 2;
+                if (BLG(s32, 0x180) == 0 && (-BLG(s32, 0xA8) >= dz || dz >= BLG(s32, 0xA8)))
+                {
+                    continue;
+                }
+                x = x0;
+                fl = (BlfFlag *)g->flags + y * g->dims[0] + x;
+                wzr = ((wz + 0x100000) & ~0x3FFF) - 0x100000;
+                for (wx = g->dims[3] + g->dims[6] * x; x < x0 + 10 && x < g->dims[0]; x++, wx += g->dims[6], fl++)
+                {
+                    o = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
+                    if (o == NULL)
+                    {
+                        continue;
+                    }
+                    if (o->x != -1 && o->y != -1 && (o->x != x || o->y != y) && func_80069F2C(o, 0x16, g, 0) == 0)
+                    {
+                        continue;
+                    }
+                    if (g->cells[y * g->dims[0] + x].unk4 == 0x60)
+                    {
+                        continue;
+                    }
+                    s = BLG(s32, 0x14) + g->unk68;
+                    dx = wx - s + g->dims[6] / 2;
+                    if (BLG(s32, 0x180) == 0)
+                    {
+                        if (-BLG(s32, 0xA8) >= dx || dx >= BLG(s32, 0xA8))
+                        {
+                            continue;
+                        }
+                        if (BLG(s32, 0xA8) * BLG(s32, 0xA8) < dx * dx + dz * dz)
+                        {
+                            continue;
+                        }
+                        if ((dx < 0 ? -dx : dx) >= saveA4 + g->dims[6] + 0x400)
+                        {
+                            continue;
+                        }
+                        if ((dz < 0 ? -dz : dz) >= g->dims[8] + saveA4 + 0x7E8)
+                        {
+                            continue;
+                        }
+                    }
+                    sv10.vx = (((wx + 0x100000) & ~0x3FFF) - 0x100000) - s;
+                    sv10.vz = wzr - (BLG(s32, 0x1C) + g->unk70);
+                    sv10.vy = -(BLG(s32, 0x18) + g->unk6C);
+                    RotTrans(&sv10, (VECTOR *)m68.t, (long *)0x1F80000C);
+                    SetTransMatrix(&m68);
+                    sv18.vx = (wx & 0x3FFF) + g->dims[6] / 2;
+                    sv18.vy = BLG(s32, 0x18) + g->unk6C;
+                    sv18.vz = (wz & 0x3FFF) + g->dims[8] / 2;
+                    RotTrans(&sv18, &v28, (long *)0x1F80000C);
+                    v28.vx <<= 8;
+                    vis = 0;
+                    if (BLG(s32, 0x180) != 0 ||
+                        (lim = BLG(s32, 0x1E4) * (v28.vz + g->dims[8]) + 0x19000, v28.vx < lim && -lim < v28.vx))
+                    {
+                        vis = 1;
+                    }
+                    if (vis)
+                    {
+                        pl = BLG(u8 *, 0x54);
+                        dx = (wx - *(s32 *)(pl + 0x1F4)) + g->dims[6] / 2 - g->unk68;
+                        dz = (wz - *(s32 *)(pl + 0x1FC)) + g->dims[8] / 2 - g->unk70;
+                        depth = (dx * rsin(BLG(s16, 0x3E)) + dz * rcos(BLG(s16, 0x3E))) >> 12;
+                        if (fl->b[3] != 4)
+                        {
+                            m68.t[0] = 0;
+                            m68.t[1] = 0;
+                            m68.t[2] = 0;
+                            SetTransMatrix(&m68);
+                            if (BLG(s32, 0x60) >= 2 && fl->b[3] == 0 && BLG(s32, 0x180) == 0 &&
+                                func_80069530(g, x, y) == 0)
+                            {
+                                func_80068910(g, x, y);
+                            }
+                            continue;
+                        }
+                        if (BLG(s32, 0x60) != 2 && BLG(s32, 0x60) >= 0x14 && D_800CCD0C == 0 &&
+                            GRF(g, s32, 0x88) != 0 && GRF(g, s32, 0x80) < BLG(s32, 0x60) &&
+                            (BLG(s32, 0x178) != 0 ||
+                             D_800CDD98 < (u8 *)0x80010100 + (s32)D_24700 / 2 * D_800CDC18 + (s32)D_24700 / 2 - 15000))
+                        {
+                            if (depth >= 0xD49 || BLG(s32, 0x180) != 0)
+                            {
+                                EnterCriticalSection();
+                                func_8007DAE8((u8 *)o, 0, BLG(s32, 0x18) + g->unk6C, 0);
+                                func_8007E00C((u8 *)o, 0, BLG(s32, 0x18) + g->unk6C, 0);
+                                func_8007E00C((u8 *)o, 1, BLG(s32, 0x18) + g->unk6C, 0);
+                            }
+                            else
+                            {
+                                if (x >= 0 && x < g->dims[0] && y >= 0 && y < g->dims[2])
+                                {
+                                    n = x + y * g->dims[0];
+                                    GRF(g, u8 *, 0x54)[n / 8] |= 1 << (n & 7);
+                                }
+                                EnterCriticalSection();
+                                func_8007E688((u8 *)o, 0, BLG(s32, 0x18) + g->unk6C, 0);
+                                func_8007F6F4((u8 *)o, 0, BLG(s32, 0x18) + g->unk6C, 0);
+                                func_8007F6F4((u8 *)o, 1, BLG(s32, 0x18) + g->unk6C, 0);
+                            }
+                            ExitCriticalSection();
+                        }
+                    }
+                    m68.t[0] = 0;
+                    m68.t[1] = 0;
+                    m68.t[2] = 0;
+                    SetTransMatrix(&m68);
+                }
+            }
+            if (BLG(s32, 0x180) == 0 && D_800CD044 == 0 && BLG(s32, 0x60) >= 3)
+            {
+                for (y = y0, wz = g->dims[5] + g->dims[8] * y; y < y0 + 10 && y < g->dims[2]; y++, wz += g->dims[8])
+                {
+                    dz = wz - (BLP(s32, 0x1FC) + g->unk70) + g->dims[8] / 2;
+                    if (-BLG(s32, 0xA8) >= dz || dz >= BLG(s32, 0xA8))
+                    {
+                        continue;
+                    }
+                    x = x0;
+                    fl = (BlfFlag *)g->flags + y * g->dims[0] + x;
+                    for (wx = g->dims[3] + g->dims[6] * x; x < x0 + 10 && x < g->dims[0]; x++, wx += g->dims[6], fl++)
+                    {
+                        o = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
+                        if (o == NULL || (o->x == x && o->y == y))
+                        {
+                            continue;
+                        }
+                        if (o->x != -1 && o->y != -1 && (o->x != x || o->y != y) && func_80069F2C(o, 0x17, g, 0) == 0)
+                        {
+                            func_8009B3A0();
+                            continue;
+                        }
+                        if (g->cells[y * g->dims[0] + x].unk4 == 0x60 || fl->b[3] != 0)
+                        {
+                            continue;
+                        }
+                        dx = wx - (BLP(s32, 0x1F4) + g->unk68) + g->dims[6] / 2;
+                        if (-BLG(s32, 0xA8) >= dx || dx >= BLG(s32, 0xA8))
+                        {
+                            continue;
+                        }
+                        if (BLG(s32, 0xA8) * BLG(s32, 0xA8) >= dx * dx + dz * dz && func_80069F2C(o, 8, g, 0) != 0 &&
+                            func_80069530(g, x, y) == 0)
+                        {
+                            func_80068910(g, x, y);
+                        }
+                    }
+                }
+            }
+            func_800559EC(0, 0, 0);
+            if (BLG(s32, 0x60) < 0x14)
+            {
+                func_80051440(D_8003526C, 0xBF3, &D_800CD0B8);
+            }
+            if (BLG(s32, 0x60) >= 0x15)
+            {
+                func_8006B390(0, (BlfObj *)g);
+            }
+            if (g->unk9C != 0 || BLG(s32, 0x60) == 2)
+            {
+                func_8006ADDC(g);
+            }
+        } while (BLG(s32, 0x60) < 0x14 && D_800CCE34 != NULL);
+        BLG(s32, 0xA0) = 0;
+        func_8004D5C8(handle);
+    }
+    BLG(s32, 0xA4) = saveA4;
+    BLG(s32, 0x64) += D_800CDECC;
+    gte_SetFarColor(0x10, 0x10, 0x3A);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B7A0);
+#endif
 
 s32 func_8006C9FC(void)
 {
