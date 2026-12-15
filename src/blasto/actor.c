@@ -1236,7 +1236,9 @@ s32 func_80042DC8(u8 *n, s32 *pos)
 }
 typedef struct Pl
 {
-    /* 0x000 */ u8 pad0[0x60];
+    /* 0x000 */ u8 pad0[0x2C];
+    /* 0x02C */ s32 unk2C;
+    /* 0x030 */ u8 pad30[0x60 - 0x30];
     /* 0x060 */ s32 unk60;
     /* 0x064 */ u8 pad64[0xC8 - 0x64];
     /* 0x0C8 */ s32 unkC8;
@@ -1382,7 +1384,8 @@ typedef struct Pad
     /* 0x490 */ s32 unk490;
     /* 0x494 */ u8 pad494[0x4A4 - 0x494];
     /* 0x4A4 */ s32 unk4A4;
-    /* 0x4A8 */ u8 pad4A8[0x4E0 - 0x4A8];
+    /* 0x4A8 */ u8 pad4A8[0x4DE - 0x4A8];
+    /* 0x4DE */ s16 unk4DE;
     /* 0x4E0 */ s16 unk4E0;
 } Pad;
 
@@ -5447,7 +5450,613 @@ void func_8004BE64(u8 *p)
     func_8004BE8C(p);
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation, how the body-table addresses are formed and branch
+ * layout. */
+typedef struct Mob
+{
+    /* 0x000 */ u8 pad0[0x14];
+    /* 0x014 */ s32 unk14;
+    /* 0x018 */ u8 pad18[0x1E - 0x18];
+    /* 0x01E */ u8 unk1E;
+    /* 0x01F */ u8 pad1F[0x24 - 0x1F];
+    /* 0x024 */ s32 unk24;
+    /* 0x028 */ u8 pad28[0x48 - 0x28];
+    /* 0x048 */ struct Mob *unk48;
+    /* 0x04C */ u8 pad4C[0x50 - 0x4C];
+    /* 0x050 */ struct Mob *unk50;
+    /* 0x054 */ u8 pad54[0x58 - 0x54];
+    /* 0x058 */ s32 unk58;
+    /* 0x05C */ u8 pad5C[0x64 - 0x5C];
+    /* 0x064 */ struct Mob *unk64;
+    /* 0x068 */ u8 pad68[0xA0 - 0x68];
+    /* 0x0A0 */ s32 unkA0;
+    /* 0x0A4 */ u8 padA4[0xD0 - 0xA4];
+    /* 0x0D0 */ s32 unkD0;
+    /* 0x0D4 */ u8 padD4[0xD8 - 0xD4];
+    /* 0x0D8 */ s32 unkD8;
+    /* 0x0DC */ u8 padDC[0x100 - 0xDC];
+    /* 0x100 */ VECTOR unk100;
+    /* 0x110 */ u8 pad110[0x114 - 0x110];
+    /* 0x114 */ s32 unk114;
+    /* 0x118 */ s32 unk118;
+    /* 0x11C */ s32 unk11C;
+    /* 0x120 */ s32 unk120;
+    /* 0x124 */ u8 pad124[0x198 - 0x124];
+    /* 0x198 */ s32 unk198;
+    /* 0x19C */ u8 pad19C[0x1A8 - 0x19C];
+    /* 0x1A8 */ s32 unk1A8;
+    /* 0x1AC */ s32 unk1AC;
+    /* 0x1B0 */ s32 unk1B0;
+    /* 0x1B4 */ s32 unk1B4;
+    /* 0x1B8 */ s32 unk1B8;
+    /* 0x1BC */ s32 unk1BC;
+    /* 0x1C0 */ s32 unk1C0;
+    /* 0x1C4 */ u8 pad1C4[0x1CC - 0x1C4];
+    /* 0x1CC */ s32 unk1CC;
+    /* 0x1D0 */ s32 unk1D0;
+    /* 0x1D4 */ s32 unk1D4;
+    /* 0x1D8 */ u8 pad1D8[0x1E0 - 0x1D8];
+    /* 0x1E0 */ s32 unk1E0;
+    /* 0x1E4 */ s32 unk1E4;
+    /* 0x1E8 */ s32 unk1E8;
+    /* 0x1EC */ s32 unk1EC;
+    /* 0x1F0 */ u8 pad1F0[0x1F4 - 0x1F0];
+    /* 0x1F4 */ s32 unk1F4;
+    /* 0x1F8 */ s32 unk1F8;
+    /* 0x1FC */ s32 unk1FC;
+    /* 0x200 */ u8 pad200[0x20A - 0x200];
+    /* 0x20A */ s16 unk20A;
+    /* 0x20C */ u8 pad20C[0x20E - 0x20C];
+    /* 0x20E */ s16 unk20E;
+    /* 0x210 */ u8 pad210[0x224 - 0x210];
+    /* 0x224 */ s32 unk224;
+    /* 0x228 */ s32 unk228;
+    /* 0x22C */ u8 pad22C[0x23C - 0x22C];
+    /* 0x23C */ s16 unk23C;
+    /* 0x23E */ s16 unk23E;
+    /* 0x240 */ s16 unk240;
+    /* 0x242 */ u8 pad242[0x26C - 0x242];
+    /* 0x26C */ s32 unk26C;
+    /* 0x270 */ s32 unk270;
+    /* 0x274 */ s32 unk274;
+    /* 0x278 */ u8 pad278[0x27C - 0x278];
+    /* 0x27C */ s32 unk27C;
+    /* 0x280 */ u8 pad280[0x292 - 0x280];
+    /* 0x292 */ s16 unk292;
+    /* 0x294 */ u8 pad294[0x298 - 0x294];
+    /* 0x298 */ s32 unk298;
+    /* 0x29C */ u8 pad29C[0x2A4 - 0x29C];
+    /* 0x2A4 */ s32 unk2A4;
+    /* 0x2A8 */ u8 pad2A8[0x2C8 - 0x2A8];
+    /* 0x2C8 */ s32 unk2C8;
+    /* 0x2CC */ u8 pad2CC[0x2F0 - 0x2CC];
+    /* 0x2F0 */ s16 unk2F0;
+    /* 0x2F2 */ s16 unk2F2;
+    /* 0x2F4 */ u8 pad2F4[0x2F6 - 0x2F4];
+    /* 0x2F6 */ s16 unk2F6;
+    /* 0x2F8 */ s16 unk2F8;
+    /* 0x2FA */ s16 unk2FA;
+    /* 0x2FC */ u8 pad2FC[0x308 - 0x2FC];
+    /* 0x308 */ s16 unk308;
+    /* 0x30A */ s16 unk30A;
+    /* 0x30C */ u8 pad30C[0x378 - 0x30C];
+    /* 0x378 */ s32 unk378;
+    /* 0x37C */ s32 unk37C;
+    /* 0x380 */ s32 unk380;
+    /* 0x384 */ s16 unk384;
+    /* 0x386 */ u8 pad386[0x39C - 0x386];
+    /* 0x39C */ s32 unk39C;
+    /* 0x3A0 */ u8 pad3A0[0x3E6 - 0x3A0];
+    /* 0x3E6 */ s16 unk3E6;
+    /* 0x3E8 */ u8 pad3E8[0x488 - 0x3E8];
+    /* 0x488 */ s16 unk488;
+} Mob;
+
+typedef struct Body
+{
+    /* 0x00 */ s16 snd[8];
+    /* 0x10 */ s16 width;
+    /* 0x12 */ s16 height;
+    /* 0x14 */ s16 reach;
+    /* 0x16 */ u8 pad16[0x2A - 0x16];
+    /* 0x2A */ s16 sight;
+    /* 0x2C */ s16 hear;
+    /* 0x2E */ s16 touch;
+    /* 0x30 */ u32 nsnd;
+    /* 0x34 */ s16 arc;
+    /* 0x36 */ u8 pad36[0x38 - 0x36];
+    /* 0x38 */ u32 sndbase;
+    /* 0x3C */ u8 pad3C[0x64 - 0x3C];
+} Body;
+
+typedef struct SndRef
+{
+    /* 0x0 */ s16 id;
+    /* 0x2 */ s16 flags;
+} SndRef;
+
+extern s16 D_800C1CD8[];
+extern s32 D_800CDC88;
+s32 D_800CCD14;
+s32 D_800CCDBC;
+s32 D_800CCDC0;
+s32 D_800CCDC4;
+s32 D_800CCDC8;
+extern s32 func_80057D9C();
+extern s32 func_8008E160(Mob *a, s32 b, s32 c, SVECTOR *pos);
+extern s32 rand(void);
+
+#define BODY(b) (&((Body *)D_800C1CD8)[(b)->unk2C8])
+#define SNDREF(b, i)                                                                                                   \
+    ((i) < (s32)(BODY(b)->nsnd >> 27) ? &((SndRef *)D_801F28E0)[(BODY(b)->sndbase & 0x7FF) + (i)]                      \
+                                      : (SndRef *)&D_800CDC88)
+
+void func_8004BE8C(u8 *arg)
+{
+    Mob *b = (Mob *)arg;
+    s32 saved[4];
+    s32 range;
+    SVECTOR pos;
+    s32 pitch;
+    s32 yaw;
+    s32 flags;
+    s32 dist;
+    s32 near;
+    s32 mounted;
+    s32 i;
+    s32 s;
+    s32 *fx;
+    s32 h;
+    s32 x;
+    s32 r;
+    s32 arc;
+    s32 ang;
+    s32 dx;
+    s32 dy;
+    s32 dz;
+    s32 hit;
+    s32 blocked;
+    s32 div;
+    s32 d;
+    s32 step;
+    s32 step2;
+    Mob *t;
+
+    flags = b->unk380;
+    saved[0] = b->unk114;
+    saved[1] = b->unk118;
+    saved[2] = b->unk11C;
+    saved[3] = b->unk120;
+    b->unk380 = 0;
+    dist = b->unk198;
+    near = func_80041AA4((s32 *)&b->unk100, &PAD->unk54->unk1F4);
+    if (b->unk64 != NULL && b->unk64->unk58 != 0 && b->unk50 != NULL && b->unk50->unk1E != 0)
+    {
+        mounted = 1;
+        range = b->unk48->unkA0 + b->unk20A + 0xB00;
+    }
+    else
+    {
+        mounted = 0;
+        if (b->unk2C8 >= 0)
+        {
+            range = BODY(b)->sight;
+        }
+        else
+        {
+            range = 0x1B58;
+        }
+    }
+    if (b->unk50 != NULL && func_80057D9C(b->unk50, 0x1F) != 0)
+    {
+        range = func_80057D9C(b->unk50, 0x1F);
+    }
+    func_80040780(&range, -0x7FBC, 0x7FBC);
+    if (b->unk488 == 0 && b->unk24 == 0 && b->unk100.vy != 0x499602D2 && (D_800CCD14 == 0 || mounted == 0))
+    {
+        if (ABS(b->unk1F8 - b->unk100.vy) > 0x4000)
+        {
+            if (!(b->unk37C & 0x20000))
+            {
+                if (b->unk50 != NULL && b->unk50->unk14 == 0)
+                {
+                    b->unk50->unk14 = 0x7FFFFFFF;
+                }
+                if ((s32)b != PAD->unk58->unk2C)
+                {
+                    func_8003FBF8(b, 0);
+                }
+                func_8006371C(b, 0x1D, 1);
+                return;
+            }
+            func_8006371C(b, 0x1D, 1);
+        }
+        if (range * range < dist && range * range < near)
+        {
+            if (!(b->unk37C & 0x20000) && (s32)b != PAD->unk58->unk2C)
+            {
+                func_8006371C(b, 0x1D, 0);
+                func_8003FBF8(b, 0);
+                return;
+            }
+            func_8006371C(b, 0x1D, 0);
+        }
+    }
+    if (b->unk384 != 0)
+    {
+        func_8005B520(b->unk23C, b->unk23E, b->unk240, b->unk384, (s32)&b->unk224);
+    }
+    if (b->unk37C & 0x10000)
+    {
+        if (b->unk2C8 < 0)
+        {
+            func_8009B3A0();
+        }
+        else if (b->unk292 == 1)
+        {
+            if (b->unk298 == 0xE)
+            {
+                func_8007AC6C((ActState *)b, b->unk298, func_8007B388((ActState *)b, 0xE), 0x100);
+            }
+            else
+            {
+                func_8007AC6C((ActState *)b, b->unk298, func_8007B388((ActState *)b, b->unk298),
+                              func_8007B3B8((ActState *)b, b->unk298));
+            }
+        }
+        else
+        {
+            if (b->unk298 == 0xE)
+            {
+                h = func_8007B388((ActState *)b, 0xE);
+                x = 0x100;
+            }
+            else
+            {
+                h = func_8007B388((ActState *)b, b->unk298);
+                x = func_8007B3B8((ActState *)b, b->unk298);
+            }
+            func_8007AB54((ActState *)b, b->unk298, h, x);
+        }
+        for (i = 0; i < 8; i++)
+        {
+            s = BODY(b)->snd[i] << 8;
+            if (s <= 0)
+            {
+                break;
+            }
+            if (b->unk2A4 == s || b->unk2A4 == s - 0x3E800)
+            {
+                fx = (s32 *)BODY(b) - 8;
+                if (b->unk2A4 != s)
+                {
+                    fx += 4;
+                }
+                pos.vx = fx[0];
+                pos.vy = fx[1];
+                pos.vz = fx[2];
+                func_8008E160(b, fx[3], b->unk378, &pos);
+            }
+        }
+        for (i = 0; i < 0x20; i++)
+        {
+            s = SNDREF(b, i)->id << 8;
+            if (s == 0)
+            {
+                break;
+            }
+            if (b->unk2A4 == s)
+            {
+                if (SNDREF(b, i)->flags >= 0x100)
+                {
+                    h = func_8007798C();
+                    x = func_8004D378((u8 *)b);
+                    func_80078260(b, h, SNDREF(b, i)->flags | x, x);
+                }
+                else
+                {
+                    func_80078204((Pl *)b, func_80077904(), SNDREF(b, i)->flags);
+                }
+            }
+        }
+    }
+    if (b->unk37C & 1)
+    {
+        r = 0;
+        arc = 0x400;
+        if (b->unk2C8 >= 0)
+        {
+            r = BODY(b)->hear;
+            arc = BODY(b)->arc;
+            r = r * r;
+        }
+        ang = func_80041C48(b->unk1F4 - PAD->unk54->unk1F4, b->unk1FC - PAD->unk54->unk1FC);
+        if (dist < r + b->unk270 && ABS(func_80041810(b->unk23E, ang, 0x1000)) < arc)
+        {
+            dx = b->unk1F4 - PAD->unk54->unk1F4;
+            dz = b->unk1FC - PAD->unk54->unk1FC;
+            dy = b->unk1F8 - PAD->unk54->unk1F8;
+            ang = func_80041C48(dx * dx + dz * dz, dy * dy);
+            if (ABS(func_80041810((b->unk23C + b->unk26C - 0x400) & 0xFFF, ang, 0x1000)) < arc ||
+                ABS(func_80041810((b->unk23C + b->unk26C + 0x400) & 0xFFF, ang, 0x1000)) < arc)
+            {
+                func_800407BC((u8 *)b, flags, 1, 0xB);
+            }
+        }
+        if (!(b->unk380 & 1))
+        {
+            func_800407BC((u8 *)b, flags, 0x100, 0x14);
+        }
+    }
+    if (b->unk37C & 0x800002)
+    {
+        r = b->unk274;
+        if (b->unk2C8 >= 0)
+        {
+            r += BODY(b)->touch * BODY(b)->touch;
+        }
+        if (b->unk37C & 2)
+        {
+            hit = func_8005EFD4((Pl *)b, PAD->unk48, 5, r * 2);
+        }
+        else if (b->unk37C & 0x800000)
+        {
+            hit = func_8005EFD4((Pl *)b, PAD->unk48, 7, r * 2);
+        }
+        else
+        {
+            hit = 0;
+        }
+        if (dist < r || hit != 0)
+        {
+            func_800407BC((u8 *)b, flags, 2, 0xC);
+        }
+        else
+        {
+            func_800407BC((u8 *)b, flags, 0x200, 0x15);
+        }
+    }
+    if (b->unk37C & 4)
+    {
+        r = b->unk274;
+        if (b->unk2C8 >= 0)
+        {
+            r += BODY(b)->touch * BODY(b)->touch;
+        }
+        if (dist < r)
+        {
+            func_800407BC((u8 *)b, flags, 4, 0xD);
+        }
+        else
+        {
+            func_800407BC((u8 *)b, flags, 0x400, 0x16);
+        }
+    }
+    if (b->unk37C & 8)
+    {
+        blocked = b->unkD8;
+        if (blocked != 0)
+        {
+            blocked = (((Tri *)func_800589CC((Pl *)b, 4))->flags & 0xF) == 0xA ||
+                      (((Tri *)func_800589CC((Pl *)b, 4))->flags & 0xF) == 7 ||
+                      ((Tri *)func_800589CC((Pl *)b, 4))->unk2 < 0xC4E;
+        }
+        if (ABS(b->unk1F8 - b->unk1E8) <= 0xC8 && blocked == 0 && (ABS(b->unk1F8 - b->unkD0) <= 0xC8 || b->unk20E != 0))
+        {
+            func_800407BC((u8 *)b, flags, 0x800, 0x17);
+        }
+        else
+        {
+            func_8004BB00((Actor *)b, saved);
+            func_800407BC((u8 *)b, flags, 8, 0xE);
+        }
+    }
+    if (b->unk37C & 0x80)
+    {
+        h = func_8006F2F4(b->unk1F4, b->unk1FC);
+        if (h < 0xFFFFF)
+        {
+            b->unk27C = h;
+        }
+        if (b->unk27C >= b->unk1F8)
+        {
+            func_8004BB00((Actor *)b, saved);
+            func_800407BC((u8 *)b, flags, 0x8000, 0x1B);
+        }
+        else
+        {
+            func_800407BC((u8 *)b, flags, 0x80, 0x12);
+        }
+    }
+    if (b->unk37C & 0x10)
+    {
+        switch (b->unk1A8)
+        {
+            case 0:
+                ang = func_80041C48(b->unk1F4 - b->unk1AC, b->unk1FC - b->unk1B4);
+                break;
+            case 1:
+                ang = (s16)b->unk1B0;
+                break;
+            default:
+                t = (Mob *)b->unk1A8;
+                ang = func_80041C48(b->unk1F4 - t->unk1F4, b->unk1FC - t->unk1FC);
+                if (PAD->unk4DE != 0 && b->unk3E6 != 0)
+                {
+                    if (!(PAD->unk60 & 0x1F))
+                    {
+                        D_800CCDBC = rand() % 1024 - 0x200;
+                    }
+                    ang = (ang + D_800CCDBC) & 0xFFF;
+                }
+                break;
+        }
+        div = b->unk1B8;
+        if (div == 0)
+        {
+            div = 8;
+        }
+        d = func_80041810(ang, b->unk23E, 0x1000);
+        step = d / div;
+        if (step != 0)
+        {
+            b->unk23E = (b->unk23E + step) & 0xFFF;
+            func_800407BC((u8 *)b, flags, 0x1000, 0x18);
+        }
+        else
+        {
+            step = d / 3;
+            if (step != 0)
+            {
+                b->unk23E = (b->unk23E + step) & 0xFFF;
+            }
+            else
+            {
+                b->unk23E = ang;
+            }
+            func_800407BC((u8 *)b, flags, 0x10, 0xF);
+        }
+        func_8004BE14((u8 *)b);
+    }
+    if (b->unk37C & 0x400000)
+    {
+        func_8004BBC8((u8 *)b, (u8 *)b->unk1A8, &b->unk1AC, &pitch, &yaw, &D_800CCDC0);
+        div = b->unk1B8;
+        if (div == 0)
+        {
+            div = 8;
+        }
+        d = func_80041810((s16)yaw, b->unk23E, 0x1000);
+        step = d / div;
+        if (step != 0)
+        {
+            step2 = func_80041810(-pitch & 0xFFF, b->unk23C, 0x1000) / div;
+            b->unk23E = (b->unk23E + step) & 0xFFF;
+            b->unk23C = (b->unk23C + step2) & 0xFFF;
+            func_800407BC((u8 *)b, flags, 0x1000, 0x18);
+        }
+        else
+        {
+            step = d / 3;
+            if (step != 0)
+            {
+                b->unk23E = (b->unk23E + step) & 0xFFF;
+            }
+            else
+            {
+                b->unk23E = yaw & 0xFFF;
+            }
+            if (b->unk23C != -pitch)
+            {
+                d = func_80041810(-pitch & 0xFFF, b->unk23C, 0x1000);
+                step = d / div;
+                if (step != 0)
+                {
+                    b->unk23C = (b->unk23C + step) & 0xFFF;
+                }
+                else
+                {
+                    step = d / 3;
+                    if (step != 0)
+                    {
+                        b->unk23C = (b->unk23C + step) & 0xFFF;
+                    }
+                    else
+                    {
+                        b->unk23C = -pitch & 0xFFF;
+                    }
+                }
+            }
+            func_800407BC((u8 *)b, flags, 0x10, 0xF);
+        }
+        func_8004BE14((u8 *)b);
+    }
+    if (b->unk37C & 0x20)
+    {
+        b->unk1F8 += b->unk2F6;
+        func_8004BBC8((u8 *)b, (u8 *)b->unk1BC, &b->unk1C0, &pitch, &yaw, &D_800CCDC4);
+        div = b->unk1CC;
+        b->unk1F8 -= b->unk2F6;
+        if (div == 0)
+        {
+            div = 8;
+        }
+        if (PAD->unk4DE != 0 && b->unk3E6 != 0)
+        {
+            if (!(PAD->unk60 & 0x1F))
+            {
+                D_800CCDC4 = rand() % 1024 - 0x200;
+            }
+            yaw = (yaw + D_800CCDC4) & 0xFFF;
+        }
+        step = func_80041810(-yaw & 0xFFF, (b->unk2F2 - b->unk23E) & 0xFFF, 0x1000) / div;
+        if (step != 0)
+        {
+            step2 = func_80041810(-pitch & 0xFFF, (b->unk2F0 - b->unk23C) & 0xFFF, 0x1000) / div;
+            b->unk2F2 = (b->unk2F2 + step) & 0xFFF;
+            b->unk2F0 = (b->unk2F0 + step2) & 0xFFF;
+            func_800407BC((u8 *)b, flags, 0x2000, 0x19);
+        }
+        else
+        {
+            b->unk2F2 = (b->unk23E - yaw) & 0xFFF;
+            b->unk2F0 = (b->unk23C - pitch) & 0xFFF;
+            func_800407BC((u8 *)b, flags, 0x20, 0x10);
+        }
+        func_8004BE14((u8 *)b);
+    }
+    if (b->unk37C & 0x40)
+    {
+        b->unk1F8 += b->unk2F6;
+        func_8004BBC8((u8 *)b, (u8 *)b->unk1D0, &b->unk1D4, &pitch, &yaw, &D_800CCDC8);
+        div = b->unk1E0;
+        b->unk1F8 -= b->unk2F6;
+        if (div == 0)
+        {
+            div = 8;
+        }
+        step = func_80041810(-yaw & 0xFFF, (b->unk2FA - b->unk23E) & 0xFFF, 0x1000) / div;
+        if (step != 0)
+        {
+            step2 = func_80041810(-pitch & 0xFFF, (b->unk2F8 - b->unk23C) & 0xFFF, 0x1000) / div;
+            b->unk2FA = (b->unk30A + step) & 0xFFF;
+            b->unk2F8 = (b->unk308 + step2) & 0xFFF;
+            func_800407BC((u8 *)b, flags, 0x4000, 0x1A);
+        }
+        else
+        {
+            b->unk2FA = (b->unk23E - yaw) & 0xFFF;
+            b->unk2F8 = (b->unk23C - pitch) & 0xFFF;
+            func_800407BC((u8 *)b, flags, 0x40, 0x11);
+        }
+        func_8004BE14((u8 *)b);
+    }
+    if (b->unk37C & 0x100000)
+    {
+        d = (b->unk1F8 - b->unk39C) * 0x9C4 / 4096;
+        if (ABS(d) > 0x32)
+        {
+            b->unk228 -= d;
+            func_80040780(&b->unk228, -0x3C, 0x3C);
+        }
+        else
+        {
+            if (d >= 0)
+            {
+                b->unk228--;
+            }
+            else
+            {
+                b->unk228++;
+            }
+            func_80040780(&b->unk228, -0xA, 0xA);
+        }
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/actor", func_8004BE8C);
+#endif
 
 s32 func_8004D378(u8 *p)
 {
