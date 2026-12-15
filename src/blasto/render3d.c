@@ -328,7 +328,254 @@ LitVert *func_8004E24C(u8 *a, s32 semi, s32 r, s32 g, s32 b, s32 f)
     }
     return buf;
 }
+
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and in how the primitive pointer is reloaded from
+ * D_800CDD98. */
+typedef struct ShObj
+{
+    /* 0x000 */ u8 pad0[0xD0];
+    /* 0x0D0 */ s32 unkD0;
+    /* 0x0D4 */ u8 padD4[0xDC - 0xD4];
+    /* 0x0DC */ s32 unkDC;
+    /* 0x0E0 */ u32 unkE0[2];
+    /* 0x0E8 */ u8 padE8[0x1F4 - 0xE8];
+    /* 0x1F4 */ s32 unk1F4;
+    /* 0x1F8 */ s32 unk1F8;
+    /* 0x1FC */ s32 unk1FC;
+} ShObj;
+
+typedef struct ShGame
+{
+    /* 0x000 */ u8 pad0[0x14];
+    /* 0x014 */ s32 unk14;
+    /* 0x018 */ s32 unk18;
+    /* 0x01C */ s32 unk1C;
+    /* 0x020 */ u8 pad20[0x3E - 0x20];
+    /* 0x03E */ s16 unk3E;
+    /* 0x040 */ u8 pad40[0x124 - 0x40];
+    /* 0x124 */ s16 unk124;
+    /* 0x126 */ u8 pad126[0x164 - 0x126];
+    /* 0x164 */ s16 unk164;
+} ShGame;
+
+s32 D_800CDDA4;
+s32 D_800CDEB0;
+extern u8 *D_800CDCC4;
+s32 D_800CDEBC;
+extern MATRIX D_801F4788;
+extern u8 *D_800CDD98;
+extern s32 D_800CDC18;
+
+#define SHG     ((ShGame *)D_800CDC9C)
+#define SHOT(z) ((u32 *)D_800CDCC4 + (z))
+#define SHADDPRIM(ot, p)                                                                                               \
+    (*(u32 *)(p) = (*(u32 *)(p) & 0xFF000000) | (*(ot) & 0xFFFFFF),                                                    \
+     *(ot) = (*(ot) & 0xFF000000) | ((u32)(p) & 0xFFFFFF))
+
+void func_8004E4F4(u8 *arg, MATRIX *cam)
+{
+    ShObj *o = (ShObj *)arg;
+    RECT r;
+    SVECTOR v[6];
+    s32 sxy[6];
+    SVECTOR pos;
+    SVECTOR ang;
+    MATRIX rot;
+    MATRIX m;
+    s32 scr;
+    s32 z;
+    s32 i;
+    s32 off;
+    POLY_FT4 *ft;
+    POLY_GT4 *gt;
+    DR_AREA *area;
+    DR_AREA *area2;
+    POLY_F4 *f;
+
+    if (SHG->unk164 != 0)
+    {
+        return;
+    }
+    D_800CDDA4 = 0;
+    if (SHG->unk124 == 0)
+    {
+        o->unkDC = 0;
+        return;
+    }
+    o->unkDC = 0;
+    PushMatrix();
+    gte_SetRotMatrix(&D_801F4788);
+    gte_SetTransMatrix(&D_801F4788);
+    pos.vx = o->unk1F4 - SHG->unk14;
+    pos.vy = o->unk1F8 - SHG->unk18;
+    pos.vz = o->unk1FC - SHG->unk1C;
+    gte_ldv0(&pos);
+    gte_rtps();
+    gte_stsxy(&scr);
+    D_800CDEB0 = *(u16 *)&scr;
+    gte_stsz(&D_800CDEBC);
+    z = ((D_800CDEBC + 0x64) >> 3) & 0x7FF;
+    if (z < 2)
+    {
+        z = 2;
+    }
+    PopMatrix();
+    ang.vz = 0;
+    ang.vx = 0;
+    ang.vy = SHG->unk3E;
+    RotMatrixYXZ(&ang, &rot);
+    MulMatrix0(&D_801F4788, &rot, &m);
+    m.t[0] = cam->t[0];
+    m.t[1] = cam->t[1];
+    m.t[2] = cam->t[2];
+    PushMatrix();
+    gte_SetRotMatrix(&m);
+    gte_SetTransMatrix(&m);
+
+    ft = (POLY_FT4 *)D_800CDD98;
+    setPolyFT4(ft);
+    ft->x0 = -5;
+    ft->y0 = -5;
+    ft->x1 = -5;
+    ft->y1 = -5;
+    ft->x2 = -5;
+    ft->y2 = -5;
+    ft->x3 = -5;
+    ft->y3 = -5;
+    ft->tpage = 0x20;
+    SHADDPRIM(SHOT(z), ft);
+    D_800CDD98 += sizeof(POLY_FT4);
+
+    v[0].vx = -0x2BC;
+    v[0].vz = 0x190;
+    v[0].vy = o->unkD0 - o->unk1F8;
+    gte_ldv0(&v[0]);
+    gte_rtps();
+    gte_stsxy(&sxy[0]);
+    v[1].vx = 0x2BC;
+    v[1].vz = 0x190;
+    v[1].vy = o->unkD0 - o->unk1F8;
+    gte_ldv0(&v[1]);
+    gte_rtps();
+    gte_stsxy(&sxy[1]);
+    v[2].vx = -0x2BC;
+    v[2].vz = -0x190;
+    v[2].vy = o->unkD0 - o->unk1F8;
+    gte_ldv0(&v[2]);
+    gte_rtps();
+    gte_stsxy(&sxy[2]);
+    v[3].vx = 0x2BC;
+    v[3].vz = -0x190;
+    v[3].vy = o->unkD0 - o->unk1F8;
+    gte_ldv0(&v[3]);
+    gte_rtps();
+    gte_stsxy(&sxy[3]);
+    v[4].vx = -0x2BC;
+    v[4].vz = 0;
+    v[4].vy = o->unkD0 - o->unk1F8;
+    gte_ldv0(&v[4]);
+    gte_rtps();
+    gte_stsxy(&sxy[4]);
+    v[5].vx = 0x2BC;
+    v[5].vz = 0;
+    v[5].vy = o->unkD0 - o->unk1F8;
+    gte_ldv0(&v[5]);
+    gte_rtps();
+    gte_stsxy(&sxy[5]);
+
+    for (i = 0; i < 1; i++)
+    {
+        off = (i & 1) + ((i & 1) << 16);
+
+        gt = (POLY_GT4 *)D_800CDD98;
+        setPolyGT4(gt);
+        D_800CDD98 += sizeof(POLY_GT4);
+        gt->u0 = 0;
+        gt->v0 = 0xC0;
+        gt->u1 = 0x7F;
+        gt->v1 = 0xC0;
+        gt->u2 = 0;
+        gt->v2 = 0xFF;
+        gt->u3 = 0x7F;
+        gt->v3 = 0xFF;
+        setRGB0(gt, 0x28, 0x28, 0x28);
+        setRGB1(gt, 0x28, 0x28, 0x28);
+        setRGB2(gt, 0x28, 0x28, 0x28);
+        setRGB3(gt, 0x28, 0x28, 0x28);
+        *(s32 *)&gt->x0 = sxy[4] + off;
+        *(s32 *)&gt->x1 = sxy[5] + off;
+        *(s32 *)&gt->x2 = sxy[2] + off;
+        *(s32 *)&gt->x3 = sxy[3] + off;
+        gt->tpage = GetTPage(2, 2, 0x200, 0x180);
+        SetSemiTrans(gt, 1);
+        SHADDPRIM(SHOT(z), gt);
+
+        gt = (POLY_GT4 *)D_800CDD98;
+        setPolyGT4(gt);
+        D_800CDD98 += sizeof(POLY_GT4);
+        gt->u0 = 0;
+        gt->v0 = 0x80;
+        gt->u1 = 0x7F;
+        gt->v1 = 0x80;
+        gt->u2 = 0;
+        gt->v2 = 0xBF;
+        gt->u3 = 0x7F;
+        gt->v3 = 0xBF;
+        setRGB0(gt, 0x28, 0x28, 0x28);
+        setRGB1(gt, 0x28, 0x28, 0x28);
+        setRGB2(gt, 0x28, 0x28, 0x28);
+        setRGB3(gt, 0x28, 0x28, 0x28);
+        *(s32 *)&gt->x0 = sxy[0] + off;
+        *(s32 *)&gt->x1 = sxy[1] + off;
+        *(s32 *)&gt->x2 = sxy[4] + off;
+        *(s32 *)&gt->x3 = sxy[5] + off;
+        gt->tpage = GetTPage(2, 2, 0x200, 0x180);
+        SetSemiTrans(gt, 1);
+        SHADDPRIM(SHOT(z), gt);
+    }
+
+    area = (DR_AREA *)D_800CDD98;
+    D_800CDD98 += sizeof(DR_AREA);
+    r.h = 0x100;
+    r.x = 0;
+    r.w = 0x200;
+    r.y = D_800CDC18 << 8;
+    SetDrawArea(area, &r);
+    SHADDPRIM(SHOT(z), area);
+
+    area2 = (DR_AREA *)D_800CDD98;
+    D_800CDD98 += sizeof(DR_AREA);
+    r.y = 0x180;
+    r.x = 0x200;
+    r.w = 0x80;
+    r.h = 0x80;
+    SetDrawArea(area2, &r);
+
+    f = (POLY_F4 *)D_800CDD98;
+    setPolyF4(f);
+    f->x1 = 0x281;
+    f->x3 = 0x281;
+    D_800CDD98 += sizeof(POLY_F4);
+    f->x0 = 0x200;
+    f->x2 = 0x200;
+    f->y0 = 0x180 - (D_800CDC18 << 8);
+    f->y1 = 0x180 - (D_800CDC18 << 8);
+    setRGB0(f, 0, 0, 0);
+    f->y2 = 0x201 - (D_800CDC18 << 8);
+    f->y3 = 0x201 - (D_800CDC18 << 8);
+    D_800CDEB0 = (scr >> 1) - 0x240;
+    D_800CDEBC = (D_800CDEBC >> 3) - (D_800CDC18 << 8) + 0x1C0;
+    D_800CDDA4 = (s32)&o->unkE0[D_800CDC18];
+    *(u32 *)D_800CDDA4 = 0;
+    SHADDPRIM(SHOT(z), D_800CDDA4);
+    SHADDPRIM(SHOT(z), f);
+    SHADDPRIM(SHOT(z), area2);
+    PopMatrix();
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E4F4);
+#endif
 
 s32 func_8004EDD0(s8 *p)
 {
