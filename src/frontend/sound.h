@@ -98,12 +98,12 @@ extern s32 D_800836FC;
 extern s32 D_80083BD8;
 
 /* ---- defined by the data blobs ------------------------------------------ */
-extern char D_800359D0[];
-extern char D_800359E0[];
-extern char D_800359EC[];
-extern char D_800359F8[];
-extern char D_80035A1C[];
-extern char D_80035A28[];
+extern const char D_800359D0[];
+extern const char D_800359E0[];
+extern const char D_800359EC[];
+extern const char D_800359F8[];
+extern const char D_80035A1C[];
+extern const char D_80035A28[];
 extern char D_80084438[];
 extern u8 D_801BA4E0[]; /* one-sector read buffer */
 extern SndSlot D_801BAF70[];

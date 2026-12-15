@@ -12,6 +12,13 @@
 #include "seqmark.h"
 #include "texture.h"
 
+const char D_800359D0[] = "LEVEL1\\MOVIES";
+const char D_800359E0[] = "BLASTO.DAT";
+const char D_800359EC[] = "BLASTO.LFS";
+const char D_800359F8[] = "File %s of size 0 tried to load!\n";
+const char D_80035A1C[] = "CDOpenFile";
+const char D_80035A28[] = "LEVEL1\\%s\\%s.%s";
+
 s32 D_80083BD8;
 
 /* Tentative (common) definitions: the original accesses these gp-relative. */

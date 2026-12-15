@@ -65,7 +65,7 @@ segments:
       - [0x1418, .rodata, frontend/soundsys]
       - [0x1614, .rodata, frontend/audio] # "XA\CANNED.XH", song file names
       - [0x1790, .rodata, frontend/seqmark] # switch tables of func_8004F7A4
-      - [0x19D0, rodata, rodata3]        # sound.c literals (asm)
+      - [0x19D0, .rodata, frontend/sound]
       - [0x1A38, .rodata, frontend/pad]  # key demo file name, jump table of func_80053C70
       - [0x1A6C, .rodata, frontend/texture]
       - [0x1B24, .rodata, frontend/draw] # sprite names
