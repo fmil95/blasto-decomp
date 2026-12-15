@@ -5628,7 +5628,208 @@ void func_80091198(s32 a, s32 b)
     PopMatrix();
 }
 
+#ifdef NON_MATCHING
+/* Same logic (including the original's left shift in the type 3/12 loop, which always yields 0);
+ * differs in register allocation and branch layout. */
+u8 *D_800CDB04;
+
+/* Per-frame effect update for an object, by its effect type. */
+void func_80091244(u8 *o)
+{
+    s32 type;
+    s32 shift;
+    s32 i;
+    s32 e;
+    s32 *pos;
+    u8 *c;
+
+    type = o[0x3AC];
+    shift = 0;
+    pos = (s32 *)(o + 0x1F4);
+    switch (type)
+    {
+        case 0x01:
+        case 0x02:
+        case 0x0B:
+        case 0x15:
+            D_800CDB04 = o;
+            SetSpadStack(SPAD_STACK_TOP);
+            func_8008FB78(D_800CDB04);
+            ResetSpadStack();
+            break;
+        case 0x64:
+            D_800CDB04 = o;
+            SetSpadStack(SPAD_STACK_TOP);
+            func_80091198((s32)D_800CDB04, 3);
+            ResetSpadStack();
+            break;
+        case 0x06:
+        case 0x1C:
+            e = func_8008810C(5, pos, 0);
+            func_80087A90(e, 0x1E);
+            func_80087CB0(e, 0x1E, 0x14, 0x78);
+            func_80083C44(0xA, pos, 1, 0);
+            break;
+        case 0x03:
+        case 0x0C:
+            func_800879F0(o[0x3F0], pos);
+            if ((s16)func_80090A3C(o) == 0)
+            {
+                for (i = 1; i < 4; i++)
+                {
+                    func_800877C4(1, (*(s32 *)(o + 0x3F0) << (i * 8)) & 0xFF);
+                }
+            }
+            *(s16 *)(o + 0x39A) += (type == 0xC) ? 2 : 4;
+            func_80087A90(o[0x3F0], *(s16 *)(o + 0x39A));
+            func_80087CB0(o[0x3F0], 0x96, *(s16 *)(o + 0x394) * 5, *(s16 *)(o + 0x394) * 5);
+            break;
+        case 0x1F:
+            func_800879F0(o[0x3F0], pos);
+            e = func_8008810C(5, pos, 0);
+            func_80087A90(e, 0x1E);
+            func_80087CB0(e, 0, 0, 0x78);
+            func_80083C44(0xA, pos, 2, 0);
+            break;
+        case 0x1E:
+            func_800879F0(o[0x3F0], pos);
+            e = func_8008810C(5, pos, 0);
+            func_80087A90(e, 0x1E);
+            func_80087CB0(e, 0x82, 0x78, 0);
+            func_80083C44(0xA, pos, 2, 0);
+            break;
+        case 0x19:
+        case 0x1A:
+            func_800879F0(o[0x3F0], pos);
+            if (!(*(s32 *)(D_800CDC9C + 0x60) & 1))
+            {
+                e = func_8008810C(5, pos, 0);
+                func_80087A90(e, 0x1E);
+                if (type == 0x1A)
+                {
+                    func_80087CB0(e, 0x32, 0x32, 0xC8);
+                }
+                else
+                {
+                    func_80087CB0(e, 0x82, 0x78, 0);
+                }
+            }
+            else
+            {
+                func_80083C44(0xA, pos, 2, 0);
+            }
+            break;
+        case 0x05:
+            e = func_8008810C(0xD, pos, 0);
+            func_80087A90(e, 0x14);
+            i = *(s32 *)(D_800CDC9C + 0x60) * 0x31;
+            func_80087CB0(e, i & 0xFF, (i + 0x50) & 0xFF, (i + 0xA0) & 0xFF);
+            break;
+        case 0x12:
+        case 0x13:
+            D_800CDB04 = o;
+            SetSpadStack(SPAD_STACK_TOP);
+            func_8008FB78(D_800CDB04);
+            ResetSpadStack();
+            if (*(u16 *)(o + 0x39A) & 2)
+            {
+                func_800878C0(*(s32 *)(o + 0x3F0));
+                *(s32 *)(o + 0x3F0) = 0;
+                *(s16 *)(o + 0x39A) = (*(u16 *)(o + 0x39A) & ~2) | 4;
+            }
+        case 0x0D:
+        case 0x0E:
+        case 0x0F:
+        case 0x10:
+        case 0x11:
+            func_800879F0(o[0x3F1], pos);
+            func_800879F0(o[0x3F0], pos);
+            if (!(*(u16 *)(o + 0x39A) & 4))
+            {
+                if (type == 0xE)
+                {
+                    shift = 1;
+                }
+                e = func_8008810C(5, pos, 0);
+                func_80087A90(e, 0x1E >> shift);
+                func_80087CB0(e, o[0x3AF], o[0x3AE], o[0x3AD]);
+            }
+            break;
+        case 0x1D:
+            if (!(*(s32 *)(o + 0xC8) & 0x20))
+            {
+                D_800CDB04 = *(u8 **)(o + 0x54);
+                if (D_800CDB04 != NULL && *(s16 *)(D_800CDB04 + 0x47E) != 0)
+                {
+                    PushMatrix();
+                    SetSpadStack(SPAD_STACK_TOP);
+                    func_8008CDB0(D_800CDB04);
+                    ResetSpadStack();
+                    PopMatrix();
+                }
+            }
+            break;
+        case 0x04:
+        case 0x1B:
+            if (!(*(s32 *)(o + 0xC8) & 0x20) &&
+                (*(u8 **)(o + 0x54) != NULL || *(u8 **)(o + 0x58) != NULL || *(u8 **)(o + 0x5C) != NULL))
+            {
+                D_800CDB04 = o;
+                PushMatrix();
+                SetSpadStack(SPAD_STACK_TOP);
+                c = *(u8 **)(D_800CDB04 + 0x54);
+                if (c != NULL && *(s16 *)(c + 0x47E) != 0)
+                {
+                    func_8008CDB0(c);
+                }
+                c = *(u8 **)(D_800CDB04 + 0x58);
+                if (c != NULL && *(s16 *)(c + 0x47E) != 0)
+                {
+                    func_8008CDB0(c);
+                }
+                c = *(u8 **)(D_800CDB04 + 0x5C);
+                if (c != NULL && *(s16 *)(c + 0x47E) != 0)
+                {
+                    func_8008CDB0(c);
+                }
+                ResetSpadStack();
+                PopMatrix();
+            }
+            func_80083C44(0xA, pos, 2, 0);
+            break;
+        case 0x07:
+            if (!(*(s32 *)(D_800CDC9C + 0x60) & 3))
+            {
+                func_80083C44(9, pos, 2, 0);
+            }
+        case 0x08:
+            func_800879F0(o[0x3F0], pos);
+            break;
+        case 0x17:
+            func_80083C44(0xA, pos, 2, 0);
+            break;
+        case 0x0A:
+            e = func_8008810C(5, pos, 0);
+            func_80087A90(e, 0x1C);
+            func_80087CB0(e, 0, 0x78, 0x78);
+            func_800879F0(o[0x3F0], pos);
+            func_800879F0(o[0x3F1], pos);
+            break;
+        case 0x14:
+            func_800879F0(o[0x3F0], pos);
+            func_800879F0(o[0x3F1], pos);
+            if (!(*(s32 *)(D_800CDC9C + 0x60) & 3))
+            {
+                e = func_8008810C(8, pos, 0);
+                func_80087A90(e, 0x10);
+                func_80087CB0(e, 0, 0, 0x96);
+            }
+            break;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80091244);
+#endif
 
 void func_8009191C(void)
 {
