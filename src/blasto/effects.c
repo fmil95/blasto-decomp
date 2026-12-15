@@ -2686,7 +2686,145 @@ s32 func_80089A5C(void)
     return 2;
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and stack slot layout. */
+extern char D_800CD374[];
+
+#define FXG(off) (*(s32 *)(D_800CDC9C + (off)))
+
+s32 func_80089ACC(void)
+{
+    u8 *o = D_800CDC64 - 0x10;
+    u8 *t;
+    SVECTOR v[4];
+    s32 sn;
+    s32 cs;
+    s32 acc;
+    s32 fall;
+    u16 tpage;
+    u16 clut;
+    s32 u0;
+    s32 v0;
+    s32 cw;
+    s32 ch;
+    s32 x;
+    s32 z;
+    s32 dx;
+    s32 dz;
+    s32 top;
+    s32 bot;
+    s32 floor;
+    s32 n;
+    s32 d;
+    POLY_FT4 *p;
+
+    t = func_8003ECC0(D_800CD374);
+    if (t == NULL)
+    {
+        script->result = 0xF;
+        return 2;
+    }
+    u0 = *(u16 *)(t + 2) & 0x3F;
+    if ((*(s32 *)(t + 4) & 0x3C00) == 0x1000)
+    {
+        u0 <<= 2;
+    }
+    else
+    {
+        u0 <<= 1;
+    }
+    v0 = *(s32 *)(t + 4) & 0xFF;
+    tpage = GetTPage((*(s32 *)(t + 4) & 0x3C00) != 0x1000, 1, *(u16 *)(t + 2) & 0x3C0, *(s32 *)(t + 4) & 0x100);
+    d = (*(u32 *)(t + 8) >> 8) & 0xFFF;
+    if (d & 0xF00)
+    {
+        d = ((d >> 8) << 6) + 0x2C0;
+    }
+    else
+    {
+        d = 0x300;
+    }
+    clut = GetClut(d, t[9]);
+    cw = t[0];
+    if ((*(s32 *)(t + 4) & 0x3C00) != 0x1000)
+    {
+        cw = (u8)(cw >> 1);
+    }
+    ch = t[1] >> 1;
+    x = *(s32 *)(o + 0x1F4) - FXG(0x14);
+    z = *(s32 *)(o + 0x1FC) - FXG(0x1C);
+    func_80086AAC(&sn, &cs);
+    v[0].vx = x - ((sn * 0x87) >> 12);
+    v[0].vz = z - ((cs * 0x87) >> 12);
+    v[1].vx = x + ((sn * 0x87) >> 12);
+    v[1].vz = z + ((cs * 0x87) >> 12);
+    v[2].vx = x - ((sn * 0x64) >> 12);
+    v[2].vz = z - ((cs * 0x64) >> 12);
+    v[3].vx = x + ((sn * 0x64) >> 12);
+    v[3].vz = z + ((cs * 0x64) >> 12);
+    top = *(s32 *)(o + 0x3FC) - FXG(0x18) - 0x320;
+    dx = (sn * 0x23) >> 12;
+    dz = (cs * 0x23) >> 12;
+    if (*(s32 *)0x1F800008 == 0)
+    {
+        n = *(s32 *)(o + 0x3A8) - *(s32 *)(o + 0x3A4);
+        top -= n * 0x320;
+    }
+    else
+    {
+        n = 0;
+    }
+    PushMatrix();
+    SetTransMatrix(&D_801F4788);
+    SetRotMatrix(&D_801F4788);
+    floor = *(s32 *)(o + 0x1F8) + (*(s16 *)(o + 0x206) >> 1) - FXG(0x18);
+    d = top - floor;
+    if (d < 0x320)
+    {
+        d = 0x320;
+    }
+    acc = 0;
+    fall = 0x13880 / d;
+    bot = top + 0x320;
+    while (floor < bot)
+    {
+        p = (POLY_FT4 *)D_800CDD98;
+        setPolyFT4(p);
+        p->tpage = tpage;
+        D_800CDD98 += sizeof(POLY_FT4);
+        setRGB0(p, 0x80, 0x80, 0x80);
+        p->clut = clut;
+        SetSemiTrans(p, 1);
+        v[0].vy = v[1].vy = (top >= floor) ? top : floor;
+        v[2].vy = v[3].vy = bot;
+        bot -= 0x320;
+        top -= 0x320;
+        d = func_80086C98(p, v, 0) >> 2;
+        if (d != 0)
+        {
+            v[0].vx -= dx;
+            v[2].vx -= dx;
+            v[1].vx += dx;
+            v[0].vz -= dz;
+            v[3].vx += dx;
+            v[2].vz -= dz;
+            v[1].vz += dz;
+            v[3].vz += dz;
+            p->u0 = u0 + cw * ((FXG(0x60) + n) & 1);
+            p->v0 = v0 + ch * (((FXG(0x60) + n) & 3) >> 1);
+            func_80086C54((u8 *)p, cw, ch);
+            addPrim((((d + acc) << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+            acc += fall;
+        }
+        n++;
+    }
+    PopMatrix();
+    script->result = n;
+    return 2;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80089ACC);
+#endif
 
 s32 func_8008A014(s32 *name)
 {
