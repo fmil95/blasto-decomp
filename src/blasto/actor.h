@@ -150,7 +150,7 @@ s32 func_80041D28(s32 a, s32 b, s32 t);
 void func_80041DA0(s32 *d, s32 *a, s32 *b, s32 t0, s32 t1);
 void func_80041E30(s16 *d, s16 *a, s32 *b, s32 t0, s32 t1);
 void func_80041EC0(s16 *d, s16 *a, s16 *b, s32 t);
-void func_80042D9C(s16 *p);
+s32 func_80042D9C(s16 *p);
 void func_8004B548(u8 *p);
 void func_8004B5A4(u8 *p);
 void func_8004B62C(void);
