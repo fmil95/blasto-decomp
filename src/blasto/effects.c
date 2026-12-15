@@ -5026,7 +5026,204 @@ s32 func_8008D3B4(void)
     D_800CD5BC = r;
     return r;
 }
+
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and branch layout. */
+extern u8 D_800C42AC[];
+extern void func_800744B0(s32 a, s32 b, s32 c, s32 d, s32 e);
+
+/* Entry i of the 0x28-byte stage table: duration at 0, flags at 0x20. */
+#define STG_LEN(e)   (*(s16 *)(e))
+#define STG_FLAGS(e) (*(s32 *)((e) + 0x20))
+
+/* Fade the stage music out over the stage's duration. */
+#define STG_FADE(e)                                                                                                    \
+    {                                                                                                                  \
+        v = func_80074638(0x31306C62, 1, -1);                                                                          \
+        t = (v * 0x4B) >> 8;                                                                                           \
+        func_8007514C(0x31306C62, 1, 0x2D, 0, 2);                                                                      \
+        func_80073464(0x31306C62, 1, t, -2);                                                                           \
+        func_8007514C(0x31306C62, 1, 0x3C, STG_LEN(e), 2);                                                             \
+        func_800744B0(0x31306C62, 1, v, STG_LEN(e), 2);                                                                \
+    }
+
+/* Advance the level stage state machine from the current event. */
+s32 func_8008D53C(void)
+{
+    s32 ev;
+    s32 now;
+    s32 v;
+    s32 t;
+    u8 *e;
+
+    ev = (s16)func_8008D3B4();
+    D_800CD52C = *(s32 *)(D_800CDC9C + 0x60);
+    switch (ev)
+    {
+        case 0x10:
+            if ((D_800CD432 == 3 && D_800CD436 >= 0x14) || (D_800CD432 == 6 && D_800CD436 >= 0xA))
+            {
+                now = *(s32 *)(D_800CDC9C + 0x60);
+                if (now - D_800CD53C >= 0x1F && now - D_800CD538 < 7)
+                {
+                    D_800CD538 = 0;
+                    D_800CD534 = 1;
+                    D_800CD51E = 0;
+                    D_800CD53C = now;
+                }
+                else
+                {
+                    D_800CD538 = *(s32 *)(D_800CDC9C + 0x60);
+                    if (D_800CD432 == 3)
+                    {
+                        D_800CD528 = func_8008CD6C();
+                    }
+                }
+            }
+        case 0x20:
+            D_800CD522 = 0;
+            e = D_800C42AC + D_800CD432 * 0x28;
+            switch (D_800CD432)
+            {
+                case 4:
+                    if (D_800CD51E >= 0)
+                    {
+                        SetSpadStack(SPAD_STACK_TOP);
+                        func_8008D1FC();
+                        ResetSpadStack();
+                    }
+                    break;
+                case 3:
+                    if (D_800CD534 == 1)
+                    {
+                        e = D_800C42AC + 0x4B0;
+                    }
+                    break;
+                case 6:
+                    if (D_800CD534 == 1)
+                    {
+                        e = D_800C42AC + 0x4D8;
+                    }
+                    break;
+            }
+            if ((STG_FLAGS(e) & 0x10) && D_800CD51E == 1)
+            {
+                STG_FADE(e);
+            }
+            if (D_800CD51E >= STG_LEN(e))
+            {
+                if (STG_FLAGS(e) & 4)
+                {
+                    return func_8008BB7C(D_800CD432);
+                }
+                return 0;
+            }
+            D_800CD51E++;
+            return 0;
+        case 0x40:
+            func_8008BB14();
+            switch (D_800CD432)
+            {
+                case 3:
+                    if (D_800CD534 == 1)
+                    {
+                        D_800CD534 = 0;
+                        return func_8008BB7C(0x1E);
+                    }
+                    break;
+                case 6:
+                    if (D_800CD534 == 1)
+                    {
+                        D_800CD534 = 0;
+                        return func_8008BB7C(0x1F);
+                    }
+                    break;
+            }
+            if (D_800CD51E < 0)
+            {
+                if (STG_FLAGS(D_800C42AC + D_800CD432 * 0x28) & 2)
+                {
+                    D_800CD522 = 1;
+                }
+                func_8008B460();
+                return 0;
+            }
+            return func_8008BB7C(D_800CD432);
+        case 0x0:
+            if (D_800CD432 != 0 && D_800CD51E < 0)
+            {
+                if (++D_800CD51E == 0 && D_800CD522 != 0)
+                {
+                    D_800CD522 = 0;
+                    return func_8008BB7C(D_800CD432);
+                }
+            }
+            if (D_800CD51C != 0)
+            {
+                if (D_800CD51C >= 0)
+                {
+                    return 0;
+                }
+                if (++D_800CD51C != 0)
+                {
+                    return 0;
+                }
+            }
+            if (D_800CD520 != 0)
+            {
+                D_800CD520 = 0;
+                return func_8008BB7C(1);
+            }
+            return 0;
+        case 0x1:
+            if (D_800CD51C < 0)
+            {
+                D_800CD51C++;
+                if (STG_FLAGS(D_800C42AC + 0x28) & 2)
+                {
+                    D_800CD520 = 1;
+                }
+                return 0;
+            }
+            return func_8008BB7C(1);
+        case 0x2:
+            if (D_800CD520 != 0 && D_800CD51C >= 0)
+            {
+                D_800CD520 = 0;
+                return func_8008BB7C(1);
+            }
+            e = D_800C42AC + 0x28;
+            if ((STG_FLAGS(e) & 0x10) && D_800CD51C == 1)
+            {
+                STG_FADE(e);
+            }
+            if (D_800CD51C >= STG_LEN(e))
+            {
+                if (STG_FLAGS(e) & 4)
+                {
+                    return func_8008BB7C(1);
+                }
+                return 0;
+            }
+            D_800CD51C++;
+            return 0;
+        case 0x4:
+            if (D_800CD51C >= 0xF)
+            {
+                return func_8008BB7C(1);
+            }
+            if (D_800CD51C > 0)
+            {
+                D_800CD51C = -D_800C42AC[0x28 + 6];
+                func_8008BB14();
+            }
+            return 0;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D53C);
+#endif
 
 s32 func_8008DB64(u8 *o, s32 p, s32 n)
 {
