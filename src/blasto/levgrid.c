@@ -3160,7 +3160,7 @@ Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check)
                 cz = cz2;
                 cell = func_8006CA64(cx, cz, (Tree *)g);
             }
-            if (RCG(g, u8 *, 0x34)[(cz * RCDIM(g, 0) + cx) * 12 + 4] < 0x61)
+            if (*(s32 *)(RCG(g, u8 *, 0x34) + (cz * RCDIM(g, 0) + cx) * 12 + 4) < 0x61)
             {
                 D_800CDD84 = 0;
                 continue;

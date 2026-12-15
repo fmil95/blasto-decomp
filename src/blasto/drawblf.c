@@ -1881,7 +1881,7 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
     {
         s = BLG(s32, 0x328);
         BLG(s32, 0x328) = 0;
-        *(s32 *)(BLG(u8 *, 0x58) + 0x394) = 1;
+        *(s16 *)(BLG(u8 *, 0x58) + 0x394) = 1;
         for (i = 0; i < 10; i++)
         {
             func_80042288(BLG(u8 *, 0x58));

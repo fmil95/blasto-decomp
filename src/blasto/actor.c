@@ -1447,6 +1447,7 @@ extern void func_8007A880(void *a, s32 b);
 extern s32 func_80062F0C(s32 a, u8 *b);
 extern void func_80062A54(s32 a);
 extern s32 func_80044194();
+extern s32 D_800CCD14;
 
 void func_80042EF0(Pl *b)
 {
@@ -1496,6 +1497,8 @@ void func_80042EF0(Pl *b)
             D_800CCCEC = 1;
         }
     }
+    D_800CCD48++;
+    D_800CCD14 = 0;
     D_800CCCE0 = b->unk298;
     func_80040A68((u8 *)b);
     if (b->unk114 & 0x400)
