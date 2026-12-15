@@ -1238,7 +1238,9 @@ typedef struct Pl
 {
     /* 0x000 */ u8 pad0[0x60];
     /* 0x060 */ s32 unk60;
-    /* 0x064 */ u8 pad64[0xD0 - 0x64];
+    /* 0x064 */ u8 pad64[0xC8 - 0x64];
+    /* 0x0C8 */ s32 unkC8;
+    /* 0x0CC */ u8 padCC[0xD0 - 0xCC];
     /* 0x0D0 */ s32 unkD0;
     /* 0x0D4 */ u8 padD4[0xD8 - 0xD4];
     /* 0x0D8 */ s32 unkD8;
@@ -1246,16 +1248,19 @@ typedef struct Pl
     /* 0x114 */ s32 unk114;
     /* 0x118 */ s32 unk118;
     /* 0x11C */ s32 unk11C;
-    /* 0x120 */ u8 pad120[0x148 - 0x120];
-    /* 0x148 */ s32 unk148;
+    /* 0x120 */ s32 unk120;
+    /* 0x124 */ u8 pad124[0x148 - 0x124];
+    /* 0x148 */ struct Pl *unk148;
     /* 0x14C */ s32 unk14C;
-    /* 0x150 */ u8 pad150[0x154 - 0x150];
+    /* 0x150 */ struct Pl *unk150;
     /* 0x154 */ s16 unk154;
     /* 0x156 */ u8 pad156[0x158 - 0x156];
     /* 0x158 */ s32 unk158;
     /* 0x15C */ s32 unk15C;
     /* 0x160 */ s32 unk160;
-    /* 0x164 */ u8 pad164[0x1E4 - 0x164];
+    /* 0x164 */ u8 pad164[0x168 - 0x164];
+    /* 0x168 */ s32 unk168;
+    /* 0x16C */ u8 pad16C[0x1E4 - 0x16C];
     /* 0x1E4 */ s32 unk1E4;
     /* 0x1E8 */ s32 unk1E8;
     /* 0x1EC */ s32 unk1EC;
@@ -1264,7 +1269,7 @@ typedef struct Pl
     /* 0x1F8 */ s32 unk1F8;
     /* 0x1FC */ s32 unk1FC;
     /* 0x200 */ s32 unk200;
-    /* 0x204 */ u8 pad204[0x206 - 0x204];
+    /* 0x204 */ s16 unk204;
     /* 0x206 */ s16 unk206;
     /* 0x208 */ s16 unk208;
     /* 0x20A */ u8 pad20A[0x20E - 0x20A];
@@ -1297,7 +1302,8 @@ typedef struct Pl
     /* 0x2B8 */ u8 pad2B8[0x2C0 - 0x2B8];
     /* 0x2C0 */ s32 unk2C0;
     /* 0x2C4 */ s32 unk2C4;
-    /* 0x2C8 */ u8 pad2C8[0x2E8 - 0x2C8];
+    /* 0x2C8 */ s32 unk2C8;
+    /* 0x2CC */ u8 pad2CC[0x2E8 - 0x2CC];
     /* 0x2E8 */ s32 unk2E8;
     /* 0x2EC */ u8 pad2EC[0x2F2 - 0x2EC];
     /* 0x2F2 */ s16 unk2F2;
@@ -1319,7 +1325,11 @@ typedef struct Pl
     /* 0x398 */ s16 unk398;
     /* 0x39A */ u8 pad39A[0x3E6 - 0x39A];
     /* 0x3E6 */ s16 unk3E6;
-    /* 0x3E8 */ u8 pad3E8[0x484 - 0x3E8];
+    /* 0x3E8 */ u8 pad3E8[0x470 - 0x3E8];
+    /* 0x470 */ s16 unk470;
+    /* 0x472 */ u8 pad472[0x47C - 0x472];
+    /* 0x47C */ s16 unk47C;
+    /* 0x47E */ u8 pad47E[0x484 - 0x47E];
     /* 0x484 */ s16 unk484;
 } Pl;
 
@@ -1372,6 +1382,8 @@ typedef struct Pad
     /* 0x490 */ s32 unk490;
     /* 0x494 */ u8 pad494[0x4A4 - 0x494];
     /* 0x4A4 */ s32 unk4A4;
+    /* 0x4A8 */ u8 pad4A8[0x4E0 - 0x4A8];
+    /* 0x4E0 */ s16 unk4E0;
 } Pad;
 
 #define PAD    ((Pad *)D_800CDC9C)
@@ -4870,7 +4882,291 @@ s32 func_8004A5A0(ActEnt *a, ActEnt *b, s32 mode)
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* Same logic; the original also saves a zero vector and a few body fields to unused stack slots,
+ * and allocates registers differently. */
+typedef struct BodyDim
+{
+    /* 0x00 */ s16 width;
+    /* 0x02 */ s16 height;
+    /* 0x04 */ s16 reach;
+    /* 0x06 */ u8 pad6[0x64 - 0x6];
+} BodyDim;
+
+s32 D_800CCCF4;
+s32 D_800CCD4C;
+s32 D_800CCDAC;
+s32 D_800CCDB0;
+s32 D_800CCDB4;
+s32 D_800CCDB8;
+extern BodyDim D_800C1CE8[];
+extern u8 D_801F4108[];
+extern s32 D_801F410C;
+extern u8 D_801F4210[];
+extern u8 D_801F4868[];
+extern void func_800405AC(u8 *a, Pl *b, Pl *c, u8 *d);
+extern void func_800833A8(Pl *b);
+extern void func_80091A7C(Pl *b);
+
+void func_8004AB10(u8 *arg)
+{
+    Pl *b = (Pl *)arg;
+    VECTOR from;
+    VECTOR dir;
+    VECTOR vel;
+    s32 saved11C;
+    s32 saved120;
+    s32 savedD8;
+    Pl *a;
+    Pl *c;
+    s32 keep;
+    s32 fell;
+    s32 mode;
+    s32 dy;
+    s32 below;
+    s32 ahead;
+    s32 slip;
+    s32 wall;
+    s32 state;
+    s32 side;
+    s32 kind;
+    s32 rot;
+    s32 d;
+
+    if (!(b->unk114 & 0x3000))
+    {
+        D_800CCDB0 = b->unk1F4;
+        D_800CCDB4 = b->unk1FC;
+    }
+    savedD8 = b->unkD8;
+    saved11C = b->unk11C;
+    saved120 = b->unk120;
+    D_800CCCE4 = 0;
+    D_800CCCEC = 0;
+    if ((D_800CCCF4 != 0 && b->unk60 == 0 && b->unk228 > 0 && ABS(b->unk1F8 - b->unkD0) > 0x64) ||
+        (PAD->unk90 == 5 && b->unk298 != 0x22 && D_800CCD08 == 0))
+    {
+        if (PAD->unk90 == 5)
+        {
+            d = b->unk224;
+            dy = b->unk22C;
+            b->unk22C = 0;
+            b->unk224 = 0;
+            b->unk1F4 += d;
+            b->unk1FC += dy;
+            if (b->unk118 == 0 && b->unk120 != 0)
+            {
+                func_8005B520(0, b->unk23E, 0, 0x14, (s32)&b->unk224);
+            }
+        }
+        mode = 0x2A7;
+        if (b->unk60 == 0 && D_800CCD08 == 0 && b->unk1F8 < b->unk27C)
+        {
+            dy = b->unk1F8 - D_800CCD00;
+            if (PAD->unk474 != 0 ? dy < 0x989298 : dy < 0x1388)
+            {
+                mode = (PAD->unk90 == 5) ? 0xAF : 0x2AF;
+            }
+        }
+        b->unk168 = mode;
+        func_8005B710(b, b->unk168, (s32)func_8004A5A0);
+        func_800405AC(D_801F4108, b, b->unk150, func_800589CC(b, 3));
+        fell = 0;
+        if (D_800CCDAC >= 5 && b->unk120 == 0)
+        {
+            if (PAD->unk90 == 5)
+            {
+                PAD->unk90 = 0;
+                func_80040720(0x14);
+                func_8005B520(0, b->unk23E, 0, -0xC8, (s32)&b->unk224);
+            }
+            D_800CCDAC = 0;
+        }
+        else
+        {
+            below = b->unk11C;
+            state = PAD->unk90;
+            wall = 0;
+            if (below != 0)
+            {
+                below = ((Tri *)func_800589CC(b, 2))->flags & 0xF;
+            }
+            if (b->unk120 != 0)
+            {
+                ahead = ((Tri *)func_800589CC(b, 3))->flags & 0xF;
+            }
+            else
+            {
+                ahead = 0xA;
+            }
+            slip = (s32)b->unk150;
+            if (slip != 0)
+            {
+                slip = b->unk150->unkC8 & 0x100;
+            }
+            memset((u8 *)&vel, 0, sizeof(VECTOR));
+            vel.vx = b->unk224;
+            vel.vy = 0;
+            vel.vz = b->unk22C;
+            dir = vel;
+            from.vx = b->unk1F4;
+            from.vy = b->unk1F8 - b->unk206 + 0x96;
+            from.vz = b->unk1FC;
+            side = 0;
+            if (b->unk298 == 0x23)
+            {
+                side = -0x400;
+            }
+            if (b->unk298 == 0x24)
+            {
+                side = 0x400;
+            }
+            if (side != 0)
+            {
+                func_8005B520(0, (b->unk23E + side) & 0xFFF, 0, 0x78, (s32)&dir);
+                wall = (s32)func_80059A3C(&from, &dir, 3, 0);
+            }
+            if (slip == 0 && ahead != 0xA && ahead != 7 && below != 0xA && ahead != 6 && D_801F410C > 0xBB8 &&
+                wall == 0)
+            {
+                PAD->unk90 = 5;
+                fell = 1;
+                b->unk228 = 0;
+                b->unk384 = 0;
+                if (b->unk11C != 0)
+                {
+                    if (b->unk298 == 0x21)
+                    {
+                        if (D_800CCDB8 > 0)
+                        {
+                            D_800CCDB8--;
+                        }
+                    }
+                    else
+                    {
+                        D_800CCDB8 = 5;
+                    }
+                    if (D_800CCDB8 > 0)
+                    {
+                        rot = 0;
+                        if (b->unk150 != NULL)
+                        {
+                            rot = b->unk150->unk23E;
+                        }
+                        d = func_80041810(D_800CCD34 & 0xFFF,
+                                          (rot + func_80042D9C((s16 *)func_800589CC(b, 2)) + 0x800) & 0xFFF, 0x1000);
+                        D_800CCD34 = (D_800CCD34 - d * 0x5DC / 4096) & 0xFFF;
+                    }
+                }
+            }
+            if (state == 5 && fell == 0)
+            {
+                if (b->unk150 == NULL)
+                {
+                    b->unk1F4 = b->unk1E4;
+                    b->unk1F8 = b->unk1E8;
+                    b->unk1FC = b->unk1EC;
+                    if (++D_800CCDAC >= 5)
+                    {
+                        D_800CCD4C = b->unk298;
+                        func_80040720(0x21);
+                    }
+                    func_8009B3A0();
+                }
+                b->unk11C = saved11C;
+                b->unk120 = saved120;
+            }
+            else
+            {
+                D_800CCDAC = 0;
+            }
+        }
+    }
+    else
+    {
+        if (b->unk298 == 0x22)
+        {
+            a = b->unk148;
+            c = b->unk150;
+            func_8005B710(b, 0xA5, (s32)func_8004A5A0);
+            keep = 1;
+            if (a != NULL && (a->unk47C != 0 || a->unk470 != 0))
+            {
+                keep = 0;
+            }
+            if (c != NULL && (c->unk47C != 0 || c->unk470 != 0))
+            {
+                keep = 0;
+            }
+            if (keep != 0)
+            {
+                b->unk148 = a;
+                b->unk150 = c;
+            }
+        }
+        else
+        {
+            func_8005B710(b, 0x2A7, (s32)func_8004A5A0);
+        }
+        func_800405AC(D_801F4108, b, b->unk150, func_800589CC(b, 3));
+    }
+    func_800405AC(D_801F4210, b, b->unk148, func_800589CC(b, 1));
+    func_800405AC(D_801F4868, b, b->unk148, func_800589CC(b, 4));
+    if (PAD->unk4E0 == 2 && b->unkD8 != 0 && ((kind = ((Tri *)func_800589CC(b, 4))->flags & 0xF) == 6 || kind == 4))
+    {
+        b->unkD8 = savedD8;
+        b->unk1F4 = b->unk1E4;
+        b->unk1FC = b->unk1EC;
+    }
+    if ((b->unk298 == 8 && PAD->unk90 == 0) || (b->unk298 == 0xC && PAD->unk90 == 4))
+    {
+        b->unk204 = D_800C1CE8[b->unk2C8].width + 0x384;
+        b->unk206 = D_800C1CE8[b->unk2C8].height + 0x12C;
+    }
+    else
+    {
+        b->unk3E6 = 0;
+        b->unk204 = D_800C1CE8[b->unk2C8].width;
+        b->unk206 = D_800C1CE8[b->unk2C8].height;
+    }
+    if (PAD->unk90 == 4)
+    {
+        if (b->unk298 == 0 || b->unk298 == 0xD || b->unk298 == 0xE)
+        {
+            b->unk208 = 0x258;
+            b->unk206 = D_800C1CE8[b->unk2C8].height - 0xC8;
+        }
+        else
+        {
+            b->unk208 = 0x578;
+        }
+    }
+    else if (PAD->unk90 == 3)
+    {
+        b->unk208 = func_80041D04(b->unk208, D_800C1CE8[b->unk2C8].reach + 0xC8, 0x3E8);
+    }
+    else if ((b->unk114 & 0x400) && D_800CCCF4 == 0 && !(PAD->unk90 == 0 && b->unk298 == 0x1F) && PAD->unk90 != 5)
+    {
+        b->unk208 = func_80041D04(b->unk208, D_800C1CE8[b->unk2C8].reach, 0x3E8);
+    }
+    else
+    {
+        b->unk208 = 0x118;
+    }
+    func_80042EF0(b);
+    func_80046828(b);
+    if (D_800CCD0C != 0)
+    {
+        b->unk1F4 = b->unk1E4;
+        b->unk1F8 = b->unk1E8;
+        b->unk1FC = b->unk1EC;
+    }
+    func_80091A7C(b);
+    func_800833A8(b);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/actor", func_8004AB10);
+#endif
 
 void func_8004B548(u8 *p)
 {
