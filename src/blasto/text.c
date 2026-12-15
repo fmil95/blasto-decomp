@@ -545,7 +545,347 @@ void func_800A1858(s32 arg0)
     D_800CD9A8 = arg0;
 }
 
+#ifdef NON_MATCHING
+/* Port of the matching FRONTEND twin (func_80045F54); differs in how the variadic arguments are
+ * reached (address of the fourth parameter instead of va_start) and in register allocation. */
+
+/* A loaded font: header followed by its glyph table. */
+typedef struct TxFont
+{
+    /* 0x000 */ s32 unk0;
+    /* 0x004 */ u8 id;
+    /* 0x005 */ s8 unk5;
+    /* 0x006 */ s16 unk6;
+    /* 0x008 */ s16 unk8;
+    /* 0x00A */ s16 unkA;
+    /* 0x00C */ u8 unkC;
+    /* 0x00D */ u8 unkD;
+    /* 0x00E */ s16 unkE;  /* character advance */
+    /* 0x010 */ s16 unk10; /* width of character 0 */
+    /* 0x012 */ s16 unk12; /* width of a space */
+    /* 0x014 */ s16 unk14;
+    /* 0x016 */ s16 unk16; /* character code of the first glyph */
+    /* 0x018 */ s16 unk18; /* number of glyphs */
+    /* 0x01A */ u16 unk1A; /* default colour */
+    /* 0x01C */ u16 unk1C;
+    /* 0x01E */ u16 unk1E;
+    /* 0x020 */ struct
+    {
+        u8 u;
+        u8 v;
+        u8 w;
+        u8 h;
+    } glyphs[(0x1A0 - 0x20) / 4];
+} TxFont; /* size 0x1A0 */
+
+#define TFONT               ((TxFont *)D_800CD98C)
+#define FONT_GLYPH(font, i) ((font)->glyphs[i])
+
+extern POLY_FT4 *D_800CDBC8[2];
+extern u8 D_800CDE0A;
+extern s32 strlen(char *s);
+
+/* Fetches the next int-sized argument after the format. */
+#define text_arg(ap) (*(*(ap))++)
+
+/* printf-style text drawing at (x, y) in the current font and colour. */
+/* Old-style definition: blasto.h declares it without a prototype and
+ * callers pass anywhere from zero to five arguments. */
+s32 func_800A1864(x, y, fmt, a3)
+s32 x;
+s32 y;
+char *fmt;
+s32 a3;
+{
+    char num[100];
+    char buf[100];
+    POLY_FT4 tmp;
+    POLY_FT4 shadow;
+    s32 *ap;
+    char *out;
+    char *p;
+    POLY_FT4 *prim;
+    POLY_FT4 *src;
+    s16 len;
+    s32 width;
+    u32 v;
+    s32 sv;
+    u8 neg;
+    u8 c;
+    s32 ch;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 u;
+    u8 tv;
+    s32 jy;
+    s32 grey;
+    s32 i;
+    s32 w;
+    s32 h;
+    s32 sx;
+
+    prim = 0;
+    ap = &a3;
+    if (TFONT == 0)
+    {
+        return;
+    }
+    len = 0;
+    out = buf;
+    jy = 0;
+    while ((c = *fmt) != 0 && len < 99)
+    {
+        if (c != '%')
+        {
+            *out++ = *fmt++;
+            len++;
+            continue;
+        }
+        width = 0;
+        if ((c = *++fmt) == '%')
+        {
+            *out++ = *fmt++;
+            len++;
+            continue;
+        }
+        while ((u8)(c - '0') < 10)
+        {
+            width = width * 10 + (c - '0');
+            c = *++fmt;
+        }
+        if (width <= 0)
+        {
+            width = 1;
+        }
+        p = num + sizeof(num);
+        if (c != 0)
+        {
+            fmt++;
+        }
+        switch (c)
+        {
+            case 'D':
+            case 'd':
+                v = text_arg(&ap);
+                neg = 0;
+                if ((s32)v < 0)
+                {
+                    v = -v;
+                    neg = 1;
+                }
+                i = 0;
+                goto digit;
+more:
+                if (v == 0)
+                {
+                    goto sign;
+                }
+digit:
+                *--p = v % 10 + '0';
+                i++;
+                v /= 10;
+                if (i != 0)
+                {
+                    goto more;
+                }
+                goto digit;
+sign:
+                if (neg)
+                {
+                    *--p = '-';
+                    i++;
+                }
+                break;
+            case 'C':
+            case 'c':
+                *--p = text_arg(&ap);
+                i = 1;
+                break;
+            case 'S':
+            case 's':
+                p = (char *)text_arg(&ap);
+                i = strlen(p);
+                break;
+            case 'J':
+            case 'j':
+                sv = text_arg(&ap);
+                i = 4;
+                if (sv < 0)
+                {
+                    sv = -sv;
+                    i = 5;
+                    *--p = sv % 10 + '0';
+                    *--p = sv / 10 % 10 + '0';
+                    *--p = '-';
+                }
+                else
+                {
+                    *--p = sv % 10 + '0';
+                    *--p = sv / 10 % 10 + '0';
+                }
+                *--p = 'J';
+                *--p = '~';
+                break;
+            default:
+                i = 0;
+                break;
+        }
+        if (i < width)
+        {
+            do
+            {
+                *out++ = ' ';
+                if (++len >= 99)
+                {
+                    break;
+                }
+            } while (i < --width);
+        }
+        while (--i != -1 && len < 99)
+        {
+            *out++ = *p++;
+            len++;
+        }
+    }
+    *out = 0;
+
+    if (D_800CDDE0 != 0)
+    {
+        prim = D_800CDBC8[D_800CD996];
+        prim += D_800CDBD0;
+    }
+    r = D_800CDE08;
+    g = D_800CDE09;
+    b = D_800CDE0A;
+    grey = (r + g + b) / 3;
+    u = TFONT->unkA;
+    tv = TFONT->unkC;
+    p = buf;
+    while (*p != 0 && D_800CDBD0 < D_800CDBCC)
+    {
+        ch = *p++;
+        switch (ch)
+        {
+            case '~':
+                c = *p++;
+                if (c == 'j' || c == 'J')
+                {
+                    if (*p == '-')
+                    {
+                        jy = '0' - ((p[1] - '0') * 10 + p[2]);
+                        p += 3;
+                    }
+                    else
+                    {
+                        jy = (p[0] - '0') * 10 + p[1] - '0';
+                        p += 2;
+                    }
+                    jy = jy * D_800CDBC0 >> 12;
+                }
+                break;
+            case ' ':
+                if (D_800CD990 != 0)
+                {
+                    x += TFONT->unk12 * D_800CDBC0 >> 12;
+                }
+                else
+                {
+                    x += TFONT->unkE * D_800CDBC0 >> 12;
+                }
+                break;
+            default:
+                if (ch < TFONT->unk16 || ch >= TFONT->unk16 + TFONT->unk18)
+                {
+                    break;
+                }
+                i = ch - TFONT->unk16;
+                w = FONT_GLYPH(TFONT, i).w * D_800CDBC0 >> 12;
+                h = FONT_GLYPH(TFONT, i).h * D_800CDBC0 >> 12;
+                if (D_800CDDE0 == 0)
+                {
+                    prim = &tmp;
+                    if (D_800CD9A8 == 0)
+                    {
+                        prim = (POLY_FT4 *)D_800CDD98;
+                        setPolyFT4(D_800CDD98);
+                        D_800CDD98 += sizeof(POLY_FT4);
+                    }
+                }
+                setPolyFT4(prim);
+                setSemiTrans(prim, D_800CD992);
+                setUVWH(prim, u + FONT_GLYPH(TFONT, i).u, tv + FONT_GLYPH(TFONT, i).v, FONT_GLYPH(TFONT, i).w - 1,
+                        FONT_GLYPH(TFONT, i).h - 1);
+                setRGB0(prim, r, g, b);
+                sx = x;
+                if (D_800CD990 == 0)
+                {
+                    sx = x + (((TFONT->unkE * D_800CDBC0 >> 12) - (FONT_GLYPH(TFONT, i).w * D_800CDBC0 >> 12)) >> 1);
+                }
+                setXYWH(prim, sx, y + jy, w - 1, h - 1);
+                prim->clut = TFONT->unk8;
+                prim->tpage = (TFONT->unk6 & 0xFF9F) | ((D_800CD994 & 3) << 5);
+                if (D_800CD9A8 == 0)
+                {
+                    addPrim((u32 *)D_800CDCC4 + (D_800CDBD4 & 0x7FF), prim);
+                }
+                if (D_800CD9A8 != 0)
+                {
+                    prim = &shadow;
+                    func_8009BC28(prim, &tmp, sizeof(POLY_FT4));
+                }
+                else
+                {
+                    src = prim;
+                    if (D_800CDDE0 == 0)
+                    {
+                        prim = (POLY_FT4 *)D_800CDD98;
+                        setPolyFT4(D_800CDD98);
+                        D_800CDD98 += sizeof(POLY_FT4);
+                    }
+                    else
+                    {
+                        prim++;
+                    }
+                    func_8009BC28(prim, src, sizeof(POLY_FT4));
+                }
+                setXYWH(prim, sx - (w + 7) / 8, y + jy + (h + 15) / 16, w - 1, h - 1);
+                setRGB0(prim, grey, grey, grey);
+                setSemiTrans(prim, 1);
+                prim->tpage = (TFONT->unk6 & 0xFF9F) | 0x40;
+                if (D_800CD9A8 != 0)
+                {
+                    DrawPrim(prim);
+                    DrawPrim(&tmp);
+                }
+                else
+                {
+                    addPrim((u32 *)D_800CDCC4 + ((D_800CDBD4 + 1) & 0x7FF), prim);
+                }
+                if (D_800CD9A8 == 0)
+                {
+                    D_800CDBD0 += 2;
+                }
+                jy = -jy;
+                if (D_800CDDE0 != 0)
+                {
+                    prim++;
+                }
+                if (D_800CD990 != 0)
+                {
+                    x += (FONT_GLYPH(TFONT, i).w + TFONT->unk14) * D_800CDBC0 >> 12;
+                }
+                else
+                {
+                    x += TFONT->unkE * D_800CDBC0 >> 12;
+                }
+                break;
+        }
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/text", func_800A1864);
+#endif
 
 void func_800A23B0(s32 a0, s32 a1, s32 a2, s32 a3)
 {
