@@ -203,8 +203,8 @@ extern SpriteLayout D_8007908C[];
 extern SpriteLayout D_80078CD0[];
 extern SpriteLayout D_80079054[];
 
-extern char *D_80078C60[8]; /* action names */
-extern char *D_80078C80;    /* the two editable action names */
+extern char *D_80078C60[12]; /* action names, then the two editable ones (D_80078C80) */
+extern char *D_80078C80;     /* the two editable action names */
 extern char *D_80078C84;
 extern char *D_80078C90[3]; /* "CONFIG", "EXIT", "ANALOG" */
 extern TextPos D_80078C9C[];

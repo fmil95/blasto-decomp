@@ -2421,3 +2421,6 @@ SndChan *func_8004C040(SndChan *chan)
     chan->unk2 = -1;
     return p->next;
 }
+
+/* Initialised data (.data) of this file. */
+u32 D_80079C34[16] = {0x1040, 0x6FA40, 0x31D00, 0x42640, 0x55840, 0, 0, 0, 0x47740, 0, 0, 0, 0, 0, 0, 0};

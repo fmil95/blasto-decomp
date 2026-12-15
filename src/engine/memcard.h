@@ -46,7 +46,7 @@ extern CardDirEntry D_801BACF0[]; /* the directory of the card being read */
 extern char *D_800797E8[2];       /* "bu00:", "bu10:" */
 
 /* Shift-JIS punctuation and the ASCII characters they stand for. */
-extern u16 D_800797FC[33];
+extern u16 D_800797FC[34];
 extern u8 D_80079840[33];
 
 /* Shift-JIS ranges for digits, upper and lower case letters: pairs of

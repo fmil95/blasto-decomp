@@ -18,14 +18,18 @@ typedef struct LevelInfo
     /* 0x14 */ u8 unk14[0x50 - 0x14];
 } LevelInfo;
 
+/* A four-character id, as the sound data stores it. */
+#define ID4(a, b, c, d) ((a) | ((b) << 8) | ((c) << 16) | ((d) << 24))
+
 typedef struct SongEntry
 {
     /* 0x00 */ char name[0xC];
     /* 0x0C */ s32 ids[8];
     /* 0x2C */ s32 count;
-    /* 0x30 */ u8 unk30[0xC];
-    /* 0x3C */ char vh[0x14];
-} SongEntry;
+    /* 0x30 */ char mmd[0xC];
+    /* 0x3C */ char vab[0xC];
+    /* 0x48 */ s16 unk48[4];
+} SongEntry; /* size 0x50; D_80079D08 views it from vab on */
 
 /* ---- .rodata: string literals of audio.c, in address order -------------- */
 extern const char D_80035614[];

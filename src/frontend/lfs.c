@@ -11,7 +11,7 @@ s32 D_80083C08;       /* BLASTO.DAT file handle */
 LfsEntry *D_80083CD8; /* root of the LFS table */
 s32 D_80083944 = 0;   /* end offset of the last looked-up entry */
 
-const char D_80035B6C[] = "BLSTPLAS"; /* unused */
+const char D_80035B6C[] = "BLSTPLAS"; /* a particle sprite (D_8007A8D0) */
 
 /* Loads the LFS table and opens the data file. */
 void func_8005DF50(void)

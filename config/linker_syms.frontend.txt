@@ -1,12 +1,3 @@
-/* Literals of C functions that functions still in asm refer to. */
-D_80034940 = 0x80034940; /* "BLST0466" (func_80036FD4) */
-D_8003494C = 0x8003494C; /* "S_SCREEN" (func_80036FD4) */
-D_80035AB8 = 0x80035AB8; /* "Texture space unavailable for %s\n" (func_80056C0C) */
-D_80083420 = 0x80083420; /* "%s" literal of func_80038578 (func_80039864 uses D_80083420 + 3) */
-
-# Small data of audio.c / sound.c / cd.c / draw.c while they are still in asm: splat drops
-# their labels once the blob is split into C .sdata subsegments. Drop each line
-# when the owning C file defines the variable.
 D_800837A4 = 0x800837A4;
 D_800837B0 = 0x800837B0;
 D_800838C0 = 0x800838C0;
@@ -27,28 +18,28 @@ D_800838A8 = 0x800838A8;
 D_800838B8 = 0x800838B8;
 D_800838D0 = 0x800838D0;
 D_800838D8 = 0x800838D8;
-
+/* Literals of C functions that functions still in asm refer to. */
+D_80034940 = 0x80034940; /* "BLST0466" (func_80036FD4) */
+D_8003494C = 0x8003494C; /* "S_SCREEN" (func_80036FD4) */
+D_80035AB8 = 0x80035AB8; /* "Texture space unavailable for %s\n" (func_80056C0C) */
+D_80083420 = 0x80083420; /* "%s" literal of func_80038578 (func_80039864 uses D_80083420 + 3) */
+# Small data of audio.c / sound.c / cd.c / draw.c while they are still in asm: splat drops
+# their labels once the blob is split into C .sdata subsegments. Drop each line
+# when the owning C file defines the variable.
 /* Variables of src/frontend/data.c that the asm refers to inside another variable. */
 D_80078C80 = D_80078C60 + 0x20;
-D_80078C9C = D_80078C90 + 0xC;
 D_80078C9E = D_80078C90 + 0xE;
-D_8007907C = D_80079054 + 0x28;
-D_800790B4 = D_8007908C + 0x28;
 D_80079214 = D_800791AC + 0x68;
 D_80079218 = D_800791AC + 0x6C;
 D_800794E8 = D_800794D4 + 0x14;
-D_80079750 = D_80079664 + 0xEC;
-D_800797E8 = D_80079798 + 0x50;
-D_800797F0 = D_80079798 + 0x58;
-D_800797F2 = D_80079798 + 0x5A;
-D_800798DC = D_8007988C + 0x50;
-D_800798E0 = D_8007988C + 0x54;
-D_800798E4 = D_8007988C + 0x58;
-D_800798F4 = D_800798E8 + 0xC;
-D_80079A94 = D_800798F8 + 0x19C;
-D_80079A98 = D_800798F8 + 0x1A0;
-D_80079A9C = D_800798F8 + 0x1A4;
-D_80079AA0 = D_800798F8 + 0x1A8;
+D_800797E8 = cardPaths;
+D_800797F0 = cardPaths + 0x8;
+D_800797F2 = cardPaths + 0xA;
+D_800798E0 = D_800798DC + 0x4;
+D_800798E4 = D_800798DC + 0x8;
+D_80079A98 = D_80079A94 + 0x4;
+D_80079A9C = D_80079A94 + 0x8;
+D_80079AA0 = D_80079A94 + 0xC;
 D_80079C94 = D_80079C74 + 0x20;
 D_80079C98 = D_80079C74 + 0x24;
 D_80079C9C = D_80079C74 + 0x28;
@@ -64,17 +55,16 @@ D_80079CC4 = D_80079C74 + 0x50;
 D_80079CC8 = D_80079C74 + 0x54;
 D_80079CD8 = D_80079CCC + 0xC;
 D_80079CE0 = D_80079CCC + 0x14;
-D_80079CF8 = D_80079CE8 + 0x10;
+D_80079CF8 = D_80079CCC + 0x2C;
 D_80079D14 = D_80079D08 + 0xC;
 D_80079D16 = D_80079D08 + 0xE;
 D_80079D18 = D_80079D08 + 0x10;
 D_80079D1A = D_80079D08 + 0x12;
-D_8007A5B0 = D_8007A594 + 0x1C;
-D_8007A5B1 = D_8007A594 + 0x1D;
-D_8007A5B2 = D_8007A594 + 0x1E;
-D_8007A5B3 = D_8007A594 + 0x1F;
-D_8007ABFC = D_8007A8D0 + 0x32C;
-
+D_8007A5B1 = D_8007A5B0 + 0x1;
+D_8007A5B2 = D_8007A5B0 + 0x2;
+D_8007A5B3 = D_8007A5B0 + 0x3;
+D_8007A8D0 = particleData;
+D_8007ABFC = particleData + 0x32C;
 /* Labels of src/frontend/bss.c and bss_tail.c that the asm refers to inside another variable. */
 D_80083964 = D_80083960 + 0x4;
 D_80083968 = D_80083960 + 0x8;
@@ -603,3 +593,11 @@ D_801BFBC0 = D_801BFB80 + 0x40;
 D_801BFC48 = D_801BFC08 + 0x40;
 D_801BFC4C = D_801BFC08 + 0x44;
 D_801BFC4E = D_801BFC08 + 0x46;
+D_80079D08 = D_80079CCC + 0x3C;
+D_8007A5BC = D_8007A5B0 + 0xC;
+D_80078C84 = D_80078C60 + 0x24;
+D_80079664 = D_800795FC + 0x68;
+D_80079CE8 = D_80079CCC + 0x1C;
+D_80079CFC = D_80079CCC + 0x30;
+D_80079E64 = D_80079CCC + 0x198;
+D_8007A664 = D_8007A5B0 + 0xB4;

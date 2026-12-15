@@ -1970,3 +1970,58 @@ char D_80083524[] = "TIM";
 char D_80083528[] = " - ";
 char D_8008352C[] = "bu10:";
 char D_80083534[] = "bu00:";
+
+/* Initialised data (.data) of this file. */
+NamedId D_8007950C[14] = {
+    {"SPACE PORT 1", 0},       {"SPACE PORT 2", 1},
+    {"SPACE PORT 3", 2},       {"URANIAN DUNES", 7},
+    {"URANIAN CAVES", 8},      {"URANIAN DEPTHS", 9},
+    {"ALIENVILLE", 0xC},       {"SPIRE MAZE", 0xF},
+    {"BOSC'S FORTRESS", 0x11}, {"ALIEN RUINS 1", 0x17},
+    {"ALIEN SEWERS", 0xE},     {"ALIEN RUINS 2", 0x18},
+    {"BOSC'S THRONE", 0x15},   {"", 0},
+};
+
+SpriteLayout D_800795FC[17] = {
+    {432, 96, 64, 48, 0, 0, 63, 47, 2, 0, 0},     {376, 24, 64, 24, 0, 48, 63, 72, 2, 0, 0},
+    {352, 64, 120, 24, 0, 72, 119, 95, 2, 0, 0},  {318, 95, 112, 64, 0, 0, 111, 63, 2, 0, 0},
+    {294, 15, 56, 56, 56, 64, 111, 119, 2, 0, 0}, {294, 55, 56, 56, 0, 64, 55, 119, 2, 0, 0},
+    {319, 96, 112, 72, 0, 0, 0, 0, 2, 0, 0},      {319, 96, 112, 72, 0, 0, 0, 0, 2, 0, 0},
+    {319, 96, 112, 72, 0, 0, 0, 0, 2, 0, 0},      {319, 96, 112, 72, 0, 0, 0, 0, 2, 0, 0},
+    {319, 96, 112, 72, 0, 0, 0, 0, 2, 0, 0},      {352, 24, 120, 24, 0, 0, 119, 23, 2, 0, 0},
+    {352, 24, 120, 24, 0, 24, 119, 47, 2, 0, 0},  {352, 24, 120, 24, 0, 48, 119, 71, 2, 0, 0},
+    {352, 24, 120, 24, 0, 72, 119, 95, 2, 0, 0},  {352, 24, 120, 24, 0, 24, 119, 47, 2, 0, 0},
+    {352, 24, 120, 24, 0, 0, 119, 23, 2, 0, 0},
+};
+
+ArtEntry D_80079750[9] = {
+    {(char *)D_80034D4C, 3, 0}, {(char *)D_80034D40, 3, 0}, {(char *)D_80034D34, 1, 0},
+    {(char *)D_80034D28, 1, 0}, {(char *)D_80034D1C, 1, 0}, {(char *)D_80034D10, 1, 0},
+    {(char *)D_80034D04, 1, 0}, {D_800834BC, 4, 0},         {D_800834B4, 2, 0},
+};
+
+/* The card screen states; the ones that never change screen take no 'next'. */
+typedef void (*CardStateFn)(s32 port, u8 *state, s16 *next);
+
+CardStateFn D_80079798[20] = {
+    func_8003F75C,
+    func_8003F918,
+    func_8003FE10,
+    (CardStateFn)func_8003FF54,
+    (CardStateFn)func_80040E68,
+    (CardStateFn)func_80040EC8,
+    (CardStateFn)func_80040FE4,
+    (CardStateFn)func_80040068,
+    func_80040968,
+    func_80040198,
+    func_80042478,
+    (CardStateFn)func_800410A8,
+    func_80041210,
+    func_8003F4C4,
+    func_80041530,
+    func_80041E34,
+    (CardStateFn)func_80042320,
+    (CardStateFn)func_80041428,
+    (CardStateFn)func_80041D3C,
+    func_80040AEC,
+};

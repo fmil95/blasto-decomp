@@ -17,7 +17,7 @@ typedef struct LfsEntry
 } LfsEntry;
 
 /* ---- .rodata ------------------------------------------------------------ */
-extern const char D_80035B6C[]; /* "BLSTPLAS", unused */
+extern const char D_80035B6C[]; /* "BLSTPLAS", a particle sprite */
 
 /* ---- .sdata ------------------------------------------------------------- */
 extern s32 D_80083944;    /* end offset of the last looked-up entry */
