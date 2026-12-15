@@ -1039,7 +1039,207 @@ void func_800639B8(void)
     func_800639B0();
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and branch layout (the variable-address helpers are
+ * duplicated per case). */
+extern s32 (*D_800BFEA4[])(void);
+extern s32 D_800CCAA4;
+extern char D_800350E8[];
+extern char D_8003510C[];
+extern char D_80035130[];
+extern u8 *func_80061F10(char *msg);
+extern s32 func_80052CAC(s32 obj);
+
+/* Code word i of a script; indices above 0xFFFFF live in the shared module. */
+#define SCODE(s, i)                                                                                                    \
+    ((i) > 0xFFFFF ? (*(s32 **)(*(u8 **)(*(u8 **)((u8 *)(s)->data + 0x8) + 0xC) + 0x20))[(i) - 0x100000]               \
+                   : (*(s32 **)((u8 *)(s)->data + 0x20))[i])
+
+/* Address of a script variable: a local slot, or a field of another object. */
+#define SVAR(v)                                                                                                        \
+    (((v) & 0xFFFF0000) ? *(u8 **)(D_800CDC64 + ((v) & 0xFFFF)) + ((u32)(v) >> 16) + 0x10 : D_800CDC64 + (v))
+
+/* Address of a script variable, checking that a referenced object still exists. */
+#define SVARCHK(v)                                                                                                     \
+    (((v) & 0xFFFF0000) ? (*(s32 *)(D_800CDC64 + ((v) & 0xFFFF)) != 0                                                  \
+                               ? ((*(s16 *)((u8 *)D_800CDC9C + 0x176) != 0 ||                                          \
+                                   func_80052CAC(*(s32 *)(D_800CDC64 + ((v) & 0xFFFF))) != 0)                          \
+                                      ? *(u8 **)(D_800CDC64 + ((v) & 0xFFFF)) + ((u32)(v) >> 16) + 0x10                \
+                                      : func_80061F10(D_800350E8))                                                     \
+                               : func_80061F10(D_8003510C))                                                            \
+                        : D_800CDC64 + (v))
+
+/* Run a script until a command yields: decode each command, gather its arguments, call it. */
+void func_800639D8(u8 *a0)
+{
+    Script *s;
+    s32 stop;
+    s32 op;
+    s32 (**fn)(void);
+    s32 types;
+    s32 inl;
+    s32 i;
+    s32 v;
+    s32 r;
+    ScriptArg *arg;
+
+    s = (Script *)a0;
+    stop = 0;
+    if (*(s16 *)((u8 *)s + 0x32) != 0)
+    {
+        return;
+    }
+    if ((s->flags & 4) && --s->unk30 > 0)
+    {
+        return;
+    }
+    D_800CDC64 = (s->unk44 != NULL ? s->unk44 : s->unk34) + 0x10;
+    do
+    {
+        op = SCODE(s, *(s32 *)((u8 *)s + 0x2C));
+        fn = &D_800BFEA4[op & 0x1FFF];
+        if (op & 0x2000)
+        {
+            types = ((op >> 14) & 3) + 1;
+            inl = 1;
+            D_800CDC48 = 0;
+            D_800CDEFC = 1;
+        }
+        else
+        {
+            types = (op >> 14) & 0xFF;
+            D_800CDC48 = (u32)op >> 27;
+            D_800CDEFC = (op >> 22) & 0x1F;
+            inl = 0;
+        }
+        D_800CCAA4++;
+        script = s;
+        if (D_800CDEFC < 3)
+        {
+            D_800CDCDC = *(s32 *)((u8 *)s + 0x2C) + 1;
+        }
+        else
+        {
+            D_800CDCDC = *(s32 *)((u8 *)s + 0x2C) + ((D_800CDEFC - 2) >> 3) + 2;
+        }
+        for (i = 0, arg = SCRIPT_ARGS; i < D_800CDEFC; i++, arg++)
+        {
+            if (((i - 2) & 7) == 0)
+            {
+                types = SCODE(s, *(s32 *)((u8 *)s + 0x2C) + ((i - 2) >> 3) + 1);
+            }
+            if (!inl)
+            {
+                v = SCODE(s, D_800CDCDC);
+            }
+            else
+            {
+                v = op >> 16;
+                if ((types & 0xF) == 4)
+                {
+                    v = op & 0xFFFF0000;
+                }
+                D_800CDCDC--;
+            }
+            arg->type = types & 0xF;
+            switch (types & 0xF)
+            {
+                case 2:
+                    if (v < 0)
+                    {
+                        arg->value = (s16)func_80062988((Block **)((u8 *)s + 0x20), v);
+                    }
+                    else
+                    {
+                        arg->value = *(s16 *)SVARCHK(v);
+                    }
+                    arg->ptr = SVAR(v);
+                    break;
+                case 3:
+                    if (v < 0)
+                    {
+                        arg->value = func_80062988((Block **)((u8 *)s + 0x20), v);
+                    }
+                    else
+                    {
+                        arg->value = *(s32 *)SVARCHK(v);
+                    }
+                    if (v < 0)
+                    {
+                        arg->ptr = func_800629E4((Block **)((u8 *)s + 0x20), v);
+                    }
+                    else
+                    {
+                        arg->ptr = SVAR(v);
+                    }
+                    break;
+                case 5:
+                    *(s32 *)((u8 *)arg + 0xC) = v;
+                    D_800CDCDC++;
+                    *(s32 *)((u8 *)arg + 0x10) = SCODE(s, D_800CDCDC);
+                    break;
+                case 7:
+                    *(s32 *)((u8 *)arg + 0xC) = v;
+                    D_800CDCDC++;
+                    *(s32 *)((u8 *)arg + 0x10) = SCODE(s, D_800CDCDC);
+                    D_800CDCDC++;
+                    *(s32 *)((u8 *)arg + 0x14) = SCODE(s, D_800CDCDC);
+                    D_800CDCDC++;
+                    *(s32 *)((u8 *)arg + 0x18) = SCODE(s, D_800CDCDC);
+                    break;
+                case 4:
+                    arg->value = (v >> 16) + D_800CDCDC;
+                    arg->ptr = NULL;
+                    break;
+                case 8:
+                    arg->value = v + 0x100000;
+                    arg->ptr = NULL;
+                    break;
+                case 1:
+                case 6:
+                    arg->value = v;
+                    arg->ptr = NULL;
+                    break;
+            }
+            types = (u32)types >> 4;
+            D_800CDCDC++;
+        }
+        r = (*fn)();
+        switch (r)
+        {
+            case 1:
+                stop = 1;
+                break;
+            case 3:
+                stop = 1;
+            case 2:
+                *(s32 *)((u8 *)s + 0x2C) = D_800CDCDC;
+                for (; D_800CDC48 > 0; D_800CDC48--)
+                {
+                    func_80062904((u8 **)((u8 *)script + 0x20));
+                }
+                break;
+            default:
+                if (r <= 0)
+                {
+                    *(s32 *)((u8 *)s + 0x2C) = -r;
+                    for (; D_800CDC48 > 0; D_800CDC48--)
+                    {
+                        func_80062904((u8 **)((u8 *)script + 0x20));
+                    }
+                }
+                break;
+        }
+    } while (stop == 0);
+    if (s->unk44 != NULL && s->unk44 != s->unk34 && s->unk44 != *(u8 **)((u8 *)D_800CDC9C + 0x54) &&
+        s->unk44 != (u8 *)D_800CDC9C)
+    {
+        func_80061F10(D_80035130);
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800639D8);
+#endif
 
 s32 func_800642EC(void)
 {
