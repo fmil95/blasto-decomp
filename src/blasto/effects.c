@@ -5670,7 +5670,225 @@ void func_8009197C(s32 a, u8 *o, s32 c, u8 *vec, s32 *e, s32 f)
     }
 }
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and scheduling. */
+extern u8 D_800C4303;
+extern u8 D_800C43CA;
+extern u8 D_800C43CB;
+
+/* Per-frame update of the status display effects for a player. */
+void func_80091A7C(u8 *p)
+{
+    s32 e[3];
+    u8 col[4];
+    s32 pos[3];
+    VECTOR at;
+    VECTOR v;
+    s32 drawn;
+    s32 bits;
+    s32 id;
+    s32 a;
+    s32 b;
+    s32 c;
+    s32 x;
+    u32 w;
+    u8 *o;
+    u8 *t;
+
+    o = *(u8 **)(p + 0x360);
+    drawn = 0;
+    if (o == NULL)
+    {
+        return;
+    }
+    if (D_800CD52C != *(s32 *)(D_800CDC9C + 0x60))
+    {
+        if (D_800CD52C == *(s32 *)(D_800CDC9C + 0x60) - 1)
+        {
+            D_800CD51C = -2;
+            if (D_800CD51E >= 0)
+            {
+                D_800CD51E = -1;
+            }
+            func_8008BB14();
+            func_8008B460();
+        }
+        else
+        {
+            if (D_800CD51C < 0)
+            {
+                D_800CD51C++;
+            }
+            if (D_800CD51E < 0)
+            {
+                D_800CD51E++;
+            }
+        }
+    }
+    if (D_800CD432 == 4)
+    {
+        func_8008D12C();
+    }
+    if (D_800CD432 == 0 || D_800CD51C > 0)
+    {
+        if (o[0x3F3] != 0)
+        {
+            func_8008BB14();
+        }
+        if (o[0x3F0] == 0)
+        {
+            pos[0] = -10;
+            pos[1] = 0xAA;
+            pos[2] = 0x19;
+            bits = 0;
+            if (o[0x3F2] == 0)
+            {
+                bits = (func_8008810C(4, pos, o) & 0xFF) << 16;
+            }
+            if (o[0x3F1] == 0)
+            {
+                bits |= (func_8008810C(6, pos, o) & 0xFF) << 8;
+            }
+            w = *(u32 *)(o + 0x3F0);
+            if (!(w & 0xFF))
+            {
+                bits |= func_8008810C(7, pos, o) & 0xFF;
+            }
+            *(u32 *)(o + 0x3F0) = w | bits;
+            func_80087A90(o[0x3F0], 8);
+            func_80087A90(o[0x3F1], 10);
+            func_80087584(o[0x3F0], 0);
+            func_80087584(o[0x3F1], 0);
+            func_80087584(o[0x3F2], 0);
+            drawn = 1;
+            if (o[0x3F0] == 0)
+            {
+                return;
+            }
+        }
+        if (D_800CD51C != 0 || drawn != 0)
+        {
+            func_80090448(*(s32 *)(o + 0x3F0));
+        }
+        return;
+    }
+    switch (D_800CD432)
+    {
+        case 3:
+        case 6:
+            if (D_800CD534 != 0 && D_800CD51E > 0)
+            {
+                e[0] = -20;
+                e[1] = 0xFA;
+                e[2] = 0;
+                if (D_800CD432 == 6)
+                {
+                    col[0] = 0;
+                    col[1] = 0;
+                    col[2] = 0x96;
+                }
+                else
+                {
+                    col[0] = 0x64;
+                    col[1] = 0x64;
+                    col[2] = 0x64;
+                }
+                func_8009197C((s32)p, o, 6, col, e, D_800CD51E >> 2);
+            }
+            break;
+        case 5:
+            if (D_800CD51E > 0)
+            {
+                e[0] = -20;
+                e[1] = 0x96;
+                col[0] = 0x91;
+                col[2] = 0x64;
+                e[2] = 0;
+                col[1] = 0;
+                func_8009197C((s32)p, o, 4, col, e, D_800CD51E);
+            }
+            break;
+        case 7:
+            e[0] = -20;
+            e[2] = 0;
+            e[1] = 0x96;
+            if (D_800CD51E < 0)
+            {
+                t = *(u8 **)(o + 0x28);
+                if (t != NULL)
+                {
+                    x = ((s16)(D_800C43CA + D_800CD51E) << 12) / 30;
+                    *(s16 *)(t + 0x258) = x;
+                    *(s16 *)(t + 0x256) = x;
+                    *(s16 *)(t + 0x254) = x;
+                    *(s32 *)(t + 0x1FC) = D_800C43CB + D_800CD51E * 3;
+                }
+            }
+            else if (D_800CD51E != 0)
+            {
+                e[1] = 0x96;
+                col[0] = 0x91;
+                col[1] = 0x78;
+                e[0] = -20;
+                e[2] = 0;
+                col[2] = 0;
+                func_8009197C((s32)p, o, 4, col, e, D_800CD51E);
+            }
+            break;
+        case 2:
+            if (o[0x3F3] == 0)
+            {
+                v.vx = 0;
+                v.vz = 0;
+                v.pad = 0;
+                v.vy = D_800C4303;
+                at = v;
+                id = func_8008810C(0xE, (s32 *)&at, o);
+                *(u32 *)(o + 0x3F0) |= id << 24;
+                func_80087584(id, 0);
+                func_80087A90(id, 0x32);
+                if (!(D_800CDE80 & 0x20))
+                {
+                    func_800877C4(1, id);
+                }
+            }
+            if (D_800CD51E == -2)
+            {
+                if (D_800CDE80 & 0x20)
+                {
+                    func_800877C4(0, o[0x3F3]);
+                }
+                if (D_800CD434 != 2)
+                {
+                    a = D_800CD434 != 0 ? 0x9D : 0xB7;
+                }
+                else
+                {
+                    a = 0x6C;
+                }
+                if (D_800CD434 != 2)
+                {
+                    b = D_800CD434 != 0 ? 0xB7 : 0x6C;
+                }
+                else
+                {
+                    b = 0x9E;
+                }
+                c = 0x6C;
+                if (D_800CD434 == 2)
+                {
+                    c = 0x9E;
+                }
+                func_80087CB0(o[0x3F3], a, b, c);
+                return;
+            }
+            func_800877C4(1, o[0x3F3]);
+            break;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80091A7C);
+#endif
 
 void func_80091FF4(s32 a, s16 b)
 {
