@@ -5748,7 +5748,144 @@ void func_80092018(s32 arg)
         }
     }
 }
+
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and branch layout (the switch is a jump table in
+ * both). */
+extern s32 D_800CD5FC[];
+extern s32 D_800CD604[];
+extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
+extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
+
+/* Explosion and impact effects when an object is destroyed. */
+void func_80092290(u8 *o)
+{
+    s32 rep[5];
+    u32 w;
+    s32 type;
+    s32 snd;
+    s32 shift;
+    s32 kind;
+    s32 r;
+    s32 e;
+    s32 a;
+    s32 b;
+    u8 *f;
+    s32 *pos;
+
+    w = *(u32 *)(o + 0x3AC);
+    type = w & 0xFF;
+    snd = *(s16 *)(D_800C42BA + type * 40);
+    shift = 0;
+    if (snd != 0x100 && D_800CCD08 == 0)
+    {
+        func_80078204(o, func_8007798C(), snd);
+    }
+    if (*(s32 *)(o + 0x11C) != 0)
+    {
+        f = func_800589CC(o, 2);
+        kind = *(s16 *)(f + 0xE) >> 10;
+        if (kind != 0 && !(*(u16 *)(f + 0xE) & 0x100))
+        {
+            r = func_80080D58(kind, *(u8 *)(f + 0x16), *(u8 **)(o + 0x14C), 0);
+            if (r != 0)
+            {
+                rep[0] = *(u16 *)(f + 0x16) >> 8;
+                rep[1] = *(s32 *)(o + 0x1F4);
+                rep[2] = *(s32 *)(o + 0x1F8);
+                rep[4] = (s32)o;
+                rep[3] = *(s32 *)(o + 0x1FC);
+                func_80062540(r, (s32)o, 1, rep, 5);
+            }
+        }
+    }
+    pos = (s32 *)(o + 0x1F4);
+    switch (type)
+    {
+        case 9:
+            if (*(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x1F8) < *(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x27C))
+            {
+                func_80083C44(1, pos, 0x10, 0);
+            }
+            else
+            {
+                func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD574, D_800CD554, 0);
+                func_80083C44(0, pos, 0x10, 0);
+            }
+            break;
+        case 10:
+        case 15:
+        case 18:
+        case 19:
+            e = func_8008810C(0xA, pos, 0);
+            if (e != 0)
+            {
+                func_80087CB0(e, w >> 25, (w >> 17) & 0x7F, (w >> 9) & 0x7F);
+                func_80087A90(e, 0x50);
+            }
+        case 11:
+        case 20:
+        case 21:
+            func_80083C44((rand() & 1) ? 0xB : 1, pos, 0x10, 0);
+            e = func_8008810C(5, pos, 0);
+            if (e != 0)
+            {
+                func_80087A90(e, 0x5A);
+                func_80087CB0(e, w >> 25, (w >> 17) & 0x7F, (w >> 9) & 0x7F);
+            }
+            break;
+        case 1:
+            a = ((s32)w >> 16) & 0xFF;
+            b = ((s32)w >> 8) & 0xFF;
+            func_80083C44((rand() & 1) ? 0xB : 1, pos, (a + b + 1) * 8, 0);
+            e = func_8008810C(5, pos, 0);
+            func_80087CB0(e, w >> 24, a, b);
+            func_80087A90(e, 0x11);
+            func_8008B8EC(5, pos, 1, 0x5A, b, a);
+            break;
+        case 14:
+            shift = 1;
+        case 4:
+        case 13:
+        case 27:
+            func_80087A90(func_8008810C(1, pos, 0), 0x50 >> shift);
+            break;
+        case 7:
+            func_80092018((s32)o);
+            e = func_8008810C(0x11, pos, 0);
+            func_80087A90(e, 0x64);
+            func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD5FC, D_800CD5AC, 0), 1, 0x1E);
+            if (e != 0)
+            {
+                func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD604, D_800CD5AC, 0), 1, e);
+            }
+            func_80062E50(func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD5D0, D_800CD554, 0), 3, 0xC8, 0xC8, 0xC8);
+            break;
+        case 3:
+            func_80083C44(5, pos, 8, 0);
+            break;
+        case 6:
+        case 28:
+            func_80083C44(0x10, pos, 8, 0);
+            break;
+        case 8:
+            func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD5A4, D_800CD5AC, 0), 3, (s16) * (s32 *)(o + 0x1F4),
+                          *(s32 *)(o + 0x1F8), *(s32 *)(o + 0x1FC));
+            break;
+        case 16:
+        case 17:
+            func_80083C44(5, pos, 0x10, 0);
+            func_80083C44(9, pos, 8, 0);
+            break;
+        case 2:
+            func_8008B8EC(5, pos, 1, 0x5A, ((s32)w >> 8) & 0xFF, ((s32)w >> 16) & 0xFF);
+            func_80083C44((rand() & 1) ? 0xB : 1, pos, 4, 0);
+            break;
+    }
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/effects", func_80092290);
+#endif
 
 void func_800927A0(void)
 {
