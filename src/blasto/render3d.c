@@ -708,7 +708,221 @@ void func_8004FE88(u8 *arg, MATRIX *m)
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004FE88);
 #endif
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation and loop induction variables. */
+typedef struct MdlHdr
+{
+    /* 0x00 */ u8 pad0[0x18];
+    /* 0x18 */ s32 counts[0x14];
+    /* 0x68 */ u8 pad68[0x90 - 0x68];
+    /* 0x90 */ s32 unk90;
+    /* 0x94 */ u8 pad94[0x9C - 0x94];
+    /* 0x9C */ s32 unk9C;
+} MdlHdr;
+
+typedef struct MdlObj
+{
+    /* 0x00 */ u8 pad0[0x54];
+    /* 0x54 */ MdlHdr *unk54;
+} MdlObj;
+
+typedef struct MdlActor
+{
+    /* 0x00 */ u8 pad0[0x64];
+    /* 0x64 */ MdlObj *unk64;
+    /* 0x68 */ u8 pad68[0x70 - 0x68];
+    /* 0x70 */ u8 *unk70;
+    /* 0x74 */ u8 *unk74;
+    /* 0x78 */ u8 pad78[0xA4 - 0x78];
+    /* 0xA4 */ MdlObj *unkA4;
+} MdlActor;
+
+typedef struct SrcPoly
+{
+    /* 0x00 */ s16 idx[3];
+    /* 0x06 */ u8 pad6[0x20 - 0x6];
+    /* 0x20 */ CVECTOR col;
+    /* 0x24 */ u8 pad24[0x2C - 0x24];
+    /* 0x2C */ s32 uv[3];
+} SrcPoly;
+
+typedef struct DstPoly
+{
+    /* 0x00 */ u8 pad0[0x8];
+    /* 0x08 */ SVECTOR v[3];
+    /* 0x20 */ CVECTOR col[3];
+    /* 0x2C */ s32 uv[3];
+} DstPoly;
+
+typedef struct ShadowHdr
+{
+    /* 0x00 */ u8 pad0[0x20];
+    /* 0x20 */ s32 unk20;
+    /* 0x24 */ u8 pad24[0x28 - 0x24];
+    /* 0x28 */ s32 unk28;
+    /* 0x2C */ u8 pad2C[0x74 - 0x2C];
+    /* 0x74 */ s32 unk74;
+} ShadowHdr;
+
+typedef struct PolyTypes
+{
+    s32 t[4];
+} PolyTypes;
+
+s32 D_800CCDD8;
+SVECTOR *D_800CDF00;
+SVECTOR *D_800CDDC0;
+extern SVECTOR D_800CCDE4;
+extern PolyTypes D_80034D28;
+extern s32 D_800BFCD8[];
+extern s32 D_800BFDB4[];
+extern u8 D_800BFD25;
+extern u8 D_80034080[];
+extern u8 D_80034440[];
+extern void func_800A67A4(void *p, s32 c, s32 n);
+
+void func_8005045C(u8 *arg, s32 unused)
+{
+    MdlActor *o = (MdlActor *)arg;
+    MdlHdr *model = o->unk64->unk54;
+    SVECTOR rot = D_800CCDE4;
+    PolyTypes types = D_80034D28;
+    MATRIX m;
+    u8 *data;
+    u8 *src;
+    u8 *dst;
+    ShadowHdr *out;
+    s32 size;
+    s32 i;
+    s32 k;
+    s32 n;
+    s32 type;
+    SrcPoly *sp;
+    DstPoly *dp;
+
+    if (o == NULL || o->unk64 == NULL || o->unk64->unk54 == NULL)
+    {
+        return;
+    }
+    D_800CDE90 = (u8 *)o->unk64->unk54;
+    data = (u8 *)model + o->unk64->unk54->unk9C;
+    RotMatrix(&rot, &m);
+    m.t[2] = 0;
+    m.t[1] = 0;
+    m.t[0] = 0;
+    gte_SetRotMatrix(&m);
+    gte_SetTransMatrix(&m);
+    D_800CCDD8 = 1;
+    D_800CDDC0 = D_800CDF00 = func_8009BD2C(0x800, 0, 1);
+    *(u8 **)0x1F800010 = D_80034440;
+    D_800CDD90 = 1;
+    D_800CDCE8 = (u8 *)o;
+    *(s32 *)0x1F80000C = 0x1F800040;
+    *(u8 **)0x1F800014 = D_80034080;
+    PushMatrix();
+    func_8004EEDC(&m, data, data, o, 0, 0);
+    PopMatrix();
+    D_800CCDD8 = 0;
+    if (o->unkA4 != NULL)
+    {
+        D_800CDE90 = (u8 *)o->unkA4->unk54;
+        src = (u8 *)o->unkA4->unk54 + o->unk64->unk54->unk90;
+    }
+    else
+    {
+        src = (u8 *)o->unk64->unk54 + o->unk64->unk54->unk90;
+    }
+    if (o->unk70 != NULL)
+    {
+        src = o->unk70;
+    }
+    size = 0;
+    for (i = 0; i < 0x14; i++)
+    {
+        if (i == 0x10)
+        {
+            size += ((MdlHdr *)D_800CDE90)->counts[0x10] * D_800BFCD8[0];
+        }
+        else
+        {
+            size += ((MdlHdr *)D_800CDE90)->counts[i] * D_800BFCD8[i - 1];
+        }
+    }
+    out = func_8009BDC0(size + 0xB8, 1);
+    o->unk74 = (u8 *)out;
+    func_800A67A4((u8 *)out + 0x1C, 0, 0x50);
+    dst = (u8 *)out + 0xB8;
+    out->unk20 = ((MdlHdr *)D_800CDE90)->counts[1] + ((MdlHdr *)D_800CDE90)->counts[0x10];
+    out->unk74 = 0xB8;
+    out->unk28 = ((MdlHdr *)D_800CDE90)->counts[3];
+    for (k = 0; (type = types.t[k]) != 0; k++)
+    {
+        sp = (SrcPoly *)src;
+        for (i = 0; i < type; i++)
+        {
+            sp = (SrcPoly *)((u8 *)sp + ((MdlHdr *)D_800CDE90)->counts[i] * D_800BFDB4[i]);
+        }
+        dp = (DstPoly *)dst;
+        for (n = ((MdlHdr *)D_800CDE90)->counts[i]; n > 0; n--)
+        {
+            switch (i)
+            {
+                case 0x10:
+                    dp->v[0] = D_800CDF00[sp->idx[0]];
+                    dp->v[1] = D_800CDF00[sp->idx[1]];
+                    dp->v[2] = D_800CDF00[sp->idx[2]];
+                    dp->v[0].pad = 0;
+                    dp->v[1].pad = 0;
+                    dp->v[2].pad = 0;
+                    dp->col[0] = sp->col;
+                    dp->col[0].cd = D_800BFD25;
+                    dp->col[2] = dp->col[0];
+                    dp->col[1] = dp->col[2];
+                    dp = (DstPoly *)((u8 *)dp + 0x2C);
+                    sp = (SrcPoly *)((u8 *)sp + 0x24);
+                    break;
+                case 1:
+                    dp->v[0] = D_800CDF00[sp->idx[0]];
+                    dp->v[1] = D_800CDF00[sp->idx[1]];
+                    dp->v[2] = D_800CDF00[sp->idx[2]];
+                    dp->v[0].pad = 0;
+                    dp->v[1].pad = 0;
+                    dp->v[2].pad = 0;
+                    dp->col[2] = sp->col;
+                    dp->col[1] = dp->col[2];
+                    dp->col[0] = dp->col[1];
+                    dp = (DstPoly *)((u8 *)dp + 0x2C);
+                    sp = (SrcPoly *)((u8 *)sp + 0x24);
+                    break;
+                case 3:
+                    dp->v[0] = D_800CDF00[sp->idx[0]];
+                    dp->v[1] = D_800CDF00[sp->idx[1]];
+                    dp->v[2] = D_800CDF00[sp->idx[2]];
+                    dp->v[0].pad = 0;
+                    dp->v[1].pad = 0;
+                    dp->v[2].pad = 0;
+                    dp->col[2] = sp->col;
+                    dp->col[1] = dp->col[2];
+                    dp->col[0] = dp->col[1];
+                    dp->uv[0] = sp->uv[0];
+                    dp->uv[1] = sp->uv[1];
+                    dp->uv[2] = sp->uv[2];
+                    dp++;
+                    sp = (SrcPoly *)((u8 *)sp + 0x38);
+                    break;
+                default:
+                    goto done;
+            }
+        }
+        dst = (u8 *)dp;
+    }
+done:
+    func_8009BD9C(D_800CDF00);
+}
+#else
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8005045C);
+#endif
+
 s32 func_80050AEC(void)
 {
     if (*(s32 *)(D_800CDC64 + 0x64) != 0)
