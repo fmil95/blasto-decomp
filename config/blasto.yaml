@@ -405,7 +405,7 @@ segments:
       - [0x91220, data, data_libs]
       - [0x98A98, .data, blasto/data2]
       - [0x98AB0, .sdata, blasto/sdata]
-      - { start: 0x99A60, type: bss, vram: 0x800CDA60, name: bss }
+      - { start: 0x99A60, type: .bss, vram: 0x800CDA60, name: blasto/bss }
       - { start: 0xA0178, type: .bss, name: blasto/buffers, vram: 0x800D4178 }
       - { start: 0x1BD978, type: bss, name: bss_tail, vram: 0x801F1978 }
   - [0x9A000]

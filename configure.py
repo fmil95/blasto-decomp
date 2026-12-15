@@ -53,15 +53,15 @@ TARGETS = {
     "frontend": Target("frontend", "FRONTEND.EXE", 0x50000,
                        file_cflags={"frontend/texload": ["-fno-expensive-optimizations"],
                                     "frontend/gp": ["-fno-delayed-branch"]},
-                       bss_files=frozenset({"frontend/buffers"})),
+                       bss_files=frozenset({"frontend/buffers", "frontend/bss", "frontend/bss_tail"})),
     # Main game executable.
     "blasto": Target("blasto", "BLASTO.EXE", 0x9A000,
                      file_cflags={"blasto/gp": ["-fno-delayed-branch"]},
-                     bss_files=frozenset({"blasto/buffers"})),
+                     bss_files=frozenset({"blasto/buffers", "blasto/bss", "blasto/bss_tail"})),
     # Variant of the game executable (same load address and size as BLASTO.EXE).
     "babes": Target("babes", "BABES.EXE", 0x9A000,
                     file_cflags={"blasto/gp": ["-fno-delayed-branch"]},
-                    bss_files=frozenset({"blasto/buffers"})),
+                    bss_files=frozenset({"blasto/buffers", "babes/bss", "babes/bss_tail"})),
 }
 
 

@@ -384,7 +384,7 @@ segments:
       - [0x4f8e8, .sdata, frontend/particle]
       - [0x4f944, .sdata, frontend/lfs]
       - [0x4f950, .sdata, frontend/buttons]
-      - { start: 0x4F960, type: bss, vram: 0x80083960, name: bss }
+      - { start: 0x4F960, type: .bss, vram: 0x80083960, name: frontend/bss }
       - { start: 0x53F18, type: .bss, name: frontend/buffers, vram: 0x80087F18 }
       - { start: 0x185F18, type: bss, name: bss_tail, vram: 0x801B9F18 }
   - [0x50000]
