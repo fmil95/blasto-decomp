@@ -738,7 +738,8 @@ s32 *func_8003E838(void *data)
         cx = tim.prect->w * 2;
         D_800CDFE8.w = (mode == 4) ? cx >> 1 : cx;
         D_800CDFE8.h = tim.prect->h;
-        D_800CDFE8.clut = tim.crect->y;
+        /* a 15-bit TIM (the map screen's) has no CLUT: crect is NULL */
+        D_800CDFE8.clut = NULLSAFE(RECT *, tim.crect)->y;
         LoadImage(tim.prect, tim.paddr);
         if (!(tim.mode & 2))
         {
