@@ -24,8 +24,15 @@
 
 /* ---- .rodata: strings referenced from .data (in address order, around the
  * literals of the C functions) -------------------------------------------- */
+#ifdef PLATFORM_PC
+/* The controller screen strcpy()s its swim labels over these two (through
+ * D_80078C80/84). PS1 .rodata is RAM; on PC const data is read-only. */
+char D_80034800[] = "NULBXXXXXXXXX";
+char D_80034810[] = "NULAXXXXXXXXX";
+#else
 const char D_80034800[] = "NULBXXXXXXXXX";
 const char D_80034810[] = "NULAXXXXXXXXX";
+#endif
 const char D_80034820[] = "JUMP/SWIM/JET";
 const char D_80034830[] = "BUTTON PRESS";
 const char D_80034840[] = "DODGE LEFT";

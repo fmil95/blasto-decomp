@@ -44,8 +44,13 @@ typedef struct TextPos
 } TextPos;
 
 /* ---- .rodata: strings referenced from .data ------------------------------ */
+#ifdef PLATFORM_PC
+extern char D_80034800[]; /* written by the controller screen */
+extern char D_80034810[];
+#else
 extern const char D_80034800[];
 extern const char D_80034810[];
+#endif
 extern const char D_80034820[];
 extern const char D_80034830[];
 extern const char D_80034840[];
