@@ -1162,7 +1162,11 @@ extern void func_8004D5C8(s32 a);
 extern void func_8004E4F4();
 extern void func_8007CC2C(R3Obj *o, s32 b, R3Res *c);
 extern void func_8007D0EC(R3Obj *o, s32 b);
+#ifdef PLATFORM_PC
+extern void func_8007D608(R3Obj *o, s32 n);
+#else
 extern void func_8007D608();
+#endif
 
 void func_8004FE88(u8 *arg, MATRIX *m)
 {
@@ -1283,7 +1287,9 @@ void func_8004FE88(u8 *arg, MATRIX *m)
             MulMatrix0(&tmp, &D_801F4788, &rot);
             gte_SetRotMatrix(&rot);
             gte_SetTransMatrix(&rot);
-            func_8007D608(o);
+            /* a1 is still &D_801F4788 from MulMatrix0: negative as a count,
+             * so the routine takes the model's own. */
+            func_8007D608(o REG_ARG_NEXT(-1));
             PopMatrix();
         }
     }
