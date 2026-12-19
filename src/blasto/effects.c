@@ -7341,6 +7341,20 @@ FxDef D_800C3F7C[40] = {
     {0, 0, 5, 5, {0, 0}, (s32)X_800CD304, 4096},
 };
 
+#ifdef PLATFORM_PC
+/* The effect type records (D_800C42AC on, 0x28 bytes each) run on from these
+ * two tables into effects_data.c's D_800C42C0, as the PS1 .data does. MSVC
+ * would order (and place) the three apart; grouped sections .data$fx1..3 are
+ * merged in name order, so they stay one block. */
+#pragma data_seg(".data$fx1")
+__declspec(align(8)) /* D_800C42F4, an object of 64 bytes or more, is 8-aligned 0x58 on */
+#endif
 u8 D_800C429C[20] = {0xFF, 0, 0, 0, 0xE6, 0xE6, 0, 0, 0x64, 0x64, 0xFF, 0, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0, 0};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$fx2")
+#endif
 T_D_800C42B0 D_800C42B0 = {
     {0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01}, {0x0100}, {0x00, 0x01, 0x00, 0x01}};
+#ifdef PLATFORM_PC
+#pragma data_seg()
+#endif
