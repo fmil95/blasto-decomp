@@ -359,6 +359,16 @@ void func_800445BC(DecEnv *env, u16 dx, u16 dy, u8 mode)
 
 /* Stop the movie stream: cancel the CD command, release the ring and free
  * the decode buffers. */
+#ifdef PLATFORM_PC
+/* The movie buffer last put on screen. The PS1's MDEC is still decoding the
+ * next frame when the loop shows one, and that decode flips rectIndex once
+ * more after the last frame; func_80044720 counts on it to name the hidden
+ * buffer for the next screen. The PC decoder finishes each frame before it
+ * is shown, so that flip never comes and the next screen's picture was
+ * loaded into the buffer still on screen, in 24-bit mode, for a frame. */
+static s8 D_pc_movie_shown;
+#endif
+
 void func_80044720(void)
 {
     if (D_80083561)
@@ -378,7 +388,11 @@ void func_80044720(void)
     D_80083540 = 1;
     if ((D_80083542 & 0x110) == 0x100)
     {
+#ifdef PLATFORM_PC
+        D_80083744 = D_pc_movie_shown == 0;
+#else
         D_80083744 = D_80083744 == 0 ? (s8)(D_80083FC0.rectIndex ^ 1) : (s8)D_80083FE2;
+#endif
     }
 }
 
@@ -452,6 +466,9 @@ s32 func_80044820(u8 arg)
             D_800840B0[other].isrgb24 = mode;
         }
         PutDispEnv(&D_800840B0[other]);
+#ifdef PLATFORM_PC
+        D_pc_movie_shown = other;
+#endif
         SetDispMask(1);
         if (D_80083AC4 >= 4)
         {
