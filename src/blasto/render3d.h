@@ -97,7 +97,13 @@ typedef struct TexEnt
     /* 0x0C */ u32 cx : 10;
     u32 cy : 10;
     u32 mode2 : 4;
+#ifdef PLATFORM_PC
+    /* In the last byte of the word, as GCC places it: MSVC would start a
+     * u8 after bit-fields in a new word and move everything below by 4. */
+    u32 flags : 8;
+#else
     u8 flags;
+#endif
     /* 0x10 */ u8 u0;
     /* 0x11 */ u8 v0;
     /* 0x12 */ u8 w0;
@@ -107,6 +113,9 @@ typedef struct TexEnt
     /* 0x18 */ u16 count;
     /* 0x1A */ u8 pad1A[0x28 - 0x1A];
 } TexEnt;
+#ifdef PLATFORM_PC
+typedef char TexEnt_size_check[sizeof(TexEnt) == 0x28 ? 1 : -1];
+#endif
 
 typedef struct TexDesc
 {
