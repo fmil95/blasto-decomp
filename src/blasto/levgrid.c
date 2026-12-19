@@ -2564,7 +2564,17 @@ Handle *func_800589CC(void *a, s32 b)
             t = *(Tree **)(o + 0x138);
             break;
     }
+#ifdef PLATFORM_PC
+    /* A body keeps the triangle under it either as a level-grid key (cell
+     * and offset, a positive number) or, for a moving object's triangle,
+     * as a pointer, negative on the PS1 (0x80xxxxxx). PC pointers are
+     * positive, so a pad's triangle was looked up as a key and gave some
+     * other triangle, often a hurting one. On PC func_80059A3C sets the
+     * top bit of its keys instead; pointers stay below 2 GB. */
+    if (n < 0)
+#else
     if (n > 0)
+#endif
     {
         n = func_80058A8C(t, x, y, n);
     }
@@ -3342,6 +3352,10 @@ Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check)
                             D_800CDE04 = (s32)g;
                             D_800CCF98 = g;
                             key = (cx << 16) + (cz << 24) + (s32)tri - *(s32 *)cell;
+#ifdef PLATFORM_PC
+                            /* see func_800589CC */
+                            key |= (s32)0x80000000;
+#endif
                         }
                     }
                     if (D_800CDD64 == 0)
