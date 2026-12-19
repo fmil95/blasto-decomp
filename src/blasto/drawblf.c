@@ -1601,7 +1601,7 @@ void func_8006ADDC(Grid *g)
                                 {
                                     func_8006A110(g, o->x, o->y);
                                 }
-                                else if ((u8)f->b[3] == 7 && (s32)o < 0)
+                                else if ((u8)f->b[3] == 7 && PS1_PTR(o))
                                 {
                                     s32 base;
 

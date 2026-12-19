@@ -53,6 +53,15 @@ static __inline void *pc_nullsafe(void *p)
 #define NULLSAFE(type, p) (p)
 #endif
 
+/* Whether a value that holds either a small id or a pointer is a pointer:
+ * PS1 RAM addresses (0x80xxxxxx) are negative as s32, PC addresses are not,
+ * but never fall in the first 64 KiB. */
+#ifdef PLATFORM_PC
+#define PS1_PTR(x) ((u32)(x) >= 0x10000)
+#else
+#define PS1_PTR(x) ((s32)(x) < 0)
+#endif
+
 #ifdef PLATFORM_PC
 #define OTLINK(p) psx_link(p)
 #else

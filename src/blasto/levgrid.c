@@ -272,7 +272,7 @@ void func_80053C3C(u8 *a, s32 *b, s32 *c)
     {
         if (c[3] == 0)
         {
-            ((void (*)())func_8009BD9C)();
+            ((void (*)())func_8009BD9C)(REG_ARG(a));
             D_800CCE0C--;
         }
         return;

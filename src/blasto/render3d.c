@@ -1033,6 +1033,7 @@ s32 func_8004FD0C(u8 *o, MATRIX *mat, s32 c)
     {
         return 0;
     }
+    d = NULLSAFE(u8 *, d);
     e = d + *(s32 *)(d + 0x9C);
     D_800CDE90 = d;
     D_800CDD90 = 1;

@@ -1613,7 +1613,7 @@ s32 func_8003B5DC(s32 id)
     {
         return 0;
     }
-    if (id < 0)
+    if (PS1_PTR(id))
     {
         for (n = D_800CDC6C; n != NULL; n = n->next)
         {
