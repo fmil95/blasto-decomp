@@ -6,6 +6,9 @@
 #include "asmpath.h"
 #include "effects.h"
 #include "scriptapi.h"
+#ifdef PLATFORM_PC
+extern s16 D_800CD430;
+#endif
 
 s32 func_80082A10(void)
 {
@@ -17,7 +20,11 @@ s32 func_80082A10(void)
             func_80062D60((s32)D_800CDC9C, D_800CD23C, D_800CD244, 0);
             break;
         case 2:
+#ifdef PLATFORM_PC
+            D_800CD430 = 1; /* the PS1 writes it as D_800CD428 + 8, past that array */
+#else
             *(s16 *)&D_800CD428[8] = 1;
+#endif
             func_80062D60((s32)D_800CDC9C, D_800CD24C, D_800CD244, 0);
             func_8009465C();
             break;

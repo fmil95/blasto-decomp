@@ -81,7 +81,10 @@ void func_80040810(void)
 
 s32 func_800408F4(u8 *a, u8 *b)
 {
-    s32 r = func_80080D58((s16) * (u16 *)(b + 0xE) >> 10, b[0x16], 0, 0);
+    s32 r;
+
+    b = NULLSAFE(u8 *, b); /* a grid cell, NULL off the grid */
+    r = func_80080D58((s16) * (u16 *)(b + 0xE) >> 10, b[0x16], 0, 0);
 
     if (r != 0)
     {
@@ -1189,6 +1192,9 @@ INCLUDE_ASM(BLASTO_ASM "/actor", func_80042288);
 
 s32 func_80042D9C(s16 *p)
 {
+    /* Callers pass the player's grid cell, which is NULL off the grid (the PS1
+     * reads low RAM there). */
+    p = NULLSAFE(s16 *, p);
     return func_80041C48(p[0], p[2]);
 }
 
@@ -3433,7 +3439,7 @@ s32 func_80046828(Pl *b)
                         }
                         if ((b->unk114 & 0x7800) == 0x800 && b->unk2B4 > 0 && D_800CCCE4 == 0)
                         {
-                            tri = (Tri *)func_800589CC(b, 2);
+                            tri = NULLSAFE(Tri *, func_800589CC(b, 2));
                             func_800589CC(b, 1);
                             if (tri->unk2 > 0xAF0 || D_801F4214 < 0xAF0)
                             {

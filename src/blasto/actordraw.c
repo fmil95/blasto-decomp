@@ -1253,6 +1253,13 @@ extern char X_800CD67C[];
 extern char X_800CD684[];
 extern char X_800CD68C[];
 
+#ifdef PLATFORM_PC
+/* D_800C4800 (the last entry of D_800C47AC) is read as a list of three names
+ * (func_800944B8), running on into D_800C4804, as the PS1 .data
+ * does. MSVC would place these apart; grouped sections .data$ad1..3 are merged
+ * in name order, so they stay one block. */
+#pragma data_seg(".data$ad1")
+#endif
 s32 D_800C47AC[22] = {(s32)X_800CD514,
                       (s32)X_800CD50C,
                       (s32)X_800CD504,
@@ -1275,7 +1282,16 @@ s32 D_800C47AC[22] = {(s32)X_800CD514,
                       (s32)X_800CD4D8,
                       (s32)X_800CD4D0,
                       (s32)X_800CD634};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$ad2")
+#endif
 s32 D_800C4804[7] = {(s32)X_800CD62C, (s32)X_800CD624, (s32)X_800CD68C, (s32)X_800CD684,
                      (s32)X_800CD67C, (s32)X_800CD674, (s32)X_800CD66C};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$ad3")
+#endif
 char *D_800C4820[9] = {X_800CD664, X_800CD65C, X_800358F0, X_800358D4, X_800358BC,
                        X_80035898, X_80035880, X_80035860, X_80035840};
+#ifdef PLATFORM_PC
+#pragma data_seg()
+#endif

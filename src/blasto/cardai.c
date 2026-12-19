@@ -1266,7 +1266,22 @@ s32 func_800A0788(void)
 }
 
 /* Initialised data (.data) of this file. */
+#ifdef PLATFORM_PC
+/* This .data runs on from one table into the next, as the PS1 link keeps it:
+ * - the level list (17-byte entries, D_800C4BA4 on) takes the id of its last
+ *   level and its terminator from D_800C4C80;
+ * - the text font object (X_800C4CE4, see sdata.c D_800CD988) is the last entry
+ *   of D_800C4C94 running on into D_800C4CE8 and D_800C4CF4.
+ * MSVC would place them apart (in reverse); grouped sections .data$fn1..6 are
+ * merged in name order, so they stay one block. D_800C4BB4 and D_800C4C94, of
+ * 64 bytes or more, are 8-aligned: so is their PS1 distance from here. */
+#pragma data_seg(".data$fn1")
+__declspec(align(8))
+#endif
 u8 D_800C4BA4[16] = {0x53, 0x50, 0x41, 0x43, 0x45, 0x20, 0x50, 0x4F, 0x52, 0x54, 0x20, 0x31, 0, 0, 0, 0};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$fn2")
+#endif
 u8 D_800C4BB4[204] = {
     0x00, 0x53, 0x50, 0x41, 0x43, 0x45, 0x20, 0x50, 0x4F, 0x52, 0x54, 0x20, 0x32, 0x00, 0x00, 0x00, 0x00, 0x01, 0x53,
     0x50, 0x41, 0x43, 0x45, 0x20, 0x50, 0x4F, 0x52, 0x54, 0x20, 0x33, 0x00, 0x00, 0x00, 0x00, 0x02, 0x55, 0x52, 0x41,
@@ -1279,26 +1294,25 @@ u8 D_800C4BB4[204] = {
     0x00, 0x17, 0x41, 0x4C, 0x49, 0x45, 0x4E, 0x20, 0x53, 0x45, 0x57, 0x45, 0x52, 0x53, 0x00, 0x00, 0x00, 0x00, 0x0E,
     0x41, 0x4C, 0x49, 0x45, 0x4E, 0x20, 0x52, 0x55, 0x49, 0x4E, 0x53, 0x20, 0x32, 0x00, 0x00, 0x00, 0x18, 0x42, 0x4F,
     0x53, 0x43, 0x27, 0x53, 0x20, 0x54, 0x48, 0x52, 0x4F, 0x4E, 0x45, 0x00, 0x00, 0x00};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$fn3")
+#endif
 u16 D_800C4C80[10] = {0x0015, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000};
 void func_8009EBE4();
 
 #ifdef PLATFORM_PC
-/* The text font object (X_800C4CE4, see sdata.c D_800CD988) is the last entry
- * of this table running on into D_800C4CE8 and D_800C4CF4, as the PS1 .data
- * does. MSVC would place the three apart (in reverse); grouped sections
- * .data$fn1..3 are merged in name order, so they stay one block. */
-#pragma data_seg(".data$fn1")
+#pragma data_seg(".data$fn4")
 #endif
 void (*D_800C4C94[21])() = {
     func_8009E2B8, func_8009E340, func_8009E82C, func_8009E9A0, func_8009F8B4, func_8009FB2C, func_8009FC3C,
     func_8009EAB4, func_8009F3B4, func_8009EBE4, func_800A07E0, func_8009FD00, func_8009FE68, func_8009E250,
     func_800A018C, func_800A019C, func_800A0688, func_800A0080, func_800A0194, func_8009F538, 0};
 #ifdef PLATFORM_PC
-#pragma data_seg(".data$fn2")
+#pragma data_seg(".data$fn5")
 #endif
 u8 D_800C4CE8[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xC, 0};
 #ifdef PLATFORM_PC
-#pragma data_seg(".data$fn3")
+#pragma data_seg(".data$fn6")
 #endif
 u16 D_800C4CF4[206] = {
     0x000C, 0x0006, 0x0001, 0x0021, 0x005F, 0x00FF, 0x00A0, 0x0040, 0x0006, 0x0C06, 0x000B, 0x0809, 0x0013, 0x0B0C,

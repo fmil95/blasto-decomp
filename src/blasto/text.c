@@ -1088,8 +1088,14 @@ u16 D_800C4E90[33] = {0x8140, 0x8149, 0x8168, 0x8194, 0x8190, 0x8193, 0x8195, 0x
 u8 D_800C4ED4[33] = {0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x22, 0x28, 0x29, 0x2A,
                      0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F,
                      0x40, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F, 0x60, 0x7B, 0x7C, 0x7D, 0x7E};
-/* {key, name} pairs; a key of 0 ends the table. */
+/* {key, name} pairs; a key of 0 ends the table. func_800A2760 stops at a name
+ * of 0, which for the last pair is the word after the table: on the PS1
+ * menu.c's D_800C4F6C[0] (0). On PC the table holds that word itself. */
+#ifdef PLATFORM_PC
+s32 D_800C4EF8[30] = {
+#else
 s32 D_800C4EF8[29] = {
+#endif
     0,  (s32)X_80036C18, 1,  (s32)X_80036BD8, 2,  (s32)X_80036BA8, 7,  (s32)X_80036B74, 8,  (s32)X_80036B48,
     9,  (s32)X_80036B10, 12, (s32)X_80036AE4, 14, (s32)X_80036AA8, 15, (s32)X_80036A74, 17, (s32)X_80036A18,
     23, (s32)X_800369D4, 24, (s32)X_8003699C, 6,  (s32)X_80036944, 21, (s32)X_800368FC, 0,
