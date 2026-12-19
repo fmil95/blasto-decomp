@@ -5,6 +5,9 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "main.h"
+#ifdef PLATFORM_PC
+void pc_player_log(void); /* blasto_pc.c */
+#endif
 
 typedef struct FadeTab
 {
@@ -733,6 +736,9 @@ s32 func_80038E14(s32 argc, char **argv)
                 func_800A5BB4();
                 D_800CCFCC = 0;
             }
+#ifdef PLATFORM_PC
+            pc_player_log(); /* blasto_pc.c: log_player=1 */
+#endif
             if (D_800CDC9C->unk328 == 0 && func_80061190(0, 0x100) != 0 && D_800CDC9C->unk488 != NULL)
             {
                 D_800CDC9C->unk6E = D_800CDC9C->unk488->id78 + 1;
