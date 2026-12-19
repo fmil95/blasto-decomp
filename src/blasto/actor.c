@@ -5,6 +5,9 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "actor.h"
+#ifdef PLATFORM_PC
+#include "psxpc.h"
+#endif
 
 s32 D_800CCDCC;
 
@@ -1867,6 +1870,16 @@ void func_80042EF0(Pl *b)
                     {
                         pitch += 0x38;
                     }
+#ifdef PLATFORM_PC
+                    {
+                        /* the mouse moves the reticle too */
+                        int mx, my;
+
+                        psx_mouse_aim(&mx, &my);
+                        yaw += mx;
+                        pitch += my;
+                    }
+#endif
                 }
                 else
                 {
