@@ -1606,12 +1606,25 @@ typedef struct T_D_800C51FC
 
 char *D_800C4F6C[7] = {0, X_80036CD0, X_80036CAC, X_80036C88, X_80036C68, X_80036C4C, 0};
 u32 D_800C4F88[3] = {(u32)X_800CD9F4, (u32)X_800CD9EC, 0x00000000};
+#ifdef PLATFORM_PC
+/* The pause page D_800C4F94 has no terminator of its own: it runs on into
+ * D_800C5004 (an optional RETURN TO HUB item, then zeros), as the PS1 .data
+ * does. MSVC would place the two apart; grouped sections .data$mn1..2 are
+ * merged in name order, so they stay one block. */
+#pragma data_seg(".data$mn1")
+#endif
 u32 D_800C4F94[28] = {(u32)X_80036D68, 0x00000002, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
                       (u32)X_80036D58, 0x0000000E, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
                       (u32)X_80036D4C, 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
                       (u32)X_80036D40, 0x00000004, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$mn2")
+#endif
 u32 D_800C5004[14] = {0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
                       0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000};
+#ifdef PLATFORM_PC
+#pragma data_seg()
+#endif
 u32 D_800C503C[7] = {(u32)X_80036D78, 0x00000003, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000};
 u32 D_800C5058[35] = {(u32)X_80036DB4, 0x00000000, 0x00000001, (u32)X_800CD404, 0x00000000, 0x00000000, 0x00000000,
                       (u32)X_80036DA8, 0x00000000, 0x00000001, (u32)X_8001002C, 0x00000000, 0x00000000, 0x00000000,

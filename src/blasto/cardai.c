@@ -1282,11 +1282,24 @@ u8 D_800C4BB4[204] = {
 u16 D_800C4C80[10] = {0x0015, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000};
 void func_8009EBE4();
 
+#ifdef PLATFORM_PC
+/* The text font object (X_800C4CE4, see sdata.c D_800CD988) is the last entry
+ * of this table running on into D_800C4CE8 and D_800C4CF4, as the PS1 .data
+ * does. MSVC would place the three apart (in reverse); grouped sections
+ * .data$fn1..3 are merged in name order, so they stay one block. */
+#pragma data_seg(".data$fn1")
+#endif
 void (*D_800C4C94[21])() = {
     func_8009E2B8, func_8009E340, func_8009E82C, func_8009E9A0, func_8009F8B4, func_8009FB2C, func_8009FC3C,
     func_8009EAB4, func_8009F3B4, func_8009EBE4, func_800A07E0, func_8009FD00, func_8009FE68, func_8009E250,
     func_800A018C, func_800A019C, func_800A0688, func_800A0080, func_800A0194, func_8009F538, 0};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$fn2")
+#endif
 u8 D_800C4CE8[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xC, 0};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$fn3")
+#endif
 u16 D_800C4CF4[206] = {
     0x000C, 0x0006, 0x0001, 0x0021, 0x005F, 0x00FF, 0x00A0, 0x0040, 0x0006, 0x0C06, 0x000B, 0x0809, 0x0013, 0x0B0C,
     0x001E, 0x0B0B, 0x235A, 0x0B07, 0x0034, 0x0C09, 0x003C, 0x0806, 0x0041, 0x0C06, 0x0046, 0x0C06, 0x004B, 0x0907,
@@ -1303,3 +1316,6 @@ u16 D_800C4CF4[206] = {
     0x1867, 0x0D0C, 0x1872, 0x0D0B, 0x2300, 0x0D0C, 0x230B, 0x0D0B, 0x2315, 0x0D0A, 0x231E, 0x0D0B, 0x2328, 0x0D0D,
     0x2334, 0x0D0B, 0x233E, 0x0D0C, 0x2349, 0x0D0C, 0x2F05, 0x0B05, 0x2F09, 0x0C05, 0x2F0D, 0x0B05, 0x2F11, 0x0808,
     0x0000, 0x0000, 0x0000, 0x0000, 0x824F, 0x0030, 0x8260, 0x0041, 0x8281, 0x0061};
+#ifdef PLATFORM_PC
+#pragma data_seg()
+#endif
