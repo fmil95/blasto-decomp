@@ -54,7 +54,12 @@ typedef struct ScriptFlagBits
     s32 rest : 30;
 } ScriptFlagBits;
 
+#ifdef PLATFORM_PC
+/* No global register variables on PC: an ordinary global instead. */
+extern Script *script;
+#else
 register Script *script asm("s7");
+#endif
 
 typedef struct ScriptArg
 {
@@ -64,7 +69,7 @@ typedef struct ScriptArg
     /* 0x0C */ u8 unkC[0x1C - 0xC];
 } ScriptArg; /* size 0x1C */
 
-#define SCRIPT_ARGS   ((ScriptArg *)0x1F800000)
+#define SCRIPT_ARGS   ((ScriptArg *)SCRATCHPAD_ADDR(0))
 #define SCRIPT_ARG(i) (SCRIPT_ARGS[i].value)
 #define ARGS          SCRIPT_ARGS
 #define ARG(i)        SCRIPT_ARG(i)
@@ -73,13 +78,13 @@ typedef struct ScriptArg
 #define SCRIPT_OUT(v)                                                                                                  \
     do                                                                                                                 \
     {                                                                                                                  \
-        if (*(s32 *)0x1F800000 == 2)                                                                                   \
+        if (*(s32 *)SCRATCHPAD_ADDR(0) == 2)                                                                                   \
         {                                                                                                              \
-            **(s16 **)0x1F800004 = (v);                                                                                \
+            **(s16 **)SCRATCHPAD_ADDR(0x4) = (v);                                                                                \
         }                                                                                                              \
         else                                                                                                           \
         {                                                                                                              \
-            **(s32 **)0x1F800004 = (v);                                                                                \
+            **(s32 **)SCRATCHPAD_ADDR(0x4) = (v);                                                                                \
         }                                                                                                              \
     } while (0)
 

@@ -166,7 +166,7 @@ s16 func_8009DBC8(u8 a0, u8 a1, s32 a2)
     ClearOTagR((u_long *)(D_800D4178 + (D_800CCCC4 << 13)), 0x800);
     D_800CDCC4 = D_800D4178 + (D_800CCCC4 << 13);
     D_800CDC18 = D_800CCCC4;
-    D_800CDD98 = (u8 *)0x80010100 + (s32)D_24700 / 2 * D_800CCCC4;
+    D_800CDD98 = (u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * D_800CCCC4;
     D_800CDDC8 = func_8009BD2C(0x1E00, 0, 1);
     D_800CDBA8 = 0x14;
     func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
@@ -455,7 +455,7 @@ void func_8009E6A4(u8 *src, u8 *dst, u8 *a2)
 {
     s16 i;
 
-    if ((func_800A2430() & 0xFF) != 0 && dst[0] != 0xFF)
+    if ((func_800A2430(REG_ARG(src) REG_ARG_NEXT(dst)) & 0xFF) != 0 && dst[0] != 0xFF)
     {
         return;
     }
@@ -493,7 +493,7 @@ void func_8009E82C(s32 a0, s8 *a1, s16 *a2)
     if (D_800CDBA8 < 0)
     {
         D_800CDBA8 = 0x14;
-        r = func_8009D408();
+        r = func_8009D408(REG_ARG(a0));
         if (r == 1 || r == -3)
         {
             D_800CDBB8 = 1;
@@ -529,7 +529,7 @@ void func_8009E9A0(s32 a0, u8 *a1)
     s32 i;
     s32 v;
 
-    if (func_800A0788() & 0xFF)
+    if (func_800A0788(REG_ARG(a0)) & 0xFF)
     {
         *a1 = 2;
         return;
@@ -577,7 +577,7 @@ void func_8009E9A0(s32 a0, u8 *a1)
 void func_8009EAB4(s32 a0, s8 *a1)
 {
     s8 r;
-    if (func_800A0788() & 0xFF)
+    if (func_800A0788(REG_ARG(a0)) & 0xFF)
     {
         *a1 = 2;
         return;
@@ -630,7 +630,7 @@ void func_8009EBE4(s32 port, s8 *mode, s16 *state)
 
     up = 0;
     down = 0;
-    if (func_800A0788() & 0xFF)
+    if (func_800A0788(REG_ARG(port)) & 0xFF)
     {
         *mode = 2;
         D_800CD95E = -1;
@@ -784,7 +784,7 @@ INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009EBE4);
 #endif
 void func_8009F3B4(s32 a0, s8 *a1, s16 *a2)
 {
-    if (func_800A0788() & 0xFF)
+    if (func_800A0788(REG_ARG(a0)) & 0xFF)
     {
         *a1 = 2;
         return;
@@ -826,7 +826,7 @@ void func_8009F538(s32 a0, s8 *a1, s16 *a2)
 {
     CardDirEntry *entry;
 
-    if (func_800A0788() & 0xFF)
+    if (func_800A0788(REG_ARG(a0)) & 0xFF)
     {
         *a1 = 2;
         return;
@@ -904,7 +904,7 @@ s16 func_8009F7A0(CardDirEntry *entry, s32 port, s16 *state)
 
 void func_8009F8B4(s32 a0, s8 *a1)
 {
-    if (func_800A0788() & 0xFF)
+    if (func_800A0788(REG_ARG(a0)) & 0xFF)
     {
         *a1 = 2;
         return;
@@ -975,7 +975,7 @@ void func_8009FC3C(s32 a0, s8 *a1)
 
 void func_8009FD00(s32 a0, s8 *a1)
 {
-    if (func_800A0788() & 0xFF)
+    if (func_800A0788(REG_ARG(a0)) & 0xFF)
     {
         *a1 = 2;
         return;
@@ -1003,7 +1003,7 @@ void func_8009FD00(s32 a0, s8 *a1)
 
 void func_8009FE68(s32 a0, s8 *a1, s32 a2)
 {
-    if (func_800A0788() & 0xFF)
+    if (func_800A0788(REG_ARG(a0)) & 0xFF)
     {
         *a1 = 2;
         return;
@@ -1088,7 +1088,7 @@ void func_800A019C(s32 port, s8 *mode_arg)
     if (D_800CDBA8 < 0)
     {
         D_800CDBA8 = 0x14;
-        r = func_8009D408();
+        r = func_8009D408(REG_ARG(port));
         if (r < 0)
         {
             *mode = 2;
@@ -1225,7 +1225,7 @@ u8 func_800A0614(u8 *buf, SaveHeader *hdr)
 
 void func_800A0688(s32 a0, s8 *a1)
 {
-    if (func_800A0788() & 0xFF)
+    if (func_800A0788(REG_ARG(a0)) & 0xFF)
     {
         *a1 = 2;
         return;
@@ -1245,14 +1245,18 @@ void func_800A0688(s32 a0, s8 *a1)
     }
 }
 
+#ifdef PLATFORM_PC
+s32 func_800A0788(s32 port)
+#else
 s32 func_800A0788(void)
+#endif
 {
     s32 r = 0;
 
     if (D_800CDBA8 < 0)
     {
         D_800CDBA8 = 0x14;
-        if ((s16)func_8009D408() < 0)
+        if ((s16)func_8009D408(REG_ARG(port)) < 0)
         {
             r = 1;
             D_8001002C = 0;

@@ -464,7 +464,7 @@ s32 func_80094F4C(void)
 #include <inline_c.h>
 
 #define RING_G(off)  (*(s32 *)((u8 *)D_800CDC9C + (off)))
-#define RING_SP(off) (*(s32 *)(0x1F800000 + (off)))
+#define RING_SP(off) (*(s32 *)(SCRATCHPAD_ADDR(0) + (off)))
 
 extern u8 *D_800CDD98;
 
@@ -709,7 +709,7 @@ s32 func_80095930(void)
 {
     Actor *a = (Actor *)D_800CDC64;
     Node *n;
-    void *r = func_8003DEC4(func_80063918(&a->unk54->unk1C, 0x1F80000C));
+    void *r = func_8003DEC4(func_80063918(&a->unk54->unk1C, SCRATCHPAD_ADDR(0xC)));
 
     script->result = (s32)r;
     if ((void *)a->unk54 == r)
@@ -992,13 +992,13 @@ s32 func_800961DC(void)
 
 s32 func_800962AC(void)
 {
-    u32 c0 = *(u32 *)0x1F800008;
-    u32 c1 = *(u32 *)0x1F800024;
-    s32 dist = *(s32 *)0x1F800040;
-    s32 range = *(s32 *)0x1F80005C;
-    s32 ch1 = *(u8 *)0x1F800079;
-    s32 ch2 = *(u8 *)0x1F80007A;
-    s32 ch0 = *(u8 *)0x1F800078;
+    u32 c0 = *(u32 *)SCRATCHPAD_ADDR(0x8);
+    u32 c1 = *(u32 *)SCRATCHPAD_ADDR(0x24);
+    s32 dist = *(s32 *)SCRATCHPAD_ADDR(0x40);
+    s32 range = *(s32 *)SCRATCHPAD_ADDR(0x5C);
+    s32 ch1 = *(u8 *)SCRATCHPAD_ADDR(0x79);
+    s32 ch2 = *(u8 *)SCRATCHPAD_ADDR(0x7A);
+    s32 ch0 = *(u8 *)SCRATCHPAD_ADDR(0x78);
     s32 f;
     s32 r;
     s32 g;

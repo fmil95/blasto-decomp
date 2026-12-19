@@ -254,7 +254,7 @@ void func_80062648(u8 *a0, ListNode *a1)
     {
         *(ListNode **)(a0 + 0xC) = a1->next;
     }
-    func_8003C8CC(D_800CCFDC);
+    func_8003C8CC(D_800CCFDC REG_ARG_NEXT(a1));
 }
 
 void func_800626B0(p, type, c, d) s32 *p;
@@ -1258,7 +1258,7 @@ s32 func_800642FC(void)
     {
         return -SCRIPT_ARG(0);
     }
-    p = func_80062F9C((void *)0x1F80000C);
+    p = func_80062F9C((void *)SCRATCHPAD_ADDR(0xC));
     if (p == NULL)
     {
         script->flags |= 1;
@@ -1309,7 +1309,7 @@ s32 func_800643E4(void)
 
 s32 func_8006445C(void)
 {
-    *(ScriptPair *)&script->unk38 = *(ScriptPair *)0x1F80000C;
+    *(ScriptPair *)&script->unk38 = *(ScriptPair *)SCRATCHPAD_ADDR(0xC);
     return 2;
 }
 
@@ -1328,7 +1328,7 @@ void func_80064484(Script *s)
 
     if (SCRIPT_ARGS[0].type == 5)
     {
-        p = func_80062F9C((void *)0x1F80000C);
+        p = func_80062F9C((void *)SCRATCHPAD_ADDR(0xC));
         if (p == NULL)
         {
             return;
@@ -1424,7 +1424,7 @@ void func_8006475C(void)
 
 s32 func_80064764(void)
 {
-    u8 *p = (u8 *)func_80062F0C(*(s32 *)(D_800CDC64 - 0x10), (void *)0x1F80000C);
+    u8 *p = (u8 *)func_80062F0C(*(s32 *)(D_800CDC64 - 0x10), (void *)SCRATCHPAD_ADDR(0xC));
 
     if (p != 0)
     {
@@ -1452,7 +1452,7 @@ void func_800647C0(Script *s, s32 unused)
 
     if (SCRIPT_ARGS[0].type == 5)
     {
-        r = (ScriptInst *)func_80062D60((s32)(D_800CDC64 - 0x10), 0x1F80000C, 0, (s32)s);
+        r = (ScriptInst *)func_80062D60((s32)(D_800CDC64 - 0x10), SCRATCHPAD_ADDR(0xC), 0, (s32)s);
     }
     else
     {
@@ -1501,7 +1501,7 @@ s32 func_8006495C(void)
 
 s32 func_8006498C(void)
 {
-    Obj *p = func_80062F0C(*(s32 *)(D_800CDC64 - 0x10), (void *)0x1F80000C);
+    Obj *p = func_80062F0C(*(s32 *)(D_800CDC64 - 0x10), (void *)SCRATCHPAD_ADDR(0xC));
 
     script->result = (s32)p;
     if (p != 0)
@@ -1720,7 +1720,7 @@ u8 *func_80064EBC(void *a, void *b, s32 c)
 
 s32 func_80064FB8(void)
 {
-    func_80064EBC((void *)0x1F80000C, (void *)0x1F800028, SCRIPT_ARG(2));
+    func_80064EBC((void *)SCRATCHPAD_ADDR(0xC), (void *)SCRATCHPAD_ADDR(0x28), SCRIPT_ARG(2));
     return 2;
 }
 
@@ -1872,7 +1872,7 @@ void func_8006537C(Game6C *a)
     {
         a = D_800CDC6C;
     }
-    func_800626B0((void *)0x1F80000C, a->unk78, SCRIPT_ARG(1), SCRIPT_ARG(2));
+    func_800626B0((void *)SCRATCHPAD_ADDR(0xC), a->unk78, SCRIPT_ARG(1), SCRIPT_ARG(2));
 }
 
 void func_800653E8(Game6C *a)
@@ -1883,7 +1883,7 @@ void func_800653E8(Game6C *a)
     {
         a = D_800CDC6C;
     }
-    r = func_8006276C((void *)0x1F80000C, a->unk78, SCRIPT_ARG(1));
+    r = func_8006276C((void *)SCRATCHPAD_ADDR(0xC), a->unk78, SCRIPT_ARG(1));
     script->result = (s32)r;
     if (r != 0)
     {
@@ -1900,7 +1900,7 @@ void func_80065458(Game6C *a)
     {
         a = D_800CDC6C;
     }
-    r = func_8006276C((void *)0x1F80000C, a->unk78, SCRIPT_ARG(1));
+    r = func_8006276C((void *)SCRATCHPAD_ADDR(0xC), a->unk78, SCRIPT_ARG(1));
     script->result = (s32)r;
     if (r != 0)
     {
@@ -1921,7 +1921,7 @@ void func_800654E0(Game6C *a)
     {
         a = D_800CDC6C;
     }
-    r = func_8006276C((void *)0x1F80000C, a->unk78, SCRIPT_ARG(1));
+    r = func_8006276C((void *)SCRATCHPAD_ADDR(0xC), a->unk78, SCRIPT_ARG(1));
     script->result = (s32)r;
     func_80062758(r);
 }
@@ -2137,7 +2137,7 @@ s32 func_800659D8(void)
 
 s32 func_80065A1C(void)
 {
-    Obj *p = func_80062F0C(*(s32 *)(D_800CDC64 - 0x10), (void *)0x1F80000C);
+    Obj *p = func_80062F0C(*(s32 *)(D_800CDC64 - 0x10), (void *)SCRATCHPAD_ADDR(0xC));
 
     if (p != 0)
     {
@@ -2148,7 +2148,7 @@ s32 func_80065A1C(void)
 
 s32 func_80065A68(void)
 {
-    Obj *p = func_80062F0C(*(s32 *)(D_800CDC64 - 0x10), (void *)0x1F80000C);
+    Obj *p = func_80062F0C(*(s32 *)(D_800CDC64 - 0x10), (void *)SCRATCHPAD_ADDR(0xC));
 
     if (p != 0)
     {
@@ -2332,7 +2332,7 @@ s32 func_80065EF8(void)
     for (p = D_800CDC9C->unk48; p != 0; p = *(u8 **)(p + 0x1C))
     {
         a = *(s32 *)(p + 0x64);
-        if (a != 0 && *(s16 *)(p + 0x470) == 0 && strcmp((char *)(a + 0x1C), (char *)0x1F80000C) == 0)
+        if (a != 0 && *(s16 *)(p + 0x470) == 0 && strcmp((char *)(a + 0x1C), (char *)SCRATCHPAD_ADDR(0xC)) == 0)
         {
             script->result = (s32)p;
             return 2;
@@ -2434,7 +2434,7 @@ s32 func_80066228(void)
             if (D_800CDEFC >= 2)
             {
                 func_8006371C((u8 *)p, 2, 0);
-                r = (u8 *)func_80062D60((s32)p, 0x1F800028, (s32)D_800CD008, 0);
+                r = (u8 *)func_80062D60((s32)p, SCRATCHPAD_ADDR(0x28), (s32)D_800CD008, 0);
                 if (r != NULL)
                 {
                     func_80062E50(r, 1, SCRIPT_ARG(0));
@@ -2509,7 +2509,7 @@ s32 func_80066474(void)
 
 s32 func_800664A0(void)
 {
-    s32 a = (s32)func_80062294((void *)0x1F80000C);
+    s32 a = (s32)func_80062294((void *)SCRATCHPAD_ADDR(0xC));
 
     if (a != 0)
     {
@@ -2639,7 +2639,7 @@ s32 func_80066840(void)
 
 s32 func_80066868(void)
 {
-    script->result = func_8006665C((void *)0x1F80000C, SCRIPT_ARG(1), D_800CDC64 - 0x10, (void *)0x1F800044);
+    script->result = func_8006665C((void *)SCRATCHPAD_ADDR(0xC), SCRIPT_ARG(1), D_800CDC64 - 0x10, (void *)SCRATCHPAD_ADDR(0x44));
     return 2;
 }
 
@@ -2698,13 +2698,13 @@ s32 func_80066A44(void)
     {
         OBJ_COUNT38(a)--;
     }
-    if (strcmp((char *)0x1F80000C, D_800CD028) == 0)
+    if (strcmp((char *)SCRATCHPAD_ADDR(0xC), D_800CD028) == 0)
     {
         *(u8 **)(D_800CDC64 + 0x94) = 0;
     }
     else
     {
-        b = func_8003DEC4((s32)0x1F80000C);
+        b = func_8003DEC4((s32)SCRATCHPAD_ADDR(0xC));
         *(u8 **)(D_800CDC64 + 0x94) = b;
         if (b != 0)
         {
@@ -2727,11 +2727,11 @@ s32 func_80066AF0(void)
     u32 v;
 
     name = (char *)script->data->unk8 + 0x14;
-    if (*(u8 *)0x1F80000C != 0)
+    if (*(u8 *)SCRATCHPAD_ADDR(0xC) != 0)
     {
-        name = (char *)0x1F80000C;
+        name = (char *)SCRATCHPAD_ADDR(0xC);
     }
-    r = func_80062114(name, (char *)0x1F800028);
+    r = func_80062114(name, (char *)SCRATCHPAD_ADDR(0x28));
     if (r == NULL)
     {
         func_800639B0();
@@ -2753,11 +2753,11 @@ s32 func_80066B9C(void)
     u8 *r;
 
     name = (char *)script->data->unk8 + 0x14;
-    if (*(u8 *)0x1F80000C != 0)
+    if (*(u8 *)SCRATCHPAD_ADDR(0xC) != 0)
     {
-        name = (char *)0x1F80000C;
+        name = (char *)SCRATCHPAD_ADDR(0xC);
     }
-    r = func_80061FF8(name, (char *)0x1F800028);
+    r = func_80061FF8(name, (char *)SCRATCHPAD_ADDR(0x28));
     if (r != 0)
     {
         func_80061F18(r);
@@ -2767,7 +2767,7 @@ s32 func_80066B9C(void)
 
 s32 func_80066BF8(void)
 {
-    script->result = (s32)func_80062F9C((void *)0x1F80000C);
+    script->result = (s32)func_80062F9C((void *)SCRATCHPAD_ADDR(0xC));
     return 2;
 }
 
@@ -2954,7 +2954,7 @@ void func_800670F0(s32 a, LoadReq *b, LoadDone *c)
     D_800CD030 = 0;
     if (v < 0)
     {
-        func_8003C8CC(D_800CCE08);
+        func_8003C8CC(D_800CCE08 REG_ARG_NEXT(b));
         func_8009BD9C((void *)a);
         return;
     }

@@ -747,7 +747,7 @@ s32 func_80077DA0(s32 a, s32 b)
 
 s32 func_80077E70(void)
 {
-    script->result = func_80077DA0(*(s32 *)0x1F800008, *(s32 *)0x1F800024);
+    script->result = func_80077DA0(*(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24));
     return 2;
 }
 
@@ -1186,7 +1186,7 @@ s32 func_80078E5C(void)
 
 s32 func_80078E84(void)
 {
-    script->result = func_80097C1C(*(s32 *)0x1F800008);
+    script->result = func_80097C1C(*(s32 *)SCRATCHPAD_ADDR(0x8));
     return 2;
 }
 
@@ -1210,7 +1210,7 @@ s32 func_80078F08(void)
 
 s32 func_80078F2C(void)
 {
-    script->result = func_80097D68(*(s32 *)0x1F800008);
+    script->result = func_80097D68(*(s32 *)SCRATCHPAD_ADDR(0x8));
     return 2;
 }
 
@@ -1519,19 +1519,19 @@ s32 func_80079770(void)
 
 s32 func_80079810(void)
 {
-    func_80076698((void *)0x1F80000C);
+    func_80076698((void *)SCRATCHPAD_ADDR(0xC));
     return 2;
 }
 
 s32 func_80079834(void)
 {
-    func_80076C68((void *)0x1F80000C);
+    func_80076C68((void *)SCRATCHPAD_ADDR(0xC));
     return 2;
 }
 
 s32 func_80079858(void)
 {
-    func_80076C94((void *)0x1F80000C);
+    func_80076C94((void *)SCRATCHPAD_ADDR(0xC));
     return 2;
 }
 
@@ -1788,7 +1788,15 @@ BlastoSongEntry D_800C15AC[22] = {
     {"NULL", {0}, 0, "NULL", "", {0, 0, 0, 0}},
 };
 s16 D_800C1C8C[10] = {28, 2, 3, 4, 5, 6, 7, 8, 20, 23};
+#ifdef PLATFORM_PC
+/* On the PS1 D_800C1CA0, D_800C1CC4, D_800C1CD8 and D_800C3690 are one run
+ * of memory that the code also reads through other names: the 80 AnimSets
+ * at D_800C1CB0 cover 0x800C1CB0-0x800C3BF0. PC keeps it one object; the
+ * other names are placed inside it at link time (tools/coff_alias.py). */
+s16 D_800C1CA0[0x1F50 / 2] = {3, 4, 5, 6, 7, 8, 9, 10};
+#else
 s16 D_800C1CA0[18] = {3, 4, 5, 6, 7, 8, 9, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 u8 D_800C1CC4[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 u8 D_800C1CD8[0x19B8] = {0};
 u8 D_800C3690[0x560] = {0};
+#endif

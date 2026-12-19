@@ -35,10 +35,13 @@ void func_8009B3A8(Block *b, u32 size)
     b->prev = 0;
     b->size = size;
     D_800CD8D8 = 0;
+#ifndef PLATFORM_PC
+    /* The PS1 data running into the stack at the top of RAM. */
     if ((u32)D_801FCA98 > 0x801FCFFF)
     {
         func_8009BEA4((char *)D_800361BC);
     }
+#endif
 }
 
 void func_8009B400(void)

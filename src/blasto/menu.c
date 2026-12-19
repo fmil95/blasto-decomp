@@ -405,9 +405,9 @@ void func_800A3618(void)
             D_801F3948[1] = D_800CDDF8;
             D_801F3948[2] = D_800CDDF4;
             D_801F3948[3] = D_800CDDFC;
-            func_8009BC28((void *)0x80010068, D_801F4060[0], 0x10);
-            func_8009BC28((void *)0x80010078, D_801F4060[1], 0x10);
-            func_8009BC28((void *)0x80010088, D_801F3948, 0x10);
+            func_8009BC28((void *)LOWRAM(0x80010068), D_801F4060[0], 0x10);
+            func_8009BC28((void *)LOWRAM(0x80010078), D_801F4060[1], 0x10);
+            func_8009BC28((void *)LOWRAM(0x80010088), D_801F3948, 0x10);
             D_80010098 = D_800CDDF0;
             D_8001009C = D_800CDDF8;
             D_800100A0 = D_800CDDF4;
@@ -498,8 +498,9 @@ extern s32 D_800CDD00;
 extern s32 D_800CDD4C;
 extern s32 D_800CDD50;
 extern s32 D_800CDD54;
-extern s32 D_800C5004;
-extern u8 D_800C503C[];
+/* Declared with the types they are defined with at the end of this file. */
+extern u32 D_800C5004[];
+extern u32 D_800C503C[];
 extern char D_80036D40[];
 extern char D_80036D58[];
 extern char D_80036D68[];
@@ -509,11 +510,11 @@ extern char D_80036E64[];
 extern char D_80036E7C[];
 extern char D_80036E90[];
 extern char D_80036EA8[];
-extern MenuItem D_800C4F94[];
-extern MenuItem D_800C50E4[];
-extern MenuItem D_800C51A8[];
-extern MenuItem D_800C51FC[];
-extern MenuItem D_800C5058[];
+extern u32 D_800C4F94[];
+extern u32 D_800C50E4[];
+extern u32 D_800C51A8[];
+extern struct T_D_800C51FC D_800C51FC;
+extern u32 D_800C5058[];
 extern char D_800CDA10[];
 extern char D_800CDA18[];
 extern char D_800CDA1C[];
@@ -536,8 +537,8 @@ void func_800A3CA8(void)
         {NULL, 0, 0, NULL, 0, 0, NULL},
     };
     MenuPage pages[6] = {
-        {D_800C4F94, D_800CDA10}, {D_800C50E4, D_80036D68}, {lives, D_800CDA18},
-        {D_800C51A8, D_800CDA1C}, {D_800C51FC, D_80036E44}, {D_800C5058, D_80036D58},
+        {(MenuItem *)D_800C4F94, D_800CDA10}, {(MenuItem *)D_800C50E4, D_80036D68}, {lives, D_800CDA18},
+        {(MenuItem *)D_800C51A8, D_800CDA1C}, {(MenuItem *)&D_800C51FC, D_80036E44}, {(MenuItem *)D_800C5058, D_80036D58},
     };
     MenuNode *n;
     MenuNode *m;
@@ -627,11 +628,11 @@ show:
         }
         if (D_800100B6 != 0 && m == NULL && !(*(s32 *)((u8 *)D_800CDC9C->unk54 + 0xC8) & 0x2000))
         {
-            func_8009BC28(&D_800C5004, D_800C503C, 0x1C);
+            func_8009BC28(D_800C5004, D_800C503C, 0x1C);
         }
         else
         {
-            D_800C5004 = 0;
+            D_800C5004[0] = 0;
         }
     }
     items = pages[D_800CDF1C].items;
@@ -999,7 +1000,7 @@ s32 func_800A515C(void)
     i = 3;
     if (i < D_800CDEFC)
     {
-        src = (char *)0x1F800060;
+        src = (char *)SCRATCHPAD_ADDR(0x60);
         do
         {
             strcpy(dst, src);
@@ -1064,11 +1065,11 @@ s32 func_800A53D0(void)
     s32 v;
 
     func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
-    v = *(s32 *)0x1F800040;
+    v = *(s32 *)SCRATCHPAD_ADDR(0x40);
     func_800A14BC(v * 255 / 100, v * 160 / 100, v * 64 / 100);
-    sprintf(buf, D_80036E50, *(s32 *)0x1F800008);
+    sprintf(buf, D_80036E50, *(s32 *)SCRATCHPAD_ADDR(0x8));
     func_800A23B0(0x100, 0x50, (s32)buf, 0);
-    sprintf(buf, D_80036E64, *(s32 *)0x1F800024);
+    sprintf(buf, D_80036E64, *(s32 *)SCRATCHPAD_ADDR(0x24));
     func_800A23B0(0x100, 0x60, (s32)buf, 0);
     return 2;
 }
@@ -1362,7 +1363,7 @@ void func_800A5BB4(void)
     h->unkC60 = D_800CDC9C->unk4E2;
     h->unkC64 = D_800CDC9C->unk168;
     h->unkC68 = D_800CD404;
-    func_8009BC28(h->unkC6C, (void *)0x80010000, 0xC0);
+    func_8009BC28(h->unkC6C, (void *)LOWRAM(0x80010000), 0xC0);
     func_8009E2A0(func_8009DB70(src->unk78), h, size);
     func_8009DBC8(1, 1, 0);
     func_8009BD9C(h);
@@ -1370,7 +1371,7 @@ void func_800A5BB4(void)
 
 void *func_800A6110(void)
 {
-    s32 *hdr = (s32 *)0x80010100;
+    s32 *hdr = (s32 *)LOWRAM(0x80010100);
 
     if (D_80010060 == 0)
     {
@@ -1483,7 +1484,7 @@ void func_800A617C(void)
     D_800CD404 = h->unkC68;
     D_800CDC9C->unk4E2 = h->unkC60;
     D_800CDC9C->unk168 = h->unkC64;
-    func_8009BC28((void *)0x80010000, h->unkC6C, 0xC0);
+    func_8009BC28((void *)LOWRAM(0x80010000), h->unkC6C, 0xC0);
     func_800A65EC();
     func_800729E0(0, D_8001001C);
     func_800729E0(1, D_80010018);
@@ -1528,7 +1529,7 @@ void func_800A65EC(void)
 
     a = D_800CDA4C;
     b = D_800CDA54;
-    func_8009BC28(map, (void *)0x80010030, 8);
+    func_8009BC28(map, (void *)LOWRAM(0x80010030), 8);
     v = map[0];
     map[0] = map[3];
     map[3] = v;
@@ -1597,7 +1598,7 @@ extern char X_800CDD4C[];
 extern char X_800CDD50[];
 extern char X_800CDD54[];
 
-typedef struct
+typedef struct T_D_800C51FC
 {
     u32 m0[7];
     u8 m1[8];

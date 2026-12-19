@@ -266,7 +266,9 @@ extern Pool *D_800CCC80, *D_800CD2E4;
 extern u8 *D_800CDCC4;
 extern POLY_FT4 D_800CDF68[2];
 extern s32 D_800CCCC4;
-extern u8 D_24700[];
+#ifndef PLATFORM_PC
+extern u8 D_24700[]; /* a macro on PC (blasto.h) */
+#endif
 extern void func_800404DC(u_long *ot);
 extern void func_800528C8(void);
 extern const char D_80034988[], D_80034994[];

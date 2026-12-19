@@ -371,7 +371,7 @@ extern s32 D_800CDC18;
 #define SHOT(z) ((u32 *)D_800CDCC4 + (z))
 #define SHADDPRIM(ot, p)                                                                                               \
     (*(u32 *)(p) = (*(u32 *)(p) & 0xFF000000) | (*(ot) & 0xFFFFFF),                                                    \
-     *(ot) = (*(ot) & 0xFF000000) | ((u32)(p) & 0xFFFFFF))
+     *(ot) = (*(ot) & 0xFF000000) | OTLINK(p))
 
 void func_8004E4F4(u8 *arg, MATRIX *cam)
 {
@@ -710,13 +710,13 @@ typedef struct SkAct
     /* 0x476 */ s16 unk476;
 } SkAct;
 
-#define SCR_ANG (*(SVECTOR *)0x1F800000)
-#define SCR_FB  (*(s8 **)0x1F800008)
-#define SCR_SXY (*(s32 **)0x1F80000C)
-#define SCR_DP  (*(s32 **)0x1F800010)
-#define SCR_SZ  (*(s32 **)0x1F800014)
-#define SCR_FOG (*(s32 *)0x1F800018)
-#define SCR_FA  (*(s8 **)0x1F80001C)
+#define SCR_ANG (*(SVECTOR *)SCRATCHPAD_ADDR(0))
+#define SCR_FB  (*(s8 **)SCRATCHPAD_ADDR(0x8))
+#define SCR_SXY (*(s32 **)SCRATCHPAD_ADDR(0xC))
+#define SCR_DP  (*(s32 **)SCRATCHPAD_ADDR(0x10))
+#define SCR_SZ  (*(s32 **)SCRATCHPAD_ADDR(0x14))
+#define SCR_FOG (*(s32 *)SCRATCHPAD_ADDR(0x18))
+#define SCR_FA  (*(s8 **)SCRATCHPAD_ADDR(0x1C))
 
 #define ROTX(p)    (((p)[0] << 4) | (((p)[3] & 7) << 1))
 #define ROTY(p)    (((p)[1] << 4) | (((u8)(p)[3] >> 2) & 0xE))
@@ -919,7 +919,11 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
                     SCR_SZ += 3;
                     SCR_SXY += 3;
                     gte_stsxy3(SCR_SXY, SCR_SXY + 1, SCR_SXY + 2);
-                    gte_stdp(*(s32 **)0x1F800018);
+#ifndef PLATFORM_PC
+                    /* Through SCR_FOG, which is 0 in this branch: the PS1
+                     * stores the depth cue at address 0. PC drops it. */
+                    gte_stdp(*(s32 **)SCRATCHPAD_ADDR(0x18));
+#endif
                     gte_stsz3(SCR_SZ, SCR_SZ + 1, SCR_SZ + 2);
                 }
                 if (SCR_FOG != 0)
@@ -1211,10 +1215,10 @@ void func_8004FE88(u8 *arg, MATRIX *m)
         return;
     }
     D_800CDD90 = 1;
-    *(u8 **)0x1F800010 = D_80034440;
+    *(u8 **)SCRATCHPAD_ADDR(0x10) = D_80034440;
     D_800CDCE8 = (u8 *)o;
-    *(s32 *)0x1F80000C = 0x1F800040;
-    *(u8 **)0x1F800014 = D_80034080;
+    *(s32 *)SCRATCHPAD_ADDR(0xC) = SCRATCHPAD_ADDR(0x40);
+    *(u8 **)SCRATCHPAD_ADDR(0x14) = D_80034080;
     D_800CDE90 = (u8 *)o->unk64->unk54;
     data = (u8 *)model + ((R3Model *)D_800CDE90)->unk9C;
     PushMatrix();
@@ -1374,7 +1378,13 @@ SVECTOR *D_800CDF00;
 SVECTOR *D_800CDDC0;
 extern SVECTOR D_800CCDE4;
 extern PolyTypes D_80034D28;
+#ifdef PLATFORM_PC
+/* See the definition at the end of the file. */
+extern s32 D_800BFCD4[];
+#define D_800BFCD8 (D_800BFCD4 + 1)
+#else
 extern s32 D_800BFCD8[];
+#endif
 extern s32 D_800BFDB4[];
 extern u8 D_800BFD25;
 extern u8 D_80034080[];
@@ -1414,11 +1424,11 @@ void func_8005045C(u8 *arg, s32 unused)
     gte_SetTransMatrix(&m);
     D_800CCDD8 = 1;
     D_800CDDC0 = D_800CDF00 = func_8009BD2C(0x800, 0, 1);
-    *(u8 **)0x1F800010 = D_80034440;
+    *(u8 **)SCRATCHPAD_ADDR(0x10) = D_80034440;
     D_800CDD90 = 1;
     D_800CDCE8 = (u8 *)o;
-    *(s32 *)0x1F80000C = 0x1F800040;
-    *(u8 **)0x1F800014 = D_80034080;
+    *(s32 *)SCRATCHPAD_ADDR(0xC) = SCRATCHPAD_ADDR(0x40);
+    *(u8 **)SCRATCHPAD_ADDR(0x14) = D_80034080;
     PushMatrix();
     func_8004EEDC(&m, data, data, (u8 *)o, 0, 0);
     PopMatrix();
@@ -1550,7 +1560,13 @@ s32 func_80050B50(void)
 }
 
 /* Initialised data (.data) of this file. */
+#ifdef PLATFORM_PC
+/* The primitive sizes by type, D_800BFCD4, are main.c's last word of
+ * D_800BFCC0 followed by D_800BFCD8: on PC one array holds both. */
+s32 D_800BFCD4[20] = {36, 44, 48, 56, 44, 56, 64, 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 56, 0, 0};
+#else
 s32 D_800BFCD8[19] = {44, 48, 56, 44, 56, 64, 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 56, 0, 0};
+#endif
 u8 D_800BFD24[20] = {0x20, 0x30, 0x24, 0x34, 0x28, 0x38, 0x2C, 0x3C, 0, 0, 0, 0, 0, 0, 0, 0, 0x34, 0x34, 0, 0};
 s32 D_800BFD38[20] = {32, 32, 32, 32, 40, 40, 48, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0};
 u8 D_800BFD88[28] = {0, 0, 1,    0,    2,    0, 1,    0,    3,    0, 1, 0,    2, 0,

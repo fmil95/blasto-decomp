@@ -364,7 +364,12 @@ typedef struct Ctx
     /* 0x488 */ s32 unk488;
 } Ctx;
 
+#ifdef PLATFORM_PC
+/* No global register variables on PC: an ordinary global instead. */
+extern Script *script;
+#else
 register Script *script asm("s7");
+#endif
 
 /* Script call arguments in the scratchpad (same layout as scriptapi.h). */
 typedef struct ScriptArg
@@ -375,7 +380,7 @@ typedef struct ScriptArg
     /* 0x0C */ u8 unkC[0x1C - 0xC];
 } ScriptArg; /* size 0x1C */
 
-#define ARG(i) (((ScriptArg *)0x1F800000)[i].value)
+#define ARG(i) (((ScriptArg *)SCRATCHPAD_ADDR(0))[i].value)
 
 extern s32 D_800CDC4C;
 
@@ -576,7 +581,11 @@ extern u8 *D_800CCE34;
 void func_800529D8(void *fn, s32 a, s32 b);
 void func_80053AA0();
 void func_80053C3C();
+#ifdef PLATFORM_PC
+void func_800A5778(void *o);
+#else
 void func_800A5778(void);
+#endif
 u8 *func_8006CA64(s32 x, s32 y, Tree *t);
 void func_80056738();
 

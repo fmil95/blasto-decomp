@@ -224,9 +224,14 @@ typedef struct Ctx
     /* 0x328 */ s32 unk328;
 } Ctx;
 
+#ifdef PLATFORM_PC
+/* No global register variables on PC: an ordinary global instead. */
+extern Script *script;
+#else
 register Script *script asm("s7");
+#endif
 
-#define ARG(i) (((s32 *)0x1F800000)[(i) * 7 + 2])
+#define ARG(i) (((s32 *)SCRATCHPAD_ADDR(0))[(i) * 7 + 2])
 
 extern Level *D_800CDC64;
 

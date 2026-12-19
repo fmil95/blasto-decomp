@@ -8,6 +8,11 @@
 
 #define SPAD_STACK_TOP 0x1F8003FC
 
+#ifdef PLATFORM_PC
+/* The PC stack is not size-limited: stay on it. */
+#define SetSpadStack(addr)
+#define ResetSpadStack()
+#else
 #define SetSpadStack(addr)                                                                                             \
     {                                                                                                                  \
         __asm__ volatile("move $8, %0" : : "r"(addr) : "$8", "memory");                                                \
@@ -21,5 +26,7 @@
         __asm__ volatile("addiu $sp, $sp, 4" : : : "$sp", "memory");                                                   \
         __asm__ volatile("lw $sp, 0($sp)" : : : "$sp", "memory");                                                      \
     }
+
+#endif /* PLATFORM_PC */
 
 #endif

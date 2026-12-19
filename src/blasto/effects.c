@@ -8,6 +8,12 @@
 #include "spadstack.h"
 #include <inline_c.h>
 
+#ifdef PLATFORM_PC
+/* Called before its declaration below: C89 declares it implicitly as
+ * returning int there, which MSVC refuses to redeclare as void. */
+extern void func_8006371C(s32 a, s32 b, s32 c);
+#endif
+
 s32 D_800CD2E0;
 u8 *D_800CD2FC;
 s32 D_800CD300;
@@ -246,7 +252,7 @@ void func_800833A8(u8 *o)
 
     v = D_8003572C;
     *(s16 *)(o + 0x48A) = 0;
-    if (*(u16 *)(func_80083364(o) + 0xE) & 0x200)
+    if (*(u16 *)(NULLSAFE(u8 *, func_80083364(o)) + 0xE) & 0x200)
     {
         id = *(func_80083364(o) + 0x16);
         px = func_8006276C(D_800CD268, D_800CCFA4, id);
@@ -257,7 +263,7 @@ void func_800833A8(u8 *o)
             v.a = *(s32 *)(px + 0xC);
             v.b = *(s32 *)(py + 0xC);
             v.c = *(s32 *)(pz + 0xC);
-            if ((*(u16 *)(func_800589CC(o, 1) + 0xE) & 0xF) == 0xB)
+            if ((*(u16 *)(NULLSAFE(u8 *, func_800589CC(o, 1)) + 0xE) & 0xF) == 0xB)
             {
                 if (!(*(s32 *)(D_800CDC9C + 0x60) & 3))
                 {
@@ -696,7 +702,7 @@ u8 *func_80084658(u8 *a, u8 *b, u8 *c, s32 d)
 #ifdef NON_MATCHING
 #define FX_PLAYER (*(u8 **)(D_800CDC9C + 0x58))
 #define FX_WET()  (*(s32 *)(FX_PLAYER + 0x27C) > *(s32 *)(FX_PLAYER + 0x1F8))
-#define FX_FLAGS  (*(s32 *)0x1F800000)
+#define FX_FLAGS  (*(s32 *)SCRATCHPAD_ADDR(0))
 #define FX_ABS(x) ((x) >= 0 ? (x) : -(x))
 
 extern s8 D_801F8AD8[];
@@ -903,7 +909,7 @@ void func_80084794(MATRIX *rot)
                         }
                         ot = (u32 *)(D_800CDCC4 + ((z * 2) & 0x1FFC));
                         *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (*ot & 0xFFFFFF);
-                        *ot = (*ot & 0xFF000000) | ((u32)prim & 0xFFFFFF);
+                        *ot = (*ot & 0xFF000000) | OTLINK(prim);
                     }
                 }
             }
@@ -1267,7 +1273,7 @@ void func_80085AE4(u8 *o)
             }
             else
             {
-                func_8009BC28(0x1F80002C, D_800CDEA4, 4);
+                func_8009BC28(SCRATCHPAD_ADDR(0x2C), D_800CDEA4, 4);
                 if (*(s32 *)(a + 0x20) != 0)
                 {
                     func_8007DAE8(&lc, 0, 0, *(s32 *)(o + 0x284));
@@ -1349,10 +1355,10 @@ next:
  * layout. */
 extern CVECTOR D_800CD2E8;
 
-#define SCR_MODE   (*(s32 *)0x1F800008)
-#define SCR_SPD    (*(s32 *)0x1F800024)
-#define SCR_FLOOR  (*(s32 *)0x1F800040)
-#define SCR_FWD    (*(s32 *)0x1F80005C)
+#define SCR_MODE   (*(s32 *)SCRATCHPAD_ADDR(0x8))
+#define SCR_SPD    (*(s32 *)SCRATCHPAD_ADDR(0x24))
+#define SCR_FLOOR  (*(s32 *)SCRATCHPAD_ADDR(0x40))
+#define SCR_FWD    (*(s32 *)SCRATCHPAD_ADDR(0x5C))
 #define FX_RAND(s) ((s) = (s) + ((s) >> 3) + 6 + 0xF0F0F0F0)
 
 s32 func_80085E34(void)
@@ -3272,7 +3278,7 @@ s32 func_80089ACC(void)
     top = *(s32 *)(o + 0x3FC) - FXG(0x18) - 0x320;
     dx = (sn * 0x23) >> 12;
     dz = (cs * 0x23) >> 12;
-    if (*(s32 *)0x1F800008 == 0)
+    if (*(s32 *)SCRATCHPAD_ADDR(0x8) == 0)
     {
         n = *(s32 *)(o + 0x3A8) - *(s32 *)(o + 0x3A4);
         top -= n * 0x320;
@@ -3418,7 +3424,7 @@ s32 func_8008A138(void)
 
 s32 func_8008A268(void)
 {
-    script->result = func_8008A014((s32 *)0x1F80000C);
+    script->result = func_8008A014((s32 *)SCRATCHPAD_ADDR(0xC));
     return 2;
 }
 
@@ -3695,9 +3701,9 @@ s32 func_8008A908(s32 n, s32 y, s32 shift, u8 *col)
     SetSemiTrans(p, 1);
     SetSemiTrans(q, 1);
     p->tag = (p->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
-    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | ((u32)p & 0xFFFFFF);
+    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | OTLINK(p);
     q->tag = (q->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
-    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | ((u32)q & 0xFFFFFF);
+    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | OTLINK(q);
 
     r = (POLY_FT4 *)D_800CDD98;
     ((u8 *)r)[3] = 9;
@@ -3735,9 +3741,9 @@ s32 func_8008A908(s32 n, s32 y, s32 shift, u8 *col)
     s->y2 = y + (h + 1);
     s->y3 = y + (h + 1);
     r->tag = (r->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
-    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | ((u32)r & 0xFFFFFF);
+    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | OTLINK(r);
     s->tag = (s->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
-    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | ((u32)s & 0xFFFFFF);
+    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | OTLINK(s);
     return 0;
 }
 #else
@@ -4068,7 +4074,7 @@ void func_8008B584(void)
 
 s32 func_8008B684(void)
 {
-    s32 v = *(s32 *)0x1F800008;
+    s32 v = *(s32 *)SCRATCHPAD_ADDR(0x8);
 
     if (v == 0 || v == D_800CD432)
     {
@@ -4180,7 +4186,7 @@ s32 func_8008BA34(void)
     s32 o;
 
     o = (s32)(D_800CDC64 - 0x10);
-    switch (*(s32 *)0x1F800008)
+    switch (*(s32 *)SCRATCHPAD_ADDR(0x8))
     {
         case 13:
         case 14:

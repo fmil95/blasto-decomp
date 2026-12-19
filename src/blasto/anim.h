@@ -173,7 +173,7 @@ s32 func_8007B388(s32 *a);
 s32 func_8007B3B8(s32 *a);
 s32 func_8007B3E8(s32 *a, s32 b);
 s32 func_8007B40C(s32 *a, s32 b);
-s32 func_8007B430(s32 *a);
+s32 func_8007B430(s32 *a REG_ARG_NEXT(s32 b));
 s32 func_8007B454(s32 *a, s32 b);
 s32 func_8007B9D4(void);
 s32 func_8007B9F8(void);

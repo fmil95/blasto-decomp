@@ -398,7 +398,7 @@ s32 func_8005E51C(void)
 
 s32 func_8005E548(void)
 {
-    u8 v = *(u8 *)0x1F800024;
+    u8 v = *(u8 *)SCRATCHPAD_ADDR(0x24);
 
     (D_800CDC64 + (SCRATCH0 & 0xF))[0x98] = v;
     script->result = v;
@@ -426,17 +426,17 @@ s32 func_8005E5DC(void)
 
     if (D_800CDEFC == 2)
     {
-        i = *(s32 *)0x1F800008;
+        i = *(s32 *)SCRATCHPAD_ADDR(0x8);
         p = D_800CDC64;
-        c = *(u8 *)0x1F800024;
+        c = *(u8 *)SCRATCHPAD_ADDR(0x24);
         p += i & 0xF;
         p[0x98] = c;
     }
     else
     {
-        i = *(s32 *)0x1F800024;
-        p = *(u8 **)0x1F800008;
-        c = *(u8 *)0x1F800040;
+        i = *(s32 *)SCRATCHPAD_ADDR(0x24);
+        p = *(u8 **)SCRATCHPAD_ADDR(0x8);
+        c = *(u8 *)SCRATCHPAD_ADDR(0x40);
         p += i & 0xF;
         p[0xA8] = c;
     }
@@ -800,7 +800,7 @@ s32 func_8005F1FC(void)
     return 2;
 }
 
-extern u8 *func_8003F728(s32 a);
+extern u8 *func_8003F728(s32 a REG_ARG_NEXT(void *name));
 extern void func_8004BE64(void);
 
 u8 *func_8005F288(u8 *a0, void *a1, void *a2)
@@ -810,7 +810,7 @@ u8 *func_8005F288(u8 *a0, void *a1, void *a2)
     u8 *name;
     u8 *o;
 
-    o = func_8003F728(0);
+    o = func_8003F728(0 REG_ARG_NEXT(a1));
     *(u8 **)(o + 0x2C) = a0;
     if (a0 != 0)
     {

@@ -336,7 +336,7 @@ void func_80038780(void)
     func_800528C8();
     ClearOTagR((u_long *)(D_800D4178 + (D_800CCCC4 << 13)), 0x800);
     D_800CDCC4 = D_800D4178 + (D_800CCCC4 << 13);
-    D_800CDD98 = (u8 *)0x80010100 + (s32)D_24700 / 2 * D_800CCCC4;
+    D_800CDD98 = (u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * D_800CCCC4;
 }
 
 void func_80038984(void)
@@ -400,7 +400,7 @@ void func_80038ADC(s32 *ev, s32 argc, char **argv)
     D_800CDEA0 = 0;
     D_800CDC68 = 0;
     D_800CDEC4 = 0;
-    D_800CDD98 = (u8 *)0x80010100;
+    D_800CDD98 = (u8 *)LOWRAM(0x80010100);
     func_8007CC18();
     e = OpenEvent(0xF0000010, 0x1000, 0x1000, func_8003B7E8);
     *ev = e;
@@ -458,7 +458,7 @@ void func_80038ADC(s32 *ev, s32 argc, char **argv)
     func_800A11CC(D_800C4CE4, D_80034994, 0);
     D_800C4CE8 = 0;
     func_80050E50(0);
-    D_800CDD98 = (u8 *)0x80010100;
+    D_800CDD98 = (u8 *)LOWRAM(0x80010100);
     func_80076EB8();
 }
 
@@ -586,7 +586,7 @@ s32 func_80038E14(s32 argc, char **argv)
                     D_800CCD0C = 0;
                 }
             }
-            D_800CDD98 = (u8 *)0x80010100 + (s32)D_24700 / 2 * D_800CCCC4;
+            D_800CDD98 = (u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * D_800CCCC4;
             func_8003AE68();
             func_8004D588();
             ClearOTagR((u_long *)(D_800D4178 + (D_800CCCC4 << 13)), 0x800);

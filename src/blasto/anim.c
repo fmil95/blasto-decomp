@@ -547,7 +547,7 @@ s32 func_8007AD84(s32 *a, s32 b)
     s32 t;
     if (a[0x2A0 / 4] != b)
     {
-        x = func_8007B430(a);
+        x = func_8007B430(a REG_ARG_NEXT(b));
         t = x << 8;
         if (t >= 0)
         {
@@ -569,7 +569,7 @@ s32 func_8007AE04(s32 *a, s32 b)
     s32 t;
     if (a[0x2A0 / 4] != b)
     {
-        x = func_8007B430(a);
+        x = func_8007B430(a REG_ARG_NEXT(b));
         t = x << 8;
         if (t >= 0)
         {
@@ -586,13 +586,13 @@ s32 func_8007AE04(s32 *a, s32 b)
 
 void func_8007AE74(s32 *a, s32 b, s32 c, s32 d)
 {
-    s32 v = func_8007B430(a);
+    s32 v = func_8007B430(a REG_ARG_NEXT(b));
     func_8007B1D4(a, v, func_8007B454(a, b), c, d, 0);
 }
 
 void func_8007AEEC(s32 *a, s32 b, s32 c, s32 d)
 {
-    s32 v = func_8007B430(a);
+    s32 v = func_8007B430(a REG_ARG_NEXT(b));
     func_8007B1D4(a, v, func_8007B454(a, b), c, d, 1);
 }
 
@@ -803,22 +803,22 @@ s32 func_8007B3B8(s32 *a)
 
 s32 func_8007B3E8(s32 *a, s32 b)
 {
-    return func_80079934(a[0x2C8 / 4]) - 1;
+    return func_80079934(a[0x2C8 / 4] REG_ARG_NEXT(b)) - 1;
 }
 
 s32 func_8007B40C(s32 *a, s32 b)
 {
-    return func_80079974(a[0x2C8 / 4]) - 1;
+    return func_80079974(a[0x2C8 / 4] REG_ARG_NEXT(b)) - 1;
 }
 
-s32 func_8007B430(s32 *a)
+s32 func_8007B430(s32 *a REG_ARG_NEXT(s32 b))
 {
-    return func_80079934(a[0x2E0 / 4]) - 1;
+    return func_80079934(a[0x2E0 / 4] REG_ARG_NEXT(b)) - 1;
 }
 
 s32 func_8007B454(s32 *a, s32 b)
 {
-    return func_80079974(a[0x2E0 / 4]) - 1;
+    return func_80079974(a[0x2E0 / 4] REG_ARG_NEXT(b)) - 1;
 }
 
 #ifdef NON_MATCHING
@@ -973,7 +973,7 @@ s32 func_8007B9D4(void)
 
 s32 func_8007B9F8(void)
 {
-    s32 v = func_8007B818((void *)0x1F80000C);
+    s32 v = func_8007B818((void *)SCRATCHPAD_ADDR(0xC));
     D_800CDC64[0xB4 / 4] = v;
     script->result = v;
     return 2;
@@ -1172,7 +1172,7 @@ s32 func_8007C0B0(void)
 
     for (i = 0; i < D_800CDEFC; i++)
     {
-        D_800C1CD8[((Wk *)D_800CDC64)->fB4].v[i] = ((Rec *)0x1F800000)[i].f8;
+        D_800C1CD8[((Wk *)D_800CDC64)->fB4].v[i] = ((Rec *)SCRATCHPAD_ADDR(0))[i].f8;
     }
     return 2;
 }
@@ -1303,7 +1303,7 @@ void func_8007C630(s32 *a, s32 v)
 
 s32 func_8007C644(void)
 {
-    D_800CDC64[0xB8 / 4] = *(s32 *)0x1F800008;
+    D_800CDC64[0xB8 / 4] = *(s32 *)SCRATCHPAD_ADDR(0x8);
     return 2;
 }
 
@@ -1380,7 +1380,7 @@ s32 func_8007C718(void)
 {
     s32 id;
 
-    id = *(s32 *)0x1F800008;
+    id = *(s32 *)SCRATCHPAD_ADDR(0x8);
     D_800CDE3C = 0;
     func_8009B3A0();
     switch (id)
@@ -1430,19 +1430,19 @@ s32 func_8007C800(void)
     e->c = 5;
     if (D_800CDEFC >= 2)
     {
-        e->b = *(s32 *)0x1F800024;
+        e->b = *(s32 *)SCRATCHPAD_ADDR(0x24);
     }
     if (D_800CDEFC >= 3)
     {
-        D_800CDE88[D_800CDE3C].b |= *(s32 *)0x1F800040 << 5;
+        D_800CDE88[D_800CDE3C].b |= *(s32 *)SCRATCHPAD_ADDR(0x40) << 5;
     }
     if (D_800CDEFC >= 4)
     {
-        D_800CDE88[D_800CDE3C].b |= (*(s32 *)0x1F80005C & 0x1FF) << 14;
+        D_800CDE88[D_800CDE3C].b |= (*(s32 *)SCRATCHPAD_ADDR(0x5C) & 0x1FF) << 14;
     }
     if (D_800CDEFC >= 5)
     {
-        D_800CDE88[D_800CDE3C].b |= *(s32 *)0x1F800078 << 23;
+        D_800CDE88[D_800CDE3C].b |= *(s32 *)SCRATCHPAD_ADDR(0x78) << 23;
     }
     func_8007C700();
     return 2;
@@ -1457,11 +1457,11 @@ s32 func_8007C968(void)
     e->b = 10;
     if (D_800CDEFC >= 2)
     {
-        e->b = ((*(s32 *)0x1F800024 & 0x1FF) << 5) | 10;
+        e->b = ((*(s32 *)SCRATCHPAD_ADDR(0x24) & 0x1FF) << 5) | 10;
     }
     if (D_800CDEFC >= 3)
     {
-        D_800CDE88[D_800CDE3C].b |= (*(s32 *)0x1F800040 & 0x1FF) << 14;
+        D_800CDE88[D_800CDE3C].b |= (*(s32 *)SCRATCHPAD_ADDR(0x40) & 0x1FF) << 14;
     }
     func_8007C700();
     return 2;

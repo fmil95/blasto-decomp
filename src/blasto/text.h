@@ -145,7 +145,9 @@ void func_800A5258(void);
 extern void func_800404DC(u_long *ot);
 extern u8 *D_800CDCC4;
 extern s32 D_800CCCC4;
-extern u8 D_24700[];
+#ifndef PLATFORM_PC
+extern u8 D_24700[]; /* a macro on PC (blasto.h) */
+#endif
 void func_800A1528(s16 a0, s16 a1, s32 a2, s16 a3, u16 a4, s32 a5);
 s32 func_800A15E8(s16 a0);
 s32 func_800A180C(s32 a0, s32 a1, u8 a2);

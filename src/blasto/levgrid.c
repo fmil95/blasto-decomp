@@ -961,7 +961,12 @@ void func_80055538(Tree *t)
 
 void func_800555D0(s32 unused, Tree *t)
 {
+#ifdef PLATFORM_PC
+    /* On the PS1 both arguments reach it still in a0 and a1. */
+    func_8005757C((char *)unused, (s32 *)t);
+#else
     func_8005757C();
+#endif
     if (t == (Tree *)D_800CDC6C && D_800CDC9C->unk2E0 == 0)
     {
         if (t->unk84 != 1)
@@ -1556,7 +1561,7 @@ void func_80056738(s32 unused, s32 *args)
 
     lv = (LinkLv *)args[0];
     i = args[5];
-    func_8003C8CC(D_800CCE08);
+    func_8003C8CC(D_800CCE08 REG_ARG_NEXT(args));
     buf = func_8009BDC0(0x11B0, 1);
     lv->list = (List *)buf;
     D_800CDC9C->unk2E0 = 0;
@@ -1917,11 +1922,11 @@ s32 func_800576DC(void)
 
     if (D_800CDEFC != 3)
     {
-        strcpy(name, (char *)0x1F80000C);
+        strcpy(name, (char *)SCRATCHPAD_ADDR(0xC));
     }
     else
     {
-        sprintf(name, D_800CCF64, (char *)0x1F80000C, ARG(2));
+        sprintf(name, D_800CCF64, (char *)SCRATCHPAD_ADDR(0xC), ARG(2));
     }
     v = func_8003DEC4(name);
     if (v != 0)
@@ -1977,7 +1982,7 @@ void func_800578C8(Tree *t)
     l = (List *)t->unk3C;
     if (l != 0)
     {
-        func_800A5778();
+        func_800A5778(REG_ARG(t));
         while ((h = l->head) != 0)
         {
             if (h->unk18 != 0)
@@ -3081,7 +3086,7 @@ extern s32 D_800CDE04;
 extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
 extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
 
-#define RCS(t, off)    (*(t *)(0x1F800000 + (off)))
+#define RCS(t, off)    (*(t *)(SCRATCHPAD_ADDR(0) + (off)))
 #define RCG(g, t, off) (*(t *)((u8 *)(g) + (off)))
 #define RCDIM(g, i)    (RCG(g, s32 *, 0x20)[i])
 
@@ -3206,7 +3211,7 @@ Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check)
             RCS(s16, 0x36) = RCS(s32, 0x10) + dir->vx;
             RCS(s16, 0x38) = RCS(s32, 0x14) + dir->vy;
             RCS(s16, 0x3A) = RCS(s32, 0x18) + dir->vz;
-            gte_SetLightMatrix((MATRIX *)0x1F800030);
+            gte_SetLightMatrix((MATRIX *)SCRATCHPAD_ADDR(0x30));
             if (D_800CDD38 == 0)
             {
                 tri = mesh;
@@ -3302,7 +3307,7 @@ Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check)
                     {
                         continue;
                     }
-                    gte_stsv((SVECTOR *)0x1F800000);
+                    gte_stsv((SVECTOR *)SCRATCHPAD_ADDR(0));
                     if ((s16)(RCS(s16, 0x02) -= *(u16 *)(tri + 6)) < 0 ||
                         (s16)(RCS(s16, 0x00) -= *(u16 *)(tri + 6)) > 0)
                     {
@@ -3311,7 +3316,7 @@ Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check)
                         tri += skip * stride * 0x2C;
                         continue;
                     }
-                    if (func_8005A940((s32 *)dir, (s32 *)0x1F800020, (s16 *)0x1F800000, (s16 *)tri) == 0)
+                    if (func_8005A940((s32 *)dir, (s32 *)SCRATCHPAD_ADDR(0x20), (s16 *)SCRATCHPAD_ADDR(0), (s16 *)tri) == 0)
                     {
                         continue;
                     }
@@ -3331,7 +3336,7 @@ Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check)
                             dir->vy = (s16)RCS(s32, 0x24) - RCS(s32, 0x14);
                             RCS(s16, 0x3A) = RCS(s32, 0x28);
                             dir->vz = (s16)RCS(s32, 0x28) - RCS(s32, 0x18);
-                            gte_SetLightMatrix((MATRIX *)0x1F800030);
+                            gte_SetLightMatrix((MATRIX *)SCRATCHPAD_ADDR(0x30));
                             D_800CDC24 = cx;
                             D_800CDC28 = cz;
                             D_800CDE04 = (s32)g;
@@ -3457,9 +3462,9 @@ s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri)
     {
         t = (-p[0] << 12) / t;
     }
-    out[0] = *(s32 *)0x1F800010 + ((dir[0] * t) >> 12);
-    out[1] = *(s32 *)0x1F800014 + ((dir[1] * t) >> 12);
-    out[2] = *(s32 *)0x1F800018 + ((dir[2] * t) >> 12);
+    out[0] = *(s32 *)SCRATCHPAD_ADDR(0x10) + ((dir[0] * t) >> 12);
+    out[1] = *(s32 *)SCRATCHPAD_ADDR(0x14) + ((dir[1] * t) >> 12);
+    out[2] = *(s32 *)SCRATCHPAD_ADDR(0x18) + ((dir[2] * t) >> 12);
     nx = tri[0];
     ou = tri[1];
     t = abs(nx);
@@ -3540,9 +3545,9 @@ s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri)
         {
             t = (-p[0] * 3950) / t;
         }
-        out[0] = *(s32 *)0x1F800010 + ((dir[0] * t) >> 12);
-        out[1] = *(s32 *)0x1F800014 + ((dir[1] * t) >> 12);
-        out[2] = *(s32 *)0x1F800018 + ((dir[2] * t) >> 12);
+        out[0] = *(s32 *)SCRATCHPAD_ADDR(0x10) + ((dir[0] * t) >> 12);
+        out[1] = *(s32 *)SCRATCHPAD_ADDR(0x14) + ((dir[1] * t) >> 12);
+        out[2] = *(s32 *)SCRATCHPAD_ADDR(0x18) + ((dir[2] * t) >> 12);
         return 1;
     }
     return 0;
@@ -3568,7 +3573,7 @@ extern s32 D_801F43BC;
 extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
 extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
 
-#define LGS(t, off) (*(t *)(0x1F800000 + (off)))
+#define LGS(t, off) (*(t *)(SCRATCHPAD_ADDR(0) + (off)))
 
 s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e)
 {
@@ -3620,7 +3625,7 @@ s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e)
     v.vx = LGS(s32, 0x10);
     v.vy = LGS(s32, 0x14);
     v.vz = LGS(s32, 0x18);
-    ApplyMatrix(&D_801F42F0, &v, (VECTOR *)0x1F800010);
+    ApplyMatrix(&D_801F42F0, &v, (VECTOR *)SCRATCHPAD_ADDR(0x10));
     v.vx = dir.vx;
     v.vy = dir.vy;
     v.vz = dir.vz;
@@ -3631,7 +3636,7 @@ s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e)
     LGS(s16, 0x34) = LGS(s32, 0x18);
     LGS(s16, 0x38) = LGS(s32, 0x14) + dir.vy;
     LGS(s16, 0x3A) = LGS(s32, 0x18) + dir.vz;
-    gte_SetLightMatrix((MATRIX *)0x1F800030);
+    gte_SetLightMatrix((MATRIX *)SCRATCHPAD_ADDR(0x30));
     mask = 3;
     D_800CDEF8 = 0;
     D_800CDEF4 = 0;
@@ -3689,9 +3694,9 @@ s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e)
             }
             gte_ldv0(tri);
             gte_llv0();
-            gte_stsv((SVECTOR *)0x1F800000);
+            gte_stsv((SVECTOR *)SCRATCHPAD_ADDR(0));
             if ((s16)(LGS(s16, 0x02) -= *(u16 *)(tri + 6)) > 0 && (s16)(LGS(s16, 0x00) -= *(u16 *)(tri + 6)) < 0 &&
-                func_8005A940((s32 *)&dir, (s32 *)0x1F800020, (s16 *)0x1F800000, (s16 *)tri) != 0)
+                func_8005A940((s32 *)&dir, (s32 *)SCRATCHPAD_ADDR(0x20), (s16 *)SCRATCHPAD_ADDR(0), (s16 *)tri) != 0)
             {
                 if (!(*(u16 *)(tri + 0xE) & 0x100))
                 {
@@ -3701,7 +3706,7 @@ s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e)
                     dir.vy = (s16)LGS(s32, 0x24) - LGS(s32, 0x14);
                     LGS(s16, 0x3A) = LGS(s32, 0x28);
                     dir.vz = (s16)LGS(s32, 0x28) - LGS(s32, 0x18);
-                    gte_SetLightMatrix((MATRIX *)0x1F800030);
+                    gte_SetLightMatrix((MATRIX *)SCRATCHPAD_ADDR(0x30));
                     hit = tri;
                     D_800CDC38 = (s32)who;
                 }
@@ -3869,7 +3874,7 @@ extern s32 D_801F43A0[];
 extern void func_8008649C(Body *b, Body *s, VECTOR *d);
 extern s32 func_80041C48(s32 a, s32 b);
 extern s32 func_80041D04(s32 a, s32 b, s32 t);
-extern s32 func_80041D28(s32 a, s32 b);
+extern s32 func_80041D28(s32 a, s32 b REG_ARG_NEXT(s32 t));
 extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
 extern Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check);
 
@@ -4236,7 +4241,7 @@ nograv:
                     {
                         b->unk1F8 = func_80041D04(b->unk1F8, D_801F7260[D_800CCD50].y, 2000);
                     }
-                    D_800CCD34 = b->unk23C.vy = func_80041D28(b->unk23C.vy, D_801F7260[D_800CCD50].rot);
+                    D_800CCD34 = b->unk23C.vy = func_80041D28(b->unk23C.vy, D_801F7260[D_800CCD50].rot REG_ARG_NEXT(2000));
                     if (mask != 0x800)
                     {
                         dir.vx = dir.vz = 0;

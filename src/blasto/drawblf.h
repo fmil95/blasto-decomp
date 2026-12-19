@@ -80,7 +80,7 @@ void func_8009BD9C(void *a);
 s32 func_80067880(void);
 void func_80067F78(s32 a, s32 *b);
 void func_8006833C(s32 a);
-s32 func_80068368(void *a);
+s32 func_80068368(void *a REG_ARG_NEXT(void *b));
 void func_8006885C(s32 a, s32 b);
 void func_800694E0(s32 a, s32 *b);
 void func_80069954(s32 a, s32 *b);

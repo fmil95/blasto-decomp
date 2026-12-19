@@ -23,9 +23,9 @@
 
 #define SCRATCH1 ARG(1)
 
-#define STR0 ((char *)0x1F80000C)
+#define STR0 ((char *)SCRATCHPAD_ADDR(0xC))
 
-#define STR1 ((char *)0x1F800028)
+#define STR1 ((char *)SCRATCHPAD_ADDR(0x28))
 
 extern u8 *D_800CDC64;
 extern s16 D_800C1CD8[][50];

@@ -8,7 +8,7 @@ u8 *D_800CDE90;
 
 u16 D_800CDDB8;
 
-#define REMAP_SLOT(p, off) (*(u8 *)(0x1F800000 + *(s16 *)((p) + (off))))
+#define REMAP_SLOT(p, off) (*(u8 *)(SCRATCHPAD_ADDR(0) + *(s16 *)((p) + (off))))
 #define TEX_ENTRY(o, p)    (*(s32 *)((u8 *)(o) + 0x60) + *(s16 *)((p) + 0x2A) * 40)
 
 void func_8004D5E0(void *a, void *b)
@@ -32,7 +32,7 @@ void func_8004D5E0(void *a, void *b)
             q = (u16 *)(tbl + 8);
             do
             {
-                *(u8 *)(0x1F800000 + *q) = D_800CDDB8;
+                *(u8 *)(SCRATCHPAD_ADDR(0) + *q) = D_800CDDB8;
                 i++;
                 D_800CDDB8 = (*q = D_800CDDB8) + 1;
                 q += 6;

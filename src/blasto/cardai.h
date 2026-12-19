@@ -149,7 +149,9 @@ typedef struct Str18
 extern u8 *D_800CDC9C;
 extern s32 D_8001002C;
 extern s32 D_800CCCC4;
-extern u8 D_24700[];
+#ifndef PLATFORM_PC
+extern u8 D_24700[]; /* a macro on PC (blasto.h) */
+#endif
 extern u8 *D_800CDCC4;
 extern u8 D_800C4CE8[];
 extern void (*D_800C4C94[])();

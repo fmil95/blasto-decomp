@@ -402,9 +402,9 @@ void func_8003C608(void)
     a = (u32 *)(D_800CDFB8 + i * 12);
     b = (u32 *)(D_800CDFD0 + i * 12);
     a[0] = (a[0] & 0xFF000000) | (ot[0x1FFC / 4] & 0xFFFFFF);
-    ot[0x1FFC / 4] = (ot[0x1FFC / 4] & 0xFF000000) | ((u32)a & 0xFFFFFF);
+    ot[0x1FFC / 4] = (ot[0x1FFC / 4] & 0xFF000000) | OTLINK(a);
     b[0] = (b[0] & 0xFF000000) | (ot[1] & 0xFFFFFF);
-    ot[1] = (ot[1] & 0xFF000000) | ((u32)b & 0xFFFFFF);
+    ot[1] = (ot[1] & 0xFF000000) | OTLINK(b);
 }
 
 /* Converts a (level, column, bit) triple into the VRAM x/y of its tile. */
@@ -648,7 +648,7 @@ s32 func_8003CD00(void)
 s32 func_8003CD20(void)
 {
     s32 *n =
-        (s32 *)func_8003CB50((Link **)(D_800CDC64 + 0x450), *(s32 *)0x1F800008, *(s32 *)0x1F800024, *(s32 *)0x1F800040);
+        (s32 *)func_8003CB50((Link **)(D_800CDC64 + 0x450), *(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24), *(s32 *)SCRATCHPAD_ADDR(0x40));
 
     if (n != NULL)
     {
@@ -663,11 +663,11 @@ s32 func_8003CD20(void)
 
 s32 func_8003CD78(void)
 {
-    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)0x1F800008);
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)SCRATCHPAD_ADDR(0x8));
 
     if (n != NULL)
     {
-        n[8] = *(s32 *)0x1F800024;
+        n[8] = *(s32 *)SCRATCHPAD_ADDR(0x24);
     }
     return 2;
 }
@@ -680,14 +680,14 @@ s32 func_8003CDC4(void)
 
 s32 func_8003CDE8(void)
 {
-    func_8003CA10(D_800CDC64 + 0x450, func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)0x1F800008));
+    func_8003CA10(D_800CDC64 + 0x450, func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)SCRATCHPAD_ADDR(0x8)));
     return 2;
 }
 
 s32 func_8003CE28(void)
 {
     s32 *n =
-        (s32 *)func_8003CB50((Link **)(D_800CDC64 + 0x48), *(s32 *)0x1F800008, *(s32 *)0x1F800024, *(s32 *)0x1F800040);
+        (s32 *)func_8003CB50((Link **)(D_800CDC64 + 0x48), *(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24), *(s32 *)SCRATCHPAD_ADDR(0x40));
 
     if (n != NULL)
     {
@@ -702,7 +702,7 @@ s32 func_8003CE28(void)
 
 s32 func_8003CE80(void)
 {
-    func_8003CA10(D_800CDC64 + 0x450, func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), *(s32 *)0x1F800008));
+    func_8003CA10(D_800CDC64 + 0x450, func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), *(s32 *)SCRATCHPAD_ADDR(0x8)));
     return 2;
 }
 
@@ -712,18 +712,18 @@ s32 func_8003CEC0(void)
 
     if (a != (u8 *)D_800CDC9C->unk54)
     {
-        func_80078204(a, *(s32 *)0x1F800008, *(s32 *)0x1F800024);
+        func_80078204(a, *(s32 *)SCRATCHPAD_ADDR(0x8), *(s32 *)SCRATCHPAD_ADDR(0x24));
     }
     else
     {
-        func_80073464(*(s32 *)0x1F800008, *(s16 *)0x1F800024, -1, -2);
+        func_80073464(*(s32 *)SCRATCHPAD_ADDR(0x8), *(s16 *)SCRATCHPAD_ADDR(0x24), -1, -2);
     }
     return 2;
 }
 
 s32 func_8003CF2C(void)
 {
-    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)0x1F800008);
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)SCRATCHPAD_ADDR(0x8));
     s32 r = 0;
 
     if (n != NULL)
@@ -736,7 +736,7 @@ s32 func_8003CF2C(void)
 
 s32 func_8003CF70(void)
 {
-    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), *(s32 *)0x1F800008);
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), *(s32 *)SCRATCHPAD_ADDR(0x8));
     s32 r = 0;
 
     if (n != NULL)
@@ -749,7 +749,7 @@ s32 func_8003CF70(void)
 
 s32 func_8003CFB4(void)
 {
-    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)0x1F800008);
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)SCRATCHPAD_ADDR(0x8));
 
     if (n != NULL)
     {
@@ -764,7 +764,7 @@ s32 func_8003CFB4(void)
 
 s32 func_8003CFFC(void)
 {
-    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)0x1F800008);
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)SCRATCHPAD_ADDR(0x8));
 
     if (n != NULL)
     {
@@ -779,29 +779,29 @@ s32 func_8003CFFC(void)
 
 s32 func_8003D044(void)
 {
-    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)0x1F800008);
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)SCRATCHPAD_ADDR(0x8));
 
     if (n != NULL)
     {
-        n[11] = *(s32 *)0x1F800024;
+        n[11] = *(s32 *)SCRATCHPAD_ADDR(0x24);
     }
     return 2;
 }
 
 s32 func_8003D090(void)
 {
-    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)0x1F800008);
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x450), *(s32 *)SCRATCHPAD_ADDR(0x8));
 
     if (n != NULL)
     {
-        n[10] = *(s32 *)0x1F800024;
+        n[10] = *(s32 *)SCRATCHPAD_ADDR(0x24);
     }
     return 2;
 }
 
 s32 func_8003D0DC(void)
 {
-    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), *(s32 *)0x1F800008);
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), *(s32 *)SCRATCHPAD_ADDR(0x8));
 
     if (n != NULL)
     {
@@ -816,7 +816,7 @@ s32 func_8003D0DC(void)
 
 s32 func_8003D124(void)
 {
-    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), *(s32 *)0x1F800008);
+    s32 *n = func_8003EDE4(*(s32 **)(D_800CDC64 + 0x48), *(s32 *)SCRATCHPAD_ADDR(0x8));
 
     if (n != NULL)
     {
@@ -903,7 +903,7 @@ s32 func_8003D328(u8 *a, char *name)
 
 s32 func_8003D3C0(void)
 {
-    script->result = func_8003D328(D_800CDC64 - 0x10, (char *)0x1F80000C);
+    script->result = func_8003D328(D_800CDC64 - 0x10, (char *)SCRATCHPAD_ADDR(0xC));
     return 2;
 }
 

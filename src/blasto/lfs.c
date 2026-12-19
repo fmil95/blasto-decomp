@@ -123,7 +123,14 @@ char *func_80098C70(char *s)
             return s + i + 1;
         }
     }
+#ifdef PLATFORM_PC
+    /* No extension. Every caller strcmp()s the result: on the PS1 that reads
+     * the bytes at address 0, which never match an extension; an empty
+     * string compares the same way without faulting. */
+    return "";
+#else
     return 0;
+#endif
 }
 
 char *func_80098CD0(char *path)

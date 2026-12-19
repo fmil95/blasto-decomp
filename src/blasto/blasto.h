@@ -5,6 +5,74 @@
 
 #include "common.h"
 #include "psyq.h"
+#ifdef PLATFORM_PC
+/* PsyQ's rand, also for the files that call it without including rand.h:
+ * on PC those would get the C library's. */
+#include <rand.h>
+#endif
+
+/*
+ * Low RAM, 0x80010000-0x80034800: the boot parameter block, then the two
+ * primitive buffers (D_24700 bytes, a size that comes from the link), which
+ * the game also uses to load and save records. LOWRAM(addr) is the address
+ * `addr` of that region; on PC the overlay owns the region as D_80010000.
+ */
+#ifdef PLATFORM_PC
+extern u8 D_80010000[];
+#define LOWRAM(addr) ((u32)D_80010000 + ((addr) - 0x80010000))
+#define D_24700      ((u8 *)0x24700)
+#else
+#define LOWRAM(addr) (addr)
+#endif
+#define PRIM_BUFFERS ((u8 *)LOWRAM(0x80010100))
+
+/* The 24-bit link to primitive p in an ordering-table tag (what addPrim
+ * stores); on PC an offset from psx_prim_base, as in libgpu.h. */
+/* Arguments the PS1 code passes by leaving them in a register: the C calls
+ * with fewer arguments than the callee takes, and the callee reads what the
+ * caller left in a0-a3 (checked in the disassembly of each call). PC passes
+ * them; on the PS1 these expand to nothing. */
+#ifdef PLATFORM_PC
+#define REG_ARG(x) x
+#define REG_ARG_NEXT(x) , x
+#else
+#define REG_ARG(x)
+#define REG_ARG_NEXT(x)
+#endif
+
+/* A pointer the PS1 code reads through without checking it for NULL: there
+ * a NULL reads low kernel RAM. PC reads a zeroed page instead. */
+#ifdef PLATFORM_PC
+extern u8 pc_null_page[];
+static __inline void *pc_nullsafe(void *p)
+{
+    return p != 0 ? p : (void *)pc_null_page;
+}
+#define NULLSAFE(type, p) ((type)pc_nullsafe((void *)(p)))
+#else
+#define NULLSAFE(type, p) (p)
+#endif
+
+#ifdef PLATFORM_PC
+#define OTLINK(p) psx_link(p)
+#else
+#define OTLINK(p) ((u32)(p) & 0xFFFFFF)
+#endif
+
+/*
+ * Pointers kept in the low 24 bits of a word whose top byte holds flags (the
+ * level grid's block words). On the PS1 the top byte of a RAM address is
+ * always 0x80; on PC the pointer is kept as an offset from the start of the
+ * overlay image (psx_prim_base), where the heap also lives. UNPTR24(0) is
+ * the null value.
+ */
+#ifdef PLATFORM_PC
+#define PTR24(p)   ((u32)((u8 *)(p) - psx_prim_base) & 0xFFFFFF)
+#define UNPTR24(v) ((u32)(psx_prim_base + ((v) & 0xFFFFFF)))
+#else
+#define PTR24(p)   ((u32)(p) & 0xFFFFFF)
+#define UNPTR24(v) (((v) & 0xFFFFFF) | 0x80000000)
+#endif
 
 extern char *D_800BFB50[];
 
@@ -151,7 +219,11 @@ typedef struct Bank
 
 s32 func_80096AE8(s32 a, s32 b, s32 c);
 
-void func_800B848C(void);
+#ifdef PLATFORM_PC
+#define func_800B848C SsUtReverbOff
+#else
+void func_800B848C(void); /* libsnd (ut_roff.s) */
+#endif
 
 extern s32 *D_801F8868[16];
 

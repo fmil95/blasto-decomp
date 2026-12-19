@@ -12,6 +12,20 @@ s32 D_800CDE20;
 
 struct XF_HDR *D_800CDC60;
 
+#ifdef PLATFORM_PC
+#include "psxpc.h"
+
+/* Run the next executable: the platform layer unloads this overlay and loads
+ * the one named in the boot parameters. Does not return. */
+void func_8009C3AC(char *a0)
+{
+    if (a0 != 0)
+    {
+        strcpy((char *)LOWRAM(0x8001000C), a0);
+    }
+    psx_run_executable((char *)LOWRAM(0x8001000C));
+}
+#else
 void func_8009C3AC(char *a0)
 {
     char buf[0x20];
@@ -19,12 +33,12 @@ void func_8009C3AC(char *a0)
 
     if (arg != 0)
     {
-        strcpy((char *)0x8001000C, arg);
+        strcpy((char *)LOWRAM(0x8001000C), arg);
         arg = D_800CD8F4;
     }
     else
     {
-        arg = (char *)0x8001000C;
+        arg = (char *)LOWRAM(0x8001000C);
     }
     sprintf(buf, (char *)D_800362F0, arg);
     func_8009C3A4();
@@ -46,6 +60,7 @@ void func_8009C3AC(char *a0)
     EnterCriticalSection();
     Exec(&D_800CDC60->exec, 1, 0);
 }
+#endif
 
 void func_8009C4A0(char *name)
 {

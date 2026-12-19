@@ -278,7 +278,7 @@ void func_800A0E5C(void)
     D_800CDCC4 = D_800D4178 + (D_800CCCC4 << 13);
     D_800CDC18 = D_800CCCC4;
     func_800A14A0();
-    D_800CDD98 = (u8 *)0x80010100 + (s32)D_24700 / 2 * D_800CCCC4;
+    D_800CDD98 = (u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * D_800CCCC4;
 }
 
 void func_800A1180(s16 a0, s32 a1)

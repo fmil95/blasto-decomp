@@ -249,9 +249,9 @@ void func_8006833C(s32 a)
     func_8009BC28(D_801F7300, a, 0x100);
 }
 
-s32 func_80068368(void *a)
+s32 func_80068368(void *a REG_ARG_NEXT(void *b))
 {
-    func_8003C8CC(D_800CCE08);
+    func_8003C8CC(D_800CCE08 REG_ARG_NEXT(b));
     if (a != 0)
     {
         func_8009BD9C(a);
@@ -986,9 +986,9 @@ void func_80069AC4(Grid *g, BlfFile *file, BlfFlag *f, s32 x, s32 y, s32 first, 
     }
     size -= start;
     buf = func_8009BD2C(size + 0x1000, 0, 1);
-    f->w = (f->w & 0xFF000000) | ((u32)buf & 0xFFFFFF);
+    f->w = (f->w & 0xFF000000) | PTR24(buf);
     func_80051B88(g->unk30, file->pos + start, size, (void (*)(s32, s32))func_80069954, 0, (s32)p,
-                  (f->w & 0xFFFFFF) | 0x80000000, 0, (s32)func_800699A0, D_8003526C, 0x659, 0, 1);
+                  UNPTR24(f->w), 0, (s32)func_800699A0, D_8003526C, 0x659, 0, 1);
     D_800CD074++;
 }
 
@@ -1048,8 +1048,8 @@ void func_80069CD8(BlfItem *o, s32 a, Grid *g, s32 b)
     {
         f = (u32 *)g->flags + o->y * g->dims[0] + o->x;
         *f &= 0xFFFFFF;
-        v = (*f & 0xFFFFFF) | 0x80000000;
-        if (v != 0x80000000)
+        v = UNPTR24(*f);
+        if (v != UNPTR24(0))
         {
             func_8009BD9C((void *)v);
             *f &= 0xFF000000;
@@ -1581,8 +1581,8 @@ void func_8006ADDC(Grid *g)
                                     void *p;
 
                                     D_800CD074--;
-                                    p = (void *)((f->w & 0xFFFFFF) | 0x80000000);
-                                    if (p != (void *)0x80000000)
+                                    p = (void *)UNPTR24(f->w);
+                                    if (p != (void *)UNPTR24(0))
                                     {
                                         func_8009BD9C(p);
                                         f->w &= 0xFF000000;
@@ -1611,7 +1611,7 @@ void func_8006ADDC(Grid *g)
                                     base = img->offset;
                                     for (; i <= end; i++, img++)
                                     {
-                                        buf = (u8 *)(img->offset + (((f->w & 0xFFFFFF) | 0x80000000) - base));
+                                        buf = (u8 *)(img->offset + (UNPTR24(f->w) - base));
                                         e = D_800D11E0 + g->unk5C[img->unk6] * 0x28;
                                         buf += D_800CD090;
                                         if ((e[0xF] & 1) && !(e[0xF] & 2))
@@ -1793,7 +1793,9 @@ extern s32 D_800CD0B8;
 extern VECTOR D_801FCA00;
 extern SVECTOR D_800CD0A4;
 extern s32 D_800CCD0C;
-extern u8 D_24700[];
+#ifndef PLATFORM_PC
+extern u8 D_24700[]; /* a macro on PC (blasto.h) */
+#endif
 extern s32 func_8004D5C0(s32 a, s32 b, s32 c);
 extern void func_8004D5C8(s32 a);
 extern void func_800779DC(void);
@@ -1928,9 +1930,9 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
         sv18.vy = 0;
         sv18.vx = g->dims[6] / 2;
         sv18.vz = g->dims[8] / 2;
-        RotTrans(&sv18, &D_801FCA00, (long *)0x1F80000C);
+        RotTrans(&sv18, &D_801FCA00, (long *)SCRATCHPAD_ADDR(0xC));
         D_800CDD8C = BLG(s32, 0xA4);
-        func_8009BC28((void *)0x1F80002C, (s32)&D_800CDEA4, 4);
+        func_8009BC28((void *)SCRATCHPAD_ADDR(0x2C), (s32)&D_800CDEA4, 4);
         func_800528C8();
         do
         {
@@ -1988,12 +1990,12 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
                     sv10.vx = (((wx + 0x100000) & ~0x3FFF) - 0x100000) - s;
                     sv10.vz = wzr - (BLG(s32, 0x1C) + g->unk70);
                     sv10.vy = -(BLG(s32, 0x18) + g->unk6C);
-                    RotTrans(&sv10, (VECTOR *)m68.t, (long *)0x1F80000C);
+                    RotTrans(&sv10, (VECTOR *)m68.t, (long *)SCRATCHPAD_ADDR(0xC));
                     SetTransMatrix(&m68);
                     sv18.vx = (wx & 0x3FFF) + g->dims[6] / 2;
                     sv18.vy = BLG(s32, 0x18) + g->unk6C;
                     sv18.vz = (wz & 0x3FFF) + g->dims[8] / 2;
-                    RotTrans(&sv18, &v28, (long *)0x1F80000C);
+                    RotTrans(&sv18, &v28, (long *)SCRATCHPAD_ADDR(0xC));
                     v28.vx <<= 8;
                     vis = 0;
                     if (BLG(s32, 0x180) != 0 ||
@@ -2023,7 +2025,7 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
                         if (BLG(s32, 0x60) != 2 && BLG(s32, 0x60) >= 0x14 && D_800CCD0C == 0 &&
                             GRF(g, s32, 0x88) != 0 && GRF(g, s32, 0x80) < BLG(s32, 0x60) &&
                             (BLG(s32, 0x178) != 0 ||
-                             D_800CDD98 < (u8 *)0x80010100 + (s32)D_24700 / 2 * D_800CDC18 + (s32)D_24700 / 2 - 15000))
+                             D_800CDD98 < (u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * D_800CDC18 + (s32)D_24700 / 2 - 15000))
                         {
                             if (depth >= 0xD49 || BLG(s32, 0x180) != 0)
                             {
@@ -2174,12 +2176,12 @@ s32 func_8006CB70(void)
     script->result = -1;
     for (; n != NULL; n = n->next)
     {
-        if (strcmp((char *)0x1F80000C, D_800BFB50[n->type]) == 0)
+        if (strcmp((char *)SCRATCHPAD_ADDR(0xC), D_800BFB50[n->type]) == 0)
         {
             script->result = n->val;
             if (D_800CDEFC >= 2)
             {
-                n->val = *(s32 *)0x1F800024;
+                n->val = *(s32 *)SCRATCHPAD_ADDR(0x24);
             }
         }
     }
@@ -2210,7 +2212,7 @@ extern s32 D_800CDD8C;
 extern MATRIX D_800C14AC;
 extern u8 *D_800CDCC4;
 
-#define SPAD(t, off) (*(t *)(0x1F800000 + (off)))
+#define SPAD(t, off) (*(t *)(SCRATCHPAD_ADDR(0) + (off)))
 
 /* Depth-cue factor for a vertex depth. */
 #define SH_DP(d, z)                                                                                                    \
@@ -2289,7 +2291,7 @@ void func_8006CC20(void *arg, s32 unused)
     {
         gte_ldv3c(e->v);
         gte_rtpt();
-        gte_stsz3c((s32 *)0x1F800010);
+        gte_stsz3c((s32 *)SCRATCHPAD_ADDR(0x10));
         if (SPAD(s32, 0x10) < 0x80)
         {
             continue;
@@ -2299,7 +2301,7 @@ void func_8006CC20(void *arg, s32 unused)
             if (D_800CDC34 >= e->v[0].vy && D_800CDC34 >= e->v[1].vy && D_800CDC34 >= e->v[2].vy)
             {
                 gte_nclip();
-                gte_stopz((s32 *)0x1F800008);
+                gte_stopz((s32 *)SCRATCHPAD_ADDR(0x8));
                 if (SPAD(s32, 0x08) <= 0)
                 {
                     continue;
@@ -2309,7 +2311,7 @@ void func_8006CC20(void *arg, s32 unused)
                 D_800CDD98 += sizeof(POLY_G3);
                 gte_stsxy3_g3(p);
                 gte_avsz3();
-                gte_stotz((s32 *)0x1F800004);
+                gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
                 SH_OTZ(p, e, z);
                 SPAD(s32, 0x1C) = SPAD(s32, 0x04) * 4 - fogz;
                 if (SPAD(s32, 0x1C) < -0x6C0)
@@ -2419,7 +2421,7 @@ void func_8006CC20(void *arg, s32 unused)
             SetTransMatrix(&D_800C14AC);
             gte_rtpt();
             gte_nclip();
-            gte_stopz((s32 *)0x1F800008);
+            gte_stopz((s32 *)SCRATCHPAD_ADDR(0x8));
             if (SPAD(s32, 0x08) > 0)
             {
                 p = (POLY_G3 *)D_800CDD98;
@@ -2442,7 +2444,7 @@ void func_8006CC20(void *arg, s32 unused)
                     pv[2] -= (pv[2] - pc[k * 8 + 2]) * t[i] / 4096;
                 }
                 gte_avsz3();
-                gte_stotz((s32 *)0x1F800004);
+                gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
                 SH_OTZ(p, e, z);
                 addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
                 SH_FOG(p, e, d);
@@ -2522,7 +2524,7 @@ void func_8006CC20(void *arg, s32 unused)
             if (i == 1)
             {
                 gte_nclip();
-                gte_stopz((s32 *)0x1F800008);
+                gte_stopz((s32 *)SCRATCHPAD_ADDR(0x8));
                 if (SPAD(s32, 0x08) <= 0)
                 {
                     PopMatrix();
@@ -2532,7 +2534,7 @@ void func_8006CC20(void *arg, s32 unused)
             }
             gte_stsxy3_g3(p);
             gte_avsz3();
-            gte_stotz((s32 *)0x1F800004);
+            gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
             SH_OTZ(p, e, z);
             p->code = e->c[0].cd;
             addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
@@ -2569,7 +2571,7 @@ extern s32 D_800CDD8C;
 extern MATRIX D_800C14AC;
 extern u8 *D_800CDCC4;
 
-#define SPAD(t, off) (*(t *)(0x1F800000 + (off)))
+#define SPAD(t, off) (*(t *)(SCRATCHPAD_ADDR(0) + (off)))
 
 /* Depth-cue factor for a vertex depth. */
 #define SH_DP(d, z)                                                                                                    \
@@ -2664,7 +2666,7 @@ void func_8006DEA8(void *arg, s32 unused)
     {
         gte_ldv3c(e->v);
         gte_rtpt();
-        gte_stsz3c((s32 *)0x1F800010);
+        gte_stsz3c((s32 *)SCRATCHPAD_ADDR(0x10));
         if (SPAD(s32, 0x10) < 0x80)
         {
             continue;
@@ -2674,7 +2676,7 @@ void func_8006DEA8(void *arg, s32 unused)
             if (D_800CDC34 >= e->v[0].vy && D_800CDC34 >= e->v[1].vy && D_800CDC34 >= e->v[2].vy)
             {
                 gte_nclip();
-                gte_stopz((s32 *)0x1F800008);
+                gte_stopz((s32 *)SCRATCHPAD_ADDR(0x8));
                 if (SPAD(s32, 0x08) <= 0)
                 {
                     continue;
@@ -2687,7 +2689,7 @@ void func_8006DEA8(void *arg, s32 unused)
                 *(u32 *)&p->u1 = e->uv[1];
                 *(u32 *)&p->u2 = e->uv[2];
                 gte_avsz3();
-                gte_stotz((s32 *)0x1F800004);
+                gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
                 SH_OTZ(p, e, z);
                 SPAD(s32, 0x1C) = SPAD(s32, 0x04) * 4 - fogz;
                 if (SPAD(s32, 0x1C) < -0x6C0)
@@ -2797,7 +2799,7 @@ void func_8006DEA8(void *arg, s32 unused)
             SetTransMatrix(&D_800C14AC);
             gte_rtpt();
             gte_nclip();
-            gte_stopz((s32 *)0x1F800008);
+            gte_stopz((s32 *)SCRATCHPAD_ADDR(0x8));
             if (SPAD(s32, 0x08) > 0)
             {
                 p = (POLY_GT3 *)D_800CDD98;
@@ -2820,7 +2822,7 @@ void func_8006DEA8(void *arg, s32 unused)
                     SHT_LERP(pc, i, k, t[i]);
                 }
                 gte_avsz3();
-                gte_stotz((s32 *)0x1F800004);
+                gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
                 SH_OTZ(p, e, z);
                 addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
                 SHT_FOG(p, &p->r0, &p->r1, &p->r2, e->c[0].cd, d);
@@ -2904,7 +2906,7 @@ void func_8006DEA8(void *arg, s32 unused)
             if (i == 1)
             {
                 gte_nclip();
-                gte_stopz((s32 *)0x1F800008);
+                gte_stopz((s32 *)SCRATCHPAD_ADDR(0x8));
                 if (SPAD(s32, 0x08) <= 0)
                 {
                     PopMatrix();
@@ -2914,7 +2916,7 @@ void func_8006DEA8(void *arg, s32 unused)
             }
             gte_stsxy3_gt3(p);
             gte_avsz3();
-            gte_stotz((s32 *)0x1F800004);
+            gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
             SH_OTZ(p, e, z);
             p->code = e->c[0].cd;
             addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);

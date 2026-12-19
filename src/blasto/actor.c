@@ -4709,7 +4709,7 @@ void func_8004A4A0(u8 *p)
     saved = *(s16 *)(p + 0x3E4);
     *(s32 *)(p + 0x1FC) = a;
     *(s32 *)(p + 0x1F4) = b;
-    func_8005DA28();
+    func_8005DA28(REG_ARG(p));
     if (saved != 0)
     {
         *(s16 *)(p + 0x3E4) = saved;
@@ -6130,7 +6130,7 @@ s32 func_8004D3C4(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
 
 s32 func_8004D560(void)
 {
-    func_80066900(*(s32 *)0x1F800008);
+    func_80066900(*(s32 *)SCRATCHPAD_ADDR(0x8));
     return 2;
 }
 

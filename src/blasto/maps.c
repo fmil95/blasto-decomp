@@ -383,19 +383,19 @@ void func_80092DF0(void)
     for (i = 0; i < 2; i++)
     {
         sprintf(name, D_80035800, MAPG(s16, 0x6E), i ? D_800CD614 : D_800CD618);
-        if (func_80050DCC(name, 0x80010100) == 0)
+        if (func_80050DCC(name, LOWRAM(0x80010100)) == 0)
         {
             rand();
             sprintf(name, D_80035818, 0, i ? D_800CD614 : D_800CD618);
             found = 0;
-            if (func_80050DCC(name, 0x80010100) == 0)
+            if (func_80050DCC(name, LOWRAM(0x80010100)) == 0)
             {
                 MAPG(s16, 0x6E) = 0;
                 func_80050E50(NULL);
                 return;
             }
         }
-        func_8003E838(0x80010100);
+        func_8003E838(LOWRAM(0x80010100));
         DrawSync(0);
     }
     func_80092AD0(1, GetTPage(0, 2, 0, 0));
@@ -580,7 +580,7 @@ s16 D_800CD524;
 
 s32 func_80093B10(void)
 {
-    D_800CD524 = *(s32 *)0x1F800008;
+    D_800CD524 = *(s32 *)SCRATCHPAD_ADDR(0x8);
     return 2;
 }
 
