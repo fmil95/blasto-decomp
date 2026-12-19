@@ -272,8 +272,15 @@ typedef struct AnimSet
     s16 f52;
     s16 f54;
     s16 f56;
+#ifdef PLATFORM_PC
+    /* One word, as GCC lays it out: MSVC would start a u32 bit-field after
+     * the bytes in a new word and make the struct 0x68 bytes. */
+    u32 f58 : 8;
+    u32 f59 : 8;
+#else
     u8 f58;
     u8 f59;
+#endif
     u32 f5A : 11;
     u32 f5B : 5;
     s16 f5C;
@@ -282,6 +289,9 @@ typedef struct AnimSet
     u32 f61 : 6;
     u32 f62 : 4;
 } AnimSet;
+#ifdef PLATFORM_PC
+typedef char AnimSet_size_check[sizeof(AnimSet) == 0x64 ? 1 : -1];
+#endif
 
 extern AnimSet D_800C1CB0[];
 
