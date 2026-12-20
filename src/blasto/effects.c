@@ -6364,7 +6364,14 @@ s32 func_80090A3C(u8 *o)
     {
         if (o[0x3F1] == 0)
         {
+#ifdef PLATFORM_PC
+            /* The PS1 passed no position (it read address 0, harmlessly);
+             * func_800879F0 below sets the real one. */
+            static s32 zero[3];
+            *(s32 *)(o + 0x3F0) |= func_8008810C(0xB, zero, 0) << 8;
+#else
             *(s32 *)(o + 0x3F0) |= ((s32(*)(s32, s32, s32, s32))func_8008810C)(0xB, 0, 0, id) << 8;
+#endif
         }
         func_80087A90(o[0x3F1], func_80087A58(o[0x3F0]) + 2);
         c[0] = (*(s32 *)(o + 0x1F4) + q->v[0]) >> 1;
