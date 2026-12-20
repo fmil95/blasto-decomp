@@ -435,8 +435,6 @@ void func_800A3618(void)
     }
 }
 
-/* Same logic; differs in register allocation, stack layout and branch layout (shared tails of the
- * action switch are not merged). */
 /* One line of a pause-menu page (0x1C bytes); a NULL name ends the page. */
 typedef struct MenuItem
 {
@@ -455,6 +453,9 @@ typedef struct
     u8 m1[8];
 } T_D_800C51FC;
 
+#ifdef NON_MATCHING
+/* Same logic; differs in register allocation, stack layout and branch layout (shared tails of the
+ * action switch are not merged). */
 typedef struct MenuPage
 {
     MenuItem *items;
@@ -509,6 +510,10 @@ extern char D_80036D40[];
 extern char D_80036D58[];
 extern char D_80036D68[];
 extern char D_80036E00[];
+extern char D_80036E44[];
+extern char D_80036E7C[];
+extern char D_80036E90[];
+extern char D_80036EA8[];
 extern MenuItem D_800C4F94[];
 extern MenuItem D_800C50E4[];
 extern MenuItem D_800C51A8[];
@@ -536,8 +541,8 @@ void func_800A3CA8(void)
         {NULL, 0, 0, NULL, 0, 0, NULL},
     };
     MenuPage pages[6] = {
-        {D_800C4F94, D_800CDA10}, {D_800C50E4, D_80036D68},       {lives, D_800CDA18},
-        {D_800C51A8, D_800CDA1C}, {D_800C51FC.m0, "MEMORY CARD"}, {D_800C5058, D_80036D58},
+        {D_800C4F94, D_800CDA10}, {D_800C50E4, D_80036D68},    {lives, D_800CDA18},
+        {D_800C51A8, D_800CDA1C}, {D_800C51FC.m0, D_80036E44}, {D_800C5058, D_80036D58},
     };
     MenuNode *n;
     MenuNode *m;
@@ -884,17 +889,17 @@ show:
     }
     func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
     func_800A14BC(0x50, 0xFF, 0xFF);
-    sprintf(line, "BABES SAVED x %d", OW(s16, 0x15C));
+    sprintf(line, D_80036E50, OW(s16, 0x15C));
     func_800A23B0(0x80, 0xAA, (s32)line, 0);
-    sprintf(line, "BABES REMAINING x %d", OW(s16, 0x15E));
+    sprintf(line, D_80036E64, OW(s16, 0x15E));
     func_800A23B0(0x80, 0xBA, (s32)line, 0);
-    sprintf(line, "ENEMIES KILLED x %d", OW(s16, 0x160));
+    sprintf(line, D_80036E7C, OW(s16, 0x160));
     func_800A23B0(0x180, 0xAA, (s32)line, 0);
-    sprintf(line, "ENEMIES REMAINING x %d", OW(s16, 0x162));
+    sprintf(line, D_80036E90, OW(s16, 0x162));
     func_800A23B0(0x180, 0xBA, (s32)line, 0);
     if (D_800CDC9C->unk4E2 >= 0)
     {
-        sprintf(line, "LIVES REMAINING x %d", D_800CDC9C->unk4E2);
+        sprintf(line, D_80036EA8, D_800CDC9C->unk4E2);
         func_800A23B0(0x100, 0xCA, (s32)line, 0);
     }
     if (old0 != D_800CDD4C)
@@ -929,6 +934,9 @@ show:
         D_800CDE80[0] = 0;
     }
 }
+#else
+INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3CA8);
+#endif
 
 #define W(T, off) (*(T *)((u8 *)D_800CDC9C + (off)))
 
@@ -1063,9 +1071,9 @@ s32 func_800A53D0(void)
     func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
     v = *(s32 *)0x1F800040;
     func_800A14BC(v * 255 / 100, v * 160 / 100, v * 64 / 100);
-    sprintf(buf, "BABES SAVED x %d", *(s32 *)0x1F800008);
+    sprintf(buf, D_80036E50, *(s32 *)0x1F800008);
     func_800A23B0(0x100, 0x50, (s32)buf, 0);
-    sprintf(buf, "BABES REMAINING x %d", *(s32 *)0x1F800024);
+    sprintf(buf, D_80036E64, *(s32 *)0x1F800024);
     func_800A23B0(0x100, 0x60, (s32)buf, 0);
     return 2;
 }

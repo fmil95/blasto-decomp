@@ -384,6 +384,7 @@ POLY_FT4 *func_8005D07C(ParticleDef *t, Emitter *e, Particle *p, s32 semi)
 }
 
 /* Updates and draws every particle emitter (rot: the camera rotation). */
+#ifdef NON_MATCHING
 /* About 35 of 772 instructions differ (3 short of the original): the inRange
  * reload, registers in the x/y and rotated-corner code, and the random drift
  * keeps its value in $s0 where the original uses $t0. The unused locals pad
@@ -685,6 +686,9 @@ kill:
         func_8005C124(i, e, def);
     }
 }
+#else
+INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/particle", func_8005D1B8);
+#endif
 
 /* Script commands. */
 s32 func_8005DDD8(void)

@@ -430,6 +430,7 @@ s32 func_80051B88(s32 fh, s32 off, s32 size, void (*fn)(s32, s32), s32 d, s32 e,
     func_800516DC(0);
     return 0;
 }
+#ifdef NON_MATCHING
 void func_80051E0C(u8 status, u8 *result)
 {
     Node *n;
@@ -516,6 +517,9 @@ void func_80051E0C(u8 status, u8 *result)
     n->unk28 = 0;
     CdReadCallback(0);
 }
+#else
+INCLUDE_ASM(BLASTO_ASM "/cd", func_80051E0C);
+#endif
 
 void func_800520AC(s32 a)
 {

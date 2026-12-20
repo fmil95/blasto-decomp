@@ -64,6 +64,7 @@ s32 D_800CCC28;
 s32 D_800CCC2C;
 s32 D_800CDD2C;
 
+#ifdef NON_MATCHING
 /* Clears both draw environments' background colour, then flips to the
  * first buffer. The colour arguments are ignored. The original keeps
  * D_801FB410 in a register for the second environment's stores. */
@@ -84,6 +85,10 @@ void func_80037C1C(s32 r, s32 g, s32 b)
     VSync(0);
     D_800CCC98 = 1;
 }
+#else
+INCLUDE_ASM(BLASTO_ASM "/main", func_80037C1C);
+#endif
+#ifdef NON_MATCHING
 
 typedef struct DrPrio
 {
@@ -139,6 +144,9 @@ void func_80037CA4(s32 idx)
     setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
     AddPrim(D_800CDCC4 + 4, p);
 }
+#else
+INCLUDE_ASM(BLASTO_ASM "/main", func_80037CA4);
+#endif
 void func_800380C8(void)
 {
     char buf[0x80];
