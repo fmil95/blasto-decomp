@@ -879,7 +879,7 @@ s16 func_80078260(s32 *o, s32 b, s32 flags)
     {
         p = D_800CDC9C->p54;
     }
-    if (D_800CD164 == 8 && (*(u16 *)(func_80083364(p) + 0xE) & 0x200) && kind == 11)
+    if (D_800CD164 == 8 && (*(u16 *)(NULLSAFE(u8 *, func_80083364(p)) + 0xE) & 0x200) && kind == 11)
     {
         kind = 3;
     }
