@@ -56,6 +56,13 @@ Named *func_800988E4(char *path)
     func_8009888C((u8 *)path);
     WALK_PATH(e, path, p);
     e = func_80098820(e, path);
+#ifdef PLATFORM_PC
+    /* a file not on the disc: callers check for NULL; the PS1 read low RAM here */
+    if (e == NULL)
+    {
+        return NULL;
+    }
+#endif
     D_800CD6D4 = e->unk10 + e->unk14;
     return e;
 }
@@ -68,7 +75,12 @@ s32 func_800989D0(char *path)
 
     func_8009888C((u8 *)path);
     WALK_PATH(e, path, p);
+#ifdef PLATFORM_PC
+    e = func_80098820(e, path);
+    return e != NULL ? e->unk10 : 0;
+#else
     return func_80098820(e, path)->unk10;
+#endif
 }
 s32 func_80098AA8(char *path)
 {
