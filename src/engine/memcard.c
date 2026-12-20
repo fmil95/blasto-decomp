@@ -542,7 +542,13 @@ s16 func_80043AAC(CardDirEntry *entry, char *name, void *data, s32 size, s32 por
     {
         if ((!create && entry->unk18 < header[3] << 13) || result < 0)
         {
+#ifdef PLATFORM_PC
+            /* After a failed create there is no entry: the PS1 read its
+             * size from address 0x18, which the PC cannot. */
+            if (D_80083BB0[i].unk1 < header[3] - (entry != NULL ? entry->unk18 >> 13 : 0))
+#else
             if (D_80083BB0[i].unk1 < header[3] - (entry->unk18 >> 13))
+#endif
             {
                 return -12;
             }
