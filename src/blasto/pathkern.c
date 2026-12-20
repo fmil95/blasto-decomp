@@ -1708,7 +1708,7 @@ u8 *func_80064EBC(void *a, void *b, s32 c)
     r = (u8 *)func_80062D60((s32)e, (s32)b, (s32)D_800CD008, 0);
     if (r != NULL)
     {
-        strncpy(r + 0x38, *(char **)(e + 0x64) + 0x1C, 8);
+        strncpy(r + 0x38, MODEL_NAME(*(char **)(e + 0x64)), 8);
     }
     if (*(s16 *)(lv + 0x460) != 0)
     {

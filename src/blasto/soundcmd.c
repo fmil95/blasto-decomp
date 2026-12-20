@@ -220,7 +220,7 @@ s32 func_80099640(void)
     return 2;
 }
 
-#define NAME(o) (*(char **)((u8 *)(o) + 0x64) + 0x1C)
+#define NAME(o) MODEL_NAME(*(char **)((u8 *)(o) + 0x64))
 void func_80099670(s32 a, Hdr16 *o)
 {
     s32 n;

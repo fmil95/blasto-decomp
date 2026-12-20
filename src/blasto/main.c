@@ -897,9 +897,9 @@ void func_80039E48(void)
         {
             continue;
         }
-        if (strcmp(*(char **)(e + 0x64) + 0x1C, D_800CCC40) != 0 || *(s16 *)((u8 *)D_800CDC9C + 0x4E2) <= 0)
+        if (strcmp(MODEL_NAME(*(char **)(e + 0x64)), D_800CCC40) != 0 || *(s16 *)((u8 *)D_800CDC9C + 0x4E2) <= 0)
         {
-            if (strcmp(*(char **)(e + 0x64) + 0x1C, D_800CCC48) == 0)
+            if (strcmp(MODEL_NAME(*(char **)(e + 0x64)), D_800CCC48) == 0)
             {
                 if (*(s16 *)((u8 *)D_800CDC9C + 0x4E2) > 0)
                 {

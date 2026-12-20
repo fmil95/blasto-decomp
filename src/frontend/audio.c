@@ -759,7 +759,7 @@ void func_8004D8E4(void)
         dist = csqrt(*(s32 *)(o + 0x198)) >> 6;
         if (dist > 0 && dist <= GS(s32, 0x294) && *(s16 *)(o + 0x3E4) > 0)
         {
-            if (strncmp(*(char **)(o + 0x64) + 0x1C, D_8008367C, 4) == 0)
+            if (strncmp(MODEL_NAME(*(char **)(o + 0x64)), D_8008367C, 4) == 0)
             {
                 D_80083604 = 1;
                 if (D_80083638 == 0xD && ((s32(*)(s32))func_800508D8)(7) == 0)

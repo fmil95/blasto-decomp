@@ -639,13 +639,7 @@ void func_800779DC(void)
         {
             continue;
         }
-#ifdef PLATFORM_PC
-        /* an actor with no model (unk64 NULL, as when a teleporter is entered): the PS1 compared
-           against low RAM, which never holds the name */
-        if (*(u8 **)(n + 0x64) != NULL && strncmp((char *)(*(u8 **)(n + 0x64) + 0x1C), D_800CD1A8, 4) == 0)
-#else
-        if (strncmp((char *)(*(u8 **)(n + 0x64) + 0x1C), D_800CD1A8, 4) == 0)
-#endif
+        if (strncmp(MODEL_NAME(*(u8 **)(n + 0x64)), D_800CD1A8, 4) == 0)
         {
             D_800CD130 = 1;
             if (D_800CD164 == 0xD && func_80097C1C(7) == 0)

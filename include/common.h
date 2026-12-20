@@ -24,4 +24,12 @@ extern __declspec(dllimport) u8 psx_scratchpad[0x400];
 #define SCRATCHPAD_ADDR(off) (0x1F800000 + (off))
 #endif
 
+/* An actor's model name (model + 0x1C). Some actors have no model; the PS1 then
+ * read low RAM, which never holds a name, so the PC port gives them none. */
+#ifdef PLATFORM_PC
+#define MODEL_NAME(model) ((model) != NULL ? (char *)(model) + 0x1C : (char *)"")
+#else
+#define MODEL_NAME(model) ((char *)(model) + 0x1C)
+#endif
+
 #endif /* COMMON_H */
