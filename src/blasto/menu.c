@@ -435,7 +435,6 @@ void func_800A3618(void)
     }
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation, stack layout and branch layout (shared tails of the
  * action switch are not merged). */
 /* One line of a pause-menu page (0x1C bytes); a NULL name ends the page. */
@@ -449,6 +448,12 @@ typedef struct MenuItem
     s32 max;
     char **names;
 } MenuItem;
+
+typedef struct
+{
+    MenuItem m0[1];
+    u8 m1[8];
+} T_D_800C51FC;
 
 typedef struct MenuPage
 {
@@ -498,21 +503,16 @@ extern s32 D_800CDD00;
 extern s32 D_800CDD4C;
 extern s32 D_800CDD50;
 extern s32 D_800CDD54;
-extern s32 D_800C5004;
-extern u8 D_800C503C[];
+extern MenuItem D_800C5004[];
+extern MenuItem D_800C503C[];
 extern char D_80036D40[];
 extern char D_80036D58[];
 extern char D_80036D68[];
 extern char D_80036E00[];
-extern char D_80036E44[];
-extern char D_80036E64[];
-extern char D_80036E7C[];
-extern char D_80036E90[];
-extern char D_80036EA8[];
 extern MenuItem D_800C4F94[];
 extern MenuItem D_800C50E4[];
 extern MenuItem D_800C51A8[];
-extern MenuItem D_800C51FC[];
+extern T_D_800C51FC D_800C51FC;
 extern MenuItem D_800C5058[];
 extern char D_800CDA10[];
 extern char D_800CDA18[];
@@ -536,8 +536,8 @@ void func_800A3CA8(void)
         {NULL, 0, 0, NULL, 0, 0, NULL},
     };
     MenuPage pages[6] = {
-        {D_800C4F94, D_800CDA10}, {D_800C50E4, D_80036D68}, {lives, D_800CDA18},
-        {D_800C51A8, D_800CDA1C}, {D_800C51FC, D_80036E44}, {D_800C5058, D_80036D58},
+        {D_800C4F94, D_800CDA10}, {D_800C50E4, D_80036D68},       {lives, D_800CDA18},
+        {D_800C51A8, D_800CDA1C}, {D_800C51FC.m0, "MEMORY CARD"}, {D_800C5058, D_80036D58},
     };
     MenuNode *n;
     MenuNode *m;
@@ -627,11 +627,11 @@ show:
         }
         if (D_800100B6 != 0 && m == NULL && !(*(s32 *)((u8 *)D_800CDC9C->unk54 + 0xC8) & 0x2000))
         {
-            func_8009BC28(&D_800C5004, D_800C503C, 0x1C);
+            func_8009BC28(D_800C5004, D_800C503C, 0x1C);
         }
         else
         {
-            D_800C5004 = 0;
+            D_800C5004[0].name = NULL;
         }
     }
     items = pages[D_800CDF1C].items;
@@ -884,17 +884,17 @@ show:
     }
     func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
     func_800A14BC(0x50, 0xFF, 0xFF);
-    sprintf(line, D_80036E50, OW(s16, 0x15C));
+    sprintf(line, "BABES SAVED x %d", OW(s16, 0x15C));
     func_800A23B0(0x80, 0xAA, (s32)line, 0);
-    sprintf(line, D_80036E64, OW(s16, 0x15E));
+    sprintf(line, "BABES REMAINING x %d", OW(s16, 0x15E));
     func_800A23B0(0x80, 0xBA, (s32)line, 0);
-    sprintf(line, D_80036E7C, OW(s16, 0x160));
+    sprintf(line, "ENEMIES KILLED x %d", OW(s16, 0x160));
     func_800A23B0(0x180, 0xAA, (s32)line, 0);
-    sprintf(line, D_80036E90, OW(s16, 0x162));
+    sprintf(line, "ENEMIES REMAINING x %d", OW(s16, 0x162));
     func_800A23B0(0x180, 0xBA, (s32)line, 0);
     if (D_800CDC9C->unk4E2 >= 0)
     {
-        sprintf(line, D_80036EA8, D_800CDC9C->unk4E2);
+        sprintf(line, "LIVES REMAINING x %d", D_800CDC9C->unk4E2);
         func_800A23B0(0x100, 0xCA, (s32)line, 0);
     }
     if (old0 != D_800CDD4C)
@@ -929,9 +929,6 @@ show:
         D_800CDE80[0] = 0;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/menu", func_800A3CA8);
-#endif
 
 #define W(T, off) (*(T *)((u8 *)D_800CDC9C + (off)))
 
@@ -1066,9 +1063,9 @@ s32 func_800A53D0(void)
     func_800A1528(D_800C4CE8[0], 1, 0x1000, 1, 1, 1);
     v = *(s32 *)0x1F800040;
     func_800A14BC(v * 255 / 100, v * 160 / 100, v * 64 / 100);
-    sprintf(buf, D_80036E50, *(s32 *)0x1F800008);
+    sprintf(buf, "BABES SAVED x %d", *(s32 *)0x1F800008);
     func_800A23B0(0x100, 0x50, (s32)buf, 0);
-    sprintf(buf, D_80036E64, *(s32 *)0x1F800024);
+    sprintf(buf, "BABES REMAINING x %d", *(s32 *)0x1F800024);
     func_800A23B0(0x100, 0x60, (s32)buf, 0);
     return 2;
 }
@@ -1597,36 +1594,35 @@ extern char X_800CDD4C[];
 extern char X_800CDD50[];
 extern char X_800CDD54[];
 
-typedef struct
-{
-    u32 m0[7];
-    u8 m1[8];
-} T_D_800C51FC;
-
 char *D_800C4F6C[7] = {0, X_80036CD0, X_80036CAC, X_80036C88, X_80036C68, X_80036C4C, 0};
-u32 D_800C4F88[3] = {(u32)X_800CD9F4, (u32)X_800CD9EC, 0x00000000};
-u32 D_800C4F94[28] = {(u32)X_80036D68, 0x00000002, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-                      (u32)X_80036D58, 0x0000000E, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-                      (u32)X_80036D4C, 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-                      (u32)X_80036D40, 0x00000004, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000};
-u32 D_800C5004[14] = {0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-                      0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000};
-u32 D_800C503C[7] = {(u32)X_80036D78, 0x00000003, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000};
-u32 D_800C5058[35] = {(u32)X_80036DB4, 0x00000000, 0x00000001, (u32)X_800CD404, 0x00000000, 0x00000000, 0x00000000,
-                      (u32)X_80036DA8, 0x00000000, 0x00000001, (u32)X_8001002C, 0x00000000, 0x00000000, 0x00000000,
-                      (u32)X_80036D94, 0x0000000B, 0x00000000, 0x00000000,      0x00000000, 0x00000000, 0x00000000,
-                      (u32)X_80036D88, 0x0000000C, 0x00000000, 0x00000000,      0x00000000, 0x00000000, 0x00000000,
-                      0x00000000,      0x00000000, 0x00000000, 0x00000000,      0x00000000, 0x00000000, 0x00000000};
-u32 D_800C50E4[49] = {
-    (u32)X_80036DF0, 0x00000000, 0x00000002, (u32)X_800CDD50, 0x00000000, 0x0000007F, 0x00000000,
-    (u32)X_80036DE0, 0x00000000, 0x00000002, (u32)X_800CDD4C, 0x00000000, 0x0000007F, 0x00000000,
-    (u32)X_80036DD0, 0x00000000, 0x00000002, (u32)X_800CDD54, 0x00000000, 0x0000007F, 0x00000000,
-    (u32)X_80036DC4, 0x00000000, 0x00000002, (u32)X_800CD148, 0x00000000, 0x0000000A, 0x00000000,
-    (u32)X_800CD9FC, 0x00000000, 0x00000003, (u32)X_800CDD00, 0x00000000, 0x00000000, (u32)&D_800C4F88,
-    (u32)X_80036D88, 0x00000005, 0x00000000, 0x00000000,      0x00000000, 0x00000000, 0x00000000,
-    0x00000000,      0x00000000, 0x00000000, 0x00000000,      0x00000000, 0x00000000, 0x00000000};
-u32 D_800C51A8[21] = {(u32)X_800CDA08, 0x00000009, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-                      (u32)X_800CDA04, 0x00000008, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-                      0x00000000,      0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000};
-T_D_800C51FC D_800C51FC = {{0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000},
-                           {0x08, 0x02, 0x04, 0x01, 0x10, 0x20, 0x40, 0x80}};
+char *D_800C4F88[3] = {X_800CD9F4, X_800CD9EC, 0};
+MenuItem D_800C4F94[4] = {
+    {X_80036D68, 2, 0, NULL, 0, 0, NULL},
+    {X_80036D58, 14, 0, NULL, 0, 0, NULL},
+    {X_80036D4C, 1, 0, NULL, 0, 0, NULL},
+    {X_80036D40, 4, 0, NULL, 0, 0, NULL},
+};
+MenuItem D_800C5004[2] = {0};
+MenuItem D_800C503C[1] = {{X_80036D78, 3, 0, NULL, 0, 0, NULL}};
+MenuItem D_800C5058[5] = {
+    {X_80036DB4, 0, 1, (s32 *)X_800CD404, 0, 0, NULL},
+    {X_80036DA8, 0, 1, (s32 *)X_8001002C, 0, 0, NULL},
+    {X_80036D94, 11, 0, NULL, 0, 0, NULL},
+    {X_80036D88, 12, 0, NULL, 0, 0, NULL},
+    {NULL, 0, 0, NULL, 0, 0, NULL},
+};
+MenuItem D_800C50E4[7] = {
+    {X_80036DF0, 0, 2, (s32 *)X_800CDD50, 0, 0x7F, NULL},
+    {X_80036DE0, 0, 2, (s32 *)X_800CDD4C, 0, 0x7F, NULL},
+    {X_80036DD0, 0, 2, (s32 *)X_800CDD54, 0, 0x7F, NULL},
+    {X_80036DC4, 0, 2, (s32 *)X_800CD148, 0, 10, NULL},
+    {X_800CD9FC, 0, 3, (s32 *)X_800CDD00, 0, 0, D_800C4F88},
+    {X_80036D88, 5, 0, NULL, 0, 0, NULL},
+    {NULL, 0, 0, NULL, 0, 0, NULL},
+};
+MenuItem D_800C51A8[3] = {
+    {X_800CDA08, 9, 0, NULL, 0, 0, NULL},
+    {X_800CDA04, 8, 0, NULL, 0, 0, NULL},
+    {NULL, 0, 0, NULL, 0, 0, NULL},
+};
+T_D_800C51FC D_800C51FC = {{{NULL, 0, 0, NULL, 0, 0, NULL}}, {0x08, 0x02, 0x04, 0x01, 0x10, 0x20, 0x40, 0x80}};

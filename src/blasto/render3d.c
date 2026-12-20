@@ -329,7 +329,6 @@ LitVert *func_8004E24C(u8 *a, s32 semi, s32 r, s32 g, s32 b, s32 f)
     return buf;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and in how the primitive pointer is reloaded from
  * D_800CDD98. */
 typedef struct ShObj
@@ -573,9 +572,6 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
     SHADDPRIM(SHOT(z), area2);
     PopMatrix();
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004E4F4);
-#endif
 
 s32 func_8004EDD0(s8 *p)
 {
@@ -637,7 +633,6 @@ s32 func_8004EEA0(u8 *a, s8 *b)
     return r;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and stack slots. Adds the rtir GTE macro used by
  * gte_rtir(). */
 typedef struct SkNode
@@ -988,9 +983,6 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
     }
     return found;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004EEDC);
-#endif
 
 void func_8004FCDC(void)
 {
@@ -1064,7 +1056,6 @@ s32 func_8004FD0C(u8 *o, MATRIX *mat, s32 c)
     return r;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; the original passes the actor to the empty stubs func_8004FCDC/func_8004FCE4, which a
  * (void) prototype cannot do, and allocates the rotation matrices differently. */
 typedef struct R3Model
@@ -1304,11 +1295,7 @@ void func_8004FE88(u8 *arg, MATRIX *m)
     }
     func_8004D5C8(D_800CDCF0);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004FE88);
-#endif
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and loop induction variables. */
 typedef struct MdlHdr
 {
@@ -1519,9 +1506,6 @@ void func_8005045C(u8 *arg, s32 unused)
 done:
     func_8009BD9C(D_800CDF00);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8005045C);
-#endif
 
 s32 func_80050AEC(void)
 {

@@ -458,7 +458,6 @@ s32 func_80094F4C(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; the original keeps two identical colour branches for the outer quad that this version
  * merges, and allocates registers differently. */
 #include <inline_c.h>
@@ -656,9 +655,6 @@ s32 func_80094F70(void)
     }
     PopMatrix();
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80094F70);
-#endif
 
 s32 func_800957BC(void)
 {

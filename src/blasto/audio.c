@@ -298,7 +298,6 @@ void func_80076EB8(void)
     }
 }
 
-#ifdef NON_MATCHING
 /* Music track streaming state machine. Close: the original keeps the address of
  * D_800C1588 in a register for the first load/store pair, and loads D_800CDAE4
  * before D_800CDADC in case 2. */
@@ -328,6 +327,7 @@ void func_80076F54(s32 buf, s32 state)
     s32 len;
     s32 d;
     s32 h;
+    u8 unused[8];
 
     off = 0;
     len = 0;
@@ -487,9 +487,6 @@ void func_80076F54(s32 buf, s32 state)
             break;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/audio", func_80076F54);
-#endif
 
 void func_8007766C(s32 a, s32 b)
 {
@@ -930,7 +927,6 @@ s16 func_80078260(s32 *o, s32 b, s32 flags)
     }
     return r;
 }
-#ifdef NON_MATCHING
 s32 D_800CD13C;
 
 s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h, s32 x, s32 y, s32 z, s32 l, s32 m)
@@ -1029,9 +1025,6 @@ fail:
 end:
     return idx;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/audio", func_80078480);
-#endif
 
 s32 D_800CD138;
 

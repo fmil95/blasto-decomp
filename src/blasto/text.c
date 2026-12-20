@@ -548,7 +548,6 @@ void func_800A1858(s32 arg0)
     D_800CD9A8 = arg0;
 }
 
-#ifdef NON_MATCHING
 /* Port of the matching FRONTEND twin (func_80045F54); differs in how the variadic arguments are
  * reached (address of the fourth parameter instead of va_start) and in register allocation. */
 
@@ -886,9 +885,6 @@ sign:
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/text", func_800A1864);
-#endif
 
 void func_800A23B0(s32 a0, s32 a1, s32 a2, s32 a3)
 {

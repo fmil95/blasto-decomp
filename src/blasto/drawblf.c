@@ -1139,7 +1139,6 @@ void func_8006A0E4(BgColor c)
     D_800CDEA6[0] = c.b;
 }
 /* Loads the textures of the BLF file at grid cell (x, y) and hooks up its prims. */
-#ifdef NON_MATCHING
 /* A texture page slot (D_800D11E0 holds 0x28-byte entries). */
 typedef struct BlfTex
 {
@@ -1501,9 +1500,6 @@ void func_8006A110(Grid *g, s32 x, s32 y)
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006A110);
-#endif
 
 void func_8006ADDC(Grid *g)
 {
@@ -1656,7 +1652,6 @@ next_y:;
 }
 
 /* Walks the BLF cells around the player (or all of them) and loads or unloads their items by distance. */
-#ifdef NON_MATCHING
 #define BLF_ABS(x) ((x) < 0 ? -(x) : (x))
 
 /* Matches but for the cell-range setup (the original reloads the zeroed end row) and register allocation. */
@@ -1769,11 +1764,7 @@ void func_8006B390(s32 all, BlfObj *o)
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B390);
-#endif
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and in a few reordered loads and branches. */
 #include <inline_c.h>
 #include <libapi.h>
@@ -2114,9 +2105,6 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
     BLG(s32, 0x64) += D_800CDECC;
     gte_SetFarColor(0x10, 0x10, 0x3A);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B7A0);
-#endif
 
 s32 func_8006C9FC(void)
 {
@@ -2194,7 +2182,6 @@ void func_8006CC18(void)
 {
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and scheduling around the inline GTE sequences. */
 #include <inline_c.h>
 
@@ -2541,9 +2528,6 @@ void func_8006CC20(void *arg, s32 unused)
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006CC20);
-#endif
 
 void func_8006DE88(void)
 {
@@ -2561,7 +2545,6 @@ void func_8006DEA0(void)
 {
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and scheduling around the inline GTE sequences. */
 #include <inline_c.h>
 
@@ -2923,9 +2906,6 @@ void func_8006DEA8(void *arg, s32 unused)
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006DEA8);
-#endif
 
 /* Initialised data (.data) of this file. */
 MATRIX D_800C14AC = {{{0x1000, 0, 0}, {0, 0x1000, 0}, {0, 0, 0x1000}}, {0, 0, 0}};

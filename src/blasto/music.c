@@ -10,7 +10,6 @@ s32 D_800CD69C;
 s16 D_800CD6A0;
 s16 D_800CD6A2;
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and in how the shared skip-state tails are laid out. */
 #include <libsnd.h>
 
@@ -539,9 +538,6 @@ s32 func_80096AE8(s32 a, s32 b, s32 c)
     }
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/music", func_80096AE8);
-#endif
 
 void func_80097BDC(s32 idx, s16 val)
 {

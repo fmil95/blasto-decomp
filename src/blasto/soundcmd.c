@@ -513,7 +513,6 @@ s32 func_8009A430(void)
 }
 
 /* Plays the sound for a game event, if the player faces the right way. */
-#ifdef NON_MATCHING
 #define SND_ABS(x) ((x) >= 0 ? (x) : -(x))
 
 #define MDLG 0x6D646C67
@@ -817,9 +816,6 @@ s32 func_8009A4B0(s32 id, s32 angle)
     }
     return r;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_8009A4B0);
-#endif
 
 s32 func_8009B274(void)
 {

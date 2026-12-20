@@ -1059,7 +1059,6 @@ s32 func_80055888(char *name)
 }
 
 /* Fatal error stop: reports levgrid.c line 0x703 and resets the level state. */
-#ifdef NON_MATCHING
 /* Matches but for register names ($v0/$v1, $a0/$v1). */
 void func_80055908(void)
 {
@@ -1069,9 +1068,6 @@ void func_80055908(void)
     *(s32 *)((u8 *)D_800CDC9C + 0x184) = *(s32 *)((u8 *)D_800CDC9C + 0x260);
     D_800CDC4C = -1;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055908);
-#endif
 
 void func_80055970(void)
 {
@@ -1509,7 +1505,6 @@ void func_800566B8(Tree *t)
 }
 
 /* Parses a level chunk's tagged sections into the level and the game context. */
-#ifdef NON_MATCHING
 #define CTX_POS(c)  (*(VECTOR *)&(c)->unk1F0)
 #define BODY_POS(b) (*(VECTOR *)&(b)->unk1F4)
 
@@ -1860,9 +1855,6 @@ void func_80056738(s32 unused, s32 *args)
         return;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80056738);
-#endif
 void func_80057530(s32 a, s32 *b)
 {
     b[5] = 0;
@@ -2016,16 +2008,12 @@ s32 func_800579BC(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
 /* Whether *p ends a name: anything but a letter, a digit or '_'. The original
  * computes the result straight into $v0. */
 s32 func_800579C4(u8 *p)
 {
     return !((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || *p == '_');
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800579C4);
-#endif
 
 u8 *func_80057A08(u8 *p)
 {
@@ -2268,7 +2256,6 @@ extern void func_80062E50(s32 a, s32 b, s32 c);
 extern s32 func_8006888C(LinkLv *lv, s32 x, s32 z);
 
 /* Streams in a slice of the level's items around the camera each frame. */
-#ifdef NON_MATCHING
 /* Matches but for the operand order of one add in the grid cell address. */
 void func_80058024(LinkLv *lv)
 {
@@ -2460,9 +2447,6 @@ void func_80058024(LinkLv *lv)
     }
     func_800516DC(0);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80058024);
-#endif
 
 s32 func_800588EC(void)
 {
@@ -3054,7 +3038,6 @@ s32 func_8005999C(s32 *a, s32 *b, s16 *m, s16 *out)
     return 1;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation, stack layout and branch layout of the cell checks. */
 #include <inline_c.h>
 
@@ -3424,9 +3407,6 @@ next:
     }
     return (Face *)key;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80059A3C);
-#endif
 
 s32 D_800CDEF4;
 s32 D_800CDEF8;
@@ -3548,7 +3528,6 @@ s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri)
     return 0;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and branch layout (the switch is compiled as a jump
  * table in both). */
 #include <inline_c.h>
@@ -3757,9 +3736,6 @@ s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e)
     PopMatrix();
     return (s32)hit;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005AD00);
-#endif
 
 s32 func_8005B46C(s32 a, s32 b, s32 c, s32 d)
 {
@@ -3847,7 +3823,6 @@ void func_8005B710(s32 a, s32 b, s32 c)
 }
 
 /* Moves a body by its velocity and resolves wall, floor and ceiling collisions against the level. */
-#ifdef NON_MATCHING
 /* One step of a body's movement history (player only). */
 typedef struct BodyHist
 {
@@ -4739,9 +4714,6 @@ nograv:
     }
     return ret;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005B73C);
-#endif
 
 s32 func_8005D530(void)
 {

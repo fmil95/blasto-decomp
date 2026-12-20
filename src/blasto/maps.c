@@ -162,7 +162,6 @@ void func_80092D94(POLY_FT4 *p, s32 x, s32 y, s32 u, s32 v, s32 h)
     p->v3 = v + h;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation, stack layout and the order some primitive fields are
  * initialised. */
 typedef struct MapEnt
@@ -544,9 +543,6 @@ void func_80092DF0(void)
     func_8009191C();
     MAPG(s16, 0x164) = 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/maps", func_80092DF0);
-#endif
 
 s16 D_800CD432;
 s16 D_800CD434;

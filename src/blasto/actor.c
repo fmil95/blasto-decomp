@@ -833,7 +833,6 @@ void func_80042174(Act *p)
     p->update(p);
 }
 
-#ifdef NON_MATCHING
 /* Same logic; the shared camera tail sits after case 0 in the original and the register allocation
  * differs. */
 typedef struct Foe
@@ -1183,9 +1182,6 @@ void func_80042288(Act *arg)
         CAMPAD->unk14.vy -= v;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80042288);
-#endif
 
 s32 func_80042D9C(s16 *p)
 {
@@ -1410,7 +1406,6 @@ extern s32 func_8007B40C(Pl *a, s32 b);
 extern void func_8008FAAC(void);
 extern void func_80099DF8(void);
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and in how some shared tails were cross-jumped. */
 typedef struct Zone
 {
@@ -1979,11 +1974,7 @@ void func_80042EF0(Pl *b)
     }
     func_80044194(b);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80042EF0);
-#endif
 
-#ifdef NON_MATCHING
 /* Close: register allocation differs (fast/slow speeds, the ledge probe triangle),
  * plus a few scheduling differences and one cross-jumped tail. */
 s32 D_800CCCD8;
@@ -3077,11 +3068,7 @@ s32 func_80044194(Pl *b)
     }
     return ret;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80044194);
-#endif
 
-#ifdef NON_MATCHING
 /* Close: a few register choices (the -1 constant kept in $s0, case 9's counter), one
  * not cross-jumped call and some scheduling differences. */
 s32 D_800CCCD4;
@@ -4537,9 +4524,6 @@ s32 func_80046828(Pl *b)
     b->unk2F2 &= 0xFFF;
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80046828);
-#endif
 
 /* The actor fields used by the special-state update. */
 typedef struct ActState
@@ -4888,7 +4872,6 @@ s32 func_8004A5A0(ActEnt *a, ActEnt *b, s32 mode)
     return 0;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; the original also saves a zero vector and a few body fields to unused stack slots,
  * and allocates registers differently. */
 typedef struct BodyDim
@@ -5170,9 +5153,6 @@ void func_8004AB10(u8 *arg)
     func_80091A7C(b);
     func_800833A8(b);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_8004AB10);
-#endif
 
 void func_8004B548(u8 *p)
 {
@@ -5453,7 +5433,6 @@ void func_8004BE64(u8 *p)
     func_8004BE8C(p);
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation, how the body-table addresses are formed and branch
  * layout. */
 typedef struct Mob
@@ -6057,9 +6036,6 @@ void func_8004BE8C(u8 *arg)
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_8004BE8C);
-#endif
 
 s32 func_8004D378(u8 *p)
 {

@@ -18,7 +18,6 @@ s32 D_800CCC8C;
 
 Pool *D_800CDD0C;
 
-#ifdef NON_MATCHING
 extern const char D_80034AC4[];
 extern u8 D_800BFD88[];
 extern void func_8003C710(s32 level, s32 col, s32 bit, s32 *x, s32 *y);
@@ -222,16 +221,13 @@ s32 func_8003D648(s32 w, s32 h, TexInfo *t)
         {
             char buf[0x60];
 
-            sprintf(buf, D_80034AC4, w);
+            sprintf(buf, (char *)D_80034AC4, w);
             func_8009BEA4(buf);
             D_800CCC8C = 1;
         }
     } while (0);
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/texture", func_8003D648);
-#endif
 
 void func_8003DAE0(void)
 {

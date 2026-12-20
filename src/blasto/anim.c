@@ -821,7 +821,6 @@ s32 func_8007B454(s32 *a, s32 b)
     return func_80079974(a[0x2E0 / 4]) - 1;
 }
 
-#ifdef NON_MATCHING
 extern SVECTOR D_800CD218;
 extern const VECTOR D_8003568C;
 
@@ -910,9 +909,6 @@ void func_8007B478(s32 *a, s32 flag)
     a[0x334 / 4] = pos.vy;
     a[0x338 / 4] = pos.vz;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/anim", func_8007B478);
-#endif
 s32 func_8007B818(char *name)
 {
     AnimSet *e;

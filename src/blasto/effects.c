@@ -693,7 +693,6 @@ u8 *func_80084658(u8 *a, u8 *b, u8 *c, s32 d)
 }
 
 /* Updates the live particle emitters and draws their sprites. */
-#ifdef NON_MATCHING
 #define FX_PLAYER (*(u8 **)(D_800CDC9C + 0x58))
 #define FX_WET()  (*(s32 *)(FX_PLAYER + 0x27C) > *(s32 *)(FX_PLAYER + 0x1F8))
 #define FX_FLAGS  (*(s32 *)0x1F800000)
@@ -1007,9 +1006,6 @@ kill:
         func_80083700(i, (s32 *)e, (s32 *)def);
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80084794);
-#endif
 
 s32 func_800853B4(void)
 {
@@ -1344,7 +1340,6 @@ next:
     return 2;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation, the null test on the actor pointer, and switch
  * layout. */
 extern CVECTOR D_800CD2E8;
@@ -1545,9 +1540,6 @@ s32 func_80085E34(void)
     script->result = done;
     return 2;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80085E34);
-#endif
 
 void func_80086430(u8 *o)
 {
@@ -2745,7 +2737,6 @@ void func_800884C8(void)
     }
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and in branch layout of the distance/visibility tests. */
 extern s8 D_801F8AD8[];
 extern void func_8008AEC0(void);
@@ -3046,9 +3037,6 @@ void func_80088B58(MATRIX *m)
     }
     PopMatrix();
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80088B58);
-#endif
 
 s32 func_80089640(void)
 {
@@ -3193,7 +3181,6 @@ s32 func_80089A5C(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and stack slot layout. */
 extern char D_800CD374[];
 
@@ -3329,9 +3316,6 @@ s32 func_80089ACC(void)
     script->result = n;
     return 2;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80089ACC);
-#endif
 
 s32 func_8008A014(s32 *name)
 {
@@ -3579,7 +3563,6 @@ void func_8008A760(u8 *o)
 }
 
 /* Draws an n-segment meter bar (two mirrored halves plus a darker shadow) at screen row y. */
-#ifdef NON_MATCHING
 extern char D_800CD408[];
 
 /* Matches but for instruction scheduling of the prim setup and register allocation. */
@@ -3740,9 +3723,6 @@ s32 func_8008A908(s32 n, s32 y, s32 shift, u8 *col)
     *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | ((u32)s & 0xFFFFFF);
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008A908);
-#endif
 s32 D_800CD400;
 s32 D_800CD404;
 s32 D_800CD410;
@@ -5027,7 +5007,6 @@ s32 func_8008D3B4(void)
     return r;
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and branch layout. */
 extern u8 D_800C42AC[];
 extern void func_800744B0(s32 a, s32 b, s32 c, s32 d, s32 e);
@@ -5221,9 +5200,6 @@ s32 func_8008D53C(void)
     }
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D53C);
-#endif
 
 s32 func_8008DB64(u8 *o, s32 p, s32 n)
 {
@@ -5376,7 +5352,6 @@ void func_8008E118(u8 *o)
     }
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation, stack layout and branch layout (shared case tails are
  * not merged). */
 /* Effect definition table entry (0x28 bytes), indexed by effect type. */
@@ -5427,7 +5402,6 @@ extern s32 func_8007C678(u8 *o);
 extern s32 func_80059A3C(s32 *a, s32 *b, s32 c, s32 d);
 extern s32 func_8005B46C(s32 *a, s32 *b, s32 c, s32 d);
 extern void func_80059824(u8 *o, s32 a);
-extern void func_8006371C(s32 a, s32 b, s32 c);
 extern s32 func_80077904(void);
 extern void func_8009A178(void);
 extern u8 *func_8003EDE4(s32 a, s32 b);
@@ -5787,7 +5761,7 @@ s32 func_8008E160(u8 *src, s32 w, s32 c, void *pos)
         case 27:
             if (OS16(src, 0x3E6) == 0x2A0)
             {
-                func_8006371C((s32)PLAYER, 0x24, 0);
+                func_8006371C((u8 *)PLAYER, 0x24, 0);
             }
             *(u8 **)(o + 0x54) = PLAYER;
             LIGHT(src, D_800CD5D0, 0x96, 0x50, 0);
@@ -6035,9 +6009,6 @@ s32 func_8008E160(u8 *src, s32 w, s32 c, void *pos)
     OS16(o, 0x482) = 0;
     return (s32)o;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008E160);
-#endif
 
 void func_8008FAAC(void)
 {
@@ -6063,7 +6034,6 @@ void func_8008FAAC(void)
     }
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and spills. */
 void func_8008FB78(u8 *o)
 {
@@ -6260,9 +6230,6 @@ void func_8008FB78(u8 *o)
     }
     PopMatrix();
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008FB78);
-#endif
 
 void func_80090448(s32 arg)
 {
@@ -6371,7 +6338,6 @@ s32 func_80090A3C(u8 *o)
     *q = *(Quad *)(o + 0x1F4);
     return 1;
 }
-#ifdef NON_MATCHING
 s32 D_800CD5EC;
 s32 D_800CD5F0;
 
@@ -6445,9 +6411,6 @@ void func_80090C8C(SVECTOR *a, s32 b, SVECTOR *c, s32 d)
         base0 -= 0x333;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80090C8C);
-#endif
 
 s32 func_800910FC(s32 a, s16 *b, long *c)
 {
@@ -6486,7 +6449,6 @@ void func_80091198(s32 a, s32 b)
     PopMatrix();
 }
 
-#ifdef NON_MATCHING
 /* Same logic (including the original's left shift in the type 3/12 loop, which always yields 0);
  * differs in register allocation and branch layout. */
 u8 *D_800CDB04;
@@ -6685,9 +6647,6 @@ void func_80091244(u8 *o)
             break;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80091244);
-#endif
 
 void func_8009191C(void)
 {
@@ -6729,7 +6688,6 @@ void func_8009197C(s32 a, u8 *o, s32 c, u8 *vec, s32 *e, s32 f)
     }
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and scheduling. */
 extern u8 D_800C4303;
 extern u8 D_800C43CA;
@@ -6945,9 +6903,6 @@ void func_80091A7C(u8 *p)
             break;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80091A7C);
-#endif
 
 void func_80091FF4(s32 a, s16 b)
 {
@@ -7026,7 +6981,6 @@ void func_80092018(s32 arg)
     }
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and branch layout (the switch is a jump table in
  * both). */
 extern s32 D_800CD5FC[];
@@ -7160,9 +7114,6 @@ void func_80092290(u8 *o)
             break;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80092290);
-#endif
 
 void func_800927A0(void)
 {

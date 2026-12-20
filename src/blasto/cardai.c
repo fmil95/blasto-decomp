@@ -604,7 +604,6 @@ void func_8009EAB4(s32 a0, s8 *a1)
     func_80073464(func_8007798C(), 0, -2, -2);
 }
 
-#ifdef NON_MATCHING
 /* Memory card file list. Close: register allocation and scheduling of the
  * highlight-box prim block differ (the GetTPage arguments get hoisted). */
 extern char D_800CD960[];
@@ -614,7 +613,7 @@ extern const char D_80036460[];
 extern const char D_80036478[];
 extern const char D_80036498[];
 extern const char D_800364AC[];
-extern s16 D_800C4CF4[];
+extern u16 D_800C4CF4[];
 extern DR_MODE D_800CE598[2];
 void func_8009EBE4(s32 port, s8 *mode, s16 *state)
 {
@@ -779,9 +778,6 @@ void func_8009EBE4(s32 port, s8 *mode, s16 *state)
     }
     func_80073464(func_8007798C(), 0, -2, -2);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/cardai", func_8009EBE4);
-#endif
 void func_8009F3B4(s32 a0, s8 *a1, s16 *a2)
 {
     if (func_800A0788() & 0xFF)

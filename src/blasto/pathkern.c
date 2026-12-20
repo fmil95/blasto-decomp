@@ -106,7 +106,6 @@ u8 *func_80062294(char *a0)
     return NULL;
 }
 
-#ifdef NON_MATCHING
 u8 *func_800622F0(u8 *data, char *name)
 {
     char buf[0x58];
@@ -160,9 +159,6 @@ u8 *func_800622F0(u8 *data, char *name)
     func_80061E6C(m, data + *(s32 *)(m + 0x24), data + *(s32 *)(m + 0x24) + *(s32 *)(m + 0x2C));
     return g;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800622F0);
-#endif
 
 void func_80062474(u8 *a0)
 {
@@ -1039,7 +1035,6 @@ void func_800639B8(void)
     func_800639B0();
 }
 
-#ifdef NON_MATCHING
 /* Same logic; differs in register allocation and branch layout (the variable-address helpers are
  * duplicated per case). */
 extern s32 (*D_800BFEA4[])(void);
@@ -1237,9 +1232,6 @@ void func_800639D8(u8 *a0)
         func_80061F10(D_80035130);
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800639D8);
-#endif
 
 s32 func_800642EC(void)
 {
@@ -2827,7 +2819,6 @@ void func_80066D08(void)
     D_800CDD94 = GetClut(0x300, 0) << 16;
 }
 
-#ifdef NON_MATCHING
 void func_80066D34(u32 *p, s32 idx, s32 v, s32 x, s32 y)
 {
     s32 u = (idx & 0x20) << 1;
@@ -2851,10 +2842,6 @@ void func_80066D34(u32 *p, s32 idx, s32 v, s32 x, s32 y)
         } while (0);
     } while (0);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066D34);
-#endif
-#ifdef NON_MATCHING
 void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
 {
     s32 i;
@@ -2941,10 +2928,6 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
         }
     }
 }
-
-#else
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066E14);
-#endif
 
 void func_800670F0(s32 a, LoadReq *b, LoadDone *c)
 {
