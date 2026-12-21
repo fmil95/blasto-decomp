@@ -160,6 +160,12 @@ void main(void)
     VSync(0);
 }
 
+#ifdef PLATFORM_PC
+/* skip_intros=1 in blasto.ini: no logos or intro movie on the first run, as
+ * when the front end comes back from a game (frontend_pc.c). */
+int pc_skip_intros(void);
+#endif
+
 /* Show the full-screen picture `name` (a TIM), fading out of the previous
  * one once it has been up for two seconds; NULL just fades out the last
  * one. Skipped once the front end has run before. */
@@ -168,7 +174,11 @@ void func_80036DF0(char *name)
     void *image = NULL;
     s32 loaded = 0;
 
+#ifdef PLATFORM_PC
+    if (BOOT_PARAMS->unkA8 == 0 && !pc_skip_intros())
+#else
     if (BOOT_PARAMS->unkA8 == 0)
+#endif
     {
         if (name == NULL)
         {
@@ -284,7 +294,11 @@ void func_80036FD4(void)
     func_8003D13C();
     func_8004D5FC();
     func_80036DF0(NULL);
+#ifdef PLATFORM_PC
+    if (BOOT_PARAMS->unkA8 == 0 && !pc_skip_intros())
+#else
     if (BOOT_PARAMS->unkA8 == 0)
+#endif
     {
         func_80044078(320, 240);
         func_80044060(0, 0, 0, 0);
