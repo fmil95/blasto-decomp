@@ -5417,10 +5417,10 @@ typedef struct FxSnd
 extern u8 D_800C42AC[];
 extern u8 D_800C1CD8[];
 extern s32 D_800CDC88;
-extern s32 D_800CD5C0;
-extern s32 D_800CD5C4;
+s32 D_800CD5C0;
+s32 D_800CD5C4;
 extern s32 D_800CD5C8[];
-extern s16 D_800CD524;
+s16 D_800CD524;
 extern void func_8004FD0C(u8 *o, MATRIX *m, s32 a);
 extern s32 func_8007BE5C(u8 *o);
 extern s32 func_8007C678(u8 *o);

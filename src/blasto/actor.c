@@ -928,10 +928,10 @@ typedef struct CamPad
 
 extern VECTOR D_80034B6C;
 extern SVECTOR D_800CCD78;
-extern s32 D_800CCCC8;
-extern s32 D_800CCD80;
-extern s32 D_800CCD84;
-extern s16 D_800CDA76;
+s32 D_800CCCC8;
+s32 D_800CCD80;
+s32 D_800CCD84;
+s16 D_800CDA76;
 extern VECTOR D_800CDFF8;
 extern s32 D_801F20A0;
 extern s32 D_801F44A0;
@@ -1447,7 +1447,7 @@ extern void func_8007A880(void *a, s32 b);
 extern s32 func_80062F0C(s32 a, u8 *b);
 extern void func_80062A54(s32 a);
 extern s32 func_80044194();
-extern s32 D_800CCD14;
+s32 D_800CCD14;
 
 void func_80042EF0(Pl *b)
 {

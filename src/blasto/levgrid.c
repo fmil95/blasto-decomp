@@ -1513,8 +1513,8 @@ void func_800566B8(Tree *t)
 #define CTX_POS(c)  (*(VECTOR *)&(c)->unk1F0)
 #define BODY_POS(b) (*(VECTOR *)&(b)->unk1F4)
 
-extern s32 D_800CDD74;
-extern s32 D_800CCE88;
+s32 D_800CDD74;
+s32 D_800CCE88;
 extern s16 D_800CDC72;
 extern s32 D_800CDEC8;
 extern VECTOR D_801F9B08;
@@ -3058,10 +3058,10 @@ s32 func_8005999C(s32 *a, s32 *b, s16 *m, s16 *out)
 /* Same logic; differs in register allocation, stack layout and branch layout of the cell checks. */
 #include <inline_c.h>
 
-extern s32 D_800CDEF4;
-extern s32 D_800CDEF8;
+s32 D_800CDEF4;
+s32 D_800CDEF8;
 s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri);
-extern s32 D_800CDD38;
+s32 D_800CDD38;
 extern s16 D_800BFE54[];
 extern s32 D_801F43A0[];
 extern s32 D_801F43A4;
@@ -3071,13 +3071,13 @@ extern s32 D_801F43B0;
 extern s32 D_801F43B4;
 extern s32 D_801F43B8;
 extern s32 D_801F43BC;
-extern u8 *D_800CCF98;
-extern s32 D_800CDC24;
-extern s32 D_800CDC28;
-extern s32 D_800CDD64;
-extern s32 D_800CDD7C;
-extern s32 D_800CDD84;
-extern s32 D_800CDE04;
+u8 *D_800CCF98;
+s32 D_800CDC24;
+s32 D_800CDC28;
+s32 D_800CDD64;
+s32 D_800CDD7C;
+s32 D_800CDD84;
+s32 D_800CDE04;
 extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
 extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
 
@@ -3554,7 +3554,7 @@ s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri)
 #include <inline_c.h>
 
 extern s32 D_800CDEF4;
-extern s32 D_800CDD38;
+s32 D_800CDD38;
 extern MATRIX D_800D2FB8;
 extern MATRIX D_801F42F0;
 extern s16 D_800BFE54[];

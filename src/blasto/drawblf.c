@@ -1192,7 +1192,7 @@ typedef struct EffHead
 #define BLF_NPRIMS(h, t) ((t) == 1 ? (h)->n1 : (t) == 3 ? (h)->n3 : (t) == 17 ? (h)->n17 : 0)
 #define BLF_NMARKS(h, t) ((t) == 1 ? (h)->m1 : (t) == 3 ? (h)->m3 : (t) == 17 ? (h)->m17 : 0)
 
-extern s32 D_800CD070;
+s32 D_800CD070;
 extern s32 D_800100B8;
 extern s32 func_8003DCDC(void);
 extern s32 func_8003D648(s32 w, s32 h, BlfTex *t);
@@ -1787,8 +1787,8 @@ s32 D_800CD09C;
 s32 D_800CDECC;
 extern s16 D_800CDF30;
 extern s16 D_800CDF34;
-extern s32 D_800CDE54;
-extern s32 D_800CDD8C;
+s32 D_800CDE54;
+s32 D_800CDD8C;
 extern s32 D_800CD0B8;
 extern VECTOR D_801FCA00;
 extern SVECTOR D_800CD0A4;

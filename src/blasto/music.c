@@ -32,8 +32,8 @@ extern u8 D_800C48C4[32];  /* skip state per sequence */
 extern u8 D_800C48E4[32];  /* pending argument count per sequence */
 extern u8 D_800C4904[32];  /* pending command per sequence */
 extern u8 D_800C4924[32];  /* slot index per sequence */
-extern s16 D_800CD6A4;
-extern MusPlay D_800CD6A6;
+s16 D_800CD6A4;
+MusPlay D_800CD6A6;
 extern u8 D_800CDB08[8];
 extern MusMacro D_801F9AB0[];
 extern void func_8007CC08(void);
