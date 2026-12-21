@@ -6,6 +6,9 @@
 #include "asmpath.h"
 #include "actordraw.h"
 #include "spadstack.h"
+#ifdef PLATFORM_PC
+#include "psxpc.h"
+#endif
 
 static inline Hdr16 *Parent(Hdr16 *h)
 {
@@ -603,6 +606,11 @@ s32 func_80094F70(void)
                 *(s32 *)&g3->x0 = prev[1];
                 *(s32 *)&g3->x1 = cur[1];
                 *(s32 *)&g3->x2 = prev[0];
+#ifdef PLATFORM_PC
+                psx_exact_copy(&g3->x0, &prev[1]);
+                psx_exact_copy(&g3->x1, &cur[1]);
+                psx_exact_copy(&g3->x2, &prev[0]);
+#endif
                 if (pulse != 0)
                 {
                     setRGB2(g3, 0, 0, 0);
@@ -635,6 +643,12 @@ s32 func_80094F70(void)
                 *(s32 *)&g4->x1 = cur[1];
                 *(s32 *)&g4->x2 = prev[2];
                 *(s32 *)&g4->x3 = cur[2];
+#ifdef PLATFORM_PC
+                psx_exact_copy(&g4->x0, &prev[1]);
+                psx_exact_copy(&g4->x1, &cur[1]);
+                psx_exact_copy(&g4->x2, &prev[2]);
+                psx_exact_copy(&g4->x3, &cur[2]);
+#endif
                 if (pulse != 0)
                 {
                     c = (col2 * (0x80 - tri) * 0x28) >> 12;

@@ -6,6 +6,9 @@
 #include "asmpath.h"
 #include "render3d.h"
 #include <inline_c.h>
+#ifdef PLATFORM_PC
+#include "psxpc.h"
+#endif
 
 u8 *D_800CDE90;
 
@@ -507,6 +510,12 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
         *(s32 *)&gt->x1 = sxy[5] + off;
         *(s32 *)&gt->x2 = sxy[2] + off;
         *(s32 *)&gt->x3 = sxy[3] + off;
+#ifdef PLATFORM_PC
+        psx_exact_copy(&gt->x0, &sxy[4]);
+        psx_exact_copy(&gt->x1, &sxy[5]);
+        psx_exact_copy(&gt->x2, &sxy[2]);
+        psx_exact_copy(&gt->x3, &sxy[3]);
+#endif
         gt->tpage = GetTPage(2, 2, 0x200, 0x180);
         SetSemiTrans(gt, 1);
         SHADDPRIM(SHOT(z), gt);
@@ -530,6 +539,12 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
         *(s32 *)&gt->x1 = sxy[1] + off;
         *(s32 *)&gt->x2 = sxy[4] + off;
         *(s32 *)&gt->x3 = sxy[5] + off;
+#ifdef PLATFORM_PC
+        psx_exact_copy(&gt->x0, &sxy[0]);
+        psx_exact_copy(&gt->x1, &sxy[1]);
+        psx_exact_copy(&gt->x2, &sxy[4]);
+        psx_exact_copy(&gt->x3, &sxy[5]);
+#endif
         gt->tpage = GetTPage(2, 2, 0x200, 0x180);
         SetSemiTrans(gt, 1);
         SHADDPRIM(SHOT(z), gt);
