@@ -372,10 +372,21 @@ void func_80037710(s32 start, s32 frames)
 
     elapsed = VSync(-1) - start;
     func_80047E94();
+#ifdef PLATFORM_PC
+    /* the logos before the intro: Cross (Space) moves on to the next */
+    func_80053FD8();
+#endif
     while (elapsed < frames)
     {
         VSync(0);
         func_80047E94();
+#ifdef PLATFORM_PC
+        func_80053FD8();
+        if (func_80053888(0, 0x40)) /* Cross, as the front end reads the pad */
+        {
+            break;
+        }
+#endif
         elapsed = VSync(-1) - start;
     }
 }
