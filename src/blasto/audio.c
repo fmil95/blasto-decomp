@@ -299,11 +299,9 @@ void func_80076EB8(void)
 }
 
 #ifdef NON_MATCHING
-/* Music track streaming state machine. Close: the original keeps the address of
- * D_800C1588 in a register for the first load/store pair, and loads D_800CDAE4
- * before D_800CDADC in case 2. */
-extern s32 D_800C157C;
-extern s32 D_800C1580;
+/* Music track streaming state machine. Close: the original's frame is 8 bytes larger,
+ * its prologue sets $s6 before $s2, and case 2 loads D_800CDAE4 before D_800CDADC. */
+
 extern char D_800CD1A0[];
 extern char D_800355A8[];
 extern char D_800355B4[];
@@ -328,7 +326,6 @@ void func_80076F54(s32 buf, s32 state)
     s32 len;
     s32 d;
     s32 h;
-    u8 unused[8];
 
     off = 0;
     len = 0;
@@ -342,14 +339,14 @@ void func_80076F54(s32 buf, s32 state)
     {
         state = 99;
     }
-    if (state == 0 && D_800C1588 != 0)
+    if (state == 0 && D_800C1574[5] != 0)
     {
-        D_800C1588 = 0;
-        D_800C1578 = D_800C158C;
+        D_800C1574[5] = 0;
+        D_800C1574[1] = D_800C1574[6];
     }
-    sprintf(name, D_800CD1A0, D_80035530, D_800C15E8 + D_800C1578 * 0x50);
-    sprintf(name2, D_800355A8, D_80035530, D_800C15E8 + D_800C1578 * 0x50);
-    sprintf(name3, D_800355B4, D_80035530, D_800C15E8 - 12 + D_800C1578 * 0x50);
+    sprintf(name, D_800CD1A0, D_80035530, D_800C15E8 + D_800C1574[1] * 0x50);
+    sprintf(name2, D_800355A8, D_80035530, D_800C15E8 + D_800C1574[1] * 0x50);
+    sprintf(name3, D_800355B4, D_80035530, D_800C15E8 - 12 + D_800C1574[1] * 0x50);
     switch (state)
     {
         case 0:
@@ -375,42 +372,42 @@ void func_80076F54(s32 buf, s32 state)
             }
             return;
         case 1:
-            if (D_800C1588 != 0)
+            if (D_800C1574[5] != 0)
             {
                 if (buf != 0)
                 {
                     func_8009BD9C(buf);
                 }
-                D_800C1588 = 0;
-                D_800C1578 = D_800C158C;
+                D_800C1574[5] = 0;
+                D_800C1574[1] = D_800C1574[6];
                 func_800776C0(0, 0);
                 return;
             }
-            D_800C157C = (s32)func_8003C85C(D_800CDE48);
+            D_800C1574[2] = (s32)func_8003C85C(D_800CDE48);
             off = base + (func_800989D0(name) - D_800CDAD4) / 4 * 4;
-            func_8009BC28((void *)D_800C157C, off, func_80052C10(name));
+            func_8009BC28((void *)D_800C1574[2], off, func_80052C10(name));
             d = (func_800989D0(name2) - D_800CDAD4) / 4 * 4;
             off = base + d;
             len = D_800CDADC - d;
         case 2:
-            D_800C1580 = buf;
+            D_800C1574[3] = buf;
             D_800CDAE4 += D_800CDADC;
             D_800CDAE0 -= D_800CDADC;
             func_8007132C((s32)func_800776C0, 0, 5, D_800CDADC);
             if (D_800CDAE8 == 0)
             {
-                D_800CDCB0 = func_80071038(D_800C157C, off, len);
+                D_800CDCB0 = func_80071038(D_800C1574[2], off, len);
                 D_800CDAEC = off;
             }
             else
             {
-                D_800CDCB0 = func_80070FB0(D_800C157C, base, D_800CDADC);
+                D_800CDCB0 = func_80070FB0(D_800C1574[2], base, D_800CDADC);
                 D_800CDAEC = base;
             }
             D_800CDAE8++;
             return;
         case 5:
-            func_8009BD9C(D_800C1580);
+            func_8009BD9C(D_800C1574[3]);
             if (D_800CDAE0 > 0)
             {
                 D_800CDADC = D_800CDAE0;
@@ -423,13 +420,13 @@ void func_80076F54(s32 buf, s32 state)
                 return;
             }
             func_800512E8(&D_800CDAD8);
-            if (D_800C1588 != 0)
+            if (D_800C1574[5] != 0)
             {
                 func_80071CDC(D_800CDCB0);
                 func_8003C8CC(D_800CDE48, D_800CDCB0);
                 D_800CDCB0 = 0;
-                D_800C1588 = 0;
-                D_800C1578 = D_800C158C;
+                D_800C1574[5] = 0;
+                D_800C1574[1] = D_800C1574[6];
                 func_800776C0(0, 0);
                 return;
             }
@@ -439,7 +436,7 @@ void func_80076F54(s32 buf, s32 state)
             func_80052780(name3, func_8007766C, (void *)4, 0, D_800CD190, 792, 0, D_800CD120, 0);
             return;
         case 4:
-            if (D_800C1588 != 0)
+            if (D_800C1574[5] != 0)
             {
                 func_80071CDC(D_800CDCB0);
                 func_8003C8CC(D_800CDE48, D_800CDCB0);
@@ -448,8 +445,8 @@ void func_80076F54(s32 buf, s32 state)
                 {
                     func_8009BD9C(buf);
                 }
-                D_800C1588 = 0;
-                D_800C1578 = D_800C158C;
+                D_800C1574[5] = 0;
+                D_800C1574[1] = D_800C1574[6];
                 func_800776C0(0, 0);
                 return;
             }
@@ -475,10 +472,10 @@ void func_80076F54(s32 buf, s32 state)
                 }
                 if (D_800C1584 != 0)
                 {
-                    func_800734D8(D_800CDCB0, D_800C15F4[D_800C1578][0], -2, -2);
+                    func_800734D8(D_800CDCB0, D_800C15F4[D_800C1574[1]][0], -2, -2);
                     D_800CD124 = 0;
                 }
-                D_800CD168 = D_800C1578;
+                D_800CD168 = D_800C1574[1];
             }
             D_800C1574[0] = 0;
             if (D_800CD160 != 0)
