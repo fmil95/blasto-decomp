@@ -1762,6 +1762,17 @@ u16 D_800839C8;
 s8 D_800839CC;
 s32 D_800839D0;
 
+#ifdef PLATFORM_PC
+/* The selection box's draw mode. The game uses the fade's (D_80083E60) for it
+ * as well; while the screen fades, func_8003C2D8 then adds the same packet to
+ * the ordering table again, so the list goes from the box to the fade and
+ * skips what is between them: the text only appeared after the fade. */
+static DR_MODE pc_box_mode[2];
+#define BOX_MODE pc_box_mode
+#else
+#define BOX_MODE D_80083E60
+#endif
+
 void func_8003ABC8(Screen **current)
 {
     TIM_IMAGE tim;
@@ -1876,11 +1887,11 @@ void func_8003ABC8(Screen **current)
         if (D_80083C80 == 0)
         {
             setXYWH(&D_80083E00[D_80083744], rect.x - 2, rect.y - 1, rect.w + 4, rect.h + 2);
-            SetDrawMode(&D_80083E60[D_80083744], 0, 0, GetTPage(2, 3, 0, 0), NULL);
+            SetDrawMode(&BOX_MODE[D_80083744], 0, 0, GetTPage(2, 3, 0, 0), NULL);
             addPrim(&D_80083C1C[5], &D_80083E00[D_80083744]);
             setXYWH(&D_80083E30[D_80083744], rect.x - 4, rect.y - 2, rect.w + 8, rect.h + 4);
             addPrim(&D_80083C1C[5], &D_80083E30[D_80083744]);
-            addPrim(&D_80083C1C[5], &D_80083E60[D_80083744]);
+            addPrim(&D_80083C1C[5], &BOX_MODE[D_80083744]);
         }
         MENU_SPRITES[36]->flags |= SPRITE_HIDDEN;
         if (D_800839B4 == 0)
