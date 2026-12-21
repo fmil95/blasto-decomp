@@ -15,7 +15,7 @@ u8 D_babes_800CDD70[0xC];
 u8 D_800CDE6C[0xA0];
 u8 D_800CDF0C[0x2C];
 u8 D_babes_800CDE48[0x18];
-u8 D_800CDE60[0x40];
+u8 D_babes_800CDE60[0x40];
 u8 D_babes_800CDEA0[0x30];
 u8 D_babes_800CDED0[0x10];
 u8 D_800CDFD0[0x38];

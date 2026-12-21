@@ -992,11 +992,11 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
 INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004EEDC);
 #endif
 
-void func_8004FCDC(void)
+void func_8004FCDC(void *actor)
 {
 }
 
-void func_8004FCE4(void)
+void func_8004FCE4(void *actor)
 {
 }
 
@@ -1064,9 +1064,6 @@ s32 func_8004FD0C(u8 *o, MATRIX *mat, s32 c)
     return r;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; the original passes the actor to the empty stubs func_8004FCDC/func_8004FCE4, which a
- * (void) prototype cannot do, and allocates the rotation matrices differently. */
 typedef struct R3Model
 {
     /* 0x00 */ u8 pad0[0x1C];
@@ -1156,19 +1153,19 @@ extern MATRIX D_801F4788;
 extern s32 func_8004D5C0(s32 a, s32 b, s32 c);
 extern void func_8004D5C8(s32 a);
 extern void func_8004E4F4();
-extern void func_8007CC2C(R3Obj *o, s32 b, R3Res *c);
+extern void func_8007CC2C(R3Obj *o, s32 b);
 extern void func_8007D0EC(R3Obj *o, s32 b);
 extern void func_8007D608();
 
-void func_8004FE88(u8 *arg, MATRIX *m)
+void func_8004FE88(R3Obj *o, MATRIX *m, void *sub)
 {
-    R3Obj *o = (R3Obj *)arg;
     R3Model *model;
     u8 *data;
-    SVECTOR v;
-    DVECTOR sxy;
     MATRIX rot;
     MATRIX tmp;
+    MATRIX tmp2;
+    SVECTOR v;
+    DVECTOR sxy;
     s32 n;
 
     model = o->unk64->unk54;
@@ -1233,8 +1230,8 @@ void func_8004FE88(u8 *arg, MATRIX *m)
     D_800CDCF0 = func_8004D5C0(0x64, 0x64, 0);
     if (o->unkA4 != NULL)
     {
-        D_800CDE90 = (u8 *)o->unkA4->unk54;
         D_800CDC80 = (u8 *)o->unkA4->unk54 + o->unk64->unk54->unk90;
+        D_800CDE90 = (u8 *)o->unkA4->unk54;
     }
     else
     {
@@ -1250,7 +1247,7 @@ void func_8004FE88(u8 *arg, MATRIX *m)
         {
             if (((R3Model *)D_800CDE90)->unk1C != 0)
             {
-                func_8007CC2C(o, -1, o->unkA4);
+                func_8007CC2C(o, -1);
             }
             if (((R3Model *)D_800CDE90)->unk24 != 0)
             {
@@ -1261,11 +1258,11 @@ void func_8004FE88(u8 *arg, MATRIX *m)
         {
             if (((R3Model *)D_800CDE90)->unk1C != 0)
             {
-                func_8004FCDC();
+                func_8004FCDC(o);
             }
             if (((R3Model *)D_800CDE90)->unk24 != 0)
             {
-                func_8004FCE4();
+                func_8004FCE4(o);
             }
         }
         if (((R3Model *)D_800CDE90)->unk58 != 0)
@@ -1304,9 +1301,6 @@ void func_8004FE88(u8 *arg, MATRIX *m)
     }
     func_8004D5C8(D_800CDCF0);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004FE88);
-#endif
 
 #ifdef NON_MATCHING
 /* Same logic; differs in register allocation and loop induction variables. */
