@@ -2657,6 +2657,15 @@ Screen D_8007917C = {0, D_80079104, func_80039864};
 Screen D_80079188 = {0, D_8007911C, func_8003BE34};
 Screen D_80079194 = {0, D_80079134, func_8003ABC8};
 Screen D_800791A0 = {0, D_8007914C, func_8003BF38};
+#ifdef PLATFORM_PC
+/* The cheat list (D_80079214 in main.h: 16 entries of 0x2C bytes) starts in
+ * the last two words of D_800791AC and runs on through D_8007921C into
+ * D_8007923C, as the PS1 link keeps them. MSVC would place them apart;
+ * grouped sections .data$ch1..3 are merged in name order. 16-aligned, as the
+ * distances are then multiples of any alignment MSVC gives the tables. */
+#pragma data_seg(".data$ch1")
+__declspec(align(16))
+#endif
 char *D_800791AC[28] = {(char *)D_800348C8, D_80083394,
                         D_8008338C,         (char *)D_800348BC,
                         (char *)D_800348B0, (char *)D_800348A4,
@@ -2671,8 +2680,14 @@ char *D_800791AC[28] = {(char *)D_800348C8, D_80083394,
                         D_800833CC,         (char *)D_80034994,
                         (char *)D_80034988, 0,
                         (char *)0x42,       (char *)0x200};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$ch2")
+#endif
 u16 D_8007921C[16] = {0x1000, 0x4000, 0x1000, 0x4000, 0x8000, 0x2000, 0x1000, 0x4000,
                       0x2000, 0x8000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000};
+#ifdef PLATFORM_PC
+#pragma data_seg(".data$ch3")
+#endif
 u32 D_8007923C[166] = {
     0x00000000, 0x0000004F, 0x00002000, 0x10001000, 0x40004000, 0x10002000, 0x40002000, 0x80008000, 0x00000000,
     0x00000000, 0x00000000, 0x00000000, 0x00000053, 0x00000100, 0x40004000, 0x80004000, 0x40002000, 0x10002000,
@@ -2693,6 +2708,9 @@ u32 D_8007923C[166] = {
     0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
     0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
     0x00000000, 0x00000000, 0x00000000, 0x00000000};
+#ifdef PLATFORM_PC
+#pragma data_seg()
+#endif
 s16 D_800794D4[14] = {38, 50, 261, 71, 57, 47, 42, 222, 103, 249, 103, 262, 84, 48};
 char *D_800794F0[7] = {(char *)0x65,
                        (char *)D_80034B1C,
