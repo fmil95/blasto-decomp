@@ -1567,7 +1567,7 @@ void func_80042EF0(Pl *b)
             }
         }
         b->unk27C = h;
-        if (b->unk60 != 0 && b->unkD8 != 0 && (((Tri *)func_800589CC(b, 4))->flags & 0xF) == 0xA)
+        if (b->unk60 != 0 && b->unkD8 != 0 && (NULLSAFE(Tri *, func_800589CC(b, 4))->flags & 0xF) == 0xA)
         {
             func_80073464(func_80077904(), 0x25, -2, -2);
             if (D_800CCCF4 == 0)
@@ -2251,7 +2251,7 @@ s32 func_80044194(Pl *b)
                 }
                 if (b->unk114 & 0x400)
                 {
-                    if (abs(D_801F4214) > 0x800 && (b->unk60 == 0 || (*(u16 *)(func_800589CC(b, 1) + 0xE) & 0xF) != 4))
+                    if (abs(D_801F4214) > 0x800 && (b->unk60 == 0 || (*(u16 *)(NULLSAFE(u8 *, func_800589CC(b, 1)) + 0xE) & 0xF) != 4))
                     {
                         b->unk398 = 4;
                     }
@@ -5014,11 +5014,11 @@ void func_8004AB10(u8 *arg)
             wall = 0;
             if (below != 0)
             {
-                below = ((Tri *)func_800589CC(b, 2))->flags & 0xF;
+                below = NULLSAFE(Tri *, func_800589CC(b, 2))->flags & 0xF;
             }
             if (b->unk120 != 0)
             {
-                ahead = ((Tri *)func_800589CC(b, 3))->flags & 0xF;
+                ahead = NULLSAFE(Tri *, func_800589CC(b, 3))->flags & 0xF;
             }
             else
             {
@@ -5137,7 +5137,7 @@ void func_8004AB10(u8 *arg)
     }
     func_800405AC(D_801F4210, b, b->unk148, func_800589CC(b, 1));
     func_800405AC(D_801F4868, b, b->unk148, func_800589CC(b, 4));
-    if (PAD->unk4E0 == 2 && b->unkD8 != 0 && ((kind = ((Tri *)func_800589CC(b, 4))->flags & 0xF) == 6 || kind == 4))
+    if (PAD->unk4E0 == 2 && b->unkD8 != 0 && ((kind = NULLSAFE(Tri *, func_800589CC(b, 4))->flags & 0xF) == 6 || kind == 4))
     {
         b->unkD8 = savedD8;
         b->unk1F4 = b->unk1E4;
@@ -5860,9 +5860,9 @@ void func_8004BE8C(u8 *arg)
         blocked = b->unkD8;
         if (blocked != 0)
         {
-            blocked = (((Tri *)func_800589CC((Pl *)b, 4))->flags & 0xF) == 0xA ||
-                      (((Tri *)func_800589CC((Pl *)b, 4))->flags & 0xF) == 7 ||
-                      ((Tri *)func_800589CC((Pl *)b, 4))->unk2 < 0xC4E;
+            blocked = (NULLSAFE(Tri *, func_800589CC((Pl *)b, 4))->flags & 0xF) == 0xA ||
+                      (NULLSAFE(Tri *, func_800589CC((Pl *)b, 4))->flags & 0xF) == 7 ||
+                      NULLSAFE(Tri *, func_800589CC((Pl *)b, 4))->unk2 < 0xC4E;
         }
         if (ABS(b->unk1F8 - b->unk1E8) <= 0xC8 && blocked == 0 && (ABS(b->unk1F8 - b->unkD0) <= 0xC8 || b->unk20E != 0))
         {
@@ -6086,7 +6086,7 @@ s32 func_8004D378(u8 *p)
 
     if (*(s32 *)(p + 0xD8) != 0)
     {
-        v = *(u16 *)(func_800589CC(p, 4) + 0xE) & 0xF;
+        v = *(u16 *)(NULLSAFE(u8 *, func_800589CC(p, 4)) + 0xE) & 0xF;
         D_800CCDCC = v;
     }
     else
@@ -6132,7 +6132,7 @@ s32 func_8004D3C4(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5)
                 case 0x200:
                 case 0x400:
                     t = *(u8 **)((u8 *)D_800CDC9C + 0x54);
-                    if (*(s32 *)(t + 0x118) != 0 && (*(u16 *)(func_800589CC(t, 1) + 0xE) & 0xF) == 7)
+                    if (*(s32 *)(t + 0x118) != 0 && (*(u16 *)(NULLSAFE(u8 *, func_800589CC(t, 1)) + 0xE) & 0xF) == 7)
                     {
                         func_80083C44(5, *(u8 **)((u8 *)D_800CDC9C + 0x54) + 0x1F4, 0xA, 0);
                         func_80083C44(0xA, *(u8 **)((u8 *)D_800CDC9C + 0x54) + 0x1F4, 0xA, 0);
