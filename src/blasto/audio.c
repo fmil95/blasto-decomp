@@ -328,6 +328,7 @@ void func_80076F54(s32 buf, s32 state)
     s32 len;
     s32 d;
     s32 h;
+    u8 unused[8];
 
     off = 0;
     len = 0;

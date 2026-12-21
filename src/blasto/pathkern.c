@@ -2945,7 +2945,6 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
 #else
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066E14);
 #endif
-
 void func_800670F0(s32 a, LoadReq *b, LoadDone *c)
 {
     s32 v = b->state;

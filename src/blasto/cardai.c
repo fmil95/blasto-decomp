@@ -614,7 +614,7 @@ extern const char D_80036460[];
 extern const char D_80036478[];
 extern const char D_80036498[];
 extern const char D_800364AC[];
-extern s16 D_800C4CF4[];
+extern u16 D_800C4CF4[];
 extern DR_MODE D_800CE598[2];
 void func_8009EBE4(s32 port, s8 *mode, s16 *state)
 {

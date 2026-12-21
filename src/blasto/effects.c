@@ -5427,7 +5427,6 @@ extern s32 func_8007C678(u8 *o);
 extern s32 func_80059A3C(s32 *a, s32 *b, s32 c, s32 d);
 extern s32 func_8005B46C(s32 *a, s32 *b, s32 c, s32 d);
 extern void func_80059824(u8 *o, s32 a);
-extern void func_8006371C(s32 a, s32 b, s32 c);
 extern s32 func_80077904(void);
 extern void func_8009A178(void);
 extern u8 *func_8003EDE4(s32 a, s32 b);
@@ -5787,7 +5786,7 @@ s32 func_8008E160(u8 *src, s32 w, s32 c, void *pos)
         case 27:
             if (OS16(src, 0x3E6) == 0x2A0)
             {
-                func_8006371C((s32)PLAYER, 0x24, 0);
+                func_8006371C((u8 *)PLAYER, 0x24, 0);
             }
             *(u8 **)(o + 0x54) = PLAYER;
             LIGHT(src, D_800CD5D0, 0x96, 0x50, 0);

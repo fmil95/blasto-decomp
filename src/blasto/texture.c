@@ -222,7 +222,7 @@ s32 func_8003D648(s32 w, s32 h, TexInfo *t)
         {
             char buf[0x60];
 
-            sprintf(buf, D_80034AC4, w);
+            sprintf(buf, (char *)D_80034AC4, w);
             func_8009BEA4(buf);
             D_800CCC8C = 1;
         }

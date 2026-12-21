@@ -88,6 +88,7 @@ s32 func_8004D5C0(s32 a, s32 b, s32 c);
 void func_8004D5C8(s32 a);
 
 void func_8009BC28(s32 a, char *b, s32 c);
+void func_8006371C(u8 *a, s32 b, s32 c);
 
 void func_8007DAE8(void *a, s32 b, s32 c, s32 d);
 

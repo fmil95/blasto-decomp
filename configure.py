@@ -117,6 +117,12 @@ def patch_ld(t: Target) -> None:
     GNU as gives .bss a 16-byte alignment, so without an explicit address ld
     rounds the bss start up (e.g. 0x8001F2C8 -> 0x8001F2D0), shifting every
     bss symbol. PsyQ's psylink places bss immediately after data.
+
+    The PsyQ library region is pinned to its original address as well, so the
+    data (and the raw pointers in data_libs) keep their addresses while the
+    decompiled game code is still smaller than the original; the gap is filled
+    with zeros. Game code that outgrows the original pushes the library region
+    and the data forward instead.
     """
     path = ROOT / "linker" / f"{t.name}.ld"
     ld = path.read_text()
@@ -126,6 +132,19 @@ def patch_ld(t: Target) -> None:
         ld,
         flags=re.M,
     )
+    yaml = (ROOT / "config" / f"{t.name}.yaml").read_text()
+    seg = re.search(r"start: (0x[0-9A-Fa-f]+)\s+vram: (0x[0-9A-Fa-f]+)", yaml)
+    psyq = re.search(r"\[0x([0-9A-Fa-f]+), asm, psyq/", yaml)
+    if seg and psyq and ". = MAX(., " not in patched:
+        # Inside an output section the location counter is relative to the section.
+        off = int(psyq.group(1), 16) - int(seg.group(1), 16)
+        patched = re.sub(
+            rf"^(\s*)(build/{t.name}/\S+/psyq/\S+\.o\(\.text\);)",
+            rf"\1. = MAX(., {off:#x});\n\1\2",
+            patched,
+            count=1,
+            flags=re.M,
+        )
     if patched != ld:
         path.write_text(patched)
 
