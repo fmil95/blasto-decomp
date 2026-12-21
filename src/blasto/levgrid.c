@@ -2268,8 +2268,6 @@ extern void func_80062E50(s32 a, s32 b, s32 c);
 extern s32 func_8006888C(LinkLv *lv, s32 x, s32 z);
 
 /* Streams in a slice of the level's items around the camera each frame. */
-#ifdef NON_MATCHING
-/* Matches but for the operand order of one add in the grid cell address. */
 void func_80058024(LinkLv *lv)
 {
     Handle *h;
@@ -2439,8 +2437,8 @@ void func_80058024(LinkLv *lv)
                             gx = (func_80057D9C(h, 0) + lv->unk68 - lv->src->x0) / lv->src->sx;
                             gz = (func_80057D9C(h, 2) + lv->unk70 - lv->src->z0) / lv->src->sz;
                             if (gz >= 0 && gx >= 0 && gx <= lv->src->w && gz <= lv->src->d &&
-                                ((lv->cells + gx * 4 + gz * lv->src->w * 4)[3] == 4 || func_8006888C(lv, gx, gz) != 0 ||
-                                 near))
+                                ((lv->cells + gz * lv->src->w * 4 - -(gx * 4))[3] == 4 || // FAKE
+                                 func_8006888C(lv, gx, gz) != 0 || near))
                             {
                                 if (!near || name[0] != 'B' || name[1] != 'O' || name[2] != 'X' ||
                                     (t = func_80055698(list, h)) == NULL || t->unk18 != 0)
@@ -2460,9 +2458,6 @@ void func_80058024(LinkLv *lv)
     }
     func_800516DC(0);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80058024);
-#endif
 
 s32 func_800588EC(void)
 {
