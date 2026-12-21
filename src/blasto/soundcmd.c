@@ -513,19 +513,18 @@ s32 func_8009A430(void)
 }
 
 /* Plays the sound for a game event, if the player faces the right way. */
-#ifdef NON_MATCHING
 #define SND_ABS(x) ((x) >= 0 ? (x) : -(x))
 
 #define MDLG 0x6D646C67
 #define CAND 0x63616E64
 
-extern s32 D_800CD818;
-extern s32 D_800CD81C;
-extern s32 D_800CD83C;
-extern s32 D_800CD88C;
-extern s32 D_800CD890;
-extern s32 D_800CD898;
-extern s32 D_800CD8B4;
+s32 D_800CD818;
+s32 D_800CD81C;
+s32 D_800CD83C;
+s32 D_800CD88C;
+s32 D_800CD890;
+s32 D_800CD898;
+s32 D_800CD8B4;
 extern s16 D_800CD432;
 extern s32 D_800CD150;
 extern u8 D_800C4B14[];
@@ -570,9 +569,9 @@ extern void func_80097BDC(s32 a, s32 b);
 extern void func_80076C68(u8 *a);
 extern void func_80077780(s32 a);
 
-/* Matches but for the block placement of the out-of-range early exit. */
 s32 func_8009A4B0(s32 id, s32 angle)
 {
+    s32 d;
     s16 snd;
     s32 r;
 
@@ -582,7 +581,8 @@ s32 func_8009A4B0(s32 id, s32 angle)
         return -1;
     }
     D_800CD6DC = 0;
-    if (SND_ABS(func_80041810(D_800CDC9C->unk54->unk23C.vy, angle, 0x1000)) >= 0x2BD)
+    d = SND_ABS(func_80041810(D_800CDC9C->unk54->unk23C.vy, angle, 0x1000));
+    if (d >= 0x2BD)
     {
         r = -1;
     }
@@ -817,9 +817,6 @@ s32 func_8009A4B0(s32 id, s32 angle)
     }
     return r;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/soundcmd", func_8009A4B0);
-#endif
 
 s32 func_8009B274(void)
 {
