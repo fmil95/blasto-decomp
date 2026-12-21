@@ -299,8 +299,8 @@ void func_80076EB8(void)
 }
 
 #ifdef NON_MATCHING
-/* Music track streaming state machine. Close: the original's frame is 8 bytes larger,
- * its prologue sets $s6 before $s2, and case 2 loads D_800CDAE4 before D_800CDADC. */
+/* Music track streaming state machine. Close: the original's
+ * prologue sets $s6 before $s2, and case 2 loads D_800CDAE4 before D_800CDADC. */
 
 extern char D_800CD1A0[];
 extern char D_800355A8[];
@@ -326,6 +326,7 @@ void func_80076F54(s32 buf, s32 state)
     s32 len;
     s32 d;
     s32 h;
+    s32 pad[2]; // FAKE
 
     off = 0;
     len = 0;

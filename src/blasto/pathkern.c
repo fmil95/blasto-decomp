@@ -2828,26 +2828,30 @@ void func_80066D08(void)
 }
 
 #ifdef NON_MATCHING
+/* Close: the original stores p[4] after computing p[6]/p[8] and ORs the p[5] tpage with the
+ * ternary before the v byte. */
 void func_80066D34(u32 *p, s32 idx, s32 v, s32 x, s32 y)
 {
     s32 u = (idx & 0x20) << 1;
     s32 tpage = (((idx + 0x200) & 0x3C0) >> 6) | 0xA0;
     s32 u1;
+    s32 c;
 
     p[3] = u | (v << 8) | D_800CDD94;
     p[5] = (v << 8) | (tpage << 16) | (u != 0 ? 0x7F : 0x40);
-    do
+    do // FAKE
     {
         p[7] = v != 0xE0 ? u | ((v + 0x20) << 8) : u | 0xFF00;
         u1 = u != 0 ? 0x7F : 0x40;
         p[9] = v != 0xE0 ? u1 | ((v + 0x20) << 8) : u1 | 0xFF00;
+        c = D_800CDEEC; // FAKE: read early
         p[2] = (x & 0xFFFF) | (y << 16);
         p[4] = ((x + 0x40) & 0xFFFF) | (y << 16);
-        do
+        do // FAKE
         {
             p[6] = (x & 0xFFFF) | ((y + 0x20) << 16);
             p[8] = ((x + 0x40) & 0xFFFF) | ((y + 0x20) << 16);
-            p[1] = D_800CDEEC;
+            p[1] = c;
         } while (0);
     } while (0);
 }
