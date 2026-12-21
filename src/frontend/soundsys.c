@@ -1219,6 +1219,12 @@ void func_800495DC(s32 pause)
     {
         D_800835A8 = 0;
         idx = func_8004B60C(D_80083598[D_800835A0].unk3);
+#ifdef PLATFORM_PC
+        if (idx == -1)
+        {
+            return;
+        }
+#endif
         for (i = 0; i < D_801BBC48[idx]->unk6; i++)
         {
             if (SsIsEos(D_80083598[D_800835A0].unk3, i))
@@ -1256,6 +1262,10 @@ void func_800497D8(void)
     if (D_80083598 != 0 && D_80083598[D_800835A0].unk4 != -1)
     {
         idx = func_8004B60C(D_80083598[D_800835A0].unk3);
+#ifdef PLATFORM_PC
+        /* the music was never opened: nothing to stop */
+        if (idx != -1)
+#endif
         for (i = 0; i < D_801BBC48[idx]->unk6; i++)
         {
             SsSepStop(D_80083598[D_800835A0].unk3, i);
@@ -2098,6 +2108,13 @@ s32 func_8004B60C(s16 id)
 
     for (i = 0; i < 6; i++)
     {
+#ifdef PLATFORM_PC
+        /* an empty slot: the PS1 read low RAM, which never matched */
+        if (D_801BBC48[i] == 0)
+        {
+            continue;
+        }
+#endif
         if (D_801BBC48[i]->unkC == id)
         {
             return i;
