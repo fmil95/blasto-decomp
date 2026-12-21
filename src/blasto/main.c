@@ -7,6 +7,7 @@
 #include "main.h"
 #ifdef PLATFORM_PC
 void pc_player_log(void); /* blasto_pc.c */
+s32 pc_start_episode(void); /* blasto_pc.c: episode=N in blasto.ini, once */
 #endif
 
 typedef struct FadeTab
@@ -494,6 +495,18 @@ s32 func_80038E14(s32 argc, char **argv)
     o->unk30C = 10;
     o->unk260 = 0;
     D_800CDC9C = o;
+#ifdef PLATFORM_PC
+    {
+        /* start in the episode the launcher chose, as the demo mode below
+         * starts in its own */
+        s32 episode = pc_start_episode();
+
+        if (episode >= 0)
+        {
+            o->unk260 = episode;
+        }
+    }
+#endif
     if (D_80010008[0] != 0)
     {
         if (D_80010004 < 0)
