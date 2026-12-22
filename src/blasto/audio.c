@@ -934,6 +934,8 @@ s16 func_80078260(s32 *o, s32 b, s32 flags)
 #ifdef NON_MATCHING
 s32 D_800CD13C;
 
+/* Plays a sound for an actor. Close: the original builds the constant 1 in $s0
+ * and passes that same register to func_80073360 and D_800CD150. */
 s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h, s32 x, s32 y, s32 z, s32 l, s32 m)
 {
     s32 idx;
@@ -972,7 +974,7 @@ s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h
     idx = 0;
     if (n >= 2)
     {
-        do
+        do // FAKE
         {
             idx = func_80078B90(n, mask, c);
         } while (0);
@@ -990,9 +992,9 @@ s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h
             goto fail;
         }
         func_8009B3A0();
-        a = 1;
-        D_800CD150 = a;
+        D_800CD150 = 1;
         func_80063528(D_800CDC9C->p54, 0x29, 1, 0x14);
+        a = 1;
         if (g == 0)
         {
             D_800CD13C = D_800CDC9C->f60;
@@ -1002,10 +1004,7 @@ s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h
     {
         vol = func_80086944(x, y, z);
         p = D_800CDC9C->p54;
-        do
-        {
-            x -= p[0x1F4 / 4];
-        } while (0);
+        x -= p[0x1F4 / 4];
         y -= p[0x1F8 / 4];
         z -= p[0x1FC / 4];
         a = func_80077DA0(x * x + y * y + z * z, l);
@@ -1013,11 +1012,12 @@ s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h
         {
             goto fail;
         }
-        if (func_80073360(id, arr[idx], (s16)a, (s16)vol, a = 1, m) == 0)
+        if (func_80073360(id, arr[idx], (s16)a, (s16)vol, 1, m) == 0)
         {
             goto fail;
         }
         func_8009B3A0();
+        a = 1;
         D_800CD150 = 0;
     }
     if (n >= 2)

@@ -431,90 +431,95 @@ s32 func_80051B88(s32 fh, s32 off, s32 size, void (*fn)(s32, s32), s32 d, s32 e,
     return 0;
 }
 #ifdef NON_MATCHING
-void func_80051E0C(u8 status, u8 *result)
+/* CdReadCallback handler: runs the streaming state machine. Only one
+ * instruction is out of place: case 7 loads the copy's destination before the
+ * source address, the original after it. */
+void func_80051E0C(u8 arg, u8 *result)
 {
-    Node *n;
+    CdlLOC loc[2];
     s32 first;
     s32 last;
     s32 p;
     s32 sec;
     s32 ofs;
     s32 cnt;
+    s32 n;
+    u8 *src;
+    s32 status;
 
     func_8007CC08();
-    n = D_800CCE34;
-    first = (n->unkC + n->unk8->unk5C) / 2048;
-    do
-    {
-        last = (n->unkC + n->unk8->unk5C + n->unk10 - 1) / 2048 + 1;
-    } while (0);
+    first = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C) / 2048;
+    last = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10 - 1) / 2048 + 1;
+    status = arg;
     if (status == CdlComplete)
     {
         CdReadCallback(0);
-        n = D_800CCE34;
-        if (n == NULL)
+        if (D_800CCE34 == NULL)
         {
             return;
         }
-        switch (n->unk4)
+        switch (D_800CCE34->unk4)
         {
             case 5:
                 D_800CCE3C = D_800CCE38 - 1;
-                p = n->unkC + n->unk8->unk5C;
-                sec = p / 2048;
-                ofs = p - sec * 2048;
-                cnt = (p + n->unk10 - 1) / 2048 + 1;
-                cnt -= sec;
+                ofs = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C) -
+                      ((D_800CCE34->unkC + D_800CCE34->unk8->unk5C) / 2048) * 2048;
+                cnt = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10 - 1) / 2048 + 1;
+                cnt -= (D_800CCE34->unkC + D_800CCE34->unk8->unk5C) / 2048;
                 if (cnt >= 2)
                 {
-                    func_8009BC28(n->unk30, D_801F20E0 + ofs, 0x800 - ofs);
-                    n = D_800CCE34;
-                    n->unk28 = 0;
-                    n->unk30 = n->unk30 + 0x800 - ofs;
+                    func_8009BC28(D_800CCE34->unk30, D_801F20E0 + ofs, 0x800 - ofs);
+                    D_800CCE34->unk28 = 0;
+                    D_800CCE34->unk30 += 0x800 - ofs;
                     if (cnt >= 3)
                     {
-                        n->unk4 = 6;
+                        D_800CCE34->unk4 = 6;
                     }
                     else
                     {
-                        n->unk4 = 7;
+                        D_800CCE34->unk4 = 7;
                     }
                     return;
                 }
-                func_8009BC28(n->unk30, D_801F20E0 + ofs, n->unk10);
+                do // FAKE
+                {
+                    src = D_801F20E0 + ofs;
+                } while (0);
+                func_8009BC28(D_800CCE34->unk30, src, D_800CCE34->unk10);
                 break;
             case 6:
-                n->unk4 = 7;
-                n->unk28 = 0;
-                n->unk30 += (last - first - 2) << 11;
+                D_800CCE34->unk4 = 7;
+                D_800CCE34->unk28 = 0;
+                D_800CCE34->unk30 += (last - first - 2) << 11;
                 return;
             case 7:
                 D_800CCE3C = D_800CCE38 - 1;
-                p = n->unkC + n->unk8->unk5C + n->unk10;
+                p = D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10;
                 ofs = p - (p / 2048) * 2048;
                 if (ofs == 0)
                 {
                     ofs = 0x800;
                 }
-                func_8009BC28(n->unk30, D_801F20E0, ofs);
+                func_8009BC28(D_800CCE34->unk30, D_801F20E0, ofs);
                 break;
             default:
                 return;
         }
-        n = D_800CCE34;
-        if (n->unk14 != NULL)
+        if (D_800CCE34->unk14 != NULL)
         {
-            n->unk14(n->unk2C, n->unk24);
-            n = D_800CCE34;
+            D_800CCE34->unk14(D_800CCE34->unk2C, D_800CCE34->unk24);
         }
-        n->unk28 = status;
+        do // FAKE
+        {
+            D_800CCE34->unk28 = status;
+        } while (0);
         return;
     }
     D_800CCE28 = 1;
     D_800CCE2C = status;
     D_800CCE38 = -1;
     D_800CCE3C = -1;
-    n->unk28 = 0;
+    D_800CCE34->unk28 = 0;
     CdReadCallback(0);
 }
 #else
