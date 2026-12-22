@@ -2123,9 +2123,10 @@ s32 func_80044194(Pl *b)
                         fast = 0x46;
                         slow = 0x2D;
                     }
-                    if (PAD->unk70 != 0)
+                    turn = PAD->unk70;
+                    if (turn != 0)
                     {
-                        turn = (PAD->unk70 * 0x70E) >> 12;
+                        turn = (turn * 0x70E) >> 12;
                         if (b->unk384 != 0)
                         {
                             spin = -turn;
