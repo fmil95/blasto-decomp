@@ -430,31 +430,25 @@ s32 func_80051B88(s32 fh, s32 off, s32 size, void (*fn)(s32, s32), s32 d, s32 e,
     func_800516DC(0);
     return 0;
 }
-#ifdef NON_MATCHING
-/* CdReadCallback handler: runs the streaming state machine. Only one
- * instruction is out of place: case 7 loads the copy's destination before the
- * source address, the original after it. */
-void func_80051E0C(u8 arg, u8 *result)
+/* CdReadCallback handler: runs the streaming state machine. */
+void func_80051E0C(u8 status, u8 *result)
 {
-    CdlLOC loc[2];
     s32 first;
-    s32 last;
-    s32 p;
-    s32 sec;
-    s32 ofs;
-    s32 cnt;
     s32 n;
-    u8 *src;
-    s32 status;
+    s32 code;
+    s32 pos;
+    s32 x;
+    s32 count;
+    CdlLOC loc;
 
     func_8007CC08();
     first = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C) / 2048;
-    last = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10 - 1) / 2048 + 1;
-    status = arg;
-    if (status == CdlComplete)
+    n = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10 - 1) / 2048 + 1;
+    code = status;
+    if (code == CdlComplete)
     {
         CdReadCallback(0);
-        if (D_800CCE34 == NULL)
+        if (D_800CCE34 == 0)
         {
             return;
         }
@@ -462,16 +456,16 @@ void func_80051E0C(u8 arg, u8 *result)
         {
             case 5:
                 D_800CCE3C = D_800CCE38 - 1;
-                ofs = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C) -
-                      ((D_800CCE34->unkC + D_800CCE34->unk8->unk5C) / 2048) * 2048;
-                cnt = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10 - 1) / 2048 + 1;
-                cnt -= (D_800CCE34->unkC + D_800CCE34->unk8->unk5C) / 2048;
-                if (cnt >= 2)
+                pos = D_800CCE34->unkC + D_800CCE34->unk8->unk5C;
+                n = pos - pos / 2048 * 2048;
+                count = (D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10 - 1) / 2048 + 1;
+                count -= pos / 2048;
+                if (count >= 2)
                 {
-                    func_8009BC28(D_800CCE34->unk30, D_801F20E0 + ofs, 0x800 - ofs);
+                    func_8009BC28((void *)D_800CCE34->unk30, D_801F20E0 + n, 0x800 - n);
                     D_800CCE34->unk28 = 0;
-                    D_800CCE34->unk30 += 0x800 - ofs;
-                    if (cnt >= 3)
+                    D_800CCE34->unk30 += 0x800 - n;
+                    if (count >= 3)
                     {
                         D_800CCE34->unk4 = 6;
                     }
@@ -481,50 +475,45 @@ void func_80051E0C(u8 arg, u8 *result)
                     }
                     return;
                 }
-                do // FAKE
+                func_8009BC28((void *)D_800CCE34->unk30, D_801F20E0 + n, D_800CCE34->unk10);
+                if (D_800CCE34->unk14 != 0)
                 {
-                    src = D_801F20E0 + ofs;
-                } while (0);
-                func_8009BC28(D_800CCE34->unk30, src, D_800CCE34->unk10);
-                break;
+                    D_800CCE34->unk14(D_800CCE34->unk2C, D_800CCE34->unk24);
+                }
+                D_800CCE34->unk28 = code;
+                return;
             case 6:
                 D_800CCE34->unk4 = 7;
                 D_800CCE34->unk28 = 0;
-                D_800CCE34->unk30 += (last - first - 2) << 11;
+                D_800CCE34->unk30 += (n - first - 2) * 2048;
                 return;
             case 7:
                 D_800CCE3C = D_800CCE38 - 1;
-                p = D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10;
-                ofs = p - (p / 2048) * 2048;
-                if (ofs == 0)
+                x = D_800CCE34->unkC + D_800CCE34->unk8->unk5C + D_800CCE34->unk10;
+                n = x - x / 2048 * 2048;
+                if (n == 0)
                 {
-                    ofs = 0x800;
+                    n = 0x800;
                 }
-                func_8009BC28(D_800CCE34->unk30, D_801F20E0, ofs);
-                break;
-            default:
+                func_8009BC28((void *)D_800CCE34->unk30, D_801F20E0, n);
+                if (D_800CCE34->unk14 != 0)
+                {
+                    D_800CCE34->unk14(D_800CCE34->unk2C, D_800CCE34->unk24);
+                }
+                D_800CCE34->unk28 = code;
                 return;
         }
-        if (D_800CCE34->unk14 != NULL)
-        {
-            D_800CCE34->unk14(D_800CCE34->unk2C, D_800CCE34->unk24);
-        }
-        do // FAKE
-        {
-            D_800CCE34->unk28 = status;
-        } while (0);
-        return;
     }
-    D_800CCE28 = 1;
-    D_800CCE2C = status;
-    D_800CCE38 = -1;
-    D_800CCE3C = -1;
-    D_800CCE34->unk28 = 0;
-    CdReadCallback(0);
+    else
+    {
+        D_800CCE28 = 1;
+        D_800CCE2C = code;
+        D_800CCE38 = -1;
+        D_800CCE3C = -1;
+        D_800CCE34->unk28 = 0;
+        CdReadCallback(0);
+    }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/cd", func_80051E0C);
-#endif
 
 void func_800520AC(s32 a)
 {
