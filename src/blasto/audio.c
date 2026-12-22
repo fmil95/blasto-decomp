@@ -298,9 +298,7 @@ void func_80076EB8(void)
     }
 }
 
-#ifdef NON_MATCHING
-/* Music track streaming state machine. Close: the original's
- * prologue sets $s6 before $s2, and case 2 loads D_800CDAE4 before D_800CDADC. */
+/* Music track streaming state machine. */
 
 extern char D_800CD1A0[];
 extern char D_800355A8[];
@@ -318,29 +316,32 @@ s32 func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f
 void func_800512E8(s32 *p);
 void func_80076F54(s32 buf, s32 state)
 {
+    s32 pos;
     char name[64];
     char name2[64];
     char name3[64];
+    s32 len[4];
     s32 base;
     s32 off;
-    s32 len;
     s32 d;
     s32 h;
-    s32 pad[2]; // FAKE
+    s32 t;
+    s32 st;
 
     off = 0;
-    len = 0;
+    len[0] = 0;
+    st = state;
     func_80076EB8();
     base = 0;
     if (buf != 0)
     {
         base = buf + D_800CDE38;
     }
-    if (D_800CDCB0 != 0 && state == 0)
+    if (D_800CDCB0 != 0 && st == 0)
     {
-        state = 99;
+        st = 99;
     }
-    if (state == 0 && D_800C1574[5] != 0)
+    if (st == 0 && D_800C1574[5] != 0)
     {
         D_800C1574[5] = 0;
         D_800C1574[1] = D_800C1574[6];
@@ -348,7 +349,7 @@ void func_80076F54(s32 buf, s32 state)
     sprintf(name, D_800CD1A0, D_80035530, D_800C15E8 + D_800C1574[1] * 0x50);
     sprintf(name2, D_800355A8, D_80035530, D_800C15E8 + D_800C1574[1] * 0x50);
     sprintf(name3, D_800355B4, D_80035530, D_800C15E8 - 12 + D_800C1574[1] * 0x50);
-    switch (state)
+    switch (st)
     {
         case 0:
             D_800CDAD4 = func_800989D0(name);
@@ -389,15 +390,19 @@ void func_80076F54(s32 buf, s32 state)
             func_8009BC28((void *)D_800C1574[2], off, func_80052C10(name));
             d = (func_800989D0(name2) - D_800CDAD4) / 4 * 4;
             off = base + d;
-            len = D_800CDADC - d;
+            t = D_800CDADC - d;
+            len[0] = t;
         case 2:
             D_800C1574[3] = buf;
-            D_800CDAE4 += D_800CDADC;
-            D_800CDAE0 -= D_800CDADC;
+            pos = D_800CDAE4;
+            pos += D_800CDADC;
+            D_800CDAE4 = pos;
+            t = D_800CDAE0 - D_800CDADC;
+            D_800CDAE0 = t;
             func_8007132C((s32)func_800776C0, 0, 5, D_800CDADC);
             if (D_800CDAE8 == 0)
             {
-                D_800CDCB0 = func_80071038(D_800C1574[2], off, len);
+                D_800CDCB0 = func_80071038(D_800C1574[2], off, len[0]);
                 D_800CDAEC = off;
             }
             else
@@ -486,9 +491,6 @@ void func_80076F54(s32 buf, s32 state)
             break;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/audio", func_80076F54);
-#endif
 
 void func_8007766C(s32 a, s32 b)
 {
