@@ -1656,10 +1656,9 @@ next_y:;
 }
 
 /* Walks the BLF cells around the player (or all of them) and loads or unloads their items by distance. */
-#ifdef NON_MATCHING
 #define BLF_ABS(x) ((x) < 0 ? -(x) : (x))
 
-/* Matches but for the cell-range setup (the original reloads the zeroed end row) and register allocation. */
+/* Runs a command on every cell of a grid (all), or on the cells around the player by distance. */
 void func_8006B390(s32 all, BlfObj *o)
 {
     s32 cx;
@@ -1680,9 +1679,10 @@ void func_8006B390(s32 all, BlfObj *o)
     s32 dx;
     s32 dz;
     s32 d;
-    Game9C *g;
+    s32 tx;
+    s32 tz;
 
-    ze = 0;
+    ze = (u8)all >> 8; // FAKE: always 0; a plain 0 gets propagated into zs and xs
     if (func_8003B5DC((s32)o) == 0)
     {
         return;
@@ -1691,6 +1691,8 @@ void func_8006B390(s32 all, BlfObj *o)
     info = o->info;
     cx = (*(s32 *)(player + 0x1F4) + o->ox - info->x0) / info->sx;
     cz = (*(s32 *)(player + 0x1FC) + o->oz - info->z0) / info->sz;
+    tx = cx - 5;
+    tz = cz - 5;
     if (all)
     {
         zs = xs = ze;
@@ -1699,9 +1701,9 @@ void func_8006B390(s32 all, BlfObj *o)
     }
     else
     {
-        xs = cx - 5;
+        xs = tx;
         xe = cx + 5;
-        zs = cz - 5;
+        zs = tz;
         ze = cz + 5;
         if (info->w < xe)
         {
@@ -1752,26 +1754,24 @@ void func_8006B390(s32 all, BlfObj *o)
                 func_80069CD8(r, 0xE, (Grid *)o, 0);
                 continue;
             }
-            g = D_800CDC9C;
-            player = g->unk54;
-            info = o->info;
-            dx = BLF_ABS(px - (*(s32 *)(player + 0x1F4) + o->ox) + info->sx / 2) - info->sx;
-            dz = BLF_ABS(pz - (*(s32 *)(player + 0x1FC) + o->oz) + info->sz / 2) - info->sz;
-            d = g->unkA8;
+            dx = px - (*(s32 *)(D_800CDC9C->unk54 + 0x1F4) + o->ox) + o->info->sx / 2;
+            dx = dx >= 0 ? dx : -dx;
+            dx -= o->info->sx;
+            dz = pz - (*(s32 *)(D_800CDC9C->unk54 + 0x1FC) + o->oz) + o->info->sz / 2;
+            dz = dz >= 0 ? dz : -dz;
+            dz -= o->info->sz;
+            d = D_800CDC9C->unkA8;
             if (dx >= d || dz >= d)
             {
                 func_80069F2C(r, 5, (Grid *)o, 0);
             }
-            else if (d * d < dx * dx + dz * dz)
+            else if (dx * dx + dz * dz > d * d)
             {
                 func_80069F2C(r, 6, (Grid *)o, 0);
             }
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B390);
-#endif
 
 #ifdef NON_MATCHING
 /* Same logic; differs in register allocation and in a few reordered loads and branches. */
