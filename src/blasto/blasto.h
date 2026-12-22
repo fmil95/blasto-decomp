@@ -149,7 +149,7 @@ typedef struct Bank
     /* 0x0C */ u8 count;
 } Bank;
 
-s32 func_80096AE8(s32 a, s32 b, s32 c);
+s32 func_80096AE8(s16 access, s16 seq, s16 data);
 
 void func_800B848C(void);
 
@@ -199,7 +199,7 @@ typedef struct CardDirEntry
     u8 unk1C[0x28 - 0x1C];
 } CardDirEntry;
 
-s32 func_800A1864();
+void func_800A1864(s32 x, s32 y, char *fmt, ...);
 
 extern u8 *D_800CCC74;
 

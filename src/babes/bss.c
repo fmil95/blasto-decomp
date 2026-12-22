@@ -4,7 +4,7 @@
 
 #include "common.h"
 
-u8 D_800CD968[0x30];
+u8 D_babes_800CD968[0x30];
 u8 D_800CDA88[0x34];
 u8 D_800CDABC[0x190];
 u8 D_800CDC4C[0x54];

@@ -9,9 +9,9 @@
 const char D_800366A8[] = "0123456789ABCDEF";
 const char D_800366BC[] = "";
 
-u16 D_800CD996;
+s16 D_800CD996;
 
-u16 D_800CDBD0;
+s16 D_800CDBD0;
 
 s32 D_800CD9A8;
 
@@ -533,14 +533,14 @@ s16 func_800A163C(s32 a)
     return w;
 }
 
-s32 func_800A180C(s32 a0, s32 a1, u8 a2)
+void func_800A180C(s32 a0, s32 a1, u8 a2)
 {
-    return func_800A1864(a0, a1, D_800CD9A4, a2);
+    func_800A1864(a0, a1, D_800CD9A4, a2);
 }
 
-s32 func_800A1838(void)
+void func_800A1838(void)
 {
-    return func_800A1864();
+    ((void (*)(void))func_800A1864)();
 }
 
 void func_800A1858(s32 arg0)
@@ -548,9 +548,7 @@ void func_800A1858(s32 arg0)
     D_800CD9A8 = arg0;
 }
 
-#ifdef NON_MATCHING
-/* Port of the matching FRONTEND twin (func_80045F54); differs in how the variadic arguments are
- * reached (address of the fourth parameter instead of va_start) and in register allocation. */
+#include <stdarg.h>
 
 /* A loaded font: header followed by its glyph table. */
 typedef struct TxFont
@@ -588,23 +586,23 @@ extern POLY_FT4 *D_800CDBC8[2];
 extern u8 D_800CDE0A;
 extern s32 strlen(char *s);
 
-/* Fetches the next int-sized argument after the format. */
-#define text_arg(ap) (*(*(ap))++)
+/* Fetches the next int-sized variadic argument. */
+static inline s32 func_arg(va_list *ap)
+{
+    s32 *arg = *ap;
+
+    *ap = arg + 1;
+    return *arg;
+}
 
 /* printf-style text drawing at (x, y) in the current font and colour. */
-/* Old-style definition: blasto.h declares it without a prototype and
- * callers pass anywhere from zero to five arguments. */
-s32 func_800A1864(x, y, fmt, a3)
-s32 x;
-s32 y;
-char *fmt;
-s32 a3;
+void func_800A1864(s32 x, s32 y, char *fmt, ...)
 {
     char num[100];
     char buf[100];
     POLY_FT4 tmp;
     POLY_FT4 shadow;
-    s32 *ap;
+    va_list ap;
     char *out;
     char *p;
     POLY_FT4 *prim;
@@ -629,7 +627,7 @@ s32 a3;
     s32 sx;
 
     prim = 0;
-    ap = &a3;
+    va_start(ap, fmt);
     if (TFONT == 0)
     {
         return;
@@ -670,7 +668,7 @@ s32 a3;
         {
             case 'D':
             case 'd':
-                v = text_arg(&ap);
+                v = func_arg(&ap);
                 neg = 0;
                 if ((s32)v < 0)
                 {
@@ -702,17 +700,17 @@ sign:
                 break;
             case 'C':
             case 'c':
-                *--p = text_arg(&ap);
+                *--p = func_arg(&ap);
                 i = 1;
                 break;
             case 'S':
             case 's':
-                p = (char *)text_arg(&ap);
+                p = (char *)func_arg(&ap);
                 i = strlen(p);
                 break;
             case 'J':
             case 'j':
-                sv = text_arg(&ap);
+                sv = func_arg(&ap);
                 i = 4;
                 if (sv < 0)
                 {
@@ -886,9 +884,6 @@ sign:
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/text", func_800A1864);
-#endif
 
 void func_800A23B0(s32 a0, s32 a1, s32 a2, s32 a3)
 {
