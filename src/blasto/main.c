@@ -77,8 +77,6 @@ void func_80037C1C(s32 r, s32 g, s32 b)
     VSync(0);
     D_800CCC98 = 1;
 }
-#ifdef NON_MATCHING
-
 typedef struct DrPrio
 {
     u_long tag;
@@ -89,10 +87,15 @@ extern DrPrio D_800CDF38[2];
 extern DrPrio D_800CDF50[2];
 extern void SetPriority(DrPrio *p, s32 pbc, s32 pbw);
 
+/* Draws the screen fade: two semi-transparent quads over the whole screen. */
 void func_80037CA4(s32 idx)
 {
     FadeTab tab;
     POLY_FT4 *p;
+    s32 left;
+    s32 top;
+    s32 right;
+    s32 bottom;
 
     tab = D_80034890;
     D_800CDC9C->fadeR = tab.c[idx][0];
@@ -113,15 +116,24 @@ void func_80037CA4(s32 idx)
     p->b0 = D_800CDC9C->fadeB;
     SetSemiTrans(p, 1);
     p->tpage = GetTPage(2, D_800CDC9C->fadeMode, 0, 0x100 - (D_800CDC18 << 8));
-    setXY4(p, -4, -2, 0x100, -2, -4, 0x102, 0x100, 0x102);
-    do
-    {
-        setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
-        addPrim(D_800CDCC4 + 4, p);
+    left = -4;
 
-        p = (POLY_FT4 *)D_800CDD98;
-        setlen(p, 9);
-    } while (0);
+    top = -2;
+    right = 0x100;
+    bottom = 0x102;
+    setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
+    p->x0 = left;
+    p->y0 = top;
+    p->x1 = right;
+    p->y1 = top;
+    p->x2 = -4;
+    p->y2 = bottom;
+    p->x3 = right;
+    p->y3 = bottom;
+
+    addPrim(D_800CDCC4 + 4, p);
+    p = (POLY_FT4 *)D_800CDD98;
+    setlen(p, 9);
     ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
     D_800CDD98 += 0x28;
     p->r0 = D_800CDC9C->fadeR;
@@ -129,13 +141,10 @@ void func_80037CA4(s32 idx)
     p->b0 = D_800CDC9C->fadeB;
     SetSemiTrans(p, 1);
     p->tpage = GetTPage(2, D_800CDC9C->fadeMode, 0x100, 0x100 - (D_800CDC18 << 8));
-    setXY4(p, 0x100, -2, 0x204, -2, 0x100, 0x102, 0x204, 0x102);
+    setXY4(p, 0x100, -2, 0x204, -2, 0x100, bottom, 0x204, bottom);
     setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
     AddPrim(D_800CDCC4 + 4, p);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/main", func_80037CA4);
-#endif
 void func_800380C8(void)
 {
     char buf[0x80];
