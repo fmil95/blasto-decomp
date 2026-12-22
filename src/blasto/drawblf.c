@@ -1139,15 +1139,53 @@ void func_8006A0E4(BgColor c)
     D_800CDEA6[0] = c.b;
 }
 /* Loads the textures of the BLF file at grid cell (x, y) and hooks up its prims. */
-#ifdef NON_MATCHING
+typedef union BlfTex4
+{
+    u32 w;
+    u8 b[4];
+    struct
+    {
+        u32 lo : 8;
+        u32 page : 2;
+        u32 mode : 4;
+        u32 hi : 18;
+    } f;
+} BlfTex4;
+
+typedef union BlfTex8
+{
+    u32 w;
+    u8 b[4];
+    struct
+    {
+        u32 lo : 8;
+        u32 slot : 12;
+        u32 hi : 12;
+    } f;
+} BlfTex8;
+
+typedef union BlfTexC
+{
+    u32 w;
+    u8 b[4];
+    struct
+    {
+        u32 x : 10;
+        u32 y : 10;
+        u32 mode : 4;
+        u32 loaded : 1;
+        u32 hi : 7;
+    } f;
+} BlfTexC;
+
 /* A texture page slot (D_800D11E0 holds 0x28-byte entries). */
 typedef struct BlfTex
 {
     /* 0x00 */ s16 unk0;
     /* 0x02 */ u16 unk2;
-    /* 0x04 */ BlfFlag unk4;
-    /* 0x08 */ BlfFlag unk8;
-    /* 0x0C */ BlfFlag unkC;
+    /* 0x04 */ BlfTex4 unk4;
+    /* 0x08 */ BlfTex8 unk8;
+    /* 0x0C */ BlfTexC unkC;
     /* 0x10 */ u8 u;
     /* 0x11 */ u8 v;
     /* 0x12 */ u8 w;
@@ -1165,7 +1203,15 @@ typedef struct BlfPrim
     /* 0x08 */ s16 x;
     /* 0x0A */ s16 y;
     /* 0x0C */ s16 z;
-    /* 0x0E */ u16 flags;
+    /* 0x0E */ union
+    {
+        u16 w;
+        struct
+        {
+            s16 lo : 10;
+            s16 kind : 6;
+        } f;
+    } flags;
     /* 0x10 */ u8 unk10[6];
     /* 0x16 */ u8 id;
     /* 0x17 */ u8 unk17[0x23 - 0x17];
@@ -1190,6 +1236,7 @@ typedef struct EffHead
 
 #define BLF_TEX(g, i)    (&((BlfTex *)D_800D11E0)[(g)->unk5C[i]])
 #define BLF_NPRIMS(h, t) ((t) == 1 ? (h)->n1 : (t) == 3 ? (h)->n3 : (t) == 17 ? (h)->n17 : 0)
+#define BLF_LT(i, h, t)  ((t) == 1 ? (i) < (h)->n1 : (t) == 3 ? (i) < (h)->n3 : (t) == 17 ? (i) < (h)->n17 : (i) < 0)
 #define BLF_NMARKS(h, t) ((t) == 1 ? (h)->m1 : (t) == 3 ? (h)->m3 : (t) == 17 ? (h)->m17 : 0)
 
 s32 D_800CD070;
@@ -1202,7 +1249,7 @@ extern void func_80081358(EffHead *o, s32 type, BlfPrim *p, BlfFile *file);
 extern void func_80062540(EffHead *o, s32 a, s32 b, s32 c, s32 d);
 extern void func_800595F4(u8 *p, s32 a);
 
-/* Matches but for register allocation and scheduling in the texture setup and prim loops. */
+/* Finish loading a grid cell's BLF file: set up its textures, fix up its prims, and start the effects it asks for. */
 void func_8006A110(Grid *g, s32 x, s32 y)
 {
     VECTOR pos;
@@ -1216,20 +1263,22 @@ void func_8006A110(Grid *g, s32 x, s32 y)
     BlfImage *img;
     BlfTex *t;
     BlfPrim *q;
+    BlfPrim *q2;
     EffHead *o;
     u8 *base;
     u8 *p;
     s32 missing;
     s32 i;
     s32 j;
-    s32 n;
     s32 first;
     s32 loaded;
     s32 slot;
     s16 w;
     s32 ww;
+    s32 k2;
     s32 v;
-    s32 u;
+    u16 u;
+    u16 tp;
     s32 code;
     s32 kind;
     s32 wy;
@@ -1287,10 +1336,10 @@ void func_8006A110(Grid *g, s32 x, s32 y)
             }
             last = i;
             slot = func_8003DCDC() & 0xFFF;
-            t->unk8.w = (t->unk8.w & 0xFFF000FF) | (slot << 8);
+            t->unk8.f.slot = slot;
             if (slot != 0)
             {
-                t->unk4.w = (t->unk4.w & ~0x3C00) | ((img->mode & 0xF) << 10);
+                t->unk4.f.mode = img->mode;
                 w = img->w;
                 ww = w;
                 if (img->mode == 4)
@@ -1312,23 +1361,23 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                     {
                         ww = 0x300;
                     }
-                    t->unkC.w = (t->unkC.w & ~0x3FF) | (ww & 0x3FF);
-                    t->unkC.w = (t->unkC.w & 0xFFF003FF) | ((u8)t->unk8.b[1] << 10);
-                    u = t->unk2 & 0x3F;
+                    t->unkC.f.x = ww;
+                    t->unkC.f.y = (u8)t->unk8.b[1];
+                    k2 = t->unk2 & 0x3F;
                     if (img->mode == 4)
                     {
-                        u *= 4;
+                        u = k2 * 4;
                     }
                     else
                     {
-                        u *= 2;
+                        u = k2 * 2;
                     }
                     t->unkC.b[3] |= 1;
                     t->u = u;
                     t->v = t->unk4.b[0];
                     t->w = img->w;
                     t->h = img->h;
-                    t->unkC.w = (t->unkC.w & 0xFF0FFFFF) | ((img->mode & 0xF) << 20);
+                    t->unkC.f.mode = img->mode;
                 }
                 else
                 {
@@ -1361,7 +1410,7 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                     f->w = (f->w & 0xFFFFFF) | 0x5000000;
                     break;
                 }
-                for (i = 0; i < BLF_NPRIMS(hdr, j); i++)
+                for (i = 0; BLF_LT(i, hdr, j); i++)
                 {
                     q = (BlfPrim *)p;
                     code = (((BlfPrim *)p)->code >> 7) * 2;
@@ -1370,7 +1419,7 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                     {
                         ((BlfPrim *)p)->code = code | 0x32;
                     }
-                    kind = (s16)((BlfPrim *)p)->flags >> 10;
+                    kind = ((BlfPrim *)p)->flags.f.kind;
                     if (kind != 0)
                     {
                         o = func_80080D58(kind, ((BlfPrim *)p)->id, NULL, g);
@@ -1379,8 +1428,7 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                             pos.vx = ((BlfPrim *)p)->x + wx;
                             pos.vy = ((BlfPrim *)p)->y + wy;
                             pos.vz = ((BlfPrim *)p)->z + wz;
-                            o = func_80080DD0((s16)((BlfPrim *)p)->flags >> 10, ((BlfPrim *)p)->id, &pos, file, NULL,
-                                              g);
+                            o = func_80080DD0(((BlfPrim *)p)->flags.f.kind, ((BlfPrim *)p)->id, &pos, file, NULL, g);
                         }
                         else if (o->active == 0)
                         {
@@ -1396,7 +1444,7 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                 }
                 break;
             case 17:
-                for (i = 0; i < BLF_NPRIMS(hdr, j); i++)
+                for (i = 0; BLF_LT(i, hdr, j); i++)
                 {
                 }
             case 3:
@@ -1405,12 +1453,12 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                     f->w = (f->w & 0xFFFFFF) | 0x5000000;
                     break;
                 }
-                for (i = 0; i < BLF_NPRIMS(hdr, j); i++)
+                for (i = 0; BLF_LT(i, hdr, j); i++)
                 {
                     code = (((BlfPrim *)p)->code >> 7) * 2;
                     ((BlfPrim *)p)->code = code | 0x34;
                     t = BLF_TEX(g, ((BlfPrim *)p)->tex);
-                    q = (BlfPrim *)p;
+                    q2 = (BlfPrim *)p;
                     if (D_800100B8 & 0x10000)
                     {
                         ((BlfPrim *)p)->code = code | 0x36;
@@ -1421,9 +1469,13 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                     ((BlfPrim *)p)->v0 += t->v;
                     ((BlfPrim *)p)->v1 += t->v;
                     ((BlfPrim *)p)->v2 += t->v;
-                    ((BlfPrim *)p)->tpage = t->tpage;
+                    do // FAKE
+                    {
+                        tp = t->tpage;
+                    } while (0);
+                    ((BlfPrim *)p)->tpage = tp;
                     ((BlfPrim *)p)->clut = t->clut;
-                    kind = (s16)((BlfPrim *)p)->flags >> 10;
+                    kind = ((BlfPrim *)p)->flags.f.kind;
                     if (kind != 0)
                     {
                         o = func_80080D58(kind, ((BlfPrim *)p)->id, NULL, g);
@@ -1432,8 +1484,7 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                             pos.vx = ((BlfPrim *)p)->x + wx;
                             pos.vy = ((BlfPrim *)p)->y + wy;
                             pos.vz = ((BlfPrim *)p)->z + wz;
-                            o = func_80080DD0((s16)((BlfPrim *)p)->flags >> 10, ((BlfPrim *)p)->id, &pos, file, NULL,
-                                              g);
+                            o = func_80080DD0(((BlfPrim *)p)->flags.f.kind, ((BlfPrim *)p)->id, &pos, file, NULL, g);
                         }
                         else if (o->active == 0)
                         {
@@ -1442,17 +1493,17 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                         }
                         if (o != NULL)
                         {
-                            func_80081358(o, j, q, file);
+                            func_80081358(o, j, q2, file);
                         }
                     }
                     p += D_800BFCD4[j];
                 }
                 break;
         }
-        for (n = BLF_NMARKS(hdr, j); n > 0; n--)
+        for (i = BLF_NMARKS(hdr, j); i > 0; i--)
         {
             q = (BlfPrim *)p;
-            kind = (s16)((BlfPrim *)p)->flags >> 10;
+            kind = ((BlfPrim *)p)->flags.f.kind;
             if (kind != 0)
             {
                 o = func_80080D58(kind, ((BlfPrim *)p)->id, NULL, g);
@@ -1461,14 +1512,14 @@ void func_8006A110(Grid *g, s32 x, s32 y)
                     pos.vx = ((BlfPrim *)p)->x + wx;
                     pos.vy = ((BlfPrim *)p)->y + wy;
                     pos.vz = ((BlfPrim *)p)->z + wz;
-                    o = func_80080DD0((s16)((BlfPrim *)p)->flags >> 10, ((BlfPrim *)p)->id, &pos, file, NULL, g);
+                    o = func_80080DD0(((BlfPrim *)p)->flags.f.kind, ((BlfPrim *)p)->id, &pos, file, NULL, g);
                 }
-                else if (o->active == 0 && (((BlfPrim *)p)->flags & 0x40))
+                else if (o->active == 0 && (((BlfPrim *)p)->flags.w & 0x40))
                 {
                     func_80062540(o, 0, 2, 0, 0);
                     o->active = 1;
                 }
-                if (o != NULL && (q->flags & 0x40))
+                if (o != NULL && (q->flags.w & 0x40))
                 {
                     func_80081358(o, 20, q, file);
                 }
@@ -1488,22 +1539,19 @@ void func_8006A110(Grid *g, s32 x, s32 y)
             case 1:
             case 3:
             case 17:
-                for (i = 0; i < BLF_NPRIMS(hdr, j); i++)
+                for (i = 0; BLF_LT(i, hdr, j); i++)
                 {
                     func_800595F4(p, 0);
                     p += D_800BFCD4[j];
                 }
         }
-        for (n = BLF_NMARKS(hdr, j); n > 0; n--)
+        for (i = BLF_NMARKS(hdr, j); i > 0; i--)
         {
             func_800595F4(p, 0);
             p += 0x20;
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006A110);
-#endif
 
 void func_8006ADDC(Grid *g)
 {
