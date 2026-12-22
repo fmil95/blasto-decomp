@@ -78,7 +78,7 @@ segments:
       - [0x173C, .rodata, blasto/effectsel]
       - [0x1764, rodata, rodata_1764]
       - [0x195C, .rodata, blasto/effects]
-      - [0x1A48, rodata, rodata_1A48]
+      - [0x1B50, rodata, rodata_1B50]
       - [0x1D64, .rodata, blasto/effects2]
       - [0x1D7C, rodata, rodata_1D7C]
       - [0x1DEC, .rodata, blasto/actordraw]

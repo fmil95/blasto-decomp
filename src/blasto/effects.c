@@ -5050,8 +5050,6 @@ s32 func_8008D3B4(void)
     return r;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and branch layout. */
 extern u8 D_800C42AC[];
 extern void func_800744B0(s32 a, s32 b, s32 c, s32 d, s32 e);
 
@@ -5070,33 +5068,40 @@ extern void func_800744B0(s32 a, s32 b, s32 c, s32 d, s32 e);
         func_800744B0(0x31306C62, 1, v, STG_LEN(e), 2);                                                                \
     }
 
+/* The game state D_800CDC9C points at, as far as its frame counter. */
+typedef struct GameTime
+{
+    /* 0x00 */ u8 unk0[0x60];
+    /* 0x60 */ s32 time;
+} GameTime;
+
+#define GAME_TIME (((GameTime *)D_800CDC9C)->time)
+
 /* Advance the level stage state machine from the current event. */
 s32 func_8008D53C(void)
 {
     s32 ev;
-    s32 now;
-    s32 v;
-    s32 t;
+    s16 v;
+    s16 t;
     u8 *e;
 
     ev = (s16)func_8008D3B4();
-    D_800CD52C = *(s32 *)(D_800CDC9C + 0x60);
+    D_800CD52C = GAME_TIME;
     switch (ev)
     {
         case 0x10:
             if ((D_800CD432 == 3 && D_800CD436 >= 0x14) || (D_800CD432 == 6 && D_800CD436 >= 0xA))
             {
-                now = *(s32 *)(D_800CDC9C + 0x60);
-                if (now - D_800CD53C >= 0x1F && now - D_800CD538 < 7)
+                if (GAME_TIME - D_800CD53C >= 0x1F && GAME_TIME - D_800CD538 < 7)
                 {
                     D_800CD538 = 0;
                     D_800CD534 = 1;
                     D_800CD51E = 0;
-                    D_800CD53C = now;
+                    D_800CD53C = GAME_TIME;
                 }
                 else
                 {
-                    D_800CD538 = *(s32 *)(D_800CDC9C + 0x60);
+                    D_800CD538 = GAME_TIME;
                     if (D_800CD432 == 3)
                     {
                         D_800CD528 = func_8008CD6C();
@@ -5139,12 +5144,15 @@ s32 func_8008D53C(void)
                 {
                     return func_8008BB7C(D_800CD432);
                 }
-                return 0;
             }
-            D_800CD51E++;
+            else
+            {
+                D_800CD51E++;
+            }
             return 0;
         case 0x40:
             func_8008BB14();
+            e = D_800C42AC + D_800CD432 * 0x28;
             switch (D_800CD432)
             {
                 case 3:
@@ -5164,7 +5172,7 @@ s32 func_8008D53C(void)
             }
             if (D_800CD51E < 0)
             {
-                if (STG_FLAGS(D_800C42AC + D_800CD432 * 0x28) & 2)
+                if (STG_FLAGS(e) & 2)
                 {
                     D_800CD522 = 1;
                 }
@@ -5226,9 +5234,11 @@ s32 func_8008D53C(void)
                 {
                     return func_8008BB7C(1);
                 }
-                return 0;
             }
-            D_800CD51C++;
+            else
+            {
+                D_800CD51C++;
+            }
             return 0;
         case 0x4:
             if (D_800CD51C >= 0xF)
@@ -5244,9 +5254,6 @@ s32 func_8008D53C(void)
     }
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D53C);
-#endif
 
 s32 func_8008DB64(u8 *o, s32 p, s32 n)
 {
