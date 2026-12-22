@@ -637,9 +637,6 @@ s32 func_8004EEA0(u8 *a, s8 *b)
     return r;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and stack slots. Adds the rtir GTE macro used by
- * gte_rtir(). */
 typedef struct SkNode
 {
     /* 0x00 */ u16 frame;
@@ -719,8 +716,8 @@ typedef struct SkAct
 #define SCR_FA  (*(s8 **)0x1F80001C)
 
 #define ROTX(p)    (((p)[0] << 4) | (((p)[3] & 7) << 1))
-#define ROTY(p)    (((p)[1] << 4) | (((u8)(p)[3] >> 2) & 0xE))
-#define ROTZ(p)    (((p)[2] << 4) | (((u8)(p)[3] >> 6) << 2))
+#define ROTY(p)    (((p)[1] << 4) | ((s8)(((u8)(p)[3] >> 3) & 7) << 1))
+#define ROTZ(p)    (((p)[2] << 4) | ((s8)((u8)(p)[3] >> 6) << 2))
 #define LERP(a, b) ((a) + ((((b) - (a)) * D_800CDD04) >> 8))
 
 s32 D_800CDD04;
@@ -735,19 +732,24 @@ extern s32 func_8004EE24(u8 *a, s8 *b);
 extern s32 func_8004EE60(u8 *a, s8 *b);
 extern s32 func_8004EEA0(u8 *a, s8 *b);
 
-s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s32 target)
+/* Recursively pose, light and transform a skinned model's bones, or find one bone's matrix. The
+ * scratchpad holds the current angles, frame pointers and output cursors. */
+s32 func_8004EEDC();
+
+s32 func_8004EEDC(MATRIX *parent, u8 *base, SkNode *node, SkAct *a, MATRIX *out, s32 target)
 {
-    SkNode *node = (SkNode *)nodep;
-    SkAct *a = (SkAct *)actp;
     MATRIX m;
     MATRIX rot;
+    MATRIX pad1; // unused
     SVECTOR unused;
-    VECTOR scale;
+    s32 pad2[12]; // unused
     VECTOR tmp;
+    VECTOR scale;
+    s32 found;
+    SVECTOR *ang;
     s8 **fa;
     s8 **fb;
     MATRIX *rp;
-    s32 found;
     s32 bone;
     s32 n;
     s32 i;
@@ -762,9 +764,9 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
     found = 0;
     while (1)
     {
-        hdr = (SkHdr *)D_800CDE90;
         if (a->unk288 > 0 && a->unk288 - 1 < D_800CDD90)
         {
+            hdr = (SkHdr *)D_800CDE90;
             D_800CDE8C = a->unk64->data + hdr->frameOfs + hdr->frameSize * (a->unk2AC >> 8);
             if (a->unk476 == 0)
             {
@@ -778,6 +780,7 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
         }
         else
         {
+            hdr = (SkHdr *)D_800CDE90;
             D_800CDE8C = a->unk64->data + hdr->frameOfs + hdr->frameSize * (a->unk2A4 >> 8);
             if (a->unk476 == 0)
             {
@@ -791,21 +794,21 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
         }
         SCR_FA = (s8 *)D_800CDE8C + node->frame;
         SCR_FB = (s8 *)D_800CDEE4 + node->frame;
-        if (((SkAct *)D_800CDCE8)->unk2E8 < 0x40 && ((SkAct *)D_800CDCE8)->unk2EC < 0x40 &&
-            ((SkAct *)D_800CDCE8)->unk300 < 0x40 && ((SkAct *)D_800CDCE8)->unk31C < 0x40)
+        if (((SkAct *)D_800CDCE8)->unk2E8 >= 0x40 || ((SkAct *)D_800CDCE8)->unk2EC >= 0x40 ||
+            ((SkAct *)D_800CDCE8)->unk300 >= 0x40 || ((SkAct *)D_800CDCE8)->unk31C >= 0x40)
         {
-            bone = D_800CDD90 + 1;
+            bone = node->bone;
         }
         else
         {
-            bone = node->bone;
+            bone = D_800CDD90 + 1;
         }
         if (bone != ((SkAct *)D_800CDCE8)->unk2E8 && bone != ((SkAct *)D_800CDCE8)->unk2EC &&
             bone != ((SkAct *)D_800CDCE8)->unk300)
         {
             SCR_ANG.vx = LERP(ROTX(SCR_FA), ROTX(SCR_FB));
-            SCR_ANG.vy = -LERP(ROTY(SCR_FA), ROTY(SCR_FB));
-            SCR_ANG.vz = -LERP(ROTZ(SCR_FA), ROTZ(SCR_FB));
+            SCR_ANG.vy = LERP(-ROTY(SCR_FA), -ROTY(SCR_FB));
+            SCR_ANG.vz = LERP(-ROTZ(SCR_FA), -ROTZ(SCR_FB));
         }
         else if (bone == ((SkAct *)D_800CDCE8)->unk2E8)
         {
@@ -817,7 +820,7 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
         {
             SCR_ANG.vx = LERP(func_8004EDD0(*fa), func_8004EDD0(*fb));
             SCR_ANG.vy = -((SkAct *)D_800CDCE8)->unk2FA - 0x4F;
-            SCR_ANG.vz = -LERP(func_8004EE08(*fa), func_8004EE08(*fb));
+            SCR_ANG.vz = LERP(-func_8004EE08(*fa), -func_8004EE08(*fb));
         }
         else
         {
@@ -827,7 +830,8 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
         }
         if (D_800CDD90 == a->unk318 + 1)
         {
-            SCR_ANG.vy = 0;
+            ang = &SCR_ANG;
+            ang->vy = 0;
             RotMatrixZYX(&SCR_ANG, rp);
             if (bone == a->unk31C)
             {
@@ -836,7 +840,7 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
                 scale.vz = a->unk354;
                 ScaleMatrix(rp, &scale);
             }
-            SCR_ANG.vx = 0;
+            ang->vx = 0;
             if (a->unk28C == 0)
             {
                 SCR_ANG.vy = LERP(func_8004EE60((u8 *)node, *fa), func_8004EE60((u8 *)node, SCR_FB));
@@ -866,13 +870,12 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
         gte_stlvnl(m.t);
         if (a->unkA4 != NULL && out == NULL)
         {
-            mdl = (SkHdr *)a->unkA4->data;
+            v = (SVECTOR *)(a->unkA4->data + ((SkHdr *)a->unkA4->data)->vertOfs + node->verts);
         }
         else
         {
-            mdl = (SkHdr *)D_800CDE90;
+            v = (SVECTOR *)((u8 *)D_800CDE90 + ((SkHdr *)D_800CDE90)->vertOfs + node->verts);
         }
-        v = (SVECTOR *)((u8 *)mdl + mdl->vertOfs + node->verts);
         PushMatrix();
         gte_SetRotMatrix(parent);
         gte_ldclmv(&rp->m[0][0]);
@@ -880,10 +883,11 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
         n = *(s32 *)v;
         v = (SVECTOR *)((u8 *)v + 4);
         gte_stclmv(&m.m[0][0]);
-        gte_ldclmv(&rp->m[0][1]);
+        gte_ldclmv(&rot.m[0][1]);
         gte_rtir();
+        i = 0;
         gte_stclmv(&m.m[0][1]);
-        gte_ldclmv(&rp->m[0][2]);
+        gte_ldclmv(&rot.m[0][2]);
         gte_rtir();
         gte_stclmv(&m.m[0][2]);
         gte_SetRotMatrix(&m);
@@ -904,11 +908,12 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
                 SCR_SXY -= 3;
                 SCR_DP -= 3;
                 SCR_SZ -= 3;
-                for (i = 0; i < n - 2; i += 3)
+                for (; i < n - 2;)
                 {
                     gte_ldv3(&v[0], (u8 *)v + 0xC, (u8 *)v + 0x18);
                     gte_rtpt();
                     v = (SVECTOR *)((u8 *)v + 0x24);
+                    i += 3;
                     if (SCR_FOG != 0)
                     {
                         SCR_DP[2] = SCR_FOG;
@@ -952,11 +957,12 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
             }
             if (D_800CCDD8 != 0)
             {
-                for (i = 0; i < n; i++)
+                for (i = 0; i < n;)
                 {
                     gte_ldv0(v);
                     gte_rtv0tr();
                     gte_stlvnl(&tmp);
+                    i++;
                     D_800CDDC0->vx = tmp.vx;
                     D_800CDDC0->vy = tmp.vy;
                     D_800CDDC0->vz = tmp.vz;
@@ -966,12 +972,16 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
             }
         }
         D_800CDD90++;
-        if (out != NULL && (found = (D_800CDD90 == target)) != 0)
+        if (out != NULL)
         {
-            *out = m;
+            found = D_800CDD90 == target;
+            if (found != 0)
+            {
+                *out = m;
+            }
         }
-        else if (node->child != 0 &&
-                 func_8004EEDC(&m, base, base + node->child * sizeof(SkNode), actp, out, target) != 0)
+        if (found == 0 && node->child != 0 &&
+            func_8004EEDC(&m, base, base + node->child * sizeof(SkNode), (u8 *)a, out, target) != 0)
         {
             found = out != NULL;
         }
@@ -982,15 +992,8 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
         }
         node++;
     }
-    if (out == NULL)
-    {
-        return (s32)node;
-    }
-    return found;
+    return (out != NULL) ? found : (s32)node;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8004EEDC);
-#endif
 
 void func_8004FCDC(void *actor)
 {
