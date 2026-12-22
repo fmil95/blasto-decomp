@@ -18,74 +18,73 @@ s32 D_800CCC8C;
 
 Pool *D_800CDD0C;
 
-#ifdef NON_MATCHING
 extern const char D_80034AC4[];
 extern u8 D_800BFD88[];
 extern void func_8003C710(s32 level, s32 col, s32 bit, s32 *x, s32 *y);
 
-s32 func_8003D648(s32 w, s32 h, TexInfo *t)
+s32 func_8003D648(s32 w, s32 h, TexInfo *entry)
 {
+    s32 x;
+    s32 y;
     s32 level;
-    s32 n;
-    s32 m3;
-    s32 m4;
-    s32 b3;
-    s32 b4;
+    s32 count;
+    s32 pair;
+    s32 pair2;
+    s32 arg;
+    s32 arg2;
     s32 ow;
     s32 oh;
-    s32 bit;
     s32 i;
     s32 j;
     s32 k;
-    u8 c;
-    s32 x;
-    s32 y;
+    s32 bit;
+    u8 b;
 
     level = 0;
-    n = 0;
-    m3 = 0;
-    m4 = 0;
-    b3 = 0;
-    b4 = 0;
+    count = 0;
+    pair = 0;
+    pair2 = 0;
+    arg = 0;
+    arg2 = 0;
     ow = w;
     oh = h;
-    if (w <= 32)
+    if (w < 0x21)
     {
-        w = 32;
+        w = 0x20;
     }
-    else if (w <= 64)
+    else if (w < 0x41)
     {
-        w = 64;
-    }
-    else
-    {
-        w = 128;
-    }
-    if (h <= 32)
-    {
-        h = 32;
-    }
-    else if (h <= 64)
-    {
-        h = 64;
+        w = 0x40;
     }
     else
     {
-        h = 128;
+        w = 0x80;
+    }
+    if (h < 0x21)
+    {
+        h = 0x20;
+    }
+    else if (h < 0x41)
+    {
+        h = 0x40;
+    }
+    else
+    {
+        h = 0x80;
     }
     if (w == h * 2)
     {
-        m3 = 3;
-        m4 = 0xC;
-        b3 = 1;
-        b4 = 4;
+        pair = 3;
+        pair2 = 0xC;
+        arg = 1;
+        arg2 = 4;
     }
     else if (w * 2 == h)
     {
-        m3 = 5;
-        m4 = 0xA;
-        b3 = 1;
-        b4 = 2;
+        pair = 5;
+        pair2 = 0xA;
+        arg = 1;
+        arg2 = 2;
     }
     else if (w < h)
     {
@@ -95,41 +94,43 @@ s32 func_8003D648(s32 w, s32 h, TexInfo *t)
     {
         h = w;
     }
-    bit = 0xF;
-    do
+    bit = 0xF; /* all four quadrants used */
+    if (w == 0x80 || h == 0x80)
     {
-        if (w == 128 || h == 128)
+        level = 1;
+        count = 8;
+    }
+    if (w == 0x40 || h == 0x40)
+    {
+        level = 2;
+        count = 0x20;
+    }
+    if (w == 0x20 || h == 0x20)
+    {
+        level = 3;
+        count = 0x80;
+    }
+
+    i = 0;
+    if (count > 0)
+    {
+        do
         {
-            level = 1;
-            n = 8;
-        }
-        if (w == 64 || h == 64)
-        {
-            level = 2;
-            n = 32;
-        }
-        if (w == 32 || h == 32)
-        {
-            level = 3;
-            n = 128;
-        }
-        for (i = 0; i < n; i++)
-        {
-            c = D_801F43C8[level][i];
-            if ((c & bit) == bit)
+            b = D_801F43C8[level][i];
+            if ((b & bit) == bit)
             {
                 continue;
             }
-            if (m3 != 0)
+            if (pair != 0)
             {
-                if (!(c & m3))
+                if (!(b & pair))
                 {
-                    bit = m3;
+                    bit = pair;
                 }
-                else if (!(c & m4))
+                else if (!(b & pair2))
                 {
-                    bit = m4;
-                    b3 = b4;
+                    bit = pair2;
+                    arg = arg2;
                 }
                 else
                 {
@@ -141,46 +142,49 @@ s32 func_8003D648(s32 w, s32 h, TexInfo *t)
                 bit = 1;
                 for (j = 0; j < 4; j++)
                 {
-                    do
+                    if (!(b & bit))
                     {
-                        if (!(c & bit))
-                        {
-                            break;
-                        }
-                        bit <<= 1;
-                    } while (0);
+                        break;
+                    }
+                    bit <<= 1;
                 }
-                b3 = bit;
+                arg = bit;
             }
             D_801F43C8[level][i] |= bit;
-            func_8003C710(level, i, b3, &x, &y);
-            if (t != NULL)
+            func_8003C710(level, i, arg, &x, &y);
+            if (entry != NULL)
             {
-                t->x = x;
-                t->level = level;
-                t->bit = bit;
-                t->w = ow;
-                t->h = oh;
-                t->y = y;
-                t->col = i;
-                t->u = (x & 0x3F) << 1;
-                t->v = y;
+                entry->x = x;
+                entry->y = y;
+                entry->level = level;
+                entry->bit = bit;
+                entry->w = ow;
+                entry->h = oh;
+                entry->col = i;
+                entry->u = (x & 0x3F) << 1;
+                entry->v = y;
             }
             return 1;
-        }
-        for (i = level - 1, n >>= 2; i >= 0; i--, n >>= 2)
+        } while (++i < count);
+    }
+
+    count >>= 2;
+    for (i = level - 1; i >= 0; i--, count >>= 2)
+    {
+        j = 0;
+        if (count > 0)
         {
-            for (j = 0; j < n; j++)
+            do
             {
-                c = D_801F43C8[i][j];
-                if ((c & bit) == bit)
+                b = D_801F43C8[i][j];
+                if ((b & bit) == bit)
                 {
                     continue;
                 }
                 bit = 1;
                 for (k = 0; k < 4; k++)
                 {
-                    if (!(c & bit))
+                    if (!(b & bit))
                     {
                         break;
                     }
@@ -194,44 +198,41 @@ s32 func_8003D648(s32 w, s32 h, TexInfo *t)
                     bit = 1;
                     D_801F43C8[i][j] = 0;
                 }
-                if (m3 != 0)
+                if (pair != 0)
                 {
-                    bit = m3;
+                    bit = pair;
                 }
                 else
                 {
-                    b3 = bit;
+                    arg = bit;
                 }
                 D_801F43C8[level][j] |= bit;
-                func_8003C710(level, j, b3, &x, &y);
-                if (t != NULL)
+                func_8003C710(level, j, arg, &x, &y);
+                if (entry != NULL)
                 {
-                    t->x = x;
-                    t->y = y;
-                    t->col = j;
-                    t->level = level;
-                    t->bit = bit;
-                    t->h = oh;
-                    t->w = ow;
-                    t->u = (x & 0x3F) << 1;
-                    t->v = y;
+                    entry->x = x;
+                    entry->y = y;
+                    entry->w = ow;
+                    entry->h = oh;
+                    entry->level = level;
+                    entry->col = j;
+                    entry->bit = bit;
+                    entry->u = (x & 0x3F) << 1;
+                    entry->v = y;
                 }
                 return 1;
-            }
+            } while (++j < count);
         }
-        {
-            char buf[0x60];
+    }
+    {
+        char buf[0x70];
 
-            sprintf(buf, (char *)D_80034AC4, w);
-            func_8009BEA4(buf);
-            D_800CCC8C = 1;
-        }
-    } while (0);
+        sprintf(buf, (char *)D_80034AC4, w, h);
+        func_8009BEA4(buf);
+    }
+    D_800CCC8C = 1;
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/texture", func_8003D648);
-#endif
 
 void func_8003DAE0(void)
 {
