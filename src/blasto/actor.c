@@ -1987,8 +1987,7 @@ skip:
 }
 
 #ifdef NON_MATCHING
-/* Close: register allocation differs (fast/slow speeds, the ledge probe triangle),
- * plus a few scheduling differences and one cross-jumped tail. */
+/* Close: a few scheduling differences, one shared address and one cross-jumped tail. */
 s32 D_800CCCD8;
 s32 D_800CCCDC;
 s32 D_800CCCF4;
@@ -2064,8 +2063,8 @@ s32 func_80044194(Pl *b)
                 if (hit != NULL)
                 {
                     tri = func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, hit);
-                    D_800CCD20 = D_800CDC24;
                     D_800CCD1C = D_800CDE04;
+                    D_800CCD20 = D_800CDC24;
                     D_800CCD24 = D_800CDC28;
                     kind = (s16)tri->flags >> 10;
                     if (kind != 0 && func_80080D58(kind, tri->unk16, 0, 0) != 0)
@@ -2114,11 +2113,15 @@ s32 func_80044194(Pl *b)
                 D_800CCCDC = 0;
                 if (PAD->unk58->unk394 != 4)
                 {
-                    slow = 0x2D;
-                    fast = 0x46;
                     if (b->unk60 != 0)
                     {
                         fast = 0x5A;
+                        slow = 0x2D;
+                    }
+                    else
+                    {
+                        fast = 0x46;
+                        slow = 0x2D;
                     }
                     if (PAD->unk70 != 0)
                     {
@@ -2450,8 +2453,8 @@ s32 func_80044194(Pl *b)
                         if (hit2 != NULL)
                         {
                             tri2 = func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, hit2);
-                            D_800CCD20 = D_800CDC24;
                             D_800CCD1C = D_800CDE04;
+                            D_800CCD20 = D_800CDC24;
                             D_800CCD24 = D_800CDC28;
                             kind2 = (s16)tri2->flags >> 10;
                             if (kind2 != 0 && func_80080D58(kind2, tri2->unk16, 0, 0) != 0)
@@ -2581,11 +2584,7 @@ s32 func_80044194(Pl *b)
                         else
                         {
                             cur = b->unk23C;
-                            v = cur;
-                            if (v < 0)
-                            {
-                                v = -v;
-                            }
+                            v = abs(cur);
                             if (v > 0x2D)
                             {
                                 b->unk23C = func_80041810(cur, 0, 0x1000) >= 0 ? cur - 0x2D : cur + 0x2D;
@@ -4891,9 +4890,6 @@ s32 func_8004A5A0(ActEnt *a, ActEnt *b, s32 mode)
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; the original also saves a zero vector and a few body fields to unused stack slots,
- * and allocates registers differently. */
 typedef struct BodyDim
 {
     /* 0x00 */ s16 width;
@@ -4901,6 +4897,17 @@ typedef struct BodyDim
     /* 0x04 */ s16 reach;
     /* 0x06 */ u8 pad6[0x64 - 0x6];
 } BodyDim;
+
+/* Body fields saved across the collision update. */
+typedef struct BodySave
+{
+    /* 0x00 */ s32 unk0;
+    /* 0x04 */ s32 unk118;
+    /* 0x08 */ s32 unk11C;
+    /* 0x0C */ s32 unk120;
+    /* 0x10 */ s32 unk10[3];
+    /* 0x1C */ Pl *unk150;
+} BodySave;
 
 s32 D_800CCCF4;
 s32 D_800CCD4C;
@@ -4917,14 +4924,15 @@ extern void func_800405AC(u8 *a, Pl *b, Pl *c, u8 *d);
 extern void func_800833A8(Pl *b);
 extern void func_80091A7C(Pl *b);
 
+/* Per-frame update of the player: collide the body, handle climbing walls, set the body size, then move and draw. */
 void func_8004AB10(u8 *arg)
 {
     Pl *b = (Pl *)arg;
+    VECTOR zero = D_80034B6C; // unused, but the original copies it
+    BodySave save;
     VECTOR from;
     VECTOR dir;
     VECTOR vel;
-    s32 saved11C;
-    s32 saved120;
     s32 savedD8;
     Pl *a;
     Pl *c;
@@ -4948,8 +4956,10 @@ void func_8004AB10(u8 *arg)
         D_800CCDB4 = b->unk1FC;
     }
     savedD8 = b->unkD8;
-    saved11C = b->unk11C;
-    saved120 = b->unk120;
+    save.unk118 = b->unk118;
+    save.unk11C = b->unk11C;
+    save.unk120 = b->unk120;
+    save.unk150 = b->unk150;
     D_800CCCE4 = 0;
     D_800CCCEC = 0;
     if ((D_800CCCF4 != 0 && b->unk60 == 0 && b->unk228 > 0 && ABS(b->unk1F8 - b->unkD0) > 0x64) ||
@@ -4957,27 +4967,38 @@ void func_8004AB10(u8 *arg)
     {
         if (PAD->unk90 == 5)
         {
-            d = b->unk224;
-            dy = b->unk22C;
+            b->unk1F4 += b->unk224;
+            b->unk1FC += b->unk22C;
             b->unk22C = 0;
             b->unk224 = 0;
-            b->unk1F4 += d;
-            b->unk1FC += dy;
             if (b->unk118 == 0 && b->unk120 != 0)
             {
                 func_8005B520(0, b->unk23E, 0, 0x14, (s32)&b->unk224);
             }
         }
-        mode = 0x2A7;
-        if (b->unk60 == 0 && D_800CCD08 == 0 && b->unk1F8 < b->unk27C)
+        if (b->unk60 == 0 && D_800CCD08 == 0 && b->unk27C > b->unk1F8)
         {
             dy = b->unk1F8 - D_800CCD00;
             if (PAD->unk474 != 0 ? dy < 0x989298 : dy < 0x1388)
             {
-                mode = (PAD->unk90 == 5) ? 0xAF : 0x2AF;
+                if (PAD->unk90 == 5)
+                {
+                    b->unk168 = 0xAF;
+                }
+                else
+                {
+                    b->unk168 = 0x2AF;
+                }
+            }
+            else
+            {
+                b->unk168 = 0x2A7;
             }
         }
-        b->unk168 = mode;
+        else
+        {
+            b->unk168 = 0x2A7;
+        }
         func_8005B710(b, b->unk168, (s32)func_8004A5A0);
         func_800405AC(D_801F4108, b, b->unk150, func_800589CC(b, 3));
         fell = 0;
@@ -5000,7 +5021,8 @@ void func_8004AB10(u8 *arg)
             {
                 below = ((Tri *)func_800589CC(b, 2))->flags & 0xF;
             }
-            if (b->unk120 != 0)
+            ahead = b->unk120;
+            if (ahead != 0)
             {
                 ahead = ((Tri *)func_800589CC(b, 3))->flags & 0xF;
             }
@@ -5062,9 +5084,10 @@ void func_8004AB10(u8 *arg)
                         {
                             rot = b->unk150->unk23E;
                         }
-                        d = func_80041810(D_800CCD34 & 0xFFF,
-                                          (rot + func_80042D9C((s16 *)func_800589CC(b, 2)) + 0x800) & 0xFFF, 0x1000);
-                        D_800CCD34 = (D_800CCD34 - d * 0x5DC / 4096) & 0xFFF;
+                        d = func_80042D9C((s16 *)func_800589CC(b, 2)) + 0x800;
+                        D_800CCD34 =
+                            (D_800CCD34 - func_80041810(D_800CCD34 & 0xFFF, (rot + d) & 0xFFF, 0x1000) * 0x5DC / 4096) &
+                            0xFFF;
                     }
                 }
             }
@@ -5082,8 +5105,8 @@ void func_8004AB10(u8 *arg)
                     }
                     func_8009B3A0();
                 }
-                b->unk11C = saved11C;
-                b->unk120 = saved120;
+                b->unk11C = save.unk11C;
+                b->unk120 = save.unk120;
             }
             else
             {
@@ -5097,8 +5120,8 @@ void func_8004AB10(u8 *arg)
         {
             a = b->unk148;
             c = b->unk150;
-            func_8005B710(b, 0xA5, (s32)func_8004A5A0);
             keep = 1;
+            func_8005B710(b, 0xA5, (s32)func_8004A5A0);
             if (a != NULL && (a->unk47C != 0 || a->unk470 != 0))
             {
                 keep = 0;
@@ -5142,8 +5165,8 @@ void func_8004AB10(u8 *arg)
     {
         if (b->unk298 == 0 || b->unk298 == 0xD || b->unk298 == 0xE)
         {
-            b->unk208 = 0x258;
             b->unk206 = D_800C1CE8[b->unk2C8].height - 0xC8;
+            b->unk208 = 0x258;
         }
         else
         {
@@ -5154,13 +5177,13 @@ void func_8004AB10(u8 *arg)
     {
         b->unk208 = func_80041D04(b->unk208, D_800C1CE8[b->unk2C8].reach + 0xC8, 0x3E8);
     }
-    else if ((b->unk114 & 0x400) && D_800CCCF4 == 0 && !(PAD->unk90 == 0 && b->unk298 == 0x1F) && PAD->unk90 != 5)
+    else if (!(b->unk114 & 0x400) || D_800CCCF4 != 0 || (PAD->unk90 == 0 && b->unk298 == 0x1F) || PAD->unk90 == 5)
     {
-        b->unk208 = func_80041D04(b->unk208, D_800C1CE8[b->unk2C8].reach, 0x3E8);
+        b->unk208 = 0x118;
     }
     else
     {
-        b->unk208 = 0x118;
+        b->unk208 = func_80041D04(b->unk208, D_800C1CE8[b->unk2C8].reach, 0x3E8);
     }
     func_80042EF0(b);
     func_80046828(b);
@@ -5173,9 +5196,6 @@ void func_8004AB10(u8 *arg)
     func_80091A7C(b);
     func_800833A8(b);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_8004AB10);
-#endif
 
 void func_8004B548(u8 *p)
 {
