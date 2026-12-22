@@ -1302,8 +1302,6 @@ void func_8004FE88(R3Obj *o, MATRIX *m, void *sub)
     func_8004D5C8(D_800CDCF0);
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and loop induction variables. */
 typedef struct MdlHdr
 {
     /* 0x00 */ u8 pad0[0x18];
@@ -1375,31 +1373,32 @@ extern u8 D_80034080[];
 extern u8 D_80034440[];
 extern void func_800A67A4(void *p, s32 c, s32 n);
 
+/* Build a flat shadow copy of an actor's model: transform its vertices, then unpack each polygon. */
 void func_8005045C(u8 *arg, s32 unused)
 {
     MdlActor *o = (MdlActor *)arg;
     MdlHdr *model = o->unk64->unk54;
+    MATRIX m;
     SVECTOR rot = D_800CCDE4;
     PolyTypes types = D_80034D28;
-    MATRIX m;
-    u8 *data;
     u8 *src;
+    u8 *q;
     u8 *dst;
     ShadowHdr *out;
     s32 size;
     s32 i;
     s32 k;
     s32 n;
-    s32 type;
-    SrcPoly *sp;
-    DstPoly *dp;
+    u8 *base;
 
     if (o == NULL || o->unk64 == NULL || o->unk64->unk54 == NULL)
     {
         return;
     }
+    dst = (u8 *)o->unk64->unk54->unk9C;
+    q = (u8 *)model + (s32)dst;
+    dst = q;
     D_800CDE90 = (u8 *)o->unk64->unk54;
-    data = (u8 *)model + o->unk64->unk54->unk9C;
     RotMatrix(&rot, &m);
     m.t[2] = 0;
     m.t[1] = 0;
@@ -1408,19 +1407,19 @@ void func_8005045C(u8 *arg, s32 unused)
     gte_SetTransMatrix(&m);
     D_800CCDD8 = 1;
     D_800CDDC0 = D_800CDF00 = func_8009BD2C(0x800, 0, 1);
-    *(u8 **)0x1F800010 = D_80034440;
     D_800CDD90 = 1;
+    *(u8 **)0x1F800010 = D_80034440;
     D_800CDCE8 = (u8 *)o;
     *(s32 *)0x1F80000C = 0x1F800040;
     *(u8 **)0x1F800014 = D_80034080;
     PushMatrix();
-    func_8004EEDC(&m, data, data, (u8 *)o, 0, 0);
+    func_8004EEDC(&m, dst, dst, (u8 *)o, 0, 0);
     PopMatrix();
     D_800CCDD8 = 0;
     if (o->unkA4 != NULL)
     {
-        D_800CDE90 = (u8 *)o->unkA4->unk54;
         src = (u8 *)o->unkA4->unk54 + o->unk64->unk54->unk90;
+        D_800CDE90 = (u8 *)o->unkA4->unk54;
     }
     else
     {
@@ -1447,75 +1446,71 @@ void func_8005045C(u8 *arg, s32 unused)
     func_800A67A4((u8 *)out + 0x1C, 0, 0x50);
     dst = (u8 *)out + 0xB8;
     out->unk20 = ((MdlHdr *)D_800CDE90)->counts[1] + ((MdlHdr *)D_800CDE90)->counts[0x10];
-    out->unk74 = 0xB8;
     out->unk28 = ((MdlHdr *)D_800CDE90)->counts[3];
-    for (k = 0; (type = types.t[k]) != 0; k++)
+    out->unk74 = 0xB8;
+    base = src;
+    for (k = 0; (i = types.t[k]) != 0; k++)
     {
-        sp = (SrcPoly *)src;
-        for (i = 0; i < type; i++)
+        src = base;
+        for (i = 0; i < types.t[k]; i++)
         {
-            sp = (SrcPoly *)((u8 *)sp + ((MdlHdr *)D_800CDE90)->counts[i] * D_800BFDB4[i]);
+            src += ((MdlHdr *)D_800CDE90)->counts[i] * D_800BFDB4[i];
         }
-        dp = (DstPoly *)dst;
         for (n = ((MdlHdr *)D_800CDE90)->counts[i]; n > 0; n--)
         {
             switch (i)
             {
                 case 0x10:
-                    dp->v[0] = D_800CDF00[sp->idx[0]];
-                    dp->v[1] = D_800CDF00[sp->idx[1]];
-                    dp->v[2] = D_800CDF00[sp->idx[2]];
-                    dp->v[0].pad = 0;
-                    dp->v[1].pad = 0;
-                    dp->v[2].pad = 0;
-                    dp->col[0] = sp->col;
-                    dp->col[0].cd = D_800BFD25;
-                    dp->col[2] = dp->col[0];
-                    dp->col[1] = dp->col[2];
-                    dp = (DstPoly *)((u8 *)dp + 0x2C);
-                    sp = (SrcPoly *)((u8 *)sp + 0x24);
+                    ((DstPoly *)dst)->v[0] = D_800CDF00[((SrcPoly *)src)->idx[0]];
+                    ((DstPoly *)dst)->v[1] = D_800CDF00[((SrcPoly *)src)->idx[1]];
+                    ((DstPoly *)dst)->v[2] = D_800CDF00[((SrcPoly *)src)->idx[2]];
+                    ((DstPoly *)dst)->v[0].pad = 0;
+                    ((DstPoly *)dst)->v[1].pad = 0;
+                    ((DstPoly *)dst)->v[2].pad = 0;
+                    ((DstPoly *)dst)->col[0] = ((SrcPoly *)src)->col;
+                    ((DstPoly *)dst)->col[0].cd = D_800BFD25;
+                    ((DstPoly *)dst)->col[2] = ((DstPoly *)dst)->col[0];
+                    ((DstPoly *)dst)->col[1] = ((DstPoly *)dst)->col[2];
+                    dst += 0x2C;
+                    src += 0x24;
                     break;
                 case 1:
-                    dp->v[0] = D_800CDF00[sp->idx[0]];
-                    dp->v[1] = D_800CDF00[sp->idx[1]];
-                    dp->v[2] = D_800CDF00[sp->idx[2]];
-                    dp->v[0].pad = 0;
-                    dp->v[1].pad = 0;
-                    dp->v[2].pad = 0;
-                    dp->col[2] = sp->col;
-                    dp->col[1] = dp->col[2];
-                    dp->col[0] = dp->col[1];
-                    dp = (DstPoly *)((u8 *)dp + 0x2C);
-                    sp = (SrcPoly *)((u8 *)sp + 0x24);
+                    ((DstPoly *)dst)->v[0] = D_800CDF00[((SrcPoly *)src)->idx[0]];
+                    ((DstPoly *)dst)->v[1] = D_800CDF00[((SrcPoly *)src)->idx[1]];
+                    ((DstPoly *)dst)->v[2] = D_800CDF00[((SrcPoly *)src)->idx[2]];
+                    ((DstPoly *)dst)->v[0].pad = 0;
+                    ((DstPoly *)dst)->v[1].pad = 0;
+                    ((DstPoly *)dst)->v[2].pad = 0;
+                    ((DstPoly *)dst)->col[2] = ((SrcPoly *)src)->col;
+                    ((DstPoly *)dst)->col[1] = ((DstPoly *)dst)->col[2];
+                    ((DstPoly *)dst)->col[0] = ((DstPoly *)dst)->col[1];
+                    dst += 0x2C;
+                    src += 0x24;
                     break;
                 case 3:
-                    dp->v[0] = D_800CDF00[sp->idx[0]];
-                    dp->v[1] = D_800CDF00[sp->idx[1]];
-                    dp->v[2] = D_800CDF00[sp->idx[2]];
-                    dp->v[0].pad = 0;
-                    dp->v[1].pad = 0;
-                    dp->v[2].pad = 0;
-                    dp->col[2] = sp->col;
-                    dp->col[1] = dp->col[2];
-                    dp->col[0] = dp->col[1];
-                    dp->uv[0] = sp->uv[0];
-                    dp->uv[1] = sp->uv[1];
-                    dp->uv[2] = sp->uv[2];
-                    dp++;
-                    sp = (SrcPoly *)((u8 *)sp + 0x38);
+                    ((DstPoly *)dst)->v[0] = D_800CDF00[((SrcPoly *)src)->idx[0]];
+                    ((DstPoly *)dst)->v[1] = D_800CDF00[((SrcPoly *)src)->idx[1]];
+                    ((DstPoly *)dst)->v[2] = D_800CDF00[((SrcPoly *)src)->idx[2]];
+                    ((DstPoly *)dst)->v[0].pad = 0;
+                    ((DstPoly *)dst)->v[1].pad = 0;
+                    ((DstPoly *)dst)->v[2].pad = 0;
+                    ((DstPoly *)dst)->col[2] = ((SrcPoly *)src)->col;
+                    ((DstPoly *)dst)->col[1] = ((DstPoly *)dst)->col[2];
+                    ((DstPoly *)dst)->col[0] = ((DstPoly *)dst)->col[1];
+                    ((DstPoly *)dst)->uv[0] = ((SrcPoly *)src)->uv[0];
+                    ((DstPoly *)dst)->uv[1] = ((SrcPoly *)src)->uv[1];
+                    ((DstPoly *)dst)->uv[2] = ((SrcPoly *)src)->uv[2];
+                    dst += sizeof(DstPoly);
+                    src += 0x38;
                     break;
                 default:
                     goto done;
             }
         }
-        dst = (u8 *)dp;
     }
 done:
     func_8009BD9C(D_800CDF00);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/render3d", func_8005045C);
-#endif
 
 s32 func_80050AEC(void)
 {
