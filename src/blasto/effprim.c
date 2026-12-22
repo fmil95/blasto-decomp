@@ -433,8 +433,6 @@ void func_800816AC(EffNode *n)
 }
 
 /* Recomputes a type-3 node's UVs, tpage and clut from its texture entry and the scroll/scale values. */
-#ifdef NON_MATCHING
-/* Matches but for scheduling of the divisor loads and register allocation. */
 void func_800817E8(EffNode *n, u8 *tex, s32 *s)
 {
     EffObj *o;
@@ -468,15 +466,17 @@ void func_800817E8(EffNode *n, u8 *tex, s32 *s)
         {
             return;
         }
-        t = *(u8 **)(a + 0x60);
-        if (t == NULL)
+        if (*(u8 **)(a + 0x60) == NULL)
         {
             return;
         }
-        t += *(u16 *)(n->ent + 0x36) * 0x28;
+        t = *(u8 **)(a + 0x60) + *(u16 *)(n->ent + 0x36) * 0x28;
     }
-    dw = t[0x12] - 1;
-    dh = t[0x13] - 1;
+    do // FAKE
+    {
+        dw = t[0x12] - 1;
+        dh = t[0x13] - 1;
+    } while (0);
     tw = t[0];
     u = t[7] + s[2] * tw / 4096;
     if ((*(u32 *)(t + 4) & 0x3C00) == 0x1000)
@@ -505,9 +505,6 @@ void func_800817E8(EffNode *n, u8 *tex, s32 *s)
         *(u16 *)(p + 0x2E) = GetClut(0x300, c);
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effprim", func_800817E8);
-#endif
 s32 func_80081BF0(EffNode *n, s32 kind, char *name, s32 a, s32 b, s32 c, s32 d)
 {
     s32 s[4];
