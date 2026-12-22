@@ -7,7 +7,7 @@ options:
   base_path: ..
   platform: psx
   compiler: PSYQ
-  migrate_rodata_to_functions: False
+  migrate_rodata_to_functions: True
 
   asm_path: asm/babes
   # shared sources: subsegment names are paths under src/ (e.g. boot/main)
@@ -59,7 +59,7 @@ segments:
       - [0xA6C, .rodata, blasto/objects]
       - [0xA7C, .rodata, blasto/texture]
       - [0xB24, rodata, rodata_B24]
-      - [0xCB4, .rodata, blasto/actor]
+      - [0xB74, .rodata, blasto/actor]
       - [0xCD4, rodata, rodata_CD4]
       - [0xCF4, .rodata, blasto/actor_remap]
       - [0xD38, .rodata, blasto/filename]

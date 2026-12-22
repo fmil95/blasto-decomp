@@ -1410,8 +1410,6 @@ extern s32 func_8007B40C(Pl *a, s32 b);
 extern void func_8008FAAC(void);
 extern void func_80099DF8(void);
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and in how some shared tails were cross-jumped. */
 typedef struct Zone
 {
     /* 0x00 */ u8 pad0[0x14];
@@ -1449,15 +1447,24 @@ extern void func_80062A54(s32 a);
 extern s32 func_80044194();
 s32 D_800CCD14;
 
+/* The pad words are read through a struct, so gcc reloads them after stores to other structs. */
+typedef struct Buttons
+{
+    s32 held;
+} Buttons;
+#define HELD (((Buttons *)&D_800CDE80)->held)
+
+/* Per-frame update of the player's body: liquid, ground, falling states and the free look camera. */
 void func_80042EF0(Pl *b)
 {
     Tri *tile;
     Zone *z;
     Pl *p;
+    s32 ret;
+    s32 type;
     s32 in;
     s32 out;
     s32 h;
-    s32 anim;
     s32 kind;
     s32 yaw;
     s32 pitch;
@@ -1471,11 +1478,12 @@ void func_80042EF0(Pl *b)
     tile = (Tri *)func_800589CC(b, 1);
     if (tile != NULL)
     {
-        if ((tile->flags & 0xF) == 0xF)
+        type = tile->flags & 0xF;
+        if (type == 0xF)
         {
             D_800CCCEC = 3;
         }
-        if ((tile->flags & 0xF) == 7)
+        if (type == 7)
         {
             D_800CCCF0 = 0xA;
         }
@@ -1497,9 +1505,9 @@ void func_80042EF0(Pl *b)
             D_800CCCEC = 1;
         }
     }
-    D_800CCD48++;
     D_800CCD14 = 0;
     D_800CCCE0 = b->unk298;
+    D_800CCD48++;
     func_80040A68((u8 *)b);
     if (b->unk114 & 0x400)
     {
@@ -1538,10 +1546,10 @@ void func_80042EF0(Pl *b)
             *(VECTOR *)&b->unk1F4 = *(VECTOR *)&b->unk1E4;
         }
     }
-    if ((D_800CDE80 & 3) == 3 && PAD->unk2D0 != 0)
+    if ((HELD & 3) == 3 && PAD->unk2D0 != 0)
     {
         b->unk228 = -0x96;
-        D_800CDE80 &= ~3;
+        HELD &= ~3;
     }
     if (D_800CCD08 == 0 && D_800CCCE4 == 0 && PAD->unk328 == 0)
     {
@@ -1550,14 +1558,17 @@ void func_80042EF0(Pl *b)
         {
             if (PAD->unk90 == 4)
             {
-                h = -0xFFFFFF;
+                b->unk27C = -0xFFFFFF;
             }
             else
             {
-                h = 0xFFFFFF;
+                b->unk27C = 0xFFFFFF;
             }
         }
-        b->unk27C = h;
+        else
+        {
+            b->unk27C = h;
+        }
         if (b->unk60 != 0 && b->unkD8 != 0 && (((Tri *)func_800589CC(b, 4))->flags & 0xF) == 0xA)
         {
             func_80073464(func_80077904(), 0x25, -2, -2);
@@ -1626,7 +1637,7 @@ void func_80042EF0(Pl *b)
         b->unk27C = b->unk1F8 - (b->unk206 / 4 * 4 - D_800CCCE4);
         if (PAD->unk328 == 0)
         {
-            if ((D_800CDE80 & 0x40) && !(D_800CDC08 & 0x40))
+            if ((HELD & 0x40) && !(D_800CDC08 & 0x40))
             {
                 b->unk228 = -4;
                 b->unk394 = 0xA;
@@ -1685,14 +1696,15 @@ void func_80042EF0(Pl *b)
     {
         if (PAD->unk90 == 0 && b->unk60 != 0)
         {
-            anim = 1;
+            step = 1;
         }
         else
         {
-            anim = D_800C3C30[PAD->unk90];
+            step = D_800C3C30[PAD->unk90];
         }
-        func_8007A3B4(anim, 0);
-        if (func_8007A5EC((s32)b, anim, 0) == 1)
+        func_8007A3B4(step, 0);
+        obj = func_8007A5EC((s32)b, step, 0) == 1;
+        if (obj)
         {
             if (PAD->unk90 == 4)
             {
@@ -1722,13 +1734,13 @@ void func_80042EF0(Pl *b)
                     {
                         p->unk394 = 1;
                     }
-                    if (!(b->unk114 & 0x400))
+                    if (b->unk114 & 0x400)
                     {
-                        func_80040720(0x15);
+                        func_800406F4();
                     }
                     else
                     {
-                        func_800406F4();
+                        func_80040720(0x15);
                     }
                     break;
                 case 0:
@@ -1738,23 +1750,23 @@ void func_80042EF0(Pl *b)
                     {
                         p->unk394 = 1;
                     }
-                    if (D_800CCCD0 == 2)
+                    if (D_800CCCD0 != 2)
                     {
-                        if (b->unk114 & 0x400)
+                        if (D_800CCCD0 != 5)
                         {
-                            func_800406F4();
+                            if (!(b->unk114 & 0x400))
+                            {
+                                func_80040720(0x15);
+                            }
+                            else
+                            {
+                                func_800406F4();
+                            }
                         }
                     }
-                    else if (D_800CCCD0 != 5)
+                    else if (b->unk114 & 0x400)
                     {
-                        if (!(b->unk114 & 0x400))
-                        {
-                            func_80040720(0x15);
-                        }
-                        else
-                        {
-                            func_800406F4();
-                        }
+                        func_800406F4();
                     }
                     break;
                 case 5:
@@ -1827,37 +1839,43 @@ void func_80042EF0(Pl *b)
     }
     if (PAD->unk328 == 0)
     {
-        if ((D_800CDE80 & 4) || PAD->unk78 != 0 || (PAD->unk7C != 0 && PAD->unk58->unk394 != 9))
+        if ((HELD & 4) || PAD->unk78 != 0 || (PAD->unk7C != 0 && PAD->unk58->unk394 != 9))
         {
             p = PAD->unk58;
-            if (p->unk394 == 7 && (D_800CDE80 & 4) && !(D_800CDC08 & 4))
+            if (p->unk394 == 7)
             {
-                p->unk394 = D_800CCD58;
+                if ((HELD & 4) && !(D_800CDC08 & 4))
+                {
+                    p->unk394 = D_800CCD58;
+                }
+                if (PAD->unk58->unk394 == 7)
+                {
+                    goto skip;
+                }
             }
-            if (PAD->unk58->unk394 != 7)
             {
                 if (PAD->unk58->unk394 != 4)
                 {
                     D_800CCD58 = PAD->unk58->unk394;
                     PAD->unk58->unk394 = 4;
                 }
-                if (D_800CDE80 & 4)
+                if (HELD & 4)
                 {
                     pitch = -(PAD->unk74 * 0x70E >> 12);
                     yaw = PAD->unk70 * 0x70E >> 12;
-                    if (D_800CDE80 & 0x8000)
+                    if (HELD & 0x8000)
                     {
                         yaw -= 0x38;
                     }
-                    if (D_800CDE80 & 0x2000)
+                    if (HELD & 0x2000)
                     {
                         yaw += 0x38;
                     }
-                    if (D_800CDE80 & 0x1000)
+                    if (HELD & 0x1000)
                     {
                         pitch -= 0x38;
                     }
-                    if (D_800CDE80 & 0x4000)
+                    if (HELD & 0x4000)
                     {
                         pitch += 0x38;
                     }
@@ -1896,29 +1914,17 @@ void func_80042EF0(Pl *b)
                 {
                     if (func_80041810(alt, 0x3C7, 0x1000) / 4 >= 0)
                     {
-                        step = func_80041810(alt, 0x3C7, 0x1000) / 4;
-                        lim = step;
+                        lim = step = func_80041810(alt, 0x3C7, 0x1000) / 4;
                     }
                     else
                     {
-                        step = func_80041810(alt, 0x3C7, 0x1000) / 4;
-                        lim = -step;
+                        lim = -(step = func_80041810(alt, 0x3C7, 0x1000) / 4);
                     }
-                    if (func_80041810(alt, 0xAA, 0x1000) / 4 >= 0)
+                    if ((func_80041810(alt, 0xAA, 0x1000) / 4 >= 0)
+                            ? ((d = func_80041810(alt, 0xAA, 0x1000) / 4) < lim)
+                            : (-(d = func_80041810(alt, 0xAA, 0x1000) / 4) < lim))
                     {
-                        d = func_80041810(alt, 0xAA, 0x1000) / 4;
-                        if (d < lim)
-                        {
-                            step = d;
-                        }
-                    }
-                    else
-                    {
-                        d = func_80041810(alt, 0xAA, 0x1000) / 4;
-                        if (-d < lim)
-                        {
-                            step = d;
-                        }
+                        step = d;
                     }
                     D_800CDD40 += step;
                 }
@@ -1928,7 +1934,7 @@ void func_80042EF0(Pl *b)
                 }
                 D_800CDD40 &= 0xFFF;
                 D_800CDD58 = (D_800CDD40 + 0x136) & 0xFFF;
-                D_800CDD42 = D_800CDD5A = D_800CDD42 & 0xFFF;
+                D_800CDD5A = D_800CDD42 = D_800CDD42 & 0xFFF;
             }
         }
         else
@@ -1939,18 +1945,18 @@ void func_80042EF0(Pl *b)
                 p->unk394 = D_800CCD58;
             }
         }
-        if (((D_800CDE80 & 0x400) && !(D_800CDC08 & 0x400)) ||
-            ((D_800CDE80 & 4) &&
-             (((D_800CDE80 & 1) && !(D_800CDC08 & 1)) || ((D_800CDE80 & 0x200) && !(D_800CDC08 & 0x200)))))
+skip:
+        if (((HELD & 0x400) && !(D_800CDC08 & 0x400)) ||
+            ((HELD & 4) && (((HELD & 1) && !(D_800CDC08 & 1)) || ((HELD & 0x200) && !(D_800CDC08 & 0x200)))))
         {
             p = PAD->unk58;
             if (p->unk394 != 7)
             {
                 p->unk394 = 7;
-                D_801FB4F8 = D_800CDD40 & 0xFFF;
-                D_801FB4FC = (D_800CDD42 - D_800CCD34) & 0xFFF;
-                D_801FB504 = D_801F20A8;
-                D_801FB500 = (D_800CDD44 - b->unk240) & 0xFFF;
+                (*(VECTOR *)&D_801FB4F8).vx = D_800CDD40 & 0xFFF;
+                (*(VECTOR *)&D_801FB4F8).vy = ((s16)D_800CDD42 - D_800CCD34) & 0xFFF;
+                (*(VECTOR *)&D_801FB4F8).vz = (D_800CDD44 - b->unk240) & 0xFFF;
+                (*(VECTOR *)&D_801FB4F8).pad = D_801F20A8;
             }
             else
             {
@@ -1961,8 +1967,8 @@ void func_80042EF0(Pl *b)
             ((b->unk298 != 7 && b->unk298 != 8 && (PAD->unk90 == 0 || PAD->unk90 == 2)) ||
              (b->unk298 != 0xA && b->unk298 != 0xC && PAD->unk90 == 4) || PAD->unk90 == 3))
         {
-            obj = func_8008D53C();
-            if (obj != 0)
+            ret = func_8008D53C();
+            if (ret != 0)
             {
                 if (D_800CCCD8 != 0 && b->unk60 == 0)
                 {
@@ -1972,16 +1978,13 @@ void func_80042EF0(Pl *b)
                 {
                     b->unk288 = 0x1C;
                 }
-                func_8008C050(obj);
+                func_8008C050(ret);
                 func_8007A880(b, 0xC);
             }
         }
     }
     func_80044194(b);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80042EF0);
-#endif
 
 #ifdef NON_MATCHING
 /* Close: register allocation differs (fast/slow speeds, the ledge probe triangle),

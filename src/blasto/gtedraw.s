@@ -24,7 +24,6 @@
 .set D_800CDDA4, D_babes_800CDCB4
 .set D_800CDE60, D_babes_800CDD70
 .set D_800CDEBC, D_800CDDCC
-.set D_800CDECC, D_800CDDDC
 .endif
 
 .set noat
