@@ -6093,7 +6093,8 @@ void func_8008FAAC(void)
 }
 
 #ifdef NON_MATCHING
-/* Same logic; differs in register allocation and spills. */
+/* Close: the same instructions, but the original keeps 16 more bytes of stack and swaps $s1/$s2
+ * (the object and the half width). */
 void func_8008FB78(u8 *o)
 {
     SVECTOR v[5];
@@ -6110,9 +6111,6 @@ void func_8008FB78(u8 *o)
     s32 cr;
     s32 cg;
     s32 cb;
-    s32 ir;
-    s32 ig;
-    s32 ib;
     s32 c;
     s32 e;
     s32 f;
@@ -6172,9 +6170,9 @@ void func_8008FB78(u8 *o)
         v[1].vx += w;
         v[2].vx -= w;
     }
-    gte_ldv3(&v[0], &v[1], &v[2]);
+    gte_ldv3c(v);
     gte_rtpt();
-    gte_stsz3(&sz[0], &sz[1], &sz[2]);
+    gte_stsz3c(sz);
     z = sz[0];
     if (sz[1] < z)
     {
@@ -6183,7 +6181,8 @@ void func_8008FB78(u8 *o)
     if (z >= 0xB)
     {
         g3 = (POLY_G3 *)D_800CDD98;
-        setPolyG3(g3);
+        setlen(g3, 6);
+        ((POLY_G3 *)D_800CDD98)->code = 0x30;
         D_800CDD98 += sizeof(POLY_G3);
         gte_stsxy3_g3(g3);
         setRGB1(g3, 0, 0, 0);
@@ -6195,18 +6194,19 @@ void func_8008FB78(u8 *o)
         addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, g3);
         if (wideZ)
         {
-            v[1].vz = v[1].vz + 0xF - w;
-            v[2].vz = v[2].vz - 0xF + w;
+            v[1].vz += 0xF - w;
+            v[2].vz += -0xF + w;
         }
         else
         {
-            v[1].vx = v[1].vx + 0xF - w;
-            v[2].vx = v[2].vx - 0xF + w;
+            v[1].vx += 0xF - w;
+            v[2].vx += -0xF + w;
         }
-        gte_ldv3(&v[0], &v[1], &v[2]);
+        gte_ldv3c(v);
         gte_rtpt();
         f3 = (POLY_F3 *)D_800CDD98;
-        setPolyF3(f3);
+        setlen(f3, 4);
+        ((POLY_F3 *)D_800CDD98)->code = 0x20;
         D_800CDD98 += sizeof(POLY_F3);
         gte_stsxy3_f3(f3);
         f3->r0 = r;
@@ -6228,13 +6228,11 @@ void func_8008FB78(u8 *o)
         cr = (r * k * 0x199) >> 12;
         cg = (g * k * 0x199) >> 12;
         cb = (b * k * 0x199) >> 12;
-        ir = (k - 1) * r;
-        ig = (k - 1) * g;
-        ib = (k - 1) * b;
         for (i = k - 1; i >= 0; i--)
         {
             g4 = (POLY_G4 *)D_800CDD98;
-            setPolyG4(g4);
+            setlen(g4, 8);
+            ((POLY_G4 *)D_800CDD98)->code = 0x38;
             v[1] = v[2] = v[0];
             D_800CDD98 += sizeof(POLY_G4);
             if (wideZ)
@@ -6272,18 +6270,15 @@ void func_8008FB78(u8 *o)
                 g4->b1 = cb;
                 g4->r0 = cr;
                 g4->r1 = cr;
-                cr = (ir * 0x199) >> 12;
-                cg = (ig * 0x199) >> 12;
-                cb = (ib * 0x199) >> 12;
+                cr = (i * r * 0x199) >> 12;
+                cg = (i * g * 0x199) >> 12;
+                cb = (i * b * 0x199) >> 12;
                 setRGB2(g4, cr, cg, cb);
                 setRGB3(g4, cr, cg, cb);
                 addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, g4);
             }
-            ib -= b;
             v[0].vx -= *(s32 *)(o + 0x25C);
-            ig -= g;
             v[0].vy -= *(s32 *)(o + 0x260);
-            ir -= r;
             v[0].vz -= *(s32 *)(o + 0x264);
         }
     }
