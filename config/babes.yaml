@@ -92,6 +92,8 @@ segments:
       - [0x2308, .rodata, blasto/cardai]
       - [0x2660, .rodata, blasto/text]
       - [0x28B4, rodata, rodata_28B4]
+      - [0x2CC4, .rodata, blasto/menu]
+      - [0x2EB4, rodata, rodata_2EB4]
       - [0x3BD4, asm, babes/main]    # differs from BLASTO.EXE (debug code removed)
       - [0x7700, c, blasto/exception]
       - [0x7844, c, blasto/objects]

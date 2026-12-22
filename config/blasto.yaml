@@ -92,6 +92,8 @@ segments:
       - [0x2350, .rodata, blasto/cardai]
       - [0x26A8, .rodata, blasto/text]
       - [0x28FC, rodata, rodata_28FC]
+      - [0x2D0C, .rodata, blasto/menu]
+      - [0x2EFC, rodata, rodata_2EFC]
       - [0x3c1c, c, blasto/main]
       - [0x77e8, c, blasto/exception]
       - [0x792c, c, blasto/objects]
