@@ -6400,29 +6400,41 @@ s32 func_80090A3C(u8 *o)
     *q = *(Quad *)(o + 0x1F4);
     return 1;
 }
-#ifdef NON_MATCHING
 s32 D_800CD5EC;
 s32 D_800CD5F0;
 
+/* A gouraud triangle in the drawing buffer. */
+typedef struct EffPrim
+{
+    u32 tag;
+    u8 r0, g0, b0, code;
+    s16 x0, y0;
+    u8 r1, g1, b1, p1;
+    s16 x1, y1;
+    u8 r2, g2, b2, p2;
+    s16 x2, y2;
+} EffPrim;
+
+/* Draw the twisting energy ribbon between two screen points. */
 void func_80090C8C(SVECTOR *a, s32 b, SVECTOR *c, s32 d)
 {
     s32 n;
     s32 i;
-    s32 s;
-    s32 base0;
-    s32 base1;
     s32 dx0;
     s32 dy0;
     s32 dx1;
     s32 dy1;
     s32 w;
-    s32 x;
-    s32 y;
+    s16 x;
+    s16 y;
     s32 col;
-    u8 *p;
-    u32 *ot;
+    s32 t1;
+    s32 t2;
+    s32 t3;
+    s32 t4;
+    EffPrim *p;
 
-    if (D_800CD5EC != *(s32 *)(D_800CDC9C + 0x60) - 1)
+    if (D_800CD5EC != GAME_TIME - 1)
     {
         D_800CD5F0 = 0;
     }
@@ -6430,53 +6442,49 @@ void func_80090C8C(SVECTOR *a, s32 b, SVECTOR *c, s32 d)
     {
         D_800CD5F0++;
     }
-    D_800CD5EC = *(s32 *)(D_800CDC9C + 0x60);
-    base1 = 0x13FF;
-    base0 = 0xFFF;
+    D_800CD5EC = GAME_TIME;
     for (n = 5; n > 0; n--)
     {
         for (i = 0; i < D_800CD5F0; i++)
         {
-            p = D_800CDD98;
-            p[3] = 6;
+            p = (EffPrim *)D_800CDD98;
+            setlen(p, 6);
             D_800CDD98[7] = 0x30;
             D_800CDD98 += 0x1C;
-            s = i + 3;
-            dx0 = ((rsin(((((i - *(s32 *)(D_800CDC9C + 0x60) - 1) & 7) << 9) + base0) & 0xFFF) >> 7) * s * 163) >> 12;
-            dy0 = ((rsin(((((i - *(s32 *)(D_800CDC9C + 0x60) - 1) & 7) << 9) + base1) & 0xFFF) >> 8) * s * 163) >> 12;
-            dx1 = ((rsin(((((i - *(s32 *)(D_800CDC9C + 0x60) + 1) & 7) << 9) + base0) & 0xFFF) >> 7) * s * 163) >> 12;
-            w = rsin(((((i - *(s32 *)(D_800CDC9C + 0x60) + 1) & 7) << 9) + base1) & 0xFFF) >> 8;
+            t1 = GAME_TIME + 1;
+            dx0 = ((rsin(((((i - t1) & 7) << 9) + (n * 0x333)) & 0xFFF) >> 7) * (i + 3) * 163) >> 12;
+            t2 = GAME_TIME + 1;
+            dy0 = ((rsin(((((i - t2) & 7) << 9) + 0x400 + n * 0x333) & 0xFFF) >> 8) * (i + 3) * 163) >> 12;
+            t3 = GAME_TIME - 1;
+            dx1 = ((rsin(((((i - t3) & 7) << 9) + (n * 0x333)) & 0xFFF) >> 7) * (i + 3) * 163) >> 12;
+            t4 = GAME_TIME - 1;
+            w = rsin(((((i - t4) & 7) << 9) + 0x400 + n * 0x333) & 0xFFF) >> 8;
             x = a->vx + (((c->vx - a->vx) * i * 163) >> 12);
-            *(s16 *)(p + 8) = *(s16 *)(p + 0x10) = *(s16 *)(p + 0x18) = x;
+            p->x0 = p->x1 = p->x2 = x;
             y = a->vy + (((c->vy - a->vy) * i * 163) >> 12);
-            *(s16 *)(p + 8) += dx0;
-            *(s16 *)(p + 0x10) += dx1;
-            *(s16 *)(p + 0x12) = *(s16 *)(p + 0x1A) = *(s16 *)(p + 0xA) = y;
-            *(s16 *)(p + 0x18) -= dx0 + dx1;
-            *(s16 *)(p + 0xA) += dy0;
-            dy1 = (w * s * 163) >> 12;
-            *(s16 *)(p + 0x12) += dy1;
-            *(s16 *)(p + 0x1A) -= dy0 + dy1;
-            col = (((i - *(s32 *)(D_800CDC9C + 0x60)) & 0xF) + 2) * 12;
-            p[4] = col;
-            p[6] = col >> 1;
-            p[5] = col >> 2;
-            p[0xC] = p[4];
-            p[0xD] = p[5];
-            p[0xE] = p[6];
-            p[0x14] = p[4] >> 1;
-            p[0x15] = p[5] >> 1;
-            p[0x16] = p[6] >> 1;
+            p->y1 = p->y2 = p->y0 = y;
+            p->x0 += dx0;
+            p->x1 += dx1;
+            p->x2 -= dx0 + dx1;
+            p->y0 += dy0;
+            dy1 = (w * (i + 3) * 163) >> 12;
+            p->y1 += dy1;
+            p->y2 -= dy0 + dy1;
+            col = (((i - GAME_TIME) & 0xF) + 2) * 12;
+            p->r0 = col;
+            p->g0 = col >> 2;
+            p->b0 = col >> 1;
+            p->r1 = p->r0;
+            p->g1 = p->g0;
+            p->b1 = p->b0;
+            p->r2 = p->r0 >> 1;
+            p->g2 = p->g0 >> 1;
+            p->b2 = p->b0 >> 1;
             SetSemiTrans(p, 1);
-            addPrim((s32)D_800CDCC4 + (((((d - b) * (i + 4) * 163) >> 12) + b) << 1 & 0x1FFC), p);
+            addPrim((u32 *)D_800CDCC4 + (((((d - b) * (i + 4) * 163) >> 12) + b) >> 1 & 0x7FF), p);
         }
-        base1 -= 0x333;
-        base0 -= 0x333;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80090C8C);
-#endif
 
 s32 func_800910FC(s32 a, s16 *b, long *c)
 {
