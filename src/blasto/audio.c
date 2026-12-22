@@ -931,108 +931,103 @@ s16 func_80078260(s32 *o, s32 b, s32 flags)
     }
     return r;
 }
-#ifdef NON_MATCHING
 s32 D_800CD13C;
 
-/* Plays a sound for an actor. Close: the original builds the constant 1 in $s0
- * and passes that same register to func_80073360 and D_800CD150. */
-s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h, s32 x, s32 y, s32 z, s32 l, s32 m)
+/* Plays a sound for an actor. */
+s32 func_80078480(s32 chance, s32 id, s16 *sounds, s32 count, s32 *used, s32 c, s32 force, s32 stream, s32 x, s32 y,
+                  s32 z, s32 vol, s32 e)
 {
-    s32 idx;
-    s32 d;
-    s32 t;
-    s32 vol;
-    s32 *p;
+    s32 n = -1;
+    s32 dt;
+    s32 flag;
+    s32 pan;
+    s32 vl;
+    s32 *v;
 
-    idx = -1;
     if (D_800CD148 == 0)
     {
         return 1;
     }
-    if (h != 0)
+    if (stream != 0)
     {
         if (D_800CDC9C->f60 < D_800CD13C)
         {
             D_800CD13C = 0;
         }
-        d = D_800CDC9C->f60 - D_800CD13C;
-        if (g == 0 && d < D_800CD140)
+        dt = D_800CDC9C->f60 - D_800CD13C;
+        if (force == 0 && dt < D_800CD140)
         {
             return -1;
         }
-        a *= (11 - D_800CD148) * 3 / 10 + 1;
-        if (D_800CD144 < d)
+        chance *= (11 - D_800CD148) * 3 / 10 + 1;
+        if (dt > D_800CD144)
         {
-            d -= D_800CD144;
-            a >>= d / ((10 - D_800CD148) * 30 + 150);
+            dt -= D_800CD144;
+            chance >>= dt / ((10 - D_800CD148) * 30 + 150);
         }
     }
-    if (a != 0 && rand() % a != 0)
+    if (chance == 0 || rand() % chance == 0)
     {
-        goto end;
-    }
-    idx = 0;
-    if (n >= 2)
-    {
-        do // FAKE
+        if (count >= 2)
         {
-            idx = func_80078B90(n, mask, c);
-        } while (0);
-    }
-    if (h != 0)
-    {
-        t = 0;
-        if (m < -99)
-        {
-            t = 1;
-            m = 1;
+            n = func_80078B90(count, used, c);
         }
-        if (func_800733F8(id, arr[idx], (s16)l, 0, t, m, func_800794B0) == 0)
+        else
         {
-            goto fail;
+            n = 0;
         }
-        func_8009B3A0();
-        D_800CD150 = 1;
-        func_80063528(D_800CDC9C->p54, 0x29, 1, 0x14);
-        a = 1;
-        if (g == 0)
+        if (stream != 0)
         {
-            D_800CD13C = D_800CDC9C->f60;
+            flag = 0;
+            if (e < -99)
+            {
+                flag = 1;
+                e = 1;
+            }
+            if (func_800733F8(id, sounds[n], (s16)vol, 0, flag, e, func_800794B0) != 0)
+            {
+                func_8009B3A0();
+                D_800CD150 = 1;
+                func_80063528(D_800CDC9C->p54, 0x29, 1, 0x14);
+                if (force == 0)
+                {
+                    D_800CD13C = D_800CDC9C->f60;
+                }
+                if (count >= 2)
+                {
+                    *used |= 1 << n;
+                }
+            }
+            else
+            {
+                n = -1;
+            }
+        }
+        else
+        {
+            pan = func_80086944(x, y, z);
+            v = (s32 *)D_800CDC9C->p54;
+            x -= v[0x7D];
+            y -= v[0x7E];
+            z -= v[0x7F];
+            vl = func_80077DA0(x * x + y * y + z * z, vol);
+            if (func_80097FE0() == 0 && func_80073360(id, sounds[n], (s16)vl, (s16)pan, 1, e) != 0)
+            {
+                func_8009B3A0();
+                D_800CD150 = 0;
+                if (count >= 2)
+                {
+                    *used |= 1 << n;
+                }
+            }
+            else
+            {
+                n = -1;
+            }
         }
     }
-    else
-    {
-        vol = func_80086944(x, y, z);
-        p = D_800CDC9C->p54;
-        x -= p[0x1F4 / 4];
-        y -= p[0x1F8 / 4];
-        z -= p[0x1FC / 4];
-        a = func_80077DA0(x * x + y * y + z * z, l);
-        if (func_80097FE0() != 0)
-        {
-            goto fail;
-        }
-        if (func_80073360(id, arr[idx], (s16)a, (s16)vol, 1, m) == 0)
-        {
-            goto fail;
-        }
-        func_8009B3A0();
-        a = 1;
-        D_800CD150 = 0;
-    }
-    if (n >= 2)
-    {
-        *mask |= a << idx;
-    }
-    return idx;
-fail:
-    idx = -1;
-end:
-    return idx;
+    return n;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/audio", func_80078480);
-#endif
 
 s32 D_800CD138;
 
