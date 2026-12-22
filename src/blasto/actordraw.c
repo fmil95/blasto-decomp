@@ -458,9 +458,6 @@ s32 func_80094F4C(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; the original keeps two identical colour branches for the outer quad that this version
- * merges, and allocates registers differently. */
 #include <inline_c.h>
 
 #define RING_G(off)  (*(s32 *)((u8 *)D_800CDC9C + (off)))
@@ -468,54 +465,56 @@ s32 func_80094F4C(void)
 
 extern u8 *D_800CDD98;
 
+/* Draw the pulsing energy ring: an inner fan of triangles and an outer band of quads. */
 s32 func_80094F70(void)
 {
     SVECTOR v[3];
     s32 sz[3];
     s32 sxyA[3];
     s32 sxyB[3];
-    s32 *prev;
-    s32 *cur;
     s32 cx;
     s32 cy;
     s32 cz;
     s32 zoff;
-    s32 h;
-    s32 jitter;
-    s32 radius;
-    s32 spread;
     s32 pulse;
-    s32 acc;
     s32 tri;
-    s32 ang;
-    s32 flip;
+    s32 spread;
+    s32 radius;
     s32 i;
-    s32 col1;
-    s32 col2;
+    s32 jitter;
+    s32 flip;
     s32 r1;
     s32 g1;
     s32 b1;
     s32 r2;
     s32 g2;
     s32 b2;
+    s32 col1;
+    s32 col2;
+    s32 h;
+    s32 acc;
+    s32 ang;
+    s32 old;
     s32 c;
+    s32 *prev;
+    s32 *cur;
     POLY_G3 *g3;
     POLY_G4 *g4;
 
     flip = 0;
     PushMatrix();
+    acc = 0;
     SetRotMatrix(&D_801F4788);
     SetTransMatrix(&D_801F4788);
-    h = RING_SP(0xE8);
+    radius = RING_SP(0x08);
+    spread = RING_SP(0x24);
     col2 = RING_SP(0x40);
     col1 = RING_SP(0x5C);
     cx = RING_SP(0x78) - RING_G(0x14);
-    acc = 0;
-    radius = RING_SP(0x08);
-    spread = RING_SP(0x24);
     cy = RING_SP(0x94) - RING_G(0x18);
     cz = RING_SP(0xB0) - RING_G(0x1C);
     zoff = RING_SP(0xCC);
+    h = RING_SP(0xE8);
     if (h < 0)
     {
         jitter = -h;
@@ -525,18 +524,18 @@ s32 func_80094F70(void)
     {
         jitter = 0;
     }
-    v[0].vx = cx;
-    v[0].vz = cz;
-    tri = 0;
-    v[1].vy = cy;
     pulse = RING_SP(0x104) * 2;
+    v[0].vx = cx;
     v[0].vy = cy - h;
+    v[0].vz = cz;
+    v[1].vy = cy;
     v[2].vy = cy + h;
+    tri = 0;
     ang = 0;
     if ((u32)col1 >= 0x100)
     {
-        g1 = (col1 >> 16) & 0xFF;
         r1 = (u32)col1 >> 24;
+        g1 = (col1 >> 16) & 0xFF;
         b1 = (col1 >> 8) & 0xFF;
     }
     else
@@ -547,8 +546,8 @@ s32 func_80094F70(void)
     }
     if ((u32)col2 >= 0x100)
     {
-        g2 = (col2 >> 16) & 0xFF;
         r2 = (u32)col2 >> 24;
+        g2 = (col2 >> 16) & 0xFF;
         b2 = (col2 >> 8) & 0xFF;
     }
     else
@@ -575,13 +574,13 @@ s32 func_80094F70(void)
         gte_ldv3c(v);
         gte_rtpt();
         flip = !flip;
-        cur = flip ? sxyA : sxyB;
-        gte_stsxy3c(cur);
+        gte_stsxy3c(flip ? sxyA : sxyB);
         prev = flip ? sxyB : sxyA;
         cur = flip ? sxyA : sxyB;
         if (i != 0)
         {
             gte_stsz3c(sz);
+            old = tri;
             acc += pulse;
             if (acc > 0x100)
             {
@@ -598,7 +597,8 @@ s32 func_80094F70(void)
             if (col1 != 0 && sz[1] != 0)
             {
                 g3 = (POLY_G3 *)D_800CDD98;
-                setPolyG3(g3);
+                setlen(g3, 6);
+                ((POLY_G3 *)D_800CDD98)->code = 0x30;
                 D_800CDD98 += sizeof(POLY_G3);
                 *(s32 *)&g3->x0 = prev[1];
                 *(s32 *)&g3->x1 = cur[1];
@@ -606,7 +606,7 @@ s32 func_80094F70(void)
                 if (pulse != 0)
                 {
                     setRGB2(g3, 0, 0, 0);
-                    c = (col1 * tri * 0x28) >> 12;
+                    c = (col1 * old * 0x28) >> 12;
                     setRGB0(g3, c, c, c);
                     c = (col1 * tri * 0x28) >> 12;
                     setRGB1(g3, c, c, c);
@@ -629,7 +629,8 @@ s32 func_80094F70(void)
             if (col2 != 0 && sz[1] != 0)
             {
                 g4 = (POLY_G4 *)D_800CDD98;
-                setPolyG4(g4);
+                setlen(g4, 8);
+                ((POLY_G4 *)D_800CDD98)->code = 0x38;
                 D_800CDD98 += sizeof(POLY_G4);
                 *(s32 *)&g4->x0 = prev[1];
                 *(s32 *)&g4->x1 = cur[1];
@@ -637,10 +638,15 @@ s32 func_80094F70(void)
                 *(s32 *)&g4->x3 = cur[2];
                 if (pulse != 0)
                 {
-                    c = (col2 * (0x80 - tri) * 0x28) >> 12;
+                    c = (col2 * (0x80 - old) * 0x28) >> 12;
                     setRGB0(g4, c, c, c);
                     c = (col2 * (0x80 - tri) * 0x28) >> 12;
                     setRGB1(g4, c, c, c);
+                }
+                else if (col2 >= 0x100)
+                {
+                    setRGB0(g4, r2, g2, b2);
+                    setRGB1(g4, r2, g2, b2);
                 }
                 else
                 {
@@ -656,9 +662,6 @@ s32 func_80094F70(void)
     }
     PopMatrix();
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actordraw", func_80094F70);
-#endif
 
 s32 func_800957BC(void)
 {
