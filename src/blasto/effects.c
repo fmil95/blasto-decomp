@@ -7,6 +7,9 @@
 #include "effects.h"
 #include "spadstack.h"
 #include <inline_c.h>
+#ifdef PLATFORM_PC
+#include "psxpc.h"
+#endif
 
 #ifdef PLATFORM_PC
 /* Called before its declaration below: C89 declares it implicitly as
@@ -813,7 +816,13 @@ void func_80084794(MATRIX *rot)
         RotTrans(&v, (VECTOR *)m.t, &flag);
         SetRotMatrix(rot);
         SetTransMatrix(&m);
+#ifdef PLATFORM_PC
+        psx_tween_depth(2);
+#endif
         z = RotTransPers(&v, (long *)sxy, &depth, &flag) >> 1;
+#ifdef PLATFORM_PC
+        psx_tween_depth(1);
+#endif
         PopMatrix();
         if (z == 0)
         {
@@ -907,6 +916,9 @@ void func_80084794(MATRIX *rot)
                             prim->x3 = x + w;
                             prim->y3 = y + h;
                         }
+#ifdef PLATFORM_PC
+                        psx_tween_anchor(&prim->x0, 4, 8, sxy);
+#endif
                         ot = (u32 *)(D_800CDCC4 + ((z * 2) & 0x1FFC));
                         *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (*ot & 0xFFFFFF);
                         *ot = (*ot & 0xFF000000) | OTLINK(prim);
@@ -1994,7 +2006,14 @@ s32 func_800871A8(s32 *a, s16 *b, long *sxy)
     p.vz = (b ? u + b[2] : u) - *(s32 *)(D_800CDC9C + 0x1C);
     RotTrans(&p, (VECTOR *)m.t, &flag);
     SetTransMatrix(&m);
+#ifdef PLATFORM_PC
+    psx_tween_depth(2);
+    t = RotTransPers(&p, sxy, &pz, &flag) >> 1;
+    psx_tween_depth(1);
+    return t;
+#else
     return RotTransPers(&p, sxy, &pz, &flag) >> 1;
+#endif
 }
 
 s32 func_800872C4(void)
@@ -3043,6 +3062,9 @@ void func_80088B58(MATRIX *m)
                             prim->x3 = sxy[0] + w;
                             prim->y3 = sxy[1] + h;
                         }
+#ifdef PLATFORM_PC
+                        psx_tween_anchor(&prim->x0, 4, 8, sxy);
+#endif
                         addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, prim);
                     }
                 }
@@ -4844,6 +4866,9 @@ void func_8008CDB0(u8 *o)
         g[0x15] = 0x50;
         g[0x16] = 0x50;
         g[7] |= 2;
+#ifdef PLATFORM_PC
+        psx_tween_anchor(g + 8, 3, 8, &sv);
+#endif
         addPrim((s32)D_800CDCC4 + ((z + 1) & 0x7FF) * 4, g);
         f = D_800CDD98;
         f[3] = 4;
@@ -4883,6 +4908,9 @@ void func_8008CDB0(u8 *o)
         f[5] = 0x32;
         f[6] = 0xC8;
         f[7] |= 2;
+#ifdef PLATFORM_PC
+        psx_tween_anchor(f + 8, 3, 4, &sv);
+#endif
         addPrim((s32)D_800CDCC4 + (z & 0x7FF) * 4, f);
     }
 }
@@ -6452,6 +6480,9 @@ void func_80090C8C(SVECTOR *a, s32 b, SVECTOR *c, s32 d)
             p[0x15] = p[5] >> 1;
             p[0x16] = p[6] >> 1;
             SetSemiTrans(p, 1);
+#ifdef PLATFORM_PC
+            psx_tween_anchor(p + 8, 3, 8, i < 12 ? a : c);
+#endif
             addPrim((s32)D_800CDCC4 + (((((d - b) * (i + 4) * 163) >> 12) + b) << 1 & 0x1FFC), p);
         }
         base1 -= 0x333;

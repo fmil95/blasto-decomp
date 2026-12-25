@@ -1447,6 +1447,10 @@ s32 func_8003AC8C(s32 unused, s32 ret, MATRIX *out)
     TransMatrix(out, &D_800BFC40);
     SetRotMatrix(out);
     SetTransMatrix(out);
+#ifdef PLATFORM_PC
+    w = (u8 *)D_800CDC9C;
+    psx_tween_camera(out, *(s32 *)(w + 0x14), *(s32 *)(w + 0x18), *(s32 *)(w + 0x1C));
+#endif
     return ret;
 }
 

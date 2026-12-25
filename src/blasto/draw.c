@@ -5,6 +5,9 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "draw.h"
+#ifdef PLATFORM_PC
+#include "psxpc.h"
+#endif
 
 s32 D_800CDD20;
 s32 D_800CDED0;
@@ -210,6 +213,9 @@ void func_8003F114(MATRIX *m, DObj *o)
             }
             SetRotMatrix(cur);
             SetTransMatrix(cur);
+#ifdef PLATFORM_PC
+            psx_tween_matrix(cur, o, 0);
+#endif
             RotTrans(&zero, &v, &flag);
             r = o->unk206;
             if (r == 0)

@@ -8,6 +8,9 @@
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
+#ifdef PLATFORM_PC
+#include "psxpc.h"
+#endif
 
 s32 D_800CCFD8;
 
@@ -2873,6 +2876,22 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
     s32 tp;
     u32 *ot;
     u32 *w;
+#ifdef PLATFORM_PC
+    static s32 lastFrame, lastX, lastY;
+    s32 frame = *(s32 *)((u8 *)D_800CDC9C + 0x60);
+    s32 dx = 0;
+    s32 dy = 0;
+    s32 more = psx_tween_enabled() ? 0x40 : 0; /* what the picture halfway from the last step shows at the edges */
+
+    if (frame == lastFrame + 1)
+    {
+        dx = ((x - lastX + 0x200) & 0x3FF) - 0x200; /* 16 tiles go around */
+        dy = y - lastY;
+    }
+    lastFrame = frame;
+    lastX = x;
+    lastY = y;
+#endif
 
     if (strcmp(D_800BFB2C[D_800CD02C], D_800CD034) == 0)
     {
@@ -2885,7 +2904,11 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
     k = *(s32 *)((u8 *)D_800CDC9C + 0x2FC);
     D_800CDEEC = 0x2C000000 | (k << 16) | (k << 8) | k;
     ot = (u32 *)((u8 *)D_800CDCC4 + 0x1F80);
+#ifdef PLATFORM_PC
+    for (i = more != 0 ? -1 : 0; i < (more != 0 ? 10 : 9); i++)
+#else
     for (i = 0; i < 9; i++)
+#endif
     {
         row = i + (y >> 5);
         do
@@ -2905,9 +2928,9 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
         col = ((x >> 6) + *(s32 *)((u8 *)D_800CDC9C + 0x1E0)) & 0xF;
 #ifdef PLATFORM_PC
         /* Hor+: more tiles at each side */
-        j = -((pc_side + 0x3F) >> 6);
+        j = -((pc_side + more + 0x3F) >> 6);
         col = (col + j) & 0xF;
-        for (; (j << 6) - (x & 0x3F) < SCREEN_RIGHT; j++)
+        for (; (j << 6) - (x & 0x3F) < SCREEN_RIGHT + more; j++)
 #else
         for (j = 0; j < 9; j++)
 #endif
@@ -2943,6 +2966,9 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
             w[6] = (x0 & 0xFFFF) | ((y0 + 0x20) << 16);
             w[8] = ((x0 + 0x40) & 0xFFFF) | ((y0 + 0x20) << 16);
             w[1] = D_800CDEEC;
+#ifdef PLATFORM_PC
+            psx_tween_moved(&w[2], 4, 8, -dx, -dy);
+#endif
             addPrim(ot + t[col], w);
             col = (col + 1) & 0xF;
         }

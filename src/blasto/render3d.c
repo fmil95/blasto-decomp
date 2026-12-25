@@ -933,6 +933,12 @@ s32 func_8004EEDC(MATRIX *parent, u8 *base, u8 *nodep, u8 *actp, MATRIX *out, s3
         gte_SetTransMatrix(&m);
         if (out == NULL)
         {
+#ifdef PLATFORM_PC
+            if (D_800CCDD8 == 0)
+            {
+                psx_tween_matrix(&m, D_800CDCE8, D_800CDD90 + 1);
+            }
+#endif
             if (D_800CDD90 == ((SkAct *)D_800CDCE8)->unk358 - 1)
             {
                 *(MATRIX *)(((SkAct *)D_800CDCE8)->unk360 + 0x80) = m;
