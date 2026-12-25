@@ -69,32 +69,19 @@ s32 D_800CCC28;
 s32 D_800CCC2C;
 s32 D_800CDD2C;
 
-#ifdef NON_MATCHING
 /* Clears both draw environments' background colour, then flips to the
- * first buffer. The colour arguments are ignored. The original keeps
- * D_801FB410 in a register for the second environment's stores. */
+ * first buffer. The colour arguments are ignored. */
 void func_80037C1C(s32 r, s32 g, s32 b)
 {
-    u8 *e = D_801FB410;
-
-    D_801FB411 = 0;
-    D_801FB412 = 0;
-    D_801FB413 = 0;
-    e[0x5D] = 0;
-    e[0x5E] = 0;
-    e[0x5F] = 0;
-    e[0] = (D_800CCC98 == 0);
-    PutDrawEnv((DRAWENV *)(e - 0x18));
-    PutDispEnv(&D_801FB4C4);
+    D_801FB3F8[0].isbg = D_800CCC98 == 0;
+    setRGB0(&D_801FB3F8[0], 0, 0, 0);
+    setRGB0(&D_801FB3F8[1], 0, 0, 0);
+    PutDrawEnv(&D_801FB3F8[0]);
+    PutDispEnv(&D_801FB4B0[1]);
     DrawSync(0);
     VSync(0);
     D_800CCC98 = 1;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/main", func_80037C1C);
-#endif
-#ifdef NON_MATCHING
-
 typedef struct DrPrio
 {
     u_long tag;
@@ -137,10 +124,15 @@ static void pc_fade_wide(void)
 }
 #endif
 
+/* Draws the screen fade: two semi-transparent quads over the whole screen. */
 void func_80037CA4(s32 idx)
 {
     FadeTab tab;
     POLY_FT4 *p;
+    s32 left;
+    s32 top;
+    s32 right;
+    s32 bottom;
 
     tab = D_80034890;
     D_800CDC9C->fadeR = tab.c[idx][0];
@@ -169,15 +161,24 @@ void func_80037CA4(s32 idx)
     p->b0 = D_800CDC9C->fadeB;
     SetSemiTrans(p, 1);
     p->tpage = GetTPage(2, D_800CDC9C->fadeMode, 0, 0x100 - (D_800CDC18 << 8));
-    setXY4(p, -4, -2, 0x100, -2, -4, 0x102, 0x100, 0x102);
-    do
-    {
-        setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
-        addPrim(D_800CDCC4 + 4, p);
+    left = -4;
 
-        p = (POLY_FT4 *)D_800CDD98;
-        setlen(p, 9);
-    } while (0);
+    top = -2;
+    right = 0x100;
+    bottom = 0x102;
+    setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
+    p->x0 = left;
+    p->y0 = top;
+    p->x1 = right;
+    p->y1 = top;
+    p->x2 = -4;
+    p->y2 = bottom;
+    p->x3 = right;
+    p->y3 = bottom;
+
+    addPrim(D_800CDCC4 + 4, p);
+    p = (POLY_FT4 *)D_800CDD98;
+    setlen(p, 9);
     ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
     D_800CDD98 += 0x28;
     p->r0 = D_800CDC9C->fadeR;
@@ -185,13 +186,10 @@ void func_80037CA4(s32 idx)
     p->b0 = D_800CDC9C->fadeB;
     SetSemiTrans(p, 1);
     p->tpage = GetTPage(2, D_800CDC9C->fadeMode, 0x100, 0x100 - (D_800CDC18 << 8));
-    setXY4(p, 0x100, -2, 0x204, -2, 0x100, 0x102, 0x204, 0x102);
+    setXY4(p, 0x100, -2, 0x204, -2, 0x100, bottom, 0x204, bottom);
     setUV4(p, 0, 0, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF);
     AddPrim(D_800CDCC4 + 4, p);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/main", func_80037CA4);
-#endif
 void func_800380C8(void)
 {
     char buf[0x80];

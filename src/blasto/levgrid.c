@@ -1514,12 +1514,11 @@ void func_800566B8(Tree *t)
 }
 
 /* Parses a level chunk's tagged sections into the level and the game context. */
-#ifdef NON_MATCHING
 #define CTX_POS(c)  (*(VECTOR *)&(c)->unk1F0)
 #define BODY_POS(b) (*(VECTOR *)&(b)->unk1F4)
 
-extern s32 D_800CDD74;
-extern s32 D_800CCE88;
+s32 D_800CDD74;
+s32 D_800CCE88;
 extern s16 D_800CDC72;
 extern s32 D_800CDEC8;
 extern VECTOR D_801F9B08;
@@ -1539,7 +1538,7 @@ extern s32 func_80067388(char *a);
 extern void func_80055A3C(s32 a, s32 mode);
 extern s32 func_80055234(LinkLv *a, List *b);
 
-/* Matches but for the s3/s4/s5 allocation of lv, n and buf. */
+/* Links a loaded level: walks its tagged chunk list and builds its objects. */
 void func_80056738(s32 unused, s32 *args)
 {
     char name[0x50];
@@ -1558,18 +1557,19 @@ void func_80056738(s32 unused, s32 *args)
     Handle *h;
     Handle *e;
     s32 saved;
+    s32 ofs;
 
     lv = (LinkLv *)args[0];
-    i = args[5];
+    ofs = args[5];
     func_8003C8CC(D_800CCE08 REG_ARG_NEXT(args));
-    buf = func_8009BDC0(0x11B0, 1);
-    lv->list = (List *)buf;
+    lv->list = (List *)func_8009BDC0(0x11B0, 1);
+    buf = (Block *)lv->list;
     D_800CDC9C->unk2E0 = 0;
     D_800CDC9C->unk310 = 1;
     lv->unk12C = 1;
     lv->unkA0 = 0xDAC;
     saved = D_800CDCEC;
-    p = lv->unk64 + i / 4;
+    p = lv->unk64 + ofs / 4;
     for (;;)
     {
         tag = p[0];
@@ -1620,7 +1620,10 @@ void func_80056738(s32 unused, s32 *args)
                 lv->unkA0 = v;
                 if (v == 0)
                 {
-                    lv->unkA0 = 0xDAC;
+                    do // FAKE
+                    {
+                        lv->unkA0 = 0xDAC;
+                    } while (0);
                 }
                 if (lv == (LinkLv *)D_800CDC6C && lv->unk14 == 0)
                 {
@@ -1854,20 +1857,20 @@ void func_80056738(s32 unused, s32 *args)
                 func_80055234(lv, (List *)buf);
                 break;
         }
-        func_80055A3C(saved, 0);
-        func_800512E8(&D_800CDC14);
-        lv->unk84 = 1;
-        if (lv->unk64 != NULL)
+        do // FAKE
         {
-            func_8009BD9C(lv->unk64);
-        }
-        lv->unk64 = NULL;
+            func_80055A3C(saved, 0);
+            func_800512E8(&D_800CDC14);
+            lv->unk84 = 1;
+            if (lv->unk64 != NULL)
+            {
+                func_8009BD9C(lv->unk64);
+            }
+            lv->unk64 = NULL;
+        } while (0);
         return;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80056738);
-#endif
 void func_80057530(s32 a, s32 *b)
 {
     b[5] = 0;
@@ -2273,8 +2276,6 @@ extern void func_80062E50(s32 a, s32 b, s32 c);
 extern s32 func_8006888C(LinkLv *lv, s32 x, s32 z);
 
 /* Streams in a slice of the level's items around the camera each frame. */
-#ifdef NON_MATCHING
-/* Matches but for the operand order of one add in the grid cell address. */
 void func_80058024(LinkLv *lv)
 {
     Handle *h;
@@ -2444,8 +2445,8 @@ void func_80058024(LinkLv *lv)
                             gx = (func_80057D9C(h, 0) + lv->unk68 - lv->src->x0) / lv->src->sx;
                             gz = (func_80057D9C(h, 2) + lv->unk70 - lv->src->z0) / lv->src->sz;
                             if (gz >= 0 && gx >= 0 && gx <= lv->src->w && gz <= lv->src->d &&
-                                ((lv->cells + gx * 4 + gz * lv->src->w * 4)[3] == 4 || func_8006888C(lv, gx, gz) != 0 ||
-                                 near))
+                                ((lv->cells + gz * lv->src->w * 4 - -(gx * 4))[3] == 4 || // FAKE
+                                 func_8006888C(lv, gx, gz) != 0 || near))
                             {
                                 if (!near || name[0] != 'B' || name[1] != 'O' || name[2] != 'X' ||
                                     (t = func_80055698(list, h)) == NULL || t->unk18 != 0)
@@ -2465,9 +2466,6 @@ void func_80058024(LinkLv *lv)
     }
     func_800516DC(0);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80058024);
-#endif
 
 s32 func_800588EC(void)
 {
@@ -3073,10 +3071,10 @@ s32 func_8005999C(s32 *a, s32 *b, s16 *m, s16 *out)
 /* Same logic; differs in register allocation, stack layout and branch layout of the cell checks. */
 #include <inline_c.h>
 
-extern s32 D_800CDEF4;
-extern s32 D_800CDEF8;
+s32 D_800CDEF4;
+s32 D_800CDEF8;
 s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri);
-extern s32 D_800CDD38;
+s32 D_800CDD38;
 extern s16 D_800BFE54[];
 extern s32 D_801F43A0[];
 extern s32 D_801F43A4;
@@ -3086,13 +3084,13 @@ extern s32 D_801F43B0;
 extern s32 D_801F43B4;
 extern s32 D_801F43B8;
 extern s32 D_801F43BC;
-extern u8 *D_800CCF98;
-extern s32 D_800CDC24;
-extern s32 D_800CDC28;
-extern s32 D_800CDD64;
-extern s32 D_800CDD7C;
-extern s32 D_800CDD84;
-extern s32 D_800CDE04;
+u8 *D_800CCF98;
+s32 D_800CDC24;
+s32 D_800CDC28;
+s32 D_800CDD64;
+s32 D_800CDD7C;
+s32 D_800CDD84;
+s32 D_800CDE04;
 extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
 extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
 
@@ -3573,7 +3571,7 @@ s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri)
 #include <inline_c.h>
 
 extern s32 D_800CDEF4;
-extern s32 D_800CDD38;
+s32 D_800CDD38;
 extern MATRIX D_800D2FB8;
 extern MATRIX D_801F42F0;
 extern s16 D_800BFE54[];

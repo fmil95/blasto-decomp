@@ -239,8 +239,6 @@ void func_800A656C(void);
 s32 func_800A65D8(void);
 void func_800A65EC(void);
 
-extern char D_80036E50[];
-extern char D_80036E64[];
 extern u8 D_801F4788[];
 extern s32 D_800100B8, D_800CCFC4, D_800CCFCC, D_800CDDEC;
 extern void func_8003EB94();
@@ -289,8 +287,8 @@ typedef struct CalBox
 extern CalBox D_800CD9D4;
 extern CalBox D_800CD9DC;
 extern char D_80036CF4[];
-extern char D_80036D0C[];
-extern char D_80036D30[];
+extern const char D_80036D0C[];
+extern const char D_80036D30[];
 extern char *D_800C4F6C[];
 extern s32 D_800CDDF0;
 extern s32 D_800CDDF4;

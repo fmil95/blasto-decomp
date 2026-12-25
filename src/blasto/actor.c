@@ -934,10 +934,10 @@ typedef struct CamPad
 
 extern VECTOR D_80034B6C;
 extern SVECTOR D_800CCD78;
-extern s32 D_800CCCC8;
-extern s32 D_800CCD80;
-extern s32 D_800CCD84;
-extern s16 D_800CDA76;
+s32 D_800CCCC8;
+s32 D_800CCD80;
+s32 D_800CCD84;
+s16 D_800CDA76;
 extern VECTOR D_800CDFF8;
 extern s32 D_801F20A0;
 extern s32 D_801F44A0;
@@ -1419,8 +1419,6 @@ extern s32 func_8007B40C(Pl *a, s32 b);
 extern void func_8008FAAC(void);
 extern void func_80099DF8(void);
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and in how some shared tails were cross-jumped. */
 typedef struct Zone
 {
     /* 0x00 */ u8 pad0[0x14];
@@ -1456,17 +1454,26 @@ extern void func_8007A880(void *a, s32 b);
 extern s32 func_80062F0C(s32 a, u8 *b);
 extern void func_80062A54(s32 a);
 extern s32 func_80044194();
-extern s32 D_800CCD14;
+s32 D_800CCD14;
 
+/* The pad words are read through a struct, so gcc reloads them after stores to other structs. */
+typedef struct Buttons
+{
+    s32 held;
+} Buttons;
+#define HELD (((Buttons *)&D_800CDE80)->held)
+
+/* Per-frame update of the player's body: liquid, ground, falling states and the free look camera. */
 void func_80042EF0(Pl *b)
 {
     Tri *tile;
     Zone *z;
     Pl *p;
+    s32 ret;
+    s32 type;
     s32 in;
     s32 out;
     s32 h;
-    s32 anim;
     s32 kind;
     s32 yaw;
     s32 pitch;
@@ -1480,11 +1487,12 @@ void func_80042EF0(Pl *b)
     tile = (Tri *)func_800589CC(b, 1);
     if (tile != NULL)
     {
-        if ((tile->flags & 0xF) == 0xF)
+        type = tile->flags & 0xF;
+        if (type == 0xF)
         {
             D_800CCCEC = 3;
         }
-        if ((tile->flags & 0xF) == 7)
+        if (type == 7)
         {
             D_800CCCF0 = 0xA;
         }
@@ -1506,9 +1514,9 @@ void func_80042EF0(Pl *b)
             D_800CCCEC = 1;
         }
     }
-    D_800CCD48++;
     D_800CCD14 = 0;
     D_800CCCE0 = b->unk298;
+    D_800CCD48++;
     func_80040A68((u8 *)b);
     if (b->unk114 & 0x400)
     {
@@ -1547,10 +1555,10 @@ void func_80042EF0(Pl *b)
             *(VECTOR *)&b->unk1F4 = *(VECTOR *)&b->unk1E4;
         }
     }
-    if ((D_800CDE80 & 3) == 3 && PAD->unk2D0 != 0)
+    if ((HELD & 3) == 3 && PAD->unk2D0 != 0)
     {
         b->unk228 = -0x96;
-        D_800CDE80 &= ~3;
+        HELD &= ~3;
     }
     if (D_800CCD08 == 0 && D_800CCCE4 == 0 && PAD->unk328 == 0)
     {
@@ -1559,14 +1567,17 @@ void func_80042EF0(Pl *b)
         {
             if (PAD->unk90 == 4)
             {
-                h = -0xFFFFFF;
+                b->unk27C = -0xFFFFFF;
             }
             else
             {
-                h = 0xFFFFFF;
+                b->unk27C = 0xFFFFFF;
             }
         }
-        b->unk27C = h;
+        else
+        {
+            b->unk27C = h;
+        }
         if (b->unk60 != 0 && b->unkD8 != 0 && (NULLSAFE(Tri *, func_800589CC(b, 4))->flags & 0xF) == 0xA)
         {
             func_80073464(func_80077904(), 0x25, -2, -2);
@@ -1635,7 +1646,7 @@ void func_80042EF0(Pl *b)
         b->unk27C = b->unk1F8 - (b->unk206 / 4 * 4 - D_800CCCE4);
         if (PAD->unk328 == 0)
         {
-            if ((D_800CDE80 & 0x40) && !(D_800CDC08 & 0x40))
+            if ((HELD & 0x40) && !(D_800CDC08 & 0x40))
             {
                 b->unk228 = -4;
                 b->unk394 = 0xA;
@@ -1694,14 +1705,15 @@ void func_80042EF0(Pl *b)
     {
         if (PAD->unk90 == 0 && b->unk60 != 0)
         {
-            anim = 1;
+            step = 1;
         }
         else
         {
-            anim = D_800C3C30[PAD->unk90];
+            step = D_800C3C30[PAD->unk90];
         }
-        func_8007A3B4(anim, 0);
-        if (func_8007A5EC((s32)b, anim, 0) == 1)
+        func_8007A3B4(step, 0);
+        obj = func_8007A5EC((s32)b, step, 0) == 1;
+        if (obj)
         {
             if (PAD->unk90 == 4)
             {
@@ -1731,13 +1743,13 @@ void func_80042EF0(Pl *b)
                     {
                         p->unk394 = 1;
                     }
-                    if (!(b->unk114 & 0x400))
+                    if (b->unk114 & 0x400)
                     {
-                        func_80040720(0x15);
+                        func_800406F4();
                     }
                     else
                     {
-                        func_800406F4();
+                        func_80040720(0x15);
                     }
                     break;
                 case 0:
@@ -1747,23 +1759,23 @@ void func_80042EF0(Pl *b)
                     {
                         p->unk394 = 1;
                     }
-                    if (D_800CCCD0 == 2)
+                    if (D_800CCCD0 != 2)
                     {
-                        if (b->unk114 & 0x400)
+                        if (D_800CCCD0 != 5)
                         {
-                            func_800406F4();
+                            if (!(b->unk114 & 0x400))
+                            {
+                                func_80040720(0x15);
+                            }
+                            else
+                            {
+                                func_800406F4();
+                            }
                         }
                     }
-                    else if (D_800CCCD0 != 5)
+                    else if (b->unk114 & 0x400)
                     {
-                        if (!(b->unk114 & 0x400))
-                        {
-                            func_80040720(0x15);
-                        }
-                        else
-                        {
-                            func_800406F4();
-                        }
+                        func_800406F4();
                     }
                     break;
                 case 5:
@@ -1836,37 +1848,43 @@ void func_80042EF0(Pl *b)
     }
     if (PAD->unk328 == 0)
     {
-        if ((D_800CDE80 & 4) || PAD->unk78 != 0 || (PAD->unk7C != 0 && PAD->unk58->unk394 != 9))
+        if ((HELD & 4) || PAD->unk78 != 0 || (PAD->unk7C != 0 && PAD->unk58->unk394 != 9))
         {
             p = PAD->unk58;
-            if (p->unk394 == 7 && (D_800CDE80 & 4) && !(D_800CDC08 & 4))
+            if (p->unk394 == 7)
             {
-                p->unk394 = D_800CCD58;
+                if ((HELD & 4) && !(D_800CDC08 & 4))
+                {
+                    p->unk394 = D_800CCD58;
+                }
+                if (PAD->unk58->unk394 == 7)
+                {
+                    goto skip;
+                }
             }
-            if (PAD->unk58->unk394 != 7)
             {
                 if (PAD->unk58->unk394 != 4)
                 {
                     D_800CCD58 = PAD->unk58->unk394;
                     PAD->unk58->unk394 = 4;
                 }
-                if (D_800CDE80 & 4)
+                if (HELD & 4)
                 {
                     pitch = -(PAD->unk74 * 0x70E >> 12);
                     yaw = PAD->unk70 * 0x70E >> 12;
-                    if (D_800CDE80 & 0x8000)
+                    if (HELD & 0x8000)
                     {
                         yaw -= 0x38;
                     }
-                    if (D_800CDE80 & 0x2000)
+                    if (HELD & 0x2000)
                     {
                         yaw += 0x38;
                     }
-                    if (D_800CDE80 & 0x1000)
+                    if (HELD & 0x1000)
                     {
                         pitch -= 0x38;
                     }
-                    if (D_800CDE80 & 0x4000)
+                    if (HELD & 0x4000)
                     {
                         pitch += 0x38;
                     }
@@ -1915,29 +1933,17 @@ void func_80042EF0(Pl *b)
                 {
                     if (func_80041810(alt, 0x3C7, 0x1000) / 4 >= 0)
                     {
-                        step = func_80041810(alt, 0x3C7, 0x1000) / 4;
-                        lim = step;
+                        lim = step = func_80041810(alt, 0x3C7, 0x1000) / 4;
                     }
                     else
                     {
-                        step = func_80041810(alt, 0x3C7, 0x1000) / 4;
-                        lim = -step;
+                        lim = -(step = func_80041810(alt, 0x3C7, 0x1000) / 4);
                     }
-                    if (func_80041810(alt, 0xAA, 0x1000) / 4 >= 0)
+                    if ((func_80041810(alt, 0xAA, 0x1000) / 4 >= 0)
+                            ? ((d = func_80041810(alt, 0xAA, 0x1000) / 4) < lim)
+                            : (-(d = func_80041810(alt, 0xAA, 0x1000) / 4) < lim))
                     {
-                        d = func_80041810(alt, 0xAA, 0x1000) / 4;
-                        if (d < lim)
-                        {
-                            step = d;
-                        }
-                    }
-                    else
-                    {
-                        d = func_80041810(alt, 0xAA, 0x1000) / 4;
-                        if (-d < lim)
-                        {
-                            step = d;
-                        }
+                        step = d;
                     }
                     D_800CDD40 += step;
                 }
@@ -1947,7 +1953,7 @@ void func_80042EF0(Pl *b)
                 }
                 D_800CDD40 &= 0xFFF;
                 D_800CDD58 = (D_800CDD40 + 0x136) & 0xFFF;
-                D_800CDD42 = D_800CDD5A = D_800CDD42 & 0xFFF;
+                D_800CDD5A = D_800CDD42 = D_800CDD42 & 0xFFF;
             }
         }
         else
@@ -1958,18 +1964,18 @@ void func_80042EF0(Pl *b)
                 p->unk394 = D_800CCD58;
             }
         }
-        if (((D_800CDE80 & 0x400) && !(D_800CDC08 & 0x400)) ||
-            ((D_800CDE80 & 4) &&
-             (((D_800CDE80 & 1) && !(D_800CDC08 & 1)) || ((D_800CDE80 & 0x200) && !(D_800CDC08 & 0x200)))))
+skip:
+        if (((HELD & 0x400) && !(D_800CDC08 & 0x400)) ||
+            ((HELD & 4) && (((HELD & 1) && !(D_800CDC08 & 1)) || ((HELD & 0x200) && !(D_800CDC08 & 0x200)))))
         {
             p = PAD->unk58;
             if (p->unk394 != 7)
             {
                 p->unk394 = 7;
-                D_801FB4F8 = D_800CDD40 & 0xFFF;
-                D_801FB4FC = (D_800CDD42 - D_800CCD34) & 0xFFF;
-                D_801FB504 = D_801F20A8;
-                D_801FB500 = (D_800CDD44 - b->unk240) & 0xFFF;
+                (*(VECTOR *)&D_801FB4F8).vx = D_800CDD40 & 0xFFF;
+                (*(VECTOR *)&D_801FB4F8).vy = ((s16)D_800CDD42 - D_800CCD34) & 0xFFF;
+                (*(VECTOR *)&D_801FB4F8).vz = (D_800CDD44 - b->unk240) & 0xFFF;
+                (*(VECTOR *)&D_801FB4F8).pad = D_801F20A8;
             }
             else
             {
@@ -1980,8 +1986,8 @@ void func_80042EF0(Pl *b)
             ((b->unk298 != 7 && b->unk298 != 8 && (PAD->unk90 == 0 || PAD->unk90 == 2)) ||
              (b->unk298 != 0xA && b->unk298 != 0xC && PAD->unk90 == 4) || PAD->unk90 == 3))
         {
-            obj = func_8008D53C();
-            if (obj != 0)
+            ret = func_8008D53C();
+            if (ret != 0)
             {
                 if (D_800CCCD8 != 0 && b->unk60 == 0)
                 {
@@ -1991,20 +1997,16 @@ void func_80042EF0(Pl *b)
                 {
                     b->unk288 = 0x1C;
                 }
-                func_8008C050(obj);
+                func_8008C050(ret);
                 func_8007A880(b, 0xC);
             }
         }
     }
     func_80044194(b);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80042EF0);
-#endif
 
 #ifdef NON_MATCHING
-/* Close: register allocation differs (fast/slow speeds, the ledge probe triangle),
- * plus a few scheduling differences and one cross-jumped tail. */
+/* Close: a few scheduling differences, one shared address and one cross-jumped tail. */
 s32 D_800CCCD8;
 s32 D_800CCCDC;
 s32 D_800CCCF4;
@@ -2080,8 +2082,8 @@ s32 func_80044194(Pl *b)
                 if (hit != NULL)
                 {
                     tri = func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, hit);
-                    D_800CCD20 = D_800CDC24;
                     D_800CCD1C = D_800CDE04;
+                    D_800CCD20 = D_800CDC24;
                     D_800CCD24 = D_800CDC28;
                     kind = (s16)tri->flags >> 10;
                     if (kind != 0 && func_80080D58(kind, tri->unk16, 0, 0) != 0)
@@ -2130,15 +2132,20 @@ s32 func_80044194(Pl *b)
                 D_800CCCDC = 0;
                 if (PAD->unk58->unk394 != 4)
                 {
-                    slow = 0x2D;
-                    fast = 0x46;
                     if (b->unk60 != 0)
                     {
                         fast = 0x5A;
+                        slow = 0x2D;
                     }
-                    if (PAD->unk70 != 0)
+                    else
                     {
-                        turn = (PAD->unk70 * 0x70E) >> 12;
+                        fast = 0x46;
+                        slow = 0x2D;
+                    }
+                    turn = PAD->unk70;
+                    if (turn != 0)
+                    {
+                        turn = (turn * 0x70E) >> 12;
                         if (b->unk384 != 0)
                         {
                             spin = -turn;
@@ -2466,8 +2473,8 @@ s32 func_80044194(Pl *b)
                         if (hit2 != NULL)
                         {
                             tri2 = func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, hit2);
-                            D_800CCD20 = D_800CDC24;
                             D_800CCD1C = D_800CDE04;
+                            D_800CCD20 = D_800CDC24;
                             D_800CCD24 = D_800CDC28;
                             kind2 = (s16)tri2->flags >> 10;
                             if (kind2 != 0 && func_80080D58(kind2, tri2->unk16, 0, 0) != 0)
@@ -2597,11 +2604,7 @@ s32 func_80044194(Pl *b)
                         else
                         {
                             cur = b->unk23C;
-                            v = cur;
-                            if (v < 0)
-                            {
-                                v = -v;
-                            }
+                            v = abs(cur);
                             if (v > 0x2D)
                             {
                                 b->unk23C = func_80041810(cur, 0, 0x1000) >= 0 ? cur - 0x2D : cur + 0x2D;
@@ -4907,9 +4910,6 @@ s32 func_8004A5A0(ActEnt *a, ActEnt *b, s32 mode)
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; the original also saves a zero vector and a few body fields to unused stack slots,
- * and allocates registers differently. */
 typedef struct BodyDim
 {
     /* 0x00 */ s16 width;
@@ -4917,6 +4917,17 @@ typedef struct BodyDim
     /* 0x04 */ s16 reach;
     /* 0x06 */ u8 pad6[0x64 - 0x6];
 } BodyDim;
+
+/* Body fields saved across the collision update. */
+typedef struct BodySave
+{
+    /* 0x00 */ s32 unk0;
+    /* 0x04 */ s32 unk118;
+    /* 0x08 */ s32 unk11C;
+    /* 0x0C */ s32 unk120;
+    /* 0x10 */ s32 unk10[3];
+    /* 0x1C */ Pl *unk150;
+} BodySave;
 
 s32 D_800CCCF4;
 s32 D_800CCD4C;
@@ -4933,14 +4944,15 @@ extern void func_800405AC(u8 *a, Pl *b, Pl *c, u8 *d);
 extern void func_800833A8(Pl *b);
 extern void func_80091A7C(Pl *b);
 
+/* Per-frame update of the player: collide the body, handle climbing walls, set the body size, then move and draw. */
 void func_8004AB10(u8 *arg)
 {
     Pl *b = (Pl *)arg;
+    VECTOR zero = D_80034B6C; // unused, but the original copies it
+    BodySave save;
     VECTOR from;
     VECTOR dir;
     VECTOR vel;
-    s32 saved11C;
-    s32 saved120;
     s32 savedD8;
     Pl *a;
     Pl *c;
@@ -4964,8 +4976,10 @@ void func_8004AB10(u8 *arg)
         D_800CCDB4 = b->unk1FC;
     }
     savedD8 = b->unkD8;
-    saved11C = b->unk11C;
-    saved120 = b->unk120;
+    save.unk118 = b->unk118;
+    save.unk11C = b->unk11C;
+    save.unk120 = b->unk120;
+    save.unk150 = b->unk150;
     D_800CCCE4 = 0;
     D_800CCCEC = 0;
     if ((D_800CCCF4 != 0 && b->unk60 == 0 && b->unk228 > 0 && ABS(b->unk1F8 - b->unkD0) > 0x64) ||
@@ -4973,27 +4987,38 @@ void func_8004AB10(u8 *arg)
     {
         if (PAD->unk90 == 5)
         {
-            d = b->unk224;
-            dy = b->unk22C;
+            b->unk1F4 += b->unk224;
+            b->unk1FC += b->unk22C;
             b->unk22C = 0;
             b->unk224 = 0;
-            b->unk1F4 += d;
-            b->unk1FC += dy;
             if (b->unk118 == 0 && b->unk120 != 0)
             {
                 func_8005B520(0, b->unk23E, 0, 0x14, (s32)&b->unk224);
             }
         }
-        mode = 0x2A7;
-        if (b->unk60 == 0 && D_800CCD08 == 0 && b->unk1F8 < b->unk27C)
+        if (b->unk60 == 0 && D_800CCD08 == 0 && b->unk27C > b->unk1F8)
         {
             dy = b->unk1F8 - D_800CCD00;
             if (PAD->unk474 != 0 ? dy < 0x989298 : dy < 0x1388)
             {
-                mode = (PAD->unk90 == 5) ? 0xAF : 0x2AF;
+                if (PAD->unk90 == 5)
+                {
+                    b->unk168 = 0xAF;
+                }
+                else
+                {
+                    b->unk168 = 0x2AF;
+                }
+            }
+            else
+            {
+                b->unk168 = 0x2A7;
             }
         }
-        b->unk168 = mode;
+        else
+        {
+            b->unk168 = 0x2A7;
+        }
         func_8005B710(b, b->unk168, (s32)func_8004A5A0);
         func_800405AC(D_801F4108, b, b->unk150, func_800589CC(b, 3));
         fell = 0;
@@ -5016,7 +5041,8 @@ void func_8004AB10(u8 *arg)
             {
                 below = NULLSAFE(Tri *, func_800589CC(b, 2))->flags & 0xF;
             }
-            if (b->unk120 != 0)
+            ahead = b->unk120;
+            if (ahead != 0)
             {
                 ahead = NULLSAFE(Tri *, func_800589CC(b, 3))->flags & 0xF;
             }
@@ -5078,9 +5104,10 @@ void func_8004AB10(u8 *arg)
                         {
                             rot = b->unk150->unk23E;
                         }
-                        d = func_80041810(D_800CCD34 & 0xFFF,
-                                          (rot + func_80042D9C((s16 *)func_800589CC(b, 2)) + 0x800) & 0xFFF, 0x1000);
-                        D_800CCD34 = (D_800CCD34 - d * 0x5DC / 4096) & 0xFFF;
+                        d = func_80042D9C((s16 *)func_800589CC(b, 2)) + 0x800;
+                        D_800CCD34 =
+                            (D_800CCD34 - func_80041810(D_800CCD34 & 0xFFF, (rot + d) & 0xFFF, 0x1000) * 0x5DC / 4096) &
+                            0xFFF;
                     }
                 }
             }
@@ -5098,8 +5125,8 @@ void func_8004AB10(u8 *arg)
                     }
                     func_8009B3A0();
                 }
-                b->unk11C = saved11C;
-                b->unk120 = saved120;
+                b->unk11C = save.unk11C;
+                b->unk120 = save.unk120;
             }
             else
             {
@@ -5113,8 +5140,8 @@ void func_8004AB10(u8 *arg)
         {
             a = b->unk148;
             c = b->unk150;
-            func_8005B710(b, 0xA5, (s32)func_8004A5A0);
             keep = 1;
+            func_8005B710(b, 0xA5, (s32)func_8004A5A0);
             if (a != NULL && (a->unk47C != 0 || a->unk470 != 0))
             {
                 keep = 0;
@@ -5158,8 +5185,8 @@ void func_8004AB10(u8 *arg)
     {
         if (b->unk298 == 0 || b->unk298 == 0xD || b->unk298 == 0xE)
         {
-            b->unk208 = 0x258;
             b->unk206 = D_800C1CE8[b->unk2C8].height - 0xC8;
+            b->unk208 = 0x258;
         }
         else
         {
@@ -5170,13 +5197,13 @@ void func_8004AB10(u8 *arg)
     {
         b->unk208 = func_80041D04(b->unk208, D_800C1CE8[b->unk2C8].reach + 0xC8, 0x3E8);
     }
-    else if ((b->unk114 & 0x400) && D_800CCCF4 == 0 && !(PAD->unk90 == 0 && b->unk298 == 0x1F) && PAD->unk90 != 5)
+    else if (!(b->unk114 & 0x400) || D_800CCCF4 != 0 || (PAD->unk90 == 0 && b->unk298 == 0x1F) || PAD->unk90 == 5)
     {
-        b->unk208 = func_80041D04(b->unk208, D_800C1CE8[b->unk2C8].reach, 0x3E8);
+        b->unk208 = 0x118;
     }
     else
     {
-        b->unk208 = 0x118;
+        b->unk208 = func_80041D04(b->unk208, D_800C1CE8[b->unk2C8].reach, 0x3E8);
     }
     func_80042EF0(b);
     func_80046828(b);
@@ -5189,9 +5216,6 @@ void func_8004AB10(u8 *arg)
     func_80091A7C(b);
     func_800833A8(b);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_8004AB10);
-#endif
 
 void func_8004B548(u8 *p)
 {

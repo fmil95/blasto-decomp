@@ -7,7 +7,7 @@ options:
   base_path: ..
   platform: psx
   compiler: PSYQ
-  migrate_rodata_to_functions: False
+  migrate_rodata_to_functions: True
 
   asm_path: asm/blasto
   # shared sources: subsegment names are paths under src/ (e.g. boot/main)
@@ -59,7 +59,7 @@ segments:
       - [0xAB4, .rodata, blasto/objects]
       - [0xAC4, .rodata, blasto/texture]
       - [0xB6C, rodata, rodata_B6C]
-      - [0xCFC, .rodata, blasto/actor]
+      - [0xBBC, .rodata, blasto/actor]
       - [0xD1C, rodata, rodata_D1C]
       - [0xD3C, .rodata, blasto/actor_remap]
       - [0xD80, .rodata, blasto/filename]
@@ -78,10 +78,11 @@ segments:
       - [0x173C, .rodata, blasto/effectsel]
       - [0x1764, rodata, rodata_1764]
       - [0x195C, .rodata, blasto/effects]
-      - [0x1A48, rodata, rodata_1A48]
-      - [0x1A48, rodata, rodata_1A48]
+      - [0x1B50, rodata, rodata_1B50]
+      - [0x1BD4, .rodata, blasto/effects2]
+      - [0x1D7C, rodata, rodata_1D7C]
       - [0x1DEC, .rodata, blasto/actordraw]
-      - [0x1EB0, rodata, rodata_1EB0]
+      - [0x1EB0, .rodata, blasto/music]
       - [0x20F0, .rodata, blasto/cdstream]
       - [0x2114, .rodata, blasto/lfs]
       - [0x212C, .rodata, blasto/soundcmd]
@@ -90,7 +91,9 @@ segments:
       - [0x22FC, .rodata, blasto/memcard]
       - [0x2350, .rodata, blasto/cardai]
       - [0x26A8, .rodata, blasto/text]
-      - [0x2838, rodata, rodata_2838]
+      - [0x28FC, rodata, rodata_28FC]
+      - [0x2D0C, .rodata, blasto/menu]
+      - [0x2EFC, rodata, rodata_2EFC]
       - [0x3c1c, c, blasto/main]
       - [0x77e8, c, blasto/exception]
       - [0x792c, c, blasto/objects]
@@ -120,6 +123,7 @@ segments:
       - [0x4de8c, c, blasto/effectcmd]
       - [0x4ea10, c, blasto/effectsel]
       - [0x4ebcc, c, blasto/effects]
+      - [0x5d244, c, blasto/effects2]
       - [0x5e920, c, blasto/maps]
       - [0x5fc60, c, blasto/objdraw]
       - [0x602ec, c, blasto/actordraw]

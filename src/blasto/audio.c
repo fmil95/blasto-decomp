@@ -298,12 +298,8 @@ void func_80076EB8(void)
     }
 }
 
-#ifdef NON_MATCHING
-/* Music track streaming state machine. Close: the original keeps the address of
- * D_800C1588 in a register for the first load/store pair, and loads D_800CDAE4
- * before D_800CDADC in case 2. */
-extern s32 D_800C157C;
-extern s32 D_800C1580;
+/* Music track streaming state machine. */
+
 extern char D_800CD1A0[];
 extern char D_800355A8[];
 extern char D_800355B4[];
@@ -320,36 +316,40 @@ s32 func_80051B88(s32 a, s32 b, s32 c, void (*fn)(s32, s32), s32 d, s32 e, s32 f
 void func_800512E8(s32 *p);
 void func_80076F54(s32 buf, s32 state)
 {
+    s32 pos;
     char name[64];
     char name2[64];
     char name3[64];
+    s32 len[4];
     s32 base;
     s32 off;
-    s32 len;
     s32 d;
     s32 h;
+    s32 t;
+    s32 st;
 
     off = 0;
-    len = 0;
+    len[0] = 0;
+    st = state;
     func_80076EB8();
     base = 0;
     if (buf != 0)
     {
         base = buf + D_800CDE38;
     }
-    if (D_800CDCB0 != 0 && state == 0)
+    if (D_800CDCB0 != 0 && st == 0)
     {
-        state = 99;
+        st = 99;
     }
-    if (state == 0 && D_800C1588 != 0)
+    if (st == 0 && D_800C1574[5] != 0)
     {
-        D_800C1588 = 0;
-        D_800C1578 = D_800C158C;
+        D_800C1574[5] = 0;
+        D_800C1574[1] = D_800C1574[6];
     }
-    sprintf(name, D_800CD1A0, D_80035530, D_800C15E8 + D_800C1578 * 0x50);
-    sprintf(name2, D_800355A8, D_80035530, D_800C15E8 + D_800C1578 * 0x50);
-    sprintf(name3, D_800355B4, D_80035530, D_800C15E8 - 12 + D_800C1578 * 0x50);
-    switch (state)
+    sprintf(name, D_800CD1A0, D_80035530, D_800C15E8 + D_800C1574[1] * 0x50);
+    sprintf(name2, D_800355A8, D_80035530, D_800C15E8 + D_800C1574[1] * 0x50);
+    sprintf(name3, D_800355B4, D_80035530, D_800C15E8 - 12 + D_800C1574[1] * 0x50);
+    switch (st)
     {
         case 0:
             D_800CDAD4 = func_800989D0(name);
@@ -374,42 +374,46 @@ void func_80076F54(s32 buf, s32 state)
             }
             return;
         case 1:
-            if (D_800C1588 != 0)
+            if (D_800C1574[5] != 0)
             {
                 if (buf != 0)
                 {
                     func_8009BD9C(buf);
                 }
-                D_800C1588 = 0;
-                D_800C1578 = D_800C158C;
+                D_800C1574[5] = 0;
+                D_800C1574[1] = D_800C1574[6];
                 func_800776C0(0, 0);
                 return;
             }
-            D_800C157C = (s32)func_8003C85C(D_800CDE48);
+            D_800C1574[2] = (s32)func_8003C85C(D_800CDE48);
             off = base + (func_800989D0(name) - D_800CDAD4) / 4 * 4;
-            func_8009BC28((void *)D_800C157C, off, func_80052C10(name));
+            func_8009BC28((void *)D_800C1574[2], off, func_80052C10(name));
             d = (func_800989D0(name2) - D_800CDAD4) / 4 * 4;
             off = base + d;
-            len = D_800CDADC - d;
+            t = D_800CDADC - d;
+            len[0] = t;
         case 2:
-            D_800C1580 = buf;
-            D_800CDAE4 += D_800CDADC;
-            D_800CDAE0 -= D_800CDADC;
+            D_800C1574[3] = buf;
+            pos = D_800CDAE4;
+            pos += D_800CDADC;
+            D_800CDAE4 = pos;
+            t = D_800CDAE0 - D_800CDADC;
+            D_800CDAE0 = t;
             func_8007132C((s32)func_800776C0, 0, 5, D_800CDADC);
             if (D_800CDAE8 == 0)
             {
-                D_800CDCB0 = func_80071038(D_800C157C, off, len);
+                D_800CDCB0 = func_80071038(D_800C1574[2], off, len[0]);
                 D_800CDAEC = off;
             }
             else
             {
-                D_800CDCB0 = func_80070FB0(D_800C157C, base, D_800CDADC);
+                D_800CDCB0 = func_80070FB0(D_800C1574[2], base, D_800CDADC);
                 D_800CDAEC = base;
             }
             D_800CDAE8++;
             return;
         case 5:
-            func_8009BD9C(D_800C1580);
+            func_8009BD9C(D_800C1574[3]);
             if (D_800CDAE0 > 0)
             {
                 D_800CDADC = D_800CDAE0;
@@ -422,13 +426,13 @@ void func_80076F54(s32 buf, s32 state)
                 return;
             }
             func_800512E8(&D_800CDAD8);
-            if (D_800C1588 != 0)
+            if (D_800C1574[5] != 0)
             {
                 func_80071CDC(D_800CDCB0);
                 func_8003C8CC(D_800CDE48, D_800CDCB0);
                 D_800CDCB0 = 0;
-                D_800C1588 = 0;
-                D_800C1578 = D_800C158C;
+                D_800C1574[5] = 0;
+                D_800C1574[1] = D_800C1574[6];
                 func_800776C0(0, 0);
                 return;
             }
@@ -438,7 +442,7 @@ void func_80076F54(s32 buf, s32 state)
             func_80052780(name3, func_8007766C, (void *)4, 0, D_800CD190, 792, 0, D_800CD120, 0);
             return;
         case 4:
-            if (D_800C1588 != 0)
+            if (D_800C1574[5] != 0)
             {
                 func_80071CDC(D_800CDCB0);
                 func_8003C8CC(D_800CDE48, D_800CDCB0);
@@ -447,8 +451,8 @@ void func_80076F54(s32 buf, s32 state)
                 {
                     func_8009BD9C(buf);
                 }
-                D_800C1588 = 0;
-                D_800C1578 = D_800C158C;
+                D_800C1574[5] = 0;
+                D_800C1574[1] = D_800C1574[6];
                 func_800776C0(0, 0);
                 return;
             }
@@ -474,10 +478,10 @@ void func_80076F54(s32 buf, s32 state)
                 }
                 if (D_800C1584 != 0)
                 {
-                    func_800734D8(D_800CDCB0, D_800C15F4[D_800C1578][0], -2, -2);
+                    func_800734D8(D_800CDCB0, D_800C15F4[D_800C1574[1]][0], -2, -2);
                     D_800CD124 = 0;
                 }
-                D_800CD168 = D_800C1578;
+                D_800CD168 = D_800C1574[1];
             }
             D_800C1574[0] = 0;
             if (D_800CD160 != 0)
@@ -487,9 +491,6 @@ void func_80076F54(s32 buf, s32 state)
             break;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/audio", func_80076F54);
-#endif
 
 void func_8007766C(s32 a, s32 b)
 {
@@ -930,108 +931,103 @@ s16 func_80078260(s32 *o, s32 b, s32 flags)
     }
     return r;
 }
-#ifdef NON_MATCHING
 s32 D_800CD13C;
 
-s32 func_80078480(s32 a, s32 id, s16 *arr, s32 n, s32 *mask, s32 c, s32 g, s32 h, s32 x, s32 y, s32 z, s32 l, s32 m)
+/* Plays a sound for an actor. */
+s32 func_80078480(s32 chance, s32 id, s16 *sounds, s32 count, s32 *used, s32 c, s32 force, s32 stream, s32 x, s32 y,
+                  s32 z, s32 vol, s32 e)
 {
-    s32 idx;
-    s32 d;
-    s32 t;
-    s32 vol;
-    s32 *p;
+    s32 n = -1;
+    s32 dt;
+    s32 flag;
+    s32 pan;
+    s32 vl;
+    s32 *v;
 
-    idx = -1;
     if (D_800CD148 == 0)
     {
         return 1;
     }
-    if (h != 0)
+    if (stream != 0)
     {
         if (D_800CDC9C->f60 < D_800CD13C)
         {
             D_800CD13C = 0;
         }
-        d = D_800CDC9C->f60 - D_800CD13C;
-        if (g == 0 && d < D_800CD140)
+        dt = D_800CDC9C->f60 - D_800CD13C;
+        if (force == 0 && dt < D_800CD140)
         {
             return -1;
         }
-        a *= (11 - D_800CD148) * 3 / 10 + 1;
-        if (D_800CD144 < d)
+        chance *= (11 - D_800CD148) * 3 / 10 + 1;
+        if (dt > D_800CD144)
         {
-            d -= D_800CD144;
-            a >>= d / ((10 - D_800CD148) * 30 + 150);
+            dt -= D_800CD144;
+            chance >>= dt / ((10 - D_800CD148) * 30 + 150);
         }
     }
-    if (a != 0 && rand() % a != 0)
+    if (chance == 0 || rand() % chance == 0)
     {
-        goto end;
-    }
-    idx = 0;
-    if (n >= 2)
-    {
-        do
+        if (count >= 2)
         {
-            idx = func_80078B90(n, mask, c);
-        } while (0);
-    }
-    if (h != 0)
-    {
-        t = 0;
-        if (m < -99)
-        {
-            t = 1;
-            m = 1;
+            n = func_80078B90(count, used, c);
         }
-        if (func_800733F8(id, arr[idx], (s16)l, 0, t, m, func_800794B0) == 0)
+        else
         {
-            goto fail;
+            n = 0;
         }
-        func_8009B3A0();
-        a = 1;
-        D_800CD150 = a;
-        func_80063528(D_800CDC9C->p54, 0x29, 1, 0x14);
-        if (g == 0)
+        if (stream != 0)
         {
-            D_800CD13C = D_800CDC9C->f60;
+            flag = 0;
+            if (e < -99)
+            {
+                flag = 1;
+                e = 1;
+            }
+            if (func_800733F8(id, sounds[n], (s16)vol, 0, flag, e, func_800794B0) != 0)
+            {
+                func_8009B3A0();
+                D_800CD150 = 1;
+                func_80063528(D_800CDC9C->p54, 0x29, 1, 0x14);
+                if (force == 0)
+                {
+                    D_800CD13C = D_800CDC9C->f60;
+                }
+                if (count >= 2)
+                {
+                    *used |= 1 << n;
+                }
+            }
+            else
+            {
+                n = -1;
+            }
+        }
+        else
+        {
+            pan = func_80086944(x, y, z);
+            v = (s32 *)D_800CDC9C->p54;
+            x -= v[0x7D];
+            y -= v[0x7E];
+            z -= v[0x7F];
+            vl = func_80077DA0(x * x + y * y + z * z, vol);
+            if (func_80097FE0() == 0 && func_80073360(id, sounds[n], (s16)vl, (s16)pan, 1, e) != 0)
+            {
+                func_8009B3A0();
+                D_800CD150 = 0;
+                if (count >= 2)
+                {
+                    *used |= 1 << n;
+                }
+            }
+            else
+            {
+                n = -1;
+            }
         }
     }
-    else
-    {
-        vol = func_80086944(x, y, z);
-        p = D_800CDC9C->p54;
-        do
-        {
-            x -= p[0x1F4 / 4];
-        } while (0);
-        y -= p[0x1F8 / 4];
-        z -= p[0x1FC / 4];
-        a = func_80077DA0(x * x + y * y + z * z, l);
-        if (func_80097FE0() != 0)
-        {
-            goto fail;
-        }
-        if (func_80073360(id, arr[idx], (s16)a, (s16)vol, a = 1, m) == 0)
-        {
-            goto fail;
-        }
-        func_8009B3A0();
-        D_800CD150 = 0;
-    }
-    if (n >= 2)
-    {
-        *mask |= a << idx;
-    }
-    return idx;
-fail:
-    idx = -1;
-end:
-    return idx;
+    return n;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/audio", func_80078480);
-#endif
 
 s32 D_800CD138;
 

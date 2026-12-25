@@ -384,54 +384,53 @@ POLY_FT4 *func_8005D07C(ParticleDef *t, Emitter *e, Particle *p, s32 semi)
 }
 
 /* Updates and draws every particle emitter (rot: the camera rotation). */
-#ifdef NON_MATCHING
-/* About 35 of 772 instructions differ (3 short of the original): the inRange
- * reload, registers in the x/y and rotated-corner code, and the random drift
- * keeps its value in $s0 where the original uses $t0. The unused locals pad
- * the frame to the original 0xD0. */
 void func_8005D1B8(MATRIX *rot)
 {
+    s32 cs;
+    s32 newV;
+    s32 c;
     DVECTOR sxy;
+    s32 cy;
     MATRIX m;
     DVECTOR *xy;
-    s32 i;
-    s32 scale;
-    s32 dist;
-    s32 cx;
-    s32 y3;
-    s32 sn;
-    POLY_FT4 *prim;
-    long flag;
-    s32 v;
-    s32 c;
-    s32 w;
-    s32 sy;
-    s32 r;
-    s32 h;
-    Emitter *e;
-    s32 x3;
     ParticleDef *def;
-    SVECTOR d;
-    VECTOR unused;
-    SVECTOR unused2;
-    s32 a;
-    s32 semi;
-    s32 x1;
-    s32 y0;
-    s32 y;
-    s32 y1;
-    s32 x2;
-    s32 y2;
-    s32 x;
-    s32 j;
-    Particle *pt;
+    s32 i;
     s32 flags;
+    s32 w;
+    s32 scale;
+    POLY_FT4 *prim;
+    s32 h;
+    s32 x2;
+    s32 y0;
+    s32 oldX;
+    SVECTOR d;
+    Particle *pt;
+    s32 semi;
+    s32 sn;
+    s32 x1;
+    s32 y;
+    s32 x3;
+    SVECTOR unused2;
     s32 sx;
-    u16 inRange;
+    s32 sy;
+    long flag;
+    s32 cx;
+    s32 j;
+    s32 dist;
+    s32 y1;
+    s32 a;
+    s32 r;
     long p;
+    Emitter *e;
+    VECTOR unused;
+    s32 y2;
     s32 z;
-    s32 cy;
+    s32 x;
+    s16 inRange;
     s32 x0;
+    s32 v;
+    s32 y3;
+    s32 newX;
 
     if (D_80083940 == 0 || D_80083C04->unk164 != 0)
     {
@@ -549,18 +548,18 @@ void func_8005D1B8(MATRIX *rot)
                         {
                             pt->unk0 += pt->unk8;
                             a = pt->unk0 & 0xFF;
-                            flags = D_801BC5C8[(a + 64) & 0xFF];
+                            cs = D_801BC5C8[(a + 64) & 0xFF];
                             sn = D_801BC5C8[a];
-                            cy = (flags * h) >> 7;
-                            sx = (sn * w) >> 7;
-                            sy = (sn * h) >> 7;
-                            cx = (flags * w) >> 7;
-                            x0 = x + sx;
-                            y0 = y - cy;
-                            x1 = x + cx;
-                            y1 = y + sy;
-                            x2 = x - cx;
-                            y2 = y - sy;
+                            cy = cs * h;
+                            sx = sn * w;
+                            sy = sn * h;
+                            cx = cs * w;
+                            y0 = y - (cy >> 7);
+                            x0 = x + (sx >> 7);
+                            y1 = y + (sy >> 7);
+                            x1 = x + (cx >> 7);
+                            y2 = y - (sy >> 7);
+                            x2 = x - (cx >> 7);
                             if (PFLAGS & 2)
                             {
                                 x3 = x2;
@@ -568,8 +567,8 @@ void func_8005D1B8(MATRIX *rot)
                             }
                             else
                             {
-                                x3 = x - sx;
-                                y3 = y + cy;
+                                y3 = y + (cy >> 7);
+                                x3 = x - (sx >> 7);
                             }
                             setXY4(prim, x0, y0, x1, y1, x2, y2, x3, y3);
                         }
@@ -625,13 +624,13 @@ void func_8005D1B8(MATRIX *rot)
                 {
                     if (PLAYER->unk27C > PLAYER->unk1F8 || (PFLAGS & 0x100))
                     {
-                        sn = v + def->unkE;
+                        newV = v + def->unkE;
                     }
                     else
                     {
-                        sn = v;
+                        newV = v;
                     }
-                    pt->unk24 = sn;
+                    pt->unk24 = newV;
                 }
                 if (semi && !(D_80083C04->frame & 3))
                 {
@@ -641,21 +640,21 @@ void func_8005D1B8(MATRIX *rot)
                 pt->unk12 += pt->unk24;
                 if (PFLAGS & 8)
                 {
-                    x = pt->unk10;
-                    r = rand();
-                    if (r & 1)
+                    oldX = pt->unk10;
+                    x = rand();
+                    if (x & 1)
                     {
-                        y3 = x;
+                        newX = oldX;
                     }
-                    else if (r & 2)
+                    else if (x & 2)
                     {
-                        y3 = x - pt->unk22;
+                        newX = oldX - pt->unk22;
                     }
                     else
                     {
-                        y3 = x + pt->unk22;
+                        newX = oldX + pt->unk22;
                     }
-                    pt->unk10 = y3;
+                    pt->unk10 = newX;
                 }
                 else
                 {
@@ -686,9 +685,6 @@ kill:
         func_8005C124(i, e, def);
     }
 }
-#else
-INCLUDE_ASM("../asm/frontend/nonmatchings/frontend/particle", func_8005D1B8);
-#endif
 
 /* Script commands. */
 s32 func_8005DDD8(void)

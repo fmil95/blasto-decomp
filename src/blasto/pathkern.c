@@ -109,63 +109,96 @@ u8 *func_80062294(char *a0)
     return NULL;
 }
 
-#ifdef NON_MATCHING
+/* A loaded path file. */
+typedef struct PathFile
+{
+    /* 0x00 */ struct PathFile *next;
+    /* 0x04 */ struct PathFile *prev;
+    /* 0x08 */ struct PathItem *items;
+    /* 0x0C */ struct PathItem *main;
+    /* 0x10 */ s32 unk10;
+    /* 0x14 */ char name[0x14];
+} PathFile; /* size 0x28 */
+
+/* One directory entry of a loaded path file. */
+typedef struct PathItem
+{
+    /* 0x00 */ struct PathItem *next;
+    /* 0x04 */ struct PathItem *prev;
+    /* 0x08 */ PathFile *file;
+    /* 0x0C */ s32 unkC;
+    /* 0x10 */ char name[8];
+    /* 0x18 */ s32 unk18;
+    /* 0x1C */ u8 pad1C[8];
+    /* 0x24 */ s32 offset;
+    /* 0x28 */ s32 size;
+    /* 0x2C */ s32 unk2C;
+    /* 0x30 */ s32 unk30;
+    /* 0x34 */ u8 pad34[0x14];
+} PathItem; /* size 0x48 */
+
+/* Header of a path file: the directory follows. */
+typedef struct PathHeader
+{
+    /* 0x00 */ u8 pad0[0xC];
+    /* 0x0C */ s32 count;
+    /* 0x10 */ u8 pad10[0x10];
+    /* 0x20 */ PathEntry entries[1];
+} PathHeader;
+
 u8 *func_800622F0(u8 *data, char *name)
 {
-    char buf[0x58];
-    u8 *g;
-    u8 *it;
-    u8 *n;
+    char unused[0x50];
+    PathHeader *hdr = (PathHeader *)data;
+    u8 *entries = data + 0x20;
+    PathFile *file;
+    PathFile *next;
+    PathItem *it;
+    PathItem *n;
     PathEntry *e;
-    u8 *m;
+    PathItem *m;
     s32 i;
 
-    g = (u8 *)func_8009BDC0(0x28, 1);
-    e = (PathEntry *)(data + 0x20);
-    for (i = 0; i < *(s32 *)(data + 0xC); i++)
+    file = (PathFile *)func_8009BDC0(0x28, 1);
+    for (i = 0; i < hdr->count; i++)
     {
-        it = (u8 *)func_8009BDC0(0x48, 1);
-        do
+        it = (PathItem *)func_8009BDC0(0x48, 1);
+        e = (PathEntry *)entries + i;
+        n = file->items;
+        it->next = n;
+        if (n != NULL)
         {
-            n = *(u8 **)(g + 8);
-            *(u8 **)it = n;
-            if (n != NULL)
-            {
-                *(u8 **)(n + 4) = it;
-            }
-            *(u8 **)(g + 8) = it;
-            *(u8 **)(it + 8) = g;
-            *(s32 *)(it + 0x24) = e[i].offset;
-            *(s32 *)(it + 0x28) = e[i].size;
-        } while (0);
-        *(s32 *)(it + 0x2C) = e[i].unk10;
-        *(s32 *)(it + 0x30) = e[i].unk14;
-        *(s32 *)(it + 0x18) = e[i].unk18;
-        strncpy((char *)it + 0x10, e[i].name, 8);
-        if (strcmp((char *)it + 0x10, D_800CCFF8) == 0)
+            n->prev = it;
+        }
+        file->items = it;
+        it->file = file;
+        it->offset = e->offset;
+        it->size = e->size;
+        it->unk2C = e->unk10;
+        it->unk30 = e->unk14;
+        it->unk18 = e->unk18;
+        strncpy(it->name, e->name, 8);
+        if (strcmp(it->name, D_800CCFF8) == 0)
         {
-            *(u8 **)(g + 0xC) = it;
+            file->main = it;
         }
     }
-    if (*(u8 **)(g + 0xC) == NULL)
+    if (file->main == NULL)
     {
         func_8009BEA4(D_800350D4);
     }
-    strcpy((char *)g + 0x14, name);
-    n = D_800CCFE4;
-    *(u8 **)g = n;
-    if (n != NULL)
+    strcpy(file->name, name);
+    next = (PathFile *)D_800CCFE4;
+    file->next = next;
+    if (next != NULL)
     {
-        *(u8 **)(n + 4) = g;
+        next->prev = file;
     }
-    D_800CCFE4 = g;
-    m = *(u8 **)(g + 0xC);
-    func_80061E6C(m, data + *(s32 *)(m + 0x24), data + *(s32 *)(m + 0x24) + *(s32 *)(m + 0x2C));
-    return g;
+    D_800CCFE4 = (u8 *)file;
+    m = file->main;
+    func_80061E6C((u8 *)m, data + m->offset, data + m->offset + m->unk2C);
+    return (u8 *)file;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/pathkern", func_800622F0);
-#endif
 
 void func_80062474(u8 *a0)
 {
@@ -2831,26 +2864,30 @@ void func_80066D08(void)
 }
 
 #ifdef NON_MATCHING
+/* Close: the original stores p[4] after computing p[6]/p[8] and ORs the p[5] tpage with the
+ * ternary before the v byte. */
 void func_80066D34(u32 *p, s32 idx, s32 v, s32 x, s32 y)
 {
     s32 u = (idx & 0x20) << 1;
     s32 tpage = (((idx + 0x200) & 0x3C0) >> 6) | 0xA0;
     s32 u1;
+    s32 c;
 
     p[3] = u | (v << 8) | D_800CDD94;
     p[5] = (v << 8) | (tpage << 16) | (u != 0 ? 0x7F : 0x40);
-    do
+    do // FAKE
     {
         p[7] = v != 0xE0 ? u | ((v + 0x20) << 8) : u | 0xFF00;
         u1 = u != 0 ? 0x7F : 0x40;
         p[9] = v != 0xE0 ? u1 | ((v + 0x20) << 8) : u1 | 0xFF00;
+        c = D_800CDEEC; // FAKE: read early
         p[2] = (x & 0xFFFF) | (y << 16);
         p[4] = ((x + 0x40) & 0xFFFF) | (y << 16);
-        do
+        do // FAKE
         {
             p[6] = (x & 0xFFFF) | ((y + 0x20) << 16);
             p[8] = ((x + 0x40) & 0xFFFF) | ((y + 0x20) << 16);
-            p[1] = D_800CDEEC;
+            p[1] = c;
         } while (0);
     } while (0);
 }
@@ -2978,7 +3015,6 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
 #else
 INCLUDE_ASM(BLASTO_ASM "/pathkern", func_80066E14);
 #endif
-
 void func_800670F0(s32 a, LoadReq *b, LoadDone *c)
 {
     s32 v = b->state;

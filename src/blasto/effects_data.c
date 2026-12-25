@@ -38,7 +38,7 @@ typedef struct
 } T_D_800C42C0;
 
 #ifdef PLATFORM_PC
-#pragma data_seg(".data$fx3") /* right after effects.c's D_800C42B0: see there */
+#pragma data_seg(".data$fx3") /* right after effects2.c's D_800C42B0: see there */
 #endif
 T_D_800C42C0 D_800C42C0 = {{0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0xFFFF, 0xFFFF},
                            {0x01F4000F},

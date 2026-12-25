@@ -7,6 +7,7 @@
 #include "effects.h"
 #include "spadstack.h"
 #include <inline_c.h>
+#include <gtemac.h>
 #ifdef PLATFORM_PC
 #include "psxpc.h"
 #endif
@@ -702,66 +703,94 @@ u8 *func_80084658(u8 *a, u8 *b, u8 *c, s32 d)
 }
 
 /* Updates the live particle emitters and draws their sprites. */
-#ifdef NON_MATCHING
-#define FX_PLAYER (*(u8 **)(D_800CDC9C + 0x58))
-#define FX_WET()  (*(s32 *)(FX_PLAYER + 0x27C) > *(s32 *)(FX_PLAYER + 0x1F8))
-#define FX_FLAGS  (*(s32 *)SCRATCHPAD_ADDR(0))
-#define FX_ABS(x) ((x) >= 0 ? (x) : -(x))
+/* The player and game context (fields used here). */
+typedef struct FxPlayer
+{
+    /* 0x000 */ u8 unk0[0x1F8];
+    /* 0x1F8 */ s32 unk1F8;
+    /* 0x1FC */ u8 unk1FC[0x27C - 0x1FC];
+    /* 0x27C */ s32 unk27C;
+} FxPlayer;
+
+typedef struct FxCtx
+{
+    /* 0x000 */ u8 unk0[0x14];
+    /* 0x014 */ s32 unk14;
+    /* 0x018 */ s32 unk18;
+    /* 0x01C */ s32 unk1C;
+    /* 0x020 */ u8 unk20[0x54 - 0x20];
+    /* 0x054 */ u8 *unk54;
+    /* 0x058 */ FxPlayer *player;
+    /* 0x05C */ u8 unk5C[4];
+    /* 0x060 */ s32 frame;
+    /* 0x064 */ u8 unk64[0x164 - 0x64];
+    /* 0x164 */ s16 unk164;
+    /* 0x166 */ u8 unk166[2];
+    /* 0x168 */ u8 unk168[8];
+} FxCtx;
+
+#define FX_CTX       ((FxCtx *)D_800CDC9C)
+#define FX_PLAYER    (FX_CTX->player)
+#define FX_FLAGS     (*(s32 *)SCRATCHPAD_ADDR(0))
+#define FX_ABS(x)    ((x) >= 0 ? (x) : -(x))
+#define FX_JITTER(n) (rand() % ((n) * 2 + 1) - (n))
 
 extern s8 D_801F8AD8[];
 
-/* Matches but for register allocation and scheduling (flag setup, rotated sprite corners). */
+/* Per-frame update and drawing of the particle emitters (func_8005D1B8 in FRONTEND). */
 void func_80084794(MATRIX *rot)
 {
-    s16 *sxy;
-    s32 i;
-    SVECTOR scr;
-    MATRIX m;
-    SVECTOR v;
-    VECTOR unused;
-    s32 unused2[2];
-    long flag;
-    long depth;
-    Emitter *e;
-    EmitDef *def;
-    Particle *p;
-    POLY_FT4 *prim;
-    s32 f;
-    s32 range;
-    s32 slow;
-    u16 near;
-    s32 z;
-    s32 scale;
-    s32 k;
-    s32 x;
-    s32 y;
-    s32 w;
-    s32 h;
-    s32 a;
+    s32 cs;
+    s32 newV;
     s32 c;
-    s32 s;
-    s32 ch;
-    s32 sw;
-    s32 sh;
-    s32 cw;
-    s32 x0;
-    s32 y0;
-    s32 x1;
-    s32 y1;
+    DVECTOR sxy;
+    s32 cy;
+    MATRIX m;
+    DVECTOR *xy;
+    EmitDef *def;
+    s32 i;
+    s32 flags;
+    s32 w;
+    s32 scale;
+    POLY_FT4 *prim;
+    s32 h;
     s32 x2;
-    s32 y2;
+    s32 y0;
+    s32 oldX;
+    SVECTOR d;
+    Particle *pt;
+    s32 semi;
+    s32 sn;
+    s32 x1;
+    s32 y;
     s32 x3;
+    SVECTOR unused2;
+    s32 sx;
+    s32 sy;
+    long flag;
+    s32 cx;
+    s32 j;
+    s32 dist;
+    s32 y1;
+    s32 a;
+    s32 r;
+    long p;
+    Emitter *e;
+    VECTOR unused;
+    s32 y2;
+    s32 z;
+    s32 x;
+    s16 inRange;
+    s32 x0;
+    s32 v;
     s32 y3;
-    s32 t;
-    s32 d;
-    s32 g;
-    u32 *ot;
+    s32 newX;
 
-    if (D_800CD2E0 == 0 || *(s16 *)(D_800CDC9C + 0x164) != 0)
+    if (D_800CD2E0 == 0 || FX_CTX->unk164 != 0)
     {
         return;
     }
-    sxy = (s16 *)&scr;
+    xy = &sxy;
     for (i = 0; i < 32; i++)
     {
         if (!(((u32)D_800CD2E0 >> i) & 1))
@@ -769,57 +798,65 @@ void func_80084794(MATRIX *rot)
             continue;
         }
         e = &D_801F4DA0[i];
-        def = (EmitDef *)D_800C3C50 + e->type;
+        def = &D_800C3C50[e->type];
         if ((e->flags & 0x800) && (s16)func_80083890(i, (u8 *)e, (u8 *)def) == 0)
         {
             continue;
         }
-        p = e->parts;
-        e->flags = (e->flags & 4) ? e->flags & ~4 : e->flags | 4;
-        f = def->flags;
+        pt = e->parts;
+        e->flags = (e->flags & 4) ? (e->flags & ~4) : (e->flags | 4);
+        flags = def->flags;
         e->unk10++;
-        FX_FLAGS = f;
-        slow = 0;
-        range = e->timer;
-        if (!FX_WET())
+        FX_FLAGS = flags;
+        semi = 0;
+        dist = e->timer;
+        if (FX_PLAYER->unk27C <= FX_PLAYER->unk1F8 && !(flags & 0x100))
         {
-            slow = (f & 0x100) == 0;
+            semi = 1;
         }
-        if (--e->kind == -1 || ((f & 0x100) && FX_WET()) || ((f & 0x200) && !FX_WET()))
+        if (--e->kind == -1)
+        {
+            goto kill;
+        }
+        if ((flags & 0x100) && FX_PLAYER->unk27C > FX_PLAYER->unk1F8)
+        {
+            goto kill;
+        }
+        if ((flags & 0x200) && FX_PLAYER->unk27C <= FX_PLAYER->unk1F8)
         {
             goto kill;
         }
         if (e->flags & 0x1000)
         {
-            if (FX_WET())
+            if (FX_PLAYER->unk27C > FX_PLAYER->unk1F8)
             {
                 goto kill;
             }
         }
-        else if (!FX_WET())
+        else if (FX_PLAYER->unk27C <= FX_PLAYER->unk1F8)
         {
             goto kill;
         }
-        if (FX_ABS(v.vx = e->pos[0] - *(s32 *)(D_800CDC9C + 0x14)) > range)
+        if (FX_ABS(d.vx = e->pos[0] - FX_CTX->unk14) > dist)
         {
             goto kill;
         }
-        if (FX_ABS(v.vy = e->pos[1] - *(s32 *)(D_800CDC9C + 0x18)) > range)
+        if (FX_ABS(d.vy = e->pos[1] - FX_CTX->unk18) > dist)
         {
             goto kill;
         }
-        if (FX_ABS(v.vz = e->pos[2] - *(s32 *)(D_800CDC9C + 0x1C)) > range)
+        if (FX_ABS(d.vz = e->pos[2] - FX_CTX->unk1C) > dist)
         {
             goto kill;
         }
         PushMatrix();
-        RotTrans(&v, (VECTOR *)m.t, &flag);
+        RotTrans(&d, (VECTOR *)m.t, &flag);
         SetRotMatrix(rot);
         SetTransMatrix(&m);
 #ifdef PLATFORM_PC
         psx_tween_depth(2);
 #endif
-        z = RotTransPers(&v, (long *)sxy, &depth, &flag) >> 1;
+        z = RotTransPers(&d, (long *)xy, &p, &flag) >> 1;
 #ifdef PLATFORM_PC
         psx_tween_depth(1);
 #endif
@@ -829,193 +866,179 @@ void func_80084794(MATRIX *rot)
             goto kill;
         }
         scale = 0x3C000 / z;
-        if ((e->flags & 0x20) && z > 0x190)
+        if ((e->flags & 0x20) && z > 400)
         {
             e->flags &= ~0x20;
-            for (k = 0; k < e->count; k++, p++)
+            for (j = 0; j < e->count; j++, pt++)
             {
-                p->life = ((scale * (s16)p->life) >> 12) + 2;
-                p->life2 = ((scale * (s16)p->life2) >> 12) + 2;
+                pt->life = ((scale * (s16)pt->life) >> 12) + 2;
+                pt->life2 = ((scale * (s16)pt->life2) >> 12) + 2;
             }
-            p = e->parts;
+            pt = e->parts;
         }
-        z -= 0x20;
-        near = (u32)(z - 1) < 0x7CF;
-        for (k = 0; k < e->count; k++, p++)
+        z -= 32;
+        inRange = (u32)(z - 1) < 0x7CF;
+        for (j = 0; j < e->count; pt++, j++)
         {
-            if (p->spin != 0)
+            if (pt->spin != 0)
             {
-                p->spin--;
+                pt->spin--;
                 continue;
             }
-            if (near)
+            if (inRange)
             {
-                prim = (POLY_FT4 *)func_80084658((u8 *)def, (u8 *)e, (u8 *)p, slow);
-                x = ((scale * p->vx) >> 12) + sxy[0];
+                prim = (POLY_FT4 *)func_80084658((u8 *)def, (u8 *)e, (u8 *)pt, semi);
+                x = ((scale * pt->vx) >> 12) + xy->vx;
                 if (x > SCREEN_LEFT)
                 {
-                    y = ((scale * p->vz) >> 12) + sxy[1];
+                    y = ((scale * pt->vz) >> 12) + xy->vy;
                     if (y > 0)
                     {
                         if ((FX_FLAGS & 0x80) || (e->flags & 0x20))
                         {
-                            w = ((scale * (s16)p->life) >> 12) + 2;
-                            h = ((scale * (s16)p->life2) >> 12) + 2;
+                            w = ((scale * (s16)pt->life) >> 12) + 2;
+                            h = ((scale * (s16)pt->life2) >> 12) + 2;
                         }
                         else
                         {
-                            w = (s16)p->life;
-                            h = (s16)p->life2;
+                            w = (s16)pt->life;
+                            h = (s16)pt->life2;
                         }
-                        t = FX_FLAGS;
-                        if (t & 4)
+                        if (FX_FLAGS & 4)
                         {
-                            p->angle += p->ox;
-                            a = p->angle & 0xFF;
-                            c = D_801F8AD8[(a + 0x40) & 0xFF];
-                            s = D_801F8AD8[a];
-                            ch = (c * h) >> 7;
-                            sw = (s * w) >> 7;
-                            sh = (s * h) >> 7;
-                            cw = (c * w) >> 7;
-                            x0 = x + sw;
-                            y0 = y - ch;
-                            x1 = x + cw;
-                            y1 = y + sh;
-                            x2 = x - cw;
-                            y2 = y - sh;
-                            if (t & 2)
+                            pt->angle += pt->ox;
+                            a = pt->angle & 0xFF;
+                            cs = D_801F8AD8[(a + 64) & 0xFF];
+                            sn = D_801F8AD8[a];
+                            cy = cs * h;
+                            sx = sn * w;
+                            sy = sn * h;
+                            cx = cs * w;
+                            y0 = y - (cy >> 7);
+                            x0 = x + (sx >> 7);
+                            y1 = y + (sy >> 7);
+                            x1 = x + (cx >> 7);
+                            y2 = y - (sy >> 7);
+                            x2 = x - (cx >> 7);
+                            if (FX_FLAGS & 2)
                             {
                                 x3 = x2;
                                 y3 = y2;
                             }
                             else
                             {
-                                x3 = x - sw;
-                                y3 = y + ch;
+                                y3 = y + (cy >> 7);
+                                x3 = x - (sx >> 7);
                             }
-                            prim->x0 = x0;
-                            prim->y0 = y0;
-                            prim->x1 = x1;
-                            prim->y1 = y1;
-                            prim->x2 = x2;
-                            prim->y2 = y2;
-                            prim->x3 = x3;
-                            prim->y3 = y3;
+                            setXY4(prim, x0, y0, x1, y1, x2, y2, x3, y3);
                         }
                         else
                         {
                             w >>= 1;
                             h >>= 1;
-                            prim->x0 = x - w;
-                            prim->y0 = y - h;
-                            prim->x1 = x + w;
-                            prim->y1 = y - h;
-                            prim->x2 = x - w;
-                            prim->y2 = y + h;
-                            prim->x3 = x + w;
-                            prim->y3 = y + h;
+                            setXY4(prim, x - w, y - h, x + w, y - h, x - w, y + h, x + w, y + h);
                         }
 #ifdef PLATFORM_PC
-                        psx_tween_anchor(&prim->x0, 4, 8, sxy);
+                        psx_tween_anchor(&prim->x0, 4, 8, xy);
 #endif
-                        ot = (u32 *)(D_800CDCC4 + ((z * 2) & 0x1FFC));
-                        *(u32 *)prim = (*(u32 *)prim & 0xFF000000) | (*ot & 0xFFFFFF);
-                        *ot = (*ot & 0xFF000000) | OTLINK(prim);
+                        addPrim((u32 *)D_800CDCC4 + ((z >> 1) & 0x7FF), prim);
                     }
                 }
             }
-            if (p->size2 != 0 && e->unk10 >= p->size2)
+            if (pt->size2 != 0 && e->unk10 >= pt->size2)
             {
-                p->size2 = e->unk10 + p->size;
-                p->vx = def->spread_x != 0 ? rand() % (def->spread_x * 2 + 1) - def->spread_x : 0;
-                p->vz = def->spread_z != 0 ? rand() % (def->spread_z * 2 + 1) - def->spread_z : 0;
-                p->vy2 = def->spread_y != 0 ? rand() % (def->spread_y * 2 + 1) - def->spread_y : 0;
-                t = 0;
+                pt->size2 = e->unk10 + pt->size;
+                pt->vx = def->spread_x ? FX_JITTER(def->spread_x) : 0;
+                pt->vz = def->spread_z ? FX_JITTER(def->spread_z) : 0;
+                pt->vy2 = def->spread_y ? FX_JITTER(def->spread_y) : 0;
+                r = 0;
                 if (def->rise != 0)
                 {
                     if (def->flags & 0x800)
                     {
-                        t = -def->rise - rand() % ((def->rise >> 1) + 1);
+                        r = -def->rise - rand() % ((def->rise >> 1) + 1);
                     }
                     else if (def->flags & 0x400)
                     {
-                        t = -(rand() % def->rise);
+                        r = -(rand() % def->rise);
                     }
                     else
                     {
-                        t = rand() % (def->rise * 2 + 1) - def->rise;
+                        r = FX_JITTER(def->rise);
                     }
                 }
-                p->vy = t;
+                pt->vy = r;
                 if (def->flags & 0x20)
                 {
-                    t = 0;
+                    c = 0;
                     if (def->shade != 0)
                     {
-                        t = rand() % (def->shade * 2 + 1) - def->shade;
+                        c = FX_JITTER(def->shade);
                     }
-                    p->r = func_80083C00(def->r, t);
-                    p->g = func_80083C00(def->g, t);
-                    p->b = func_80083C00(def->b, t);
+                    pt->r = func_80083C00(def->r, c);
+                    pt->g = func_80083C00(def->g, c);
+                    pt->b = func_80083C00(def->b, c);
                 }
             }
             else
             {
-                a = p->vy;
-                if (abs(a) < def->speed)
+                v = pt->vy;
+                if (FX_ABS(v) < def->speed)
                 {
-                    if (FX_WET() || (FX_FLAGS & 0x100))
+                    if (FX_PLAYER->unk27C > FX_PLAYER->unk1F8 || (FX_FLAGS & 0x100))
                     {
-                        g = a + def->gravity;
+                        newV = v + def->gravity;
                     }
                     else
                     {
-                        g = a;
+                        newV = v;
                     }
-                    p->vy = g;
+                    pt->vy = newV;
                 }
-                if (slow && !(*(s32 *)(D_800CDC9C + 0x60) & 3))
+                if (semi && !(FX_CTX->frame & 3))
                 {
-                    p->vy >>= 1;
-                    p->vy2 >>= 1;
+                    pt->vy >>= 1;
+                    pt->vy2 >>= 1;
                 }
-                p->vz += p->vy;
+                pt->vz += pt->vy;
                 if (FX_FLAGS & 8)
                 {
-                    t = p->vx;
+                    oldX = pt->vx;
                     x = rand();
                     if (x & 1)
                     {
-                        d = t;
+                        newX = oldX;
                     }
                     else if (x & 2)
                     {
-                        d = t - p->vy2;
+                        newX = oldX - pt->vy2;
                     }
                     else
                     {
-                        d = t + p->vy2;
+                        newX = oldX + pt->vy2;
                     }
-                    p->vx = d;
+                    pt->vx = newX;
                 }
                 else
                 {
-                    p->vx += p->vy2;
+                    pt->vx += pt->vy2;
                 }
-                if (p->vy2 != 0 && def->drag != 0)
+                v = pt->vy2;
+                if (v != 0 && def->drag != 0)
                 {
-                    if (abs(p->vy2) < def->drag)
+                    if (FX_ABS(v) < def->drag)
                     {
-                        p->vy2 = 0;
+                        pt->vy2 = 0;
                     }
-                    else if (def->drag < p->vy2)
+                    else if (def->drag < v)
                     {
-                        p->vy2 -= def->drag;
+                        pt->vy2 = v - def->drag;
                     }
                     else
                     {
-                        p->vy2 += def->drag;
+                        s32 off = v + def->drag;
+
+                        pt->vy2 = off;
                     }
                 }
             }
@@ -1025,9 +1048,6 @@ kill:
         func_80083700(i, (s32 *)e, (s32 *)def);
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80084794);
-#endif
 
 s32 func_800853B4(void)
 {
@@ -1362,22 +1382,41 @@ next:
     return 2;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation, the null test on the actor pointer, and switch
- * layout. */
 extern CVECTOR D_800CD2E8;
 
-#define SCR_MODE   (*(s32 *)SCRATCHPAD_ADDR(0x8))
-#define SCR_SPD    (*(s32 *)SCRATCHPAD_ADDR(0x24))
-#define SCR_FLOOR  (*(s32 *)SCRATCHPAD_ADDR(0x40))
-#define SCR_FWD    (*(s32 *)SCRATCHPAD_ADDR(0x5C))
-#define FX_RAND(s) ((s) = (s) + ((s) >> 3) + 6 + 0xF0F0F0F0)
+typedef struct FxScr
+{
+    /* 0x00 */ u8 pad0[0x8];
+    /* 0x08 */ s32 mode;
+    /* 0x0C */ u8 padC[0x24 - 0xC];
+    /* 0x24 */ s32 spd;
+    /* 0x28 */ u8 pad28[0x40 - 0x28];
+    /* 0x40 */ s32 floor;
+    /* 0x44 */ u8 pad44[0x5C - 0x44];
+    /* 0x5C */ s32 fwd;
+} FxScr;
 
+#define SCR ((FxScr *)SCRATCHPAD_ADDR(0))
+/* Add r plus the current speed (less k) to v. */
+#define FX_ADD(v, r, k)                                                                                                \
+    {                                                                                                                  \
+        s32 q = SCR->spd - (k);                                                                                        \
+        (v) += (r) + q;                                                                                                \
+    }
+/* Advance the local random seed. */
+#define FX_RAND(s)                                                                                                     \
+    {                                                                                                                  \
+        s32 t = ((s) >> 3) + 6;                                                                                        \
+        (s) = (s) + t + 0xF0F0F0F0;                                                                                    \
+    }
+
+/* Effect script op: break an actor's model apart. Each triangle is moved by the scratchpad mode
+ * (scatter, fall to the floor, blow away, or fade and scatter). */
 s32 func_80085E34(void)
 {
-    u8 *o;
     u8 *hdr;
     u8 *poly;
+    SVECTOR pad; // unused
     MATRIX rot;
     MATRIX inv;
     SVECTOR dir;
@@ -1387,7 +1426,7 @@ s32 func_80085E34(void)
     s32 dp;
     s32 type;
     s32 n;
-    s32 r;
+    s32 r1, r2, r3, r4, r5;
     SVECTOR *v0;
     SVECTOR *v1;
     SVECTOR *v2;
@@ -1397,26 +1436,28 @@ s32 func_80085E34(void)
 
     seed = 0x12345678;
     done = 1;
-    o = D_800CDC64 - 0x10;
-    if (o == NULL || *(u8 **)(o + 0x64) == NULL)
+    if ((s32)D_800CDC64 == 0x10 || *(u8 **)(D_800CDC64 + 0x54) == NULL)
     {
         return 2;
     }
-    hdr = *(u8 **)(o + 0x74);
+    hdr = *(u8 **)(D_800CDC64 + 0x64);
     if (hdr == NULL)
     {
-        hdr = *(u8 **)(*(u8 **)(o + 0x64) + 0x58);
+        hdr = *(u8 **)(*(u8 **)(D_800CDC64 + 0x54) + 0x58);
         if (hdr == NULL)
         {
             return 2;
         }
     }
-    poly = hdr + *(s32 *)(hdr + 0x74);
-    gte_SetFarColor(0, 0, 0);
-    dp = SCR_SPD << 2;
-    if (SCR_MODE == 2)
+    do
     {
-        dp = SCR_SPD << 4;
+        poly = hdr + *(s32 *)(hdr + 0x74);
+    } while (0); // FAKE
+    gte_SetFarColor(0, 0, 0);
+    dp = SCR->spd << 2;
+    if (SCR->mode == 2)
+    {
+        dp = SCR->spd << 4;
     }
     if (dp < 0)
     {
@@ -1426,7 +1467,7 @@ s32 func_80085E34(void)
     {
         dp = 0x1000;
     }
-    if (SCR_MODE == 2)
+    if (SCR->mode == 2)
     {
         PushMatrix();
         RotMatrix((SVECTOR *)(D_800CDC64 + 0x22C), &rot);
@@ -1445,8 +1486,8 @@ s32 func_80085E34(void)
         gte_SetRotMatrix(&inv);
         gte_SetTransMatrix(&inv);
         dir.vy = 0;
-        dir.vx = SCR_FLOOR;
-        dir.vz = SCR_FWD;
+        dir.vx = SCR->floor;
+        dir.vz = SCR->fwd;
         gte_ldv0(&dir);
         gte_rtv0tr();
         gte_stlvnl(&vel);
@@ -1456,36 +1497,33 @@ s32 func_80085E34(void)
     {
         for (n = ((s32 *)(hdr + 0x1C))[type]; n > 0; n--)
         {
-            if (type == 1)
+            switch (type)
             {
-                v0 = (SVECTOR *)(poly + 0x8);
-                v1 = (SVECTOR *)(poly + 0x10);
-                v2 = (SVECTOR *)(poly + 0x18);
-                c2 = (CVECTOR *)(poly + 0x28);
-                c1 = (CVECTOR *)(poly + 0x24);
-                c0 = (CVECTOR *)(poly + 0x20);
-                poly += 0x2C;
+                case 1:
+                    v0 = (SVECTOR *)(poly + 0x8);
+                    v1 = (SVECTOR *)(poly + 0x10);
+                    v2 = (SVECTOR *)(poly + 0x18);
+                    c2 = (CVECTOR *)(poly + 0x28);
+                    c1 = (CVECTOR *)(poly + 0x24);
+                    c0 = (CVECTOR *)(poly + 0x20);
+                    poly += 0x2C;
+                    break;
+                case 3:
+                    v0 = (SVECTOR *)(poly + 0x8);
+                    v1 = (SVECTOR *)(poly + 0x10);
+                    v2 = (SVECTOR *)(poly + 0x18);
+                    c2 = (CVECTOR *)(poly + 0x28);
+                    c1 = (CVECTOR *)(poly + 0x24);
+                    c0 = (CVECTOR *)(poly + 0x20);
+                    poly += 0x38;
+                    break;
+                default:
+                    v2 = NULL;
+                    v1 = NULL;
+                    v0 = NULL;
+                    c2 = c1 = c0 = &D_800CD2E8;
             }
-            else if (type == 3)
-            {
-                v0 = (SVECTOR *)(poly + 0x8);
-                v1 = (SVECTOR *)(poly + 0x10);
-                v2 = (SVECTOR *)(poly + 0x18);
-                c2 = (CVECTOR *)(poly + 0x28);
-                c1 = (CVECTOR *)(poly + 0x24);
-                c0 = (CVECTOR *)(poly + 0x20);
-                poly += 0x38;
-            }
-            else
-            {
-                v2 = NULL;
-                v1 = NULL;
-                v0 = NULL;
-                c0 = &D_800CD2E8;
-                c1 = &D_800CD2E8;
-                c2 = &D_800CD2E8;
-            }
-            switch (SCR_MODE)
+            switch (SCR->mode)
             {
                 case 3:
                     gte_ldrgb3(c2, c1, c0);
@@ -1494,46 +1532,44 @@ s32 func_80085E34(void)
                     gte_strgb3(c2, c1, c0);
                 case 0:
                     FX_RAND(seed);
-                    r = seed & 0xFF;
-                    v0->vx += r - 0x80;
-                    v1->vx += r - 0x80;
+                    v0->vx += (r1 = seed & 0xFF) - 0x80;
+                    v1->vx += r1 - 0x80;
+                    v2->vx += r1 - 0x80;
                     FX_RAND(seed);
-                    v2->vx += r - 0x80;
-                    r = seed & 0xFF;
-                    v0->vy += r + (SCR_SPD - 0x80);
-                    v1->vy += r + (SCR_SPD - 0x80);
-                    v2->vy += r + (SCR_SPD - 0x80);
+                    r2 = seed & 0xFF;
+                    FX_ADD(v0->vy, r2, 0x80);
+                    FX_ADD(v1->vy, r2, 0x80);
+                    FX_ADD(v2->vy, r2, 0x80);
                     FX_RAND(seed);
-                    r = seed & 0xFF;
-                    v0->vz += r - 0x80;
-                    v1->vz += r - 0x80;
-                    v2->vz += r - 0x80;
+                    v0->vz += (r3 = seed & 0xFF) - 0x80;
+                    v1->vz += r3 - 0x80;
+                    v2->vz += r3 - 0x80;
                     break;
                 case 1:
                     FX_RAND(seed);
-                    r = seed & 0x7F;
-                    v0->vy += r + SCR_SPD;
-                    v1->vy += r + SCR_SPD;
-                    v2->vy += r + SCR_SPD;
-                    if (v0->vy > SCR_FLOOR)
+                    r4 = seed & 0x7F;
+                    v0->vy += r4 + SCR->spd;
+                    v1->vy += r4 + SCR->spd;
+                    v2->vy += r4 + SCR->spd;
+                    if (v0->vy > SCR->floor)
                     {
-                        v0->vy = SCR_FLOOR;
+                        v0->vy = SCR->floor;
                     }
                     else
                     {
                         done = 0;
                     }
-                    if (v1->vy > SCR_FLOOR)
+                    if (v1->vy > SCR->floor)
                     {
-                        v1->vy = SCR_FLOOR;
+                        v1->vy = SCR->floor;
                     }
                     else
                     {
                         done = 0;
                     }
-                    if (v2->vy > SCR_FLOOR)
+                    if (v2->vy > SCR->floor)
                     {
-                        v2->vy = SCR_FLOOR;
+                        v2->vy = SCR->floor;
                     }
                     else
                     {
@@ -1550,12 +1586,12 @@ s32 func_80085E34(void)
                     v2->vx += vel.vx;
                     v0->vz += vel.vz;
                     v1->vz += vel.vz;
-                    FX_RAND(seed);
                     v2->vz += vel.vz;
-                    r = seed & 0x3F;
-                    v0->vy += r + (SCR_SPD - 0x10);
-                    v1->vy += r + (SCR_SPD - 0x10);
-                    v2->vy += r + (SCR_SPD - 0x10);
+                    FX_RAND(seed);
+                    r5 = seed & 0x3F;
+                    FX_ADD(v0->vy, r5, 0x10);
+                    FX_ADD(v1->vy, r5, 0x10);
+                    FX_ADD(v2->vy, r5, 0x10);
                     break;
             }
         }
@@ -1563,9 +1599,6 @@ s32 func_80085E34(void)
     script->result = done;
     return 2;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80085E34);
-#endif
 
 void func_80086430(u8 *o)
 {
@@ -2770,65 +2803,102 @@ void func_800884C8(void)
     }
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and in branch layout of the distance/visibility tests. */
-extern s8 D_801F8AD8[];
+/* A sprite effect slot and its layout, as the drawing code reads them. */
+typedef struct
+{
+    /* 0x00 */ s32 pos[3];
+    /* 0x0C */ s32 flags;
+    /* 0x10 */ u16 unk10;
+    /* 0x12 */ s16 unk12;
+    /* 0x14 */ s32 unk14 : 16;
+    /* 0x14 */ s32 unk16 : 10;
+    /* 0x14 */ s32 gen : 6; /* bumped on every allocation */
+    /* 0x18 */ s16 unk18;
+    /* 0x1A */ s16 unk1A;
+    /* 0x1C */ u8 layout;
+    /* 0x1D */ u8 u;
+    /* 0x1E */ u8 v;
+    /* 0x1F */ u8 unk1F;
+    /* 0x20 */ u8 unk20;
+    /* 0x21 */ u8 r;
+    /* 0x22 */ u8 g;
+    /* 0x23 */ u8 b;
+    /* 0x24 */ s32 unk24;
+    /* 0x28 */ s16 pos2[4][4]; /* [i][3]: tpage, clut, width, height */
+} FxSprite;                    /* size 0x48 */
+
+typedef struct
+{
+    /* 0x00 */ u8 w;
+    /* 0x01 */ u8 h;
+    /* 0x02 */ u8 unk2;
+    /* 0x03 */ u8 unk3;
+    /* 0x04 */ s16 unk4;
+    /* 0x06 */ s16 unk6; /* frames */
+    /* 0x08 */ s16 unk8; /* frame delay */
+    /* 0x0A */ s16 unkA;
+    /* 0x0C */ s32 image;
+    /* 0x10 */ s32 flags;
+} FxLayout; /* size 0x14 */
+
+#define FX_SPRITES ((FxSprite *)D_800D2FD8)
+#define FX_LAYOUTS ((FxLayout *)D_800C3F7C)
+#define FX_CAM(i)  (*(s32 *)(D_800CDC9C + 0x14 + (i) * 4))
+
+extern u8 D_800C3F7D[][0x14]; /* FX_LAYOUTS[i].h */
 extern void func_8008AEC0(void);
 
-#define FXDEF_S(d, i) (((s16 *)(d)->unk4)[i])
-#define FXP_ABS(x)    ((x) < 0 ? -(x) : (x))
-
+/* Updates and draws the sprite effects. */
 void func_80088B58(MATRIX *m)
 {
-    FxEnt *e;
-    FxDef *def;
-    s16 sxy[2];
-    SVECTOR v;
-    s32 dp;
-    s32 flag;
-    s32 flags;
-    s32 dflags;
-    s32 anim;
+    FxSprite *s;
+    FxLayout *l;
+    POLY_FT4 *p;
+    POLY_FT3 *q;
     s32 i;
+    s32 lflags;
+    s16 anim;
     s32 z;
-    s32 life;
-    s32 scale;
     s32 w;
     s32 h;
-    s32 fw;
-    s32 fh;
+    s32 sc;
+    s32 hw;
+    s32 hh;
+    s32 x;
+    s32 y;
     s32 a;
-    s32 sn;
-    s32 cs;
-    s32 x0;
-    s32 x1;
-    s32 y0;
-    s32 y1;
-    POLY_FT4 *prim;
-    POLY_FT3 *t;
+    s32 rx;
+    s16 sxy[2];
+    MATRIX lm;
+    SVECTOR v;
+    s32 d[3];
+    s32 flags;
+    long dummy;
+    long flag;
+    s32 n2;
 
     func_800884C8();
     func_8008AEC0();
-    if (*(s16 *)(D_800CDC9C + 0x164) != 0)
+    if (FX_CTX->unk164 != 0)
     {
         return;
     }
     PushMatrix();
     for (i = 0; i < 0x3E; i++)
     {
-        if (i < 0x20 ? !((1 << i) & D_800CD3DC) : !((1 << (i - 0x20)) & D_800CD3E0))
+        if (!((i >= 0x20 && ((1 << (i - 0x20)) & D_800CD3E0)) || (i < 0x20 && ((1 << i) & D_800CD3DC))))
         {
             continue;
         }
-        e = &D_800D2FD8[i];
-        def = &D_800C3F7C[e->kind];
-        flags = e->flags;
-        dflags = def->flags;
+        s = &FX_SPRITES[i];
+        l = &FX_LAYOUTS[s->layout];
+        flags = s->flags;
+        lflags = l->flags;
         if (flags & 2)
         {
-            if (def->name != 0)
+            if (l->image != 0)
             {
-                func_8003E638(func_8003E0F8(def->name));
+                func_8003E638(func_8003E0F8((char *)l->image));
             }
             func_800883E4(i);
         }
@@ -2836,23 +2906,27 @@ void func_80088B58(MATRIX *m)
         {
             flags |= 2;
         }
-        else if (!(flags & 0x400) && (!(flags & 0x800) || (s16)func_80087E74(e, def, &flags) != 0))
+        else if (!(flags & 0x400))
         {
-            e->unk10++;
-            prim = (POLY_FT4 *)func_80087DEC((u8 *)e, (u8 *)def);
+            if ((flags & 0x800) && (s16)func_80087E74((FxEnt *)s, (FxDef *)&FX_LAYOUTS[s->layout], &flags) == 0)
+            {
+                goto done;
+            }
+            s->unk10++;
+            p = (POLY_FT4 *)func_80087DEC((u8 *)s, (u8 *)l);
             anim = flags & 0x2100;
             if (anim == 0 && (flags & 0x10))
             {
-                func_80087B64((u8 *)e, FXDEF_S(def, 0), e->unk10, (u8 *)prim);
-                if (e->unk10 >= FXDEF_S(def, 1))
+                func_80087B64((u8 *)s, l->unk4, s->unk10, (u8 *)p);
+                if (s->unk10 >= l->unk6)
                 {
-                    if (dflags & 0x20)
+                    if (lflags & 0x20)
                     {
                         flags |= 8;
                     }
-                    e->unk10 = 0;
+                    s->unk10 = 0;
                     flags &= ~0x10;
-                    if ((dflags & 0x900) && (dflags & 0x10))
+                    if ((lflags & 0x900) && (lflags & 0x10))
                     {
                         flags |= 1;
                     }
@@ -2860,223 +2934,205 @@ void func_80088B58(MATRIX *m)
             }
             else if (anim == 0 && (flags & 8))
             {
-                func_80087B64((u8 *)e, FXDEF_S(def, 0), FXDEF_S(def, 1) - e->unk10, (u8 *)prim);
-                if (e->unk10 >= FXDEF_S(def, 1))
+                func_80087B64((u8 *)s, l->unk4, l->unk6 - s->unk10, (u8 *)p);
+                if (s->unk10 >= l->unk6)
                 {
-                    e->unk10 = 0;
+                    s->unk10 = 0;
                     flags = (flags | 0x10) & ~8;
                 }
             }
             else
             {
-                func_80087C0C((u8 *)e, (u8 *)prim);
+                func_80087C0C((u8 *)s, (u8 *)p);
             }
-            if (e->owner == NULL && !(flags & 0x200) &&
-                (FXP_ABS(e->pos[0] - *(s32 *)(D_800CDC9C + 0x14)) > 0x2EE0 ||
-                 FXP_ABS(e->pos[1] - *(s32 *)(D_800CDC9C + 0x18)) > 0x2EE0 ||
-                 FXP_ABS(e->pos[2] - *(s32 *)(D_800CDC9C + 0x1C)) > 0x2EE0))
+
+            if (s->unk24 == 0 && !(flags & 0x200))
             {
-                if (dflags & 0x10)
+                if (FX_ABS(d[0] = s->pos[0] - FX_CAM(0)) > 12000 || FX_ABS(d[1] = s->pos[1] - FX_CAM(1)) > 12000 ||
+                    FX_ABS(d[2] = s->pos[2] - FX_CAM(2)) > 12000)
+                {
+                    if (lflags & 0x10)
+                    {
+                        flags |= 1;
+                    }
+                    goto done;
+                }
+            }
+            if (s->unk24 != 0 && *(s16 *)(s->unk24 + 0x47E) == 0)
+            {
+                goto done;
+            }
+            if (s->unk24 != 0)
+            {
+                v.vx = s->pos[0];
+                v.vy = s->pos[1];
+                v.vz = s->pos[2];
+                SetRotMatrix((MATRIX *)(s->unk24 + 0x80));
+                SetTransMatrix((MATRIX *)(s->unk24 + 0x80));
+                z = RotTransPers(&v, (long *)sxy, &dummy, &flag);
+            }
+            else if (flags & 0x200)
+            {
+                SetRotMatrix(m);
+                SetTransMatrix(m);
+                z = func_80086C98(p, (SVECTOR *)s->pos2, 0) >> 2;
+            }
+            else
+            {
+                SetRotMatrix(m);
+                z = func_800871A8(s->pos, 0, (long *)sxy);
+            }
+
+            h = D_800C3F7D[s->layout][0];
+            w = D_800C3F7C[s->layout].w;
+            if (h * w < 2)
+            {
+                if ((lflags & 0x210) == 0x210 && l->unk6 == 0)
                 {
                     flags |= 1;
                 }
             }
-            else if (e->owner == NULL || *(s16 *)(e->owner + 0x47E) != 0)
+            else if (anim == 0 && (l->unk8 == 0 || FX_CTX->frame % l->unk8 == 0))
             {
-                if (e->owner != NULL)
+                if (++s->unk20 >= w)
                 {
-                    v.vx = e->pos[0];
-                    v.vy = e->pos[1];
-                    v.vz = e->pos[2];
-                    SetRotMatrix((MATRIX *)(e->owner + 0x80));
-                    SetTransMatrix((MATRIX *)(e->owner + 0x80));
-                    z = RotTransPers(&v, (long *)sxy, (long *)&dp, (long *)&flag);
-                }
-                else if (flags & 0x200)
-                {
-                    SetRotMatrix(m);
-                    SetTransMatrix(m);
-                    z = func_80086C98(prim, (SVECTOR *)((u8 *)e + 0x28), 0) >> 2;
-                }
-                else
-                {
-                    SetRotMatrix(m);
-                    z = func_800871A8((s32 *)e, 0, (long *)sxy);
-                }
-                fw = def->w;
-                fh = def->h;
-                if (fh * fw < 2)
-                {
-                    if ((dflags & 0x210) == 0x210 && FXDEF_S(def, 1) == 0)
+                    s->unk20 = 0;
+                    if (++s->unk1F >= h)
                     {
-                        flags |= 1;
-                    }
-                }
-                else if (anim == 0 && (FXDEF_S(def, 2) == 0 || *(s32 *)(D_800CDC9C + 0x60) % FXDEF_S(def, 2) == 0))
-                {
-                    if (++e->unk20 >= fw)
-                    {
-                        e->unk20 = 0;
-                        if (++e->unk1F >= fh)
+                        if (lflags & 0x200)
                         {
-                            if (dflags & 0x200)
+                            s->unk20 = w - 1;
+                            s->unk1F = h - 1;
+                            flags |= 0x2000;
+                            if (lflags & 0x100)
                             {
-                                e->unk20 = fw - 1;
-                                e->unk1F = fh - 1;
-                                flags |= 0x2000;
-                                if (dflags & 0x100)
+                                if (!(flags & 0x10))
                                 {
-                                    if (!(flags & 0x10))
-                                    {
-                                        flags |= 0x10;
-                                        e->unk10 = 0;
-                                    }
-                                }
-                                else if (dflags & 0x10)
-                                {
-                                    flags |= 1;
-                                    z = -1;
+                                    flags |= 0x10;
+                                    s->unk10 = 0;
                                 }
                             }
-                            else
+                            else if (lflags & 0x10)
                             {
-                                e->unk1F = 0;
+                                flags |= 1;
+                                z = -1;
                             }
-                        }
-                    }
-                }
-                func_800876B8((u8 *)e, (u8 *)prim);
-                life = e->life;
-                if (life < z + 0x32)
-                {
-                    z -= life;
-                }
-                else if (z > 0x32)
-                {
-                    z = 0x32;
-                }
-                if ((u32)(z - 0x33) < 0x79D)
-                {
-                    if (z > 0x5D0)
-                    {
-                        gte_SetFarColor(0, 0, 0);
-                        gte_ldrgb(&prim->r0);
-                        gte_lddp((z - 0x5D0) << 3);
-                        gte_dpcs();
-                        gte_strgb(&prim->r0);
-                        if (!(flags & 0x18))
-                        {
-                            flags |= 0x80;
-                        }
-                    }
-                    if (dflags & 0x1000)
-                    {
-                        t = (POLY_FT3 *)D_800CDD98;
-                        setPolyFT3(t);
-                        D_800CDD98 += sizeof(POLY_FT3);
-                        t->tpage = GetTPage(0, 1, 0, 0);
-                        t->x0 = -10;
-                        t->y0 = -10;
-                        t->x1 = -10;
-                        t->y1 = -10;
-                        t->x2 = -10;
-                        t->y2 = -10;
-                        SetSemiTrans(t, 1);
-                        addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, t);
-                    }
-                    if (flags & 0x200)
-                    {
-                        addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, prim);
-                    }
-                    else if (sxy[0] < 1000 && sxy[1] < 1000)
-                    {
-                        scale = 0x3C000 / z;
-                        w = ((scale * e->w) >> 12) + 1;
-                        h = ((scale * e->h) >> 12) + 1;
-                        if (dflags & 4)
-                        {
-                            prim->x0 = sxy[0] - w;
-                            prim->x2 = sxy[0] - w;
-                            prim->y0 = sxy[1];
-                            prim->x1 = sxy[0] + w;
-                            prim->y1 = sxy[1];
-                            prim->y2 = sxy[1] + h;
-                            prim->x3 = sxy[0] + w;
-                            prim->y3 = sxy[1] + h;
-                        }
-                        else if (dflags & 2)
-                        {
-                            prim->y0 = sxy[1] - h;
-                            prim->y1 = sxy[1] - h;
-                            prim->x0 = sxy[0] - w;
-                            prim->x1 = sxy[0] + w;
-                            prim->x2 = sxy[0] - w;
-                            prim->y2 = sxy[1];
-                            prim->x3 = sxy[0] + w;
-                            prim->y3 = sxy[1];
-                        }
-                        else if (dflags & 8)
-                        {
-                            prim->x0 = sxy[0] - w;
-                            prim->y1 = sxy[1] - h;
-                            prim->y2 = sxy[1] + h;
-                            prim->y0 = sxy[1];
-                            prim->x1 = sxy[0];
-                            prim->x2 = sxy[0];
-                            prim->x3 = sxy[0] + w;
-                            prim->y3 = sxy[1];
-                        }
-                        else if (dflags & 0x440)
-                        {
-                            if ((dflags & 0x440) == 0x400)
-                            {
-                                a = sxy[0] >> FXDEF_S(def, 3);
-                            }
-                            else
-                            {
-                                a = e->unk12 += (u16)FXDEF_S(def, 3);
-                            }
-                            sn = D_801F8AD8[a & 0xFF];
-                            cs = D_801F8AD8[(a + 0x40) & 0xFF];
-                            x0 = (sn * w) >> 7;
-                            prim->x0 = sxy[0] - x0 + 1;
-                            prim->x3 = sxy[0] + x0;
-                            y0 = (cs * h) >> 7;
-                            y1 = (sn * h) >> 7;
-                            prim->y1 = sxy[1] - y1;
-                            prim->y2 = sxy[1] + y1;
-                            prim->y0 = sxy[1] - y0;
-                            prim->y3 = sxy[1] + y0;
-                            x1 = (cs * w) >> 7;
-                            prim->x1 = sxy[0] + x1;
-                            prim->x2 = sxy[0] - x1 + 1;
                         }
                         else
                         {
-                            prim->y0 = sxy[1] - h;
-                            prim->y1 = sxy[1] - h;
-                            prim->x0 = sxy[0] - w;
-                            prim->x1 = sxy[0] + w;
-                            prim->x2 = sxy[0] - w;
-                            prim->y2 = sxy[1] + h;
-                            prim->x3 = sxy[0] + w;
-                            prim->y3 = sxy[1] + h;
+                            s->unk1F = 0;
                         }
-#ifdef PLATFORM_PC
-                        psx_tween_anchor(&prim->x0, 4, 8, sxy);
-#endif
-                        addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, prim);
                     }
                 }
             }
+            func_800876B8((u8 *)s, (u8 *)p);
+
+            if (z + 50 > s->unk16)
+            {
+                z -= s->unk16;
+            }
+            else if (z > 50)
+            {
+                z = 50;
+            }
+            if (z > 50 && z < 2000)
+            {
+                if (z > 0x5D0)
+                {
+                    gte_SetFarColor(0, 0, 0);
+                    gte_DpqColor(&p->r0, (z - 0x5D0) << 3, &p->r0);
+                    if (!(flags & 0x18))
+                    {
+                        flags |= 0x80;
+                    }
+                }
+                if (lflags & 0x1000)
+                {
+                    q = (POLY_FT3 *)D_800CDD98;
+                    setlen(q, 7);
+                    ((POLY_FT3 *)D_800CDD98)->code = 0x24;
+                    D_800CDD98 += sizeof(POLY_FT3);
+                    q->tpage = GetTPage(0, 1, 0, 0);
+                    setXY3(q, -10, -10, -10, -10, -10, -10);
+                    SetSemiTrans(q, 1);
+                    addPrim(&((u32 *)D_800CDCC4)[(z >> 1) & 0x7FF], q);
+                }
+                if (flags & 0x200)
+                {
+                    addPrim(&((u32 *)D_800CDCC4)[(z >> 1) & 0x7FF], p);
+                }
+                else if ((x = sxy[0]) < 1000 && (y = sxy[1]) < 1000)
+                {
+                    sc = 0x3C000 / z;
+                    hw = ((sc * s->pos2[2][3]) >> 12) + 1;
+                    hh = ((sc * s->pos2[3][3]) >> 12) + 1;
+                    if (lflags & 4)
+                    {
+                        setXY4(p, x - hw, y, x + hw, y, x - hw, y + hh, x + hw, y + hh);
+                    }
+                    else if (lflags & 2)
+                    {
+                        setXY4(p, x - hw, y - hh, x + hw, y - hh, x - hw, y, x + hw, y);
+                    }
+                    else if (lflags & 8)
+                    {
+                        setXY4(p, x - hw, y, x, y - hh, x, y + hh, x + hw, y);
+                    }
+                    else if ((dummy = lflags & 0x440) != 0)
+                    {
+                        if (dummy == 0x400)
+                        {
+                            s32 ry;
+
+                            a = x >> l->unkA;
+                            h = D_801F8AD8[a & 0xFF];
+                            n2 = D_801F8AD8[(a + 0x40) & 0xFF];
+                            rx = h * hw;
+                            ry = (n2 * hh) >> 7;
+                            p->x0 = x - (rx >> 7) + 1;
+                            p->y1 = y - ((h * hh) >> 7);
+                            p->y2 = y + ((h * hh) >> 7);
+                            p->x3 = x + (rx >> 7);
+                            p->y0 = y - ry;
+                            p->x1 = x + ((n2 * hw) >> 7);
+                            p->x2 = x - ((n2 * hw) >> 7) + 1;
+                            p->y3 = y + ry;
+                        }
+                        else
+                        {
+                            s32 ry;
+
+                            a = s->unk12 += l->unkA;
+                            h = D_801F8AD8[a & 0xFF];
+                            n2 = D_801F8AD8[(a + 0x40) & 0xFF];
+                            rx = h * hw;
+                            ry = (n2 * hh) >> 7;
+                            p->x0 = x - (rx >> 7) + 1;
+                            p->y1 = y - ((h * hh) >> 7);
+                            p->y2 = y + ((h * hh) >> 7);
+                            p->x3 = x + (rx >> 7);
+                            p->y0 = y - ry;
+                            p->x1 = x + ((n2 * hw) >> 7);
+                            p->x2 = x - ((n2 * hw) >> 7) + 1;
+                            p->y3 = y + ry;
+                        }
+                    }
+                    else
+                    {
+                        setXY4(p, x - hw, y - hh, x + hw, y - hh, x - hw, y + hh, x + hw, y + hh);
+                    }
+#ifdef PLATFORM_PC
+                    psx_tween_anchor(&p->x0, 4, 8, sxy);
+#endif
+                    addPrim(&((u32 *)D_800CDCC4)[(z >> 1) & 0x7FF], p);
+                }
+            }
         }
-        e->flags = flags;
+done:
+        s->flags = flags;
     }
     PopMatrix();
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80088B58);
-#endif
 
 s32 func_80089640(void)
 {
@@ -3221,89 +3277,92 @@ s32 func_80089A5C(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and stack slot layout. */
 extern char D_800CD374[];
-
-#define FXG(off) (*(s32 *)(D_800CDC9C + (off)))
 
 s32 func_80089ACC(void)
 {
-    u8 *o = D_800CDC64 - 0x10;
-    u8 *t;
     SVECTOR v[4];
+    s32 c;
     s32 sn;
-    s32 cs;
     s32 acc;
-    s32 fall;
+    s32 step;
     u16 tpage;
     u16 clut;
-    s32 u0;
-    s32 v0;
-    s32 cw;
-    s32 ch;
+    s32 u;
+    s32 tv;
+    u32 w;
+    u32 h;
+    u8 *o;
+    u8 *info;
+    POLY_FT4 *p;
     s32 x;
     s32 z;
+    s32 t;
+    s32 bottom;
+    s32 top;
+    s32 n;
     s32 dx;
     s32 dz;
-    s32 top;
-    s32 bot;
-    s32 floor;
-    s32 n;
+    s32 ot;
     s32 d;
-    POLY_FT4 *p;
+    u32 cl;
+    s32 k;
+    u32 bw;
+    s16 f;
 
-    t = func_8003ECC0(D_800CD374);
-    if (t == NULL)
+    o = (u8 *)D_800CDC64 - 0x10;
+    info = func_8003ECC0((char *)D_800CD374);
+    if (info == 0)
     {
         script->result = 0xF;
         return 2;
     }
-    u0 = *(u16 *)(t + 2) & 0x3F;
-    if ((*(s32 *)(t + 4) & 0x3C00) == 0x1000)
+    k = *(u16 *)(info + 2) & 0x3F;
+    if ((*(s32 *)(info + 4) & 0x3C00) == 0x1000)
     {
-        u0 <<= 2;
+        u = k << 2;
     }
     else
     {
-        u0 <<= 1;
+        u = k << 1;
     }
-    v0 = *(s32 *)(t + 4) & 0xFF;
-    tpage = GetTPage((*(s32 *)(t + 4) & 0x3C00) != 0x1000, 1, *(u16 *)(t + 2) & 0x3C0, *(s32 *)(t + 4) & 0x100);
-    d = (*(u32 *)(t + 8) >> 8) & 0xFFF;
-    if (d & 0xF00)
+    tv = *(s32 *)(info + 4) & 0xFF;
+    tpage =
+        GetTPage((*(s32 *)(info + 4) & 0x3C00) != 0x1000, 1, *(u16 *)(info + 2) & 0x3C0, *(s32 *)(info + 4) & 0x100);
+    cl = (*(u32 *)(info + 8) >> 8) & 0xFFF;
+    clut = GetClut((cl & 0xF00) ? ((s32)cl >> 8 << 6) + 0x2C0 : 0x300, info[9]);
+    bw = info[0];
+    if ((*(s32 *)(info + 4) & 0x3C00) == 0x1000)
     {
-        d = ((d >> 8) << 6) + 0x2C0;
+        w = bw;
     }
     else
     {
-        d = 0x300;
+        w = bw >> 1;
     }
-    clut = GetClut(d, t[9]);
-    cw = t[0];
-    if ((*(s32 *)(t + 4) & 0x3C00) != 0x1000)
-    {
-        cw = (u8)(cw >> 1);
-    }
-    ch = t[1] >> 1;
-    x = *(s32 *)(o + 0x1F4) - FXG(0x14);
-    z = *(s32 *)(o + 0x1FC) - FXG(0x1C);
-    func_80086AAC(&sn, &cs);
-    v[0].vx = x - ((sn * 0x87) >> 12);
-    v[0].vz = z - ((cs * 0x87) >> 12);
-    v[1].vx = x + ((sn * 0x87) >> 12);
-    v[1].vz = z + ((cs * 0x87) >> 12);
-    v[2].vx = x - ((sn * 0x64) >> 12);
-    v[2].vz = z - ((cs * 0x64) >> 12);
-    v[3].vx = x + ((sn * 0x64) >> 12);
-    v[3].vz = z + ((cs * 0x64) >> 12);
-    top = *(s32 *)(o + 0x3FC) - FXG(0x18) - 0x320;
-    dx = (sn * 0x23) >> 12;
-    dz = (cs * 0x23) >> 12;
+    h = info[1] >> 1;
+    x = *(s32 *)(o + 0x1F4) - *(s32 *)(D_800CDC9C + 0x14);
+    z = *(s32 *)(o + 0x1FC) - *(s32 *)(D_800CDC9C + 0x1C);
+    func_80086AAC(&c, &sn);
+    t = c * 0x87 >> 12;
+    v[0].vx = x - t;
+    v[1].vx = x + t;
+    t = c * 100 >> 12;
+    v[2].vx = x - t;
+    v[3].vx = x + t;
+    t = sn * 0x87 >> 12;
+    v[0].vz = z - t;
+    v[1].vz = z + t;
+    t = sn * 100 >> 12;
+    v[2].vz = z - t;
+    v[3].vz = z + t;
+    top = *(s32 *)(o + 0x3FC) - *(s32 *)(D_800CDC9C + 0x18) - 800;
+    dx = c * 0x23 >> 12;
+    dz = sn * 0x23 >> 12;
     if (*(s32 *)SCRATCHPAD_ADDR(0x8) == 0)
     {
         n = *(s32 *)(o + 0x3A8) - *(s32 *)(o + 0x3A4);
-        top -= n * 0x320;
+        top -= n * 800;
     }
     else
     {
@@ -3312,54 +3371,59 @@ s32 func_80089ACC(void)
     PushMatrix();
     SetTransMatrix(&D_801F4788);
     SetRotMatrix(&D_801F4788);
-    floor = *(s32 *)(o + 0x1F8) + (*(s16 *)(o + 0x206) >> 1) - FXG(0x18);
-    d = top - floor;
-    if (d < 0x320)
+    bottom = *(s32 *)(o + 0x1F8) + (*(s16 *)(o + 0x206) >> 1) - *(s32 *)(D_800CDC9C + 0x18);
+    d = top - bottom;
+    if (d < 800)
     {
-        d = 0x320;
+        d = 800;
     }
     acc = 0;
-    fall = 0x13880 / d;
-    bot = top + 0x320;
-    while (floor < bot)
+    step = 80000 / d;
+    for (; bottom < top + 800; n++)
     {
         p = (POLY_FT4 *)D_800CDD98;
-        setPolyFT4(p);
+        setlen(p, 9);
+        ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
         p->tpage = tpage;
         D_800CDD98 += sizeof(POLY_FT4);
         setRGB0(p, 0x80, 0x80, 0x80);
         p->clut = clut;
         SetSemiTrans(p, 1);
-        v[0].vy = v[1].vy = (top >= floor) ? top : floor;
-        v[2].vy = v[3].vy = bot;
-        bot -= 0x320;
-        top -= 0x320;
-        d = func_80086C98(p, v, 0) >> 2;
-        if (d != 0)
+        if (top >= bottom)
+        {
+            v[1].vy = top;
+        }
+        else
+        {
+            v[1].vy = bottom;
+        }
+        f = top + 800;
+        top -= 800;
+        v[3].vy = f;
+        v[2].vy = f;
+        v[0].vy = v[1].vy = v[1].vy;
+        ot = func_80086C98(p, v, 0) >> 2;
+        if (ot != 0)
         {
             v[0].vx -= dx;
-            v[2].vx -= dx;
             v[1].vx += dx;
-            v[0].vz -= dz;
+            v[2].vx -= dx;
             v[3].vx += dx;
-            v[2].vz -= dz;
+            v[0].vz -= dz;
             v[1].vz += dz;
+            v[2].vz -= dz;
             v[3].vz += dz;
-            p->u0 = u0 + cw * ((FXG(0x60) + n) & 1);
-            p->v0 = v0 + ch * (((FXG(0x60) + n) & 3) >> 1);
-            func_80086C54((u8 *)p, cw, ch);
-            addPrim((((d + acc) << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
-            acc += fall;
+            p->u0 = u + w * ((FX_CTX->frame + n) & 1);
+            p->v0 = tv + h * (((FX_CTX->frame + n) & 3) >> 1);
+            func_80086C54((u8 *)p, w, h);
+            addPrim(&((u32 *)D_800CDCC4)[((ot + acc) >> 1) & 0x7FF], p);
+            acc += step;
         }
-        n++;
     }
     PopMatrix();
     script->result = n;
     return 2;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80089ACC);
-#endif
 
 s32 func_8008A014(s32 *name)
 {
@@ -3607,42 +3671,54 @@ void func_8008A760(u8 *o)
 }
 
 /* Draws an n-segment meter bar (two mirrored halves plus a darker shadow) at screen row y. */
-#ifdef NON_MATCHING
 extern char D_800CD408[];
 
-/* Matches but for instruction scheduling of the prim setup and register allocation. */
-s32 func_8008A908(s32 n, s32 y, s32 shift, u8 *col)
+/* A texture slot as the prim code reads it. */
+typedef struct FxTex
 {
-    u8 *t;
-    s32 u;
-    s32 u2;
-    s16 v;
-    s16 tpage;
-    s16 clut;
-    s32 c;
-    s32 cx;
+    /* 0x00 */ u8 w;
+    /* 0x01 */ u8 h;
+    /* 0x02 */ u16 x;
+    /* 0x04 */ s32 info; /* low byte: v, 0x3C00: colour mode */
+    /* 0x08 */ union
+    {
+        u32 word;
+    } clut;
+} FxTex;
+
+s32 func_8008A908(s32 n, s32 y, s32 shift, s32 c)
+{
+    u8 *col;
+    FxTex *t;
     POLY_FT4 *p;
     POLY_FT4 *q;
     POLY_FT4 *r;
-    POLY_FT4 *s;
+    POLY_FT4 *r2;
+    s32 u;
+    u16 u0;
+    s32 cl;
+    s32 cx;
+    u16 tpage;
+    u16 clut;
+    s32 x;
     s32 w;
-    s16 x;
-    s16 xb;
-    s16 ua;
-    s16 ub;
+    u16 v;
     s32 h;
-    s16 yb;
-    u8 avg;
+    s32 th;
+    s32 w1;
+    s32 h1;
+    s32 grey;
 
-    if (*(s32 *)(*(u8 **)(D_800CDC9C + 0x54) + 0xC8) & 0x20)
+    col = (u8 *)c;
+    if (*(s32 *)(FX_CTX->unk54 + 0xC8) & 0x20)
     {
         return 1;
     }
-    if (*(s16 *)(D_800CDC9C + 0x16E) != 0)
+    if (*(s16 *)&FX_CTX->unk168[6] != 0)
     {
         return 1;
     }
-    if (*(s16 *)(D_800CDC9C + 0x164) != 0)
+    if (FX_CTX->unk164 != 0)
     {
         return 1;
     }
@@ -3654,123 +3730,83 @@ s32 func_8008A908(s32 n, s32 y, s32 shift, u8 *col)
     {
         n = 20;
     }
-    t = func_8003ECC0(D_800CD408);
+    t = (FxTex *)func_8003ECC0((char *)D_800CD408);
     if (t == NULL)
     {
         return 1;
     }
-    u = *(u16 *)(t + 2) & 0x3F;
-    u2 = u << 1;
-    if ((*(s32 *)(t + 4) & 0x3C00) == 0x1000)
+    u = t->x & 0x3F;
+    if ((t->info & 0x3C00) == 0x1000)
     {
-        u2 = u << 2;
+        u0 = u << 2;
     }
-    v = t[4];
-    tpage = GetTPage((*(s32 *)(t + 4) & 0x3C00) != 0x1000, 1, *(u16 *)(t + 2) & 0x3C0, *(s32 *)(t + 4) & 0x100);
-    c = (*(u32 *)(t + 8) >> 8) & 0xFFF;
-    if (c & 0xF00)
+    else
     {
-        cx = ((c >> 8) << 6) + 0x2C0;
+        u0 = u << 1;
+    }
+    v = *(u8 *)&t->info;
+    tpage = GetTPage((t->info & 0x3C00) != 0x1000, 1, t->x & 0x3C0, t->info & 0x100);
+    cl = (t->clut.word >> 8) & 0xFFF;
+    if (cl & 0xF00)
+    {
+        cx = (cl >> 8 << 6) + 0x2C0;
     }
     else
     {
         cx = 0x300;
     }
-    clut = GetClut(cx, t[9]);
-    h = (t[1] >> shift) - 1;
+    clut = GetClut(cx, ((u8 *)&t->clut.word)[1]);
+    th = t->h;
+
     p = (POLY_FT4 *)D_800CDD98;
-    ((u8 *)p)[3] = 9;
-    D_800CDD98[7] = 0x2C;
-    D_800CDD98 += 0x28;
-    w = n * 3;
-    ua = u2 - (w - 0x3C);
-    ub = u2 + 0x3C;
+    setlen(p, 9);
+    ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
+    D_800CDD98 += sizeof(POLY_FT4);
     q = (POLY_FT4 *)D_800CDD98;
-    ((u8 *)q)[3] = 9;
-    D_800CDD98[7] = 0x2C;
-    D_800CDD98 += 0x28;
+    setlen(q, 9);
+    ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
+    D_800CDD98 += sizeof(POLY_FT4);
+
+    w = n * 3;
     p->tpage = q->tpage = tpage;
     p->clut = q->clut = clut;
     x = (20 - n) * 3 + 0xBF;
-    p->x0 = x;
-    xb = x + w;
-    p->x1 = xb;
-    p->y0 = y;
-    p->x2 = x;
-    p->y1 = y;
-    yb = y + h;
-    p->y2 = yb;
-    p->x3 = xb;
-    p->y3 = yb;
-    q->u3 = q->u1 = p->u0 = p->u2 = ua;
-    p->u1 = p->u3 = q->u0 = q->u2 = ub;
+    h = (th >> shift) - 1;
+    setXY4(p, x, y, x + w, y, x, y + h, x + w, y + h);
+    q->u3 = q->u1 = p->u0 = p->u2 = u0 - (w - 0x3C);
+    p->u1 = p->u3 = q->u0 = q->u2 = u0 + 0x3C;
     p->v0 = p->v1 = q->v0 = q->v1 = v;
-    p->v2 = p->v3 = q->v2 = q->v3 = t[1] + v - 1;
-    q->x0 = xb;
-    q->x1 = xb + w;
-    q->x2 = xb;
-    q->y2 = yb;
-    q->x3 = xb + w;
-    q->y3 = yb;
-    q->y0 = y;
-    q->y1 = y;
-    p->r0 = col[0];
-    p->g0 = col[1];
-    p->b0 = col[2];
-    q->r0 = col[0];
-    q->g0 = col[1];
-    q->b0 = col[2];
+    p->v2 = p->v3 = q->v2 = q->v3 = t->h + v - 1;
+    setXY4(q, x + w, y, x + w + w, y, x + w, y + h, x + w + w, y + h);
+    setRGB0(p, col[0], col[1], col[2]);
+    setRGB0(q, col[0], col[1], col[2]);
     SetSemiTrans(p, 1);
     SetSemiTrans(q, 1);
-    p->tag = (p->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
-    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | OTLINK(p);
-    q->tag = (q->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
-    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | OTLINK(q);
+    addPrim(D_800CDCC4, p);
+    addPrim(D_800CDCC4, q);
 
     r = (POLY_FT4 *)D_800CDD98;
-    ((u8 *)r)[3] = 9;
-    D_800CDD98[7] = 0x2C;
-    D_800CDD98 += 0x28;
-    s = (POLY_FT4 *)D_800CDD98;
-    ((u8 *)s)[3] = 9;
-    D_800CDD98[7] = 0x2C;
-    D_800CDD98 += 0x28;
+    setlen(r, 9);
+    ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
+    D_800CDD98 += sizeof(POLY_FT4);
+    r2 = (POLY_FT4 *)D_800CDD98;
+    setlen(r2, 9);
+    ((POLY_FT4 *)D_800CDD98)->code = 0x2C;
+    D_800CDD98 += sizeof(POLY_FT4);
     *r = *p;
-    *s = *q;
-    s->tpage = r->tpage =
-        GetTPage((*(s32 *)(t + 4) & 0x3C00) != 0x1000, 2, *(u16 *)(t + 2) & 0x3C0, *(s32 *)(t + 4) & 0x100);
-    avg = (col[0] + col[1] + col[2]) / 3;
-    r->r0 = avg;
-    r->g0 = avg;
-    r->b0 = avg;
-    s->r0 = avg;
-    s->g0 = avg;
-    s->b0 = avg;
-    r->x0 = x - 1;
-    r->x1 = x + (w - 1);
-    r->x2 = x - 1;
-    r->y0 = y + 1;
-    r->y1 = y + 1;
-    r->x3 = x + (w - 1);
-    r->y2 = y + (h + 1);
-    r->y3 = y + (h + 1);
-    s->x0 = x + w - 1;
-    s->x2 = x + w - 1;
-    s->y0 = y + 1;
-    s->y1 = y + 1;
-    s->x1 = x + w + (w - 1);
-    s->x3 = x + w + (w - 1);
-    s->y2 = y + (h + 1);
-    s->y3 = y + (h + 1);
-    r->tag = (r->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
-    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | OTLINK(r);
-    s->tag = (s->tag & 0xFF000000) | (*(u32 *)D_800CDCC4 & 0xFFFFFF);
-    *(u32 *)D_800CDCC4 = (*(u32 *)D_800CDCC4 & 0xFF000000) | OTLINK(s);
+    *r2 = *q;
+    r2->tpage = r->tpage = GetTPage((t->info & 0x3C00) != 0x1000, 2, t->x & 0x3C0, t->info & 0x100);
+    grey = (col[0] + col[1] + col[2]) / 3;
+    setRGB0(r, grey, grey, grey);
+    setRGB0(r2, grey, grey, grey);
+    w1 = w - 1;
+    h1 = h + 1;
+    setXY4(r, x - 1, y + 1, x + w1, y + 1, x - 1, y + h1, x + w1, y + h1);
+    setXY4(r2, x + w - 1, y + 1, x + w + w1, y + 1, x + w - 1, y + h1, x + w + w1, y + h1);
+    addPrim(D_800CDCC4, r);
+    addPrim(D_800CDCC4, r2);
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008A908);
-#endif
 s32 D_800CD400;
 s32 D_800CD404;
 s32 D_800CD410;
@@ -5061,8 +5097,6 @@ s32 func_8008D3B4(void)
     return r;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and branch layout. */
 extern u8 D_800C42AC[];
 extern void func_800744B0(s32 a, s32 b, s32 c, s32 d, s32 e);
 
@@ -5081,33 +5115,40 @@ extern void func_800744B0(s32 a, s32 b, s32 c, s32 d, s32 e);
         func_800744B0(0x31306C62, 1, v, STG_LEN(e), 2);                                                                \
     }
 
+/* The game state D_800CDC9C points at, as far as its frame counter. */
+typedef struct GameTime
+{
+    /* 0x00 */ u8 unk0[0x60];
+    /* 0x60 */ s32 time;
+} GameTime;
+
+#define GAME_TIME (((GameTime *)D_800CDC9C)->time)
+
 /* Advance the level stage state machine from the current event. */
 s32 func_8008D53C(void)
 {
     s32 ev;
-    s32 now;
-    s32 v;
-    s32 t;
+    s16 v;
+    s16 t;
     u8 *e;
 
     ev = (s16)func_8008D3B4();
-    D_800CD52C = *(s32 *)(D_800CDC9C + 0x60);
+    D_800CD52C = GAME_TIME;
     switch (ev)
     {
         case 0x10:
             if ((D_800CD432 == 3 && D_800CD436 >= 0x14) || (D_800CD432 == 6 && D_800CD436 >= 0xA))
             {
-                now = *(s32 *)(D_800CDC9C + 0x60);
-                if (now - D_800CD53C >= 0x1F && now - D_800CD538 < 7)
+                if (GAME_TIME - D_800CD53C >= 0x1F && GAME_TIME - D_800CD538 < 7)
                 {
                     D_800CD538 = 0;
                     D_800CD534 = 1;
                     D_800CD51E = 0;
-                    D_800CD53C = now;
+                    D_800CD53C = GAME_TIME;
                 }
                 else
                 {
-                    D_800CD538 = *(s32 *)(D_800CDC9C + 0x60);
+                    D_800CD538 = GAME_TIME;
                     if (D_800CD432 == 3)
                     {
                         D_800CD528 = func_8008CD6C();
@@ -5150,12 +5191,15 @@ s32 func_8008D53C(void)
                 {
                     return func_8008BB7C(D_800CD432);
                 }
-                return 0;
             }
-            D_800CD51E++;
+            else
+            {
+                D_800CD51E++;
+            }
             return 0;
         case 0x40:
             func_8008BB14();
+            e = D_800C42AC + D_800CD432 * 0x28;
             switch (D_800CD432)
             {
                 case 3:
@@ -5175,7 +5219,7 @@ s32 func_8008D53C(void)
             }
             if (D_800CD51E < 0)
             {
-                if (STG_FLAGS(D_800C42AC + D_800CD432 * 0x28) & 2)
+                if (STG_FLAGS(e) & 2)
                 {
                     D_800CD522 = 1;
                 }
@@ -5237,9 +5281,11 @@ s32 func_8008D53C(void)
                 {
                     return func_8008BB7C(1);
                 }
-                return 0;
             }
-            D_800CD51C++;
+            else
+            {
+                D_800CD51C++;
+            }
             return 0;
         case 0x4:
             if (D_800CD51C >= 0xF)
@@ -5255,9 +5301,6 @@ s32 func_8008D53C(void)
     }
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008D53C);
-#endif
 
 s32 func_8008DB64(u8 *o, s32 p, s32 n)
 {
@@ -5451,17 +5494,16 @@ typedef struct FxSnd
 extern u8 D_800C42AC[];
 extern u8 D_800C1CD8[];
 extern s32 D_800CDC88;
-extern s32 D_800CD5C0;
-extern s32 D_800CD5C4;
+s32 D_800CD5C0;
+s32 D_800CD5C4;
 extern s32 D_800CD5C8[];
-extern s16 D_800CD524;
+s16 D_800CD524;
 extern void func_8004FD0C(u8 *o, MATRIX *m, s32 a);
 extern s32 func_8007BE5C(u8 *o);
 extern s32 func_8007C678(u8 *o);
 extern s32 func_80059A3C(s32 *a, s32 *b, s32 c, s32 d);
 extern s32 func_8005B46C(s32 *a, s32 *b, s32 c, s32 d);
 extern void func_80059824(u8 *o, s32 a);
-extern void func_8006371C(s32 a, s32 b, s32 c);
 extern s32 func_80077904(void);
 extern void func_8009A178(void);
 extern u8 *func_8003EDE4(s32 a, s32 b);
@@ -5821,7 +5863,7 @@ s32 func_8008E160(u8 *src, s32 w, s32 c, void *pos)
         case 27:
             if (OS16(src, 0x3E6) == 0x2A0)
             {
-                func_8006371C((s32)PLAYER, 0x24, 0);
+                func_8006371C((u8 *)PLAYER, 0x24, 0);
             }
             *(u8 **)(o + 0x54) = PLAYER;
             LIGHT(src, D_800CD5D0, 0x96, 0x50, 0);
@@ -6098,7 +6140,8 @@ void func_8008FAAC(void)
 }
 
 #ifdef NON_MATCHING
-/* Same logic; differs in register allocation and spills. */
+/* Close: the same instructions, but the original keeps 16 more bytes of stack and swaps $s1/$s2
+ * (the object and the half width). */
 void func_8008FB78(u8 *o)
 {
     SVECTOR v[5];
@@ -6115,9 +6158,6 @@ void func_8008FB78(u8 *o)
     s32 cr;
     s32 cg;
     s32 cb;
-    s32 ir;
-    s32 ig;
-    s32 ib;
     s32 c;
     s32 e;
     s32 f;
@@ -6177,9 +6217,9 @@ void func_8008FB78(u8 *o)
         v[1].vx += w;
         v[2].vx -= w;
     }
-    gte_ldv3(&v[0], &v[1], &v[2]);
+    gte_ldv3c(v);
     gte_rtpt();
-    gte_stsz3(&sz[0], &sz[1], &sz[2]);
+    gte_stsz3c(sz);
     z = sz[0];
     if (sz[1] < z)
     {
@@ -6188,7 +6228,8 @@ void func_8008FB78(u8 *o)
     if (z >= 0xB)
     {
         g3 = (POLY_G3 *)D_800CDD98;
-        setPolyG3(g3);
+        setlen(g3, 6);
+        ((POLY_G3 *)D_800CDD98)->code = 0x30;
         D_800CDD98 += sizeof(POLY_G3);
         gte_stsxy3_g3(g3);
         setRGB1(g3, 0, 0, 0);
@@ -6200,18 +6241,19 @@ void func_8008FB78(u8 *o)
         addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, g3);
         if (wideZ)
         {
-            v[1].vz = v[1].vz + 0xF - w;
-            v[2].vz = v[2].vz - 0xF + w;
+            v[1].vz += 0xF - w;
+            v[2].vz += -0xF + w;
         }
         else
         {
-            v[1].vx = v[1].vx + 0xF - w;
-            v[2].vx = v[2].vx - 0xF + w;
+            v[1].vx += 0xF - w;
+            v[2].vx += -0xF + w;
         }
-        gte_ldv3(&v[0], &v[1], &v[2]);
+        gte_ldv3c(v);
         gte_rtpt();
         f3 = (POLY_F3 *)D_800CDD98;
-        setPolyF3(f3);
+        setlen(f3, 4);
+        ((POLY_F3 *)D_800CDD98)->code = 0x20;
         D_800CDD98 += sizeof(POLY_F3);
         gte_stsxy3_f3(f3);
         f3->r0 = r;
@@ -6233,13 +6275,11 @@ void func_8008FB78(u8 *o)
         cr = (r * k * 0x199) >> 12;
         cg = (g * k * 0x199) >> 12;
         cb = (b * k * 0x199) >> 12;
-        ir = (k - 1) * r;
-        ig = (k - 1) * g;
-        ib = (k - 1) * b;
         for (i = k - 1; i >= 0; i--)
         {
             g4 = (POLY_G4 *)D_800CDD98;
-            setPolyG4(g4);
+            setlen(g4, 8);
+            ((POLY_G4 *)D_800CDD98)->code = 0x38;
             v[1] = v[2] = v[0];
             D_800CDD98 += sizeof(POLY_G4);
             if (wideZ)
@@ -6277,18 +6317,15 @@ void func_8008FB78(u8 *o)
                 g4->b1 = cb;
                 g4->r0 = cr;
                 g4->r1 = cr;
-                cr = (ir * 0x199) >> 12;
-                cg = (ig * 0x199) >> 12;
-                cb = (ib * 0x199) >> 12;
+                cr = (i * r * 0x199) >> 12;
+                cg = (i * g * 0x199) >> 12;
+                cb = (i * b * 0x199) >> 12;
                 setRGB2(g4, cr, cg, cb);
                 setRGB3(g4, cr, cg, cb);
                 addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, g4);
             }
-            ib -= b;
             v[0].vx -= *(s32 *)(o + 0x25C);
-            ig -= g;
             v[0].vy -= *(s32 *)(o + 0x260);
-            ir -= r;
             v[0].vz -= *(s32 *)(o + 0x264);
         }
     }
@@ -6412,29 +6449,41 @@ s32 func_80090A3C(u8 *o)
     *q = *(Quad *)(o + 0x1F4);
     return 1;
 }
-#ifdef NON_MATCHING
 s32 D_800CD5EC;
 s32 D_800CD5F0;
 
+/* A gouraud triangle in the drawing buffer. */
+typedef struct EffPrim
+{
+    u32 tag;
+    u8 r0, g0, b0, code;
+    s16 x0, y0;
+    u8 r1, g1, b1, p1;
+    s16 x1, y1;
+    u8 r2, g2, b2, p2;
+    s16 x2, y2;
+} EffPrim;
+
+/* Draw the twisting energy ribbon between two screen points. */
 void func_80090C8C(SVECTOR *a, s32 b, SVECTOR *c, s32 d)
 {
     s32 n;
     s32 i;
-    s32 s;
-    s32 base0;
-    s32 base1;
     s32 dx0;
     s32 dy0;
     s32 dx1;
     s32 dy1;
     s32 w;
-    s32 x;
-    s32 y;
+    s16 x;
+    s16 y;
     s32 col;
-    u8 *p;
-    u32 *ot;
+    s32 t1;
+    s32 t2;
+    s32 t3;
+    s32 t4;
+    EffPrim *p;
 
-    if (D_800CD5EC != *(s32 *)(D_800CDC9C + 0x60) - 1)
+    if (D_800CD5EC != GAME_TIME - 1)
     {
         D_800CD5F0 = 0;
     }
@@ -6442,56 +6491,52 @@ void func_80090C8C(SVECTOR *a, s32 b, SVECTOR *c, s32 d)
     {
         D_800CD5F0++;
     }
-    D_800CD5EC = *(s32 *)(D_800CDC9C + 0x60);
-    base1 = 0x13FF;
-    base0 = 0xFFF;
+    D_800CD5EC = GAME_TIME;
     for (n = 5; n > 0; n--)
     {
         for (i = 0; i < D_800CD5F0; i++)
         {
-            p = D_800CDD98;
-            p[3] = 6;
+            p = (EffPrim *)D_800CDD98;
+            setlen(p, 6);
             D_800CDD98[7] = 0x30;
             D_800CDD98 += 0x1C;
-            s = i + 3;
-            dx0 = ((rsin(((((i - *(s32 *)(D_800CDC9C + 0x60) - 1) & 7) << 9) + base0) & 0xFFF) >> 7) * s * 163) >> 12;
-            dy0 = ((rsin(((((i - *(s32 *)(D_800CDC9C + 0x60) - 1) & 7) << 9) + base1) & 0xFFF) >> 8) * s * 163) >> 12;
-            dx1 = ((rsin(((((i - *(s32 *)(D_800CDC9C + 0x60) + 1) & 7) << 9) + base0) & 0xFFF) >> 7) * s * 163) >> 12;
-            w = rsin(((((i - *(s32 *)(D_800CDC9C + 0x60) + 1) & 7) << 9) + base1) & 0xFFF) >> 8;
+            t1 = GAME_TIME + 1;
+            dx0 = ((rsin(((((i - t1) & 7) << 9) + (n * 0x333)) & 0xFFF) >> 7) * (i + 3) * 163) >> 12;
+            t2 = GAME_TIME + 1;
+            dy0 = ((rsin(((((i - t2) & 7) << 9) + 0x400 + n * 0x333) & 0xFFF) >> 8) * (i + 3) * 163) >> 12;
+            t3 = GAME_TIME - 1;
+            dx1 = ((rsin(((((i - t3) & 7) << 9) + (n * 0x333)) & 0xFFF) >> 7) * (i + 3) * 163) >> 12;
+            t4 = GAME_TIME - 1;
+            w = rsin(((((i - t4) & 7) << 9) + 0x400 + n * 0x333) & 0xFFF) >> 8;
             x = a->vx + (((c->vx - a->vx) * i * 163) >> 12);
-            *(s16 *)(p + 8) = *(s16 *)(p + 0x10) = *(s16 *)(p + 0x18) = x;
+            p->x0 = p->x1 = p->x2 = x;
             y = a->vy + (((c->vy - a->vy) * i * 163) >> 12);
-            *(s16 *)(p + 8) += dx0;
-            *(s16 *)(p + 0x10) += dx1;
-            *(s16 *)(p + 0x12) = *(s16 *)(p + 0x1A) = *(s16 *)(p + 0xA) = y;
-            *(s16 *)(p + 0x18) -= dx0 + dx1;
-            *(s16 *)(p + 0xA) += dy0;
-            dy1 = (w * s * 163) >> 12;
-            *(s16 *)(p + 0x12) += dy1;
-            *(s16 *)(p + 0x1A) -= dy0 + dy1;
-            col = (((i - *(s32 *)(D_800CDC9C + 0x60)) & 0xF) + 2) * 12;
-            p[4] = col;
-            p[6] = col >> 1;
-            p[5] = col >> 2;
-            p[0xC] = p[4];
-            p[0xD] = p[5];
-            p[0xE] = p[6];
-            p[0x14] = p[4] >> 1;
-            p[0x15] = p[5] >> 1;
-            p[0x16] = p[6] >> 1;
+            p->y1 = p->y2 = p->y0 = y;
+            p->x0 += dx0;
+            p->x1 += dx1;
+            p->x2 -= dx0 + dx1;
+            p->y0 += dy0;
+            dy1 = (w * (i + 3) * 163) >> 12;
+            p->y1 += dy1;
+            p->y2 -= dy0 + dy1;
+            col = (((i - GAME_TIME) & 0xF) + 2) * 12;
+            p->r0 = col;
+            p->g0 = col >> 2;
+            p->b0 = col >> 1;
+            p->r1 = p->r0;
+            p->g1 = p->g0;
+            p->b1 = p->b0;
+            p->r2 = p->r0 >> 1;
+            p->g2 = p->g0 >> 1;
+            p->b2 = p->b0 >> 1;
             SetSemiTrans(p, 1);
 #ifdef PLATFORM_PC
-            psx_tween_anchor(p + 8, 3, 8, i < 12 ? a : c);
+            psx_tween_anchor(&p->x0, 3, 8, i < 12 ? a : c);
 #endif
-            addPrim((s32)D_800CDCC4 + (((((d - b) * (i + 4) * 163) >> 12) + b) << 1 & 0x1FFC), p);
+            addPrim((u32 *)D_800CDCC4 + (((((d - b) * (i + 4) * 163) >> 12) + b) >> 1 & 0x7FF), p);
         }
-        base1 -= 0x333;
-        base0 -= 0x333;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80090C8C);
-#endif
 
 s32 func_800910FC(s32 a, s16 *b, long *c)
 {
@@ -6529,870 +6574,3 @@ void func_80091198(s32 a, s32 b)
     }
     PopMatrix();
 }
-
-#ifdef NON_MATCHING
-/* Same logic (including the original's left shift in the type 3/12 loop, which always yields 0);
- * differs in register allocation and branch layout. */
-u8 *D_800CDB04;
-
-/* Per-frame effect update for an object, by its effect type. */
-void func_80091244(u8 *o)
-{
-    s32 type;
-    s32 shift;
-    s32 i;
-    s32 e;
-    s32 *pos;
-    u8 *c;
-
-    type = o[0x3AC];
-    shift = 0;
-    pos = (s32 *)(o + 0x1F4);
-    switch (type)
-    {
-        case 0x01:
-        case 0x02:
-        case 0x0B:
-        case 0x15:
-            D_800CDB04 = o;
-            SetSpadStack(SPAD_STACK_TOP);
-            func_8008FB78(D_800CDB04);
-            ResetSpadStack();
-            break;
-        case 0x64:
-            D_800CDB04 = o;
-            SetSpadStack(SPAD_STACK_TOP);
-            func_80091198((s32)D_800CDB04, 3);
-            ResetSpadStack();
-            break;
-        case 0x06:
-        case 0x1C:
-            e = func_8008810C(5, pos, 0);
-            func_80087A90(e, 0x1E);
-            func_80087CB0(e, 0x1E, 0x14, 0x78);
-            func_80083C44(0xA, pos, 1, 0);
-            break;
-        case 0x03:
-        case 0x0C:
-            func_800879F0(o[0x3F0], pos);
-            if ((s16)func_80090A3C(o) == 0)
-            {
-                for (i = 1; i < 4; i++)
-                {
-                    func_800877C4(1, (*(s32 *)(o + 0x3F0) << (i * 8)) & 0xFF);
-                }
-            }
-            *(s16 *)(o + 0x39A) += (type == 0xC) ? 2 : 4;
-            func_80087A90(o[0x3F0], *(s16 *)(o + 0x39A));
-            func_80087CB0(o[0x3F0], 0x96, *(s16 *)(o + 0x394) * 5, *(s16 *)(o + 0x394) * 5);
-            break;
-        case 0x1F:
-            func_800879F0(o[0x3F0], pos);
-            e = func_8008810C(5, pos, 0);
-            func_80087A90(e, 0x1E);
-            func_80087CB0(e, 0, 0, 0x78);
-            func_80083C44(0xA, pos, 2, 0);
-            break;
-        case 0x1E:
-            func_800879F0(o[0x3F0], pos);
-            e = func_8008810C(5, pos, 0);
-            func_80087A90(e, 0x1E);
-            func_80087CB0(e, 0x82, 0x78, 0);
-            func_80083C44(0xA, pos, 2, 0);
-            break;
-        case 0x19:
-        case 0x1A:
-            func_800879F0(o[0x3F0], pos);
-            if (!(*(s32 *)(D_800CDC9C + 0x60) & 1))
-            {
-                e = func_8008810C(5, pos, 0);
-                func_80087A90(e, 0x1E);
-                if (type == 0x1A)
-                {
-                    func_80087CB0(e, 0x32, 0x32, 0xC8);
-                }
-                else
-                {
-                    func_80087CB0(e, 0x82, 0x78, 0);
-                }
-            }
-            else
-            {
-                func_80083C44(0xA, pos, 2, 0);
-            }
-            break;
-        case 0x05:
-            e = func_8008810C(0xD, pos, 0);
-            func_80087A90(e, 0x14);
-            i = *(s32 *)(D_800CDC9C + 0x60) * 0x31;
-            func_80087CB0(e, i & 0xFF, (i + 0x50) & 0xFF, (i + 0xA0) & 0xFF);
-            break;
-        case 0x12:
-        case 0x13:
-            D_800CDB04 = o;
-            SetSpadStack(SPAD_STACK_TOP);
-            func_8008FB78(D_800CDB04);
-            ResetSpadStack();
-            if (*(u16 *)(o + 0x39A) & 2)
-            {
-                func_800878C0(*(s32 *)(o + 0x3F0));
-                *(s32 *)(o + 0x3F0) = 0;
-                *(s16 *)(o + 0x39A) = (*(u16 *)(o + 0x39A) & ~2) | 4;
-            }
-        case 0x0D:
-        case 0x0E:
-        case 0x0F:
-        case 0x10:
-        case 0x11:
-            func_800879F0(o[0x3F1], pos);
-            func_800879F0(o[0x3F0], pos);
-            if (!(*(u16 *)(o + 0x39A) & 4))
-            {
-                if (type == 0xE)
-                {
-                    shift = 1;
-                }
-                e = func_8008810C(5, pos, 0);
-                func_80087A90(e, 0x1E >> shift);
-                func_80087CB0(e, o[0x3AF], o[0x3AE], o[0x3AD]);
-            }
-            break;
-        case 0x1D:
-            if (!(*(s32 *)(o + 0xC8) & 0x20))
-            {
-                D_800CDB04 = *(u8 **)(o + 0x54);
-                if (D_800CDB04 != NULL && *(s16 *)(D_800CDB04 + 0x47E) != 0)
-                {
-                    PushMatrix();
-                    SetSpadStack(SPAD_STACK_TOP);
-                    func_8008CDB0(D_800CDB04);
-                    ResetSpadStack();
-                    PopMatrix();
-                }
-            }
-            break;
-        case 0x04:
-        case 0x1B:
-            if (!(*(s32 *)(o + 0xC8) & 0x20) &&
-                (*(u8 **)(o + 0x54) != NULL || *(u8 **)(o + 0x58) != NULL || *(u8 **)(o + 0x5C) != NULL))
-            {
-                D_800CDB04 = o;
-                PushMatrix();
-                SetSpadStack(SPAD_STACK_TOP);
-                c = *(u8 **)(D_800CDB04 + 0x54);
-                if (c != NULL && *(s16 *)(c + 0x47E) != 0)
-                {
-                    func_8008CDB0(c);
-                }
-                c = *(u8 **)(D_800CDB04 + 0x58);
-                if (c != NULL && *(s16 *)(c + 0x47E) != 0)
-                {
-                    func_8008CDB0(c);
-                }
-                c = *(u8 **)(D_800CDB04 + 0x5C);
-                if (c != NULL && *(s16 *)(c + 0x47E) != 0)
-                {
-                    func_8008CDB0(c);
-                }
-                ResetSpadStack();
-                PopMatrix();
-            }
-            func_80083C44(0xA, pos, 2, 0);
-            break;
-        case 0x07:
-            if (!(*(s32 *)(D_800CDC9C + 0x60) & 3))
-            {
-                func_80083C44(9, pos, 2, 0);
-            }
-        case 0x08:
-            func_800879F0(o[0x3F0], pos);
-            break;
-        case 0x17:
-            func_80083C44(0xA, pos, 2, 0);
-            break;
-        case 0x0A:
-            e = func_8008810C(5, pos, 0);
-            func_80087A90(e, 0x1C);
-            func_80087CB0(e, 0, 0x78, 0x78);
-            func_800879F0(o[0x3F0], pos);
-            func_800879F0(o[0x3F1], pos);
-            break;
-        case 0x14:
-            func_800879F0(o[0x3F0], pos);
-            func_800879F0(o[0x3F1], pos);
-            if (!(*(s32 *)(D_800CDC9C + 0x60) & 3))
-            {
-                e = func_8008810C(8, pos, 0);
-                func_80087A90(e, 0x10);
-                func_80087CB0(e, 0, 0, 0x96);
-            }
-            break;
-    }
-}
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80091244);
-#endif
-
-void func_8009191C(void)
-{
-    D_800CD51C = -3;
-    if (D_800CD51E >= -2)
-    {
-        D_800CD51E = -3;
-    }
-    D_800CD520 = 0;
-    D_800CD522 = 0;
-    D_800CD52C = 0;
-    D_800CD530 = 0;
-    D_800CD534 = 0;
-    D_800CD538 = 0;
-    D_800CD53C = 0;
-    func_8008BB14();
-    func_8008B460();
-}
-
-void func_8009197C(s32 a, u8 *o, s32 c, u8 *vec, s32 *e, s32 f)
-{
-    if (o)
-    {
-        if (*(s32 *)(o + 0x3F0) == 0)
-        {
-            *(s32 *)(o + 0x3F0) = func_8008810C(c, e, o);
-            func_80087A90(*(s32 *)(o + 0x3F0), 3);
-            func_80087CB0(*(s32 *)(o + 0x3F0), vec[0], vec[1], vec[2]);
-            func_80087584(*(s32 *)(o + 0x3F0), 0);
-        }
-        else
-        {
-            if ((*(s32 *)(D_800CDC9C + 0x60) & 7) == 0)
-            {
-                func_80062E50(func_80062D60(a, D_800CD5D8, D_800CD554, 0), 3, vec[0], vec[1], vec[2]);
-            }
-            func_80087A90(*(s32 *)(o + 0x3F0), f + 3);
-        }
-    }
-}
-
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and scheduling. */
-extern u8 D_800C4303;
-extern u8 D_800C43CA;
-extern u8 D_800C43CB;
-
-/* Per-frame update of the status display effects for a player. */
-void func_80091A7C(u8 *p)
-{
-    s32 e[3];
-    u8 col[4];
-    s32 pos[3];
-    VECTOR at;
-    VECTOR v;
-    s32 drawn;
-    s32 bits;
-    s32 id;
-    s32 a;
-    s32 b;
-    s32 c;
-    s32 x;
-    u32 w;
-    u8 *o;
-    u8 *t;
-
-    o = *(u8 **)(p + 0x360);
-    drawn = 0;
-    if (o == NULL)
-    {
-        return;
-    }
-    if (D_800CD52C != *(s32 *)(D_800CDC9C + 0x60))
-    {
-        if (D_800CD52C == *(s32 *)(D_800CDC9C + 0x60) - 1)
-        {
-            D_800CD51C = -2;
-            if (D_800CD51E >= 0)
-            {
-                D_800CD51E = -1;
-            }
-            func_8008BB14();
-            func_8008B460();
-        }
-        else
-        {
-            if (D_800CD51C < 0)
-            {
-                D_800CD51C++;
-            }
-            if (D_800CD51E < 0)
-            {
-                D_800CD51E++;
-            }
-        }
-    }
-    if (D_800CD432 == 4)
-    {
-        func_8008D12C();
-    }
-    if (D_800CD432 == 0 || D_800CD51C > 0)
-    {
-        if (o[0x3F3] != 0)
-        {
-            func_8008BB14();
-        }
-        if (o[0x3F0] == 0)
-        {
-            pos[0] = -10;
-            pos[1] = 0xAA;
-            pos[2] = 0x19;
-            bits = 0;
-            if (o[0x3F2] == 0)
-            {
-                bits = (func_8008810C(4, pos, o) & 0xFF) << 16;
-            }
-            if (o[0x3F1] == 0)
-            {
-                bits |= (func_8008810C(6, pos, o) & 0xFF) << 8;
-            }
-            w = *(u32 *)(o + 0x3F0);
-            if (!(w & 0xFF))
-            {
-                bits |= func_8008810C(7, pos, o) & 0xFF;
-            }
-            *(u32 *)(o + 0x3F0) = w | bits;
-            func_80087A90(o[0x3F0], 8);
-            func_80087A90(o[0x3F1], 10);
-            func_80087584(o[0x3F0], 0);
-            func_80087584(o[0x3F1], 0);
-            func_80087584(o[0x3F2], 0);
-            drawn = 1;
-            if (o[0x3F0] == 0)
-            {
-                return;
-            }
-        }
-        if (D_800CD51C != 0 || drawn != 0)
-        {
-            func_80090448(*(s32 *)(o + 0x3F0));
-        }
-        return;
-    }
-    switch (D_800CD432)
-    {
-        case 3:
-        case 6:
-            if (D_800CD534 != 0 && D_800CD51E > 0)
-            {
-                e[0] = -20;
-                e[1] = 0xFA;
-                e[2] = 0;
-                if (D_800CD432 == 6)
-                {
-                    col[0] = 0;
-                    col[1] = 0;
-                    col[2] = 0x96;
-                }
-                else
-                {
-                    col[0] = 0x64;
-                    col[1] = 0x64;
-                    col[2] = 0x64;
-                }
-                func_8009197C((s32)p, o, 6, col, e, D_800CD51E >> 2);
-            }
-            break;
-        case 5:
-            if (D_800CD51E > 0)
-            {
-                e[0] = -20;
-                e[1] = 0x96;
-                col[0] = 0x91;
-                col[2] = 0x64;
-                e[2] = 0;
-                col[1] = 0;
-                func_8009197C((s32)p, o, 4, col, e, D_800CD51E);
-            }
-            break;
-        case 7:
-            e[0] = -20;
-            e[2] = 0;
-            e[1] = 0x96;
-            if (D_800CD51E < 0)
-            {
-                t = *(u8 **)(o + 0x28);
-                if (t != NULL)
-                {
-                    x = ((s16)(D_800C43CA + D_800CD51E) << 12) / 30;
-                    *(s16 *)(t + 0x258) = x;
-                    *(s16 *)(t + 0x256) = x;
-                    *(s16 *)(t + 0x254) = x;
-                    *(s32 *)(t + 0x1FC) = D_800C43CB + D_800CD51E * 3;
-                }
-            }
-            else if (D_800CD51E != 0)
-            {
-                e[1] = 0x96;
-                col[0] = 0x91;
-                col[1] = 0x78;
-                e[0] = -20;
-                e[2] = 0;
-                col[2] = 0;
-                func_8009197C((s32)p, o, 4, col, e, D_800CD51E);
-            }
-            break;
-        case 2:
-            if (o[0x3F3] == 0)
-            {
-                v.vx = 0;
-                v.vz = 0;
-                v.pad = 0;
-                v.vy = D_800C4303;
-                at = v;
-                id = func_8008810C(0xE, (s32 *)&at, o);
-                *(u32 *)(o + 0x3F0) |= id << 24;
-                func_80087584(id, 0);
-                func_80087A90(id, 0x32);
-                if (!(D_800CDE80 & 0x20))
-                {
-                    func_800877C4(1, id);
-                }
-            }
-            if (D_800CD51E == -2)
-            {
-                if (D_800CDE80 & 0x20)
-                {
-                    func_800877C4(0, o[0x3F3]);
-                }
-                if (D_800CD434 != 2)
-                {
-                    a = D_800CD434 != 0 ? 0x9D : 0xB7;
-                }
-                else
-                {
-                    a = 0x6C;
-                }
-                if (D_800CD434 != 2)
-                {
-                    b = D_800CD434 != 0 ? 0xB7 : 0x6C;
-                }
-                else
-                {
-                    b = 0x9E;
-                }
-                c = 0x6C;
-                if (D_800CD434 == 2)
-                {
-                    c = 0x9E;
-                }
-                func_80087CB0(o[0x3F3], a, b, c);
-                return;
-            }
-            func_800877C4(1, o[0x3F3]);
-            break;
-    }
-}
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80091A7C);
-#endif
-
-void func_80091FF4(s32 a, s16 b)
-{
-    func_8008BAC8(a, b);
-}
-
-void func_80092018(s32 arg)
-{
-    u8 *e;
-    u8 *best = 0;
-    u8 *second = 0;
-    s32 r;
-    s32 k;
-    s32 c;
-    s32 f;
-
-    for (e = *(u8 **)(D_800CDC9C + 0x48); e != 0; e = *(u8 **)(e + 0x1C))
-    {
-        if (*(s16 *)(e + 0x3E4) <= 0 || *(s16 *)(e + 0x47E) == 0 || *(s32 *)(e + 0x24) != 0 ||
-            (*(s32 *)(e + 0x110) & 0x4802) == 0 || (*(s32 *)(e + 0xC8) & 0x20082) != 0)
-        {
-            continue;
-        }
-        if (best == 0 || *(s32 *)(e + 0x198) < *(s32 *)(best + 0x198))
-        {
-            second = best;
-            best = e;
-        }
-        else if (second == 0 || *(s32 *)(e + 0x198) < *(s32 *)(second + 0x198))
-        {
-            second = e;
-        }
-    }
-    for (e = *(u8 **)(D_800CDC9C + 0x48); e != 0; e = *(u8 **)(e + 0x1C))
-    {
-        f = *(s32 *)(e + 0x110);
-        if (f == 0x80)
-        {
-            continue;
-        }
-        c = *(s32 *)(e + 0xC8);
-        k = c & 0x4000;
-        if (k == 0)
-        {
-            if (*(s16 *)(e + 0x3E4) <= 0 || *(s32 *)(e + 0x24) != 0 || (f & 0x4802) == 0 || (c & 0x20080) != 0)
-            {
-                continue;
-            }
-        }
-        if ((c & 0x4002) != 0 || *(s32 *)(e + 0x64) == 0)
-        {
-            if (k != 0 || (*(s16 *)(e + 0x3E4) -= 0x5DC) <= 0)
-            {
-                func_8006371C(e, 2, arg);
-            }
-            else
-            {
-                func_8006371C(e, 5, arg);
-            }
-        }
-        else
-        {
-            r = func_80062D60((s32)e, D_800CD5F4, D_800CD554, 0);
-            if (r != 0)
-            {
-                if (e == best || (e == second && func_8008B548(0x1E) != 0))
-                {
-                    func_80062E50(r, 4, arg, 1, 1, *(s16 *)(e + 0x47E));
-                }
-                else
-                {
-                    func_80062E50(r, 4, arg, 1, 0, *(s16 *)(e + 0x47E));
-                }
-            }
-        }
-    }
-}
-
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and branch layout (the switch is a jump table in
- * both). */
-extern s32 D_800CD5FC[];
-extern s32 D_800CD604[];
-extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
-extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
-
-/* Explosion and impact effects when an object is destroyed. */
-void func_80092290(u8 *o)
-{
-    s32 rep[5];
-    u32 w;
-    s32 type;
-    s32 snd;
-    s32 shift;
-    s32 kind;
-    s32 r;
-    s32 e;
-    s32 a;
-    s32 b;
-    u8 *f;
-    s32 *pos;
-
-    w = *(u32 *)(o + 0x3AC);
-    type = w & 0xFF;
-    snd = *(s16 *)(D_800C42BA + type * 40);
-    shift = 0;
-    if (snd != 0x100 && D_800CCD08 == 0)
-    {
-        func_80078204(o, func_8007798C(), snd);
-    }
-    if (*(s32 *)(o + 0x11C) != 0)
-    {
-        f = func_800589CC(o, 2);
-        kind = *(s16 *)(f + 0xE) >> 10;
-        if (kind != 0 && !(*(u16 *)(f + 0xE) & 0x100))
-        {
-            r = func_80080D58(kind, *(u8 *)(f + 0x16), *(u8 **)(o + 0x14C), 0);
-            if (r != 0)
-            {
-                rep[0] = *(u16 *)(f + 0x16) >> 8;
-                rep[1] = *(s32 *)(o + 0x1F4);
-                rep[2] = *(s32 *)(o + 0x1F8);
-                rep[4] = (s32)o;
-                rep[3] = *(s32 *)(o + 0x1FC);
-                func_80062540(r, (s32)o, 1, rep, 5);
-            }
-        }
-    }
-    pos = (s32 *)(o + 0x1F4);
-    switch (type)
-    {
-        case 9:
-            if (*(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x1F8) < *(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x27C))
-            {
-                func_80083C44(1, pos, 0x10, 0);
-            }
-            else
-            {
-                func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD574, D_800CD554, 0);
-                func_80083C44(0, pos, 0x10, 0);
-            }
-            break;
-        case 10:
-        case 15:
-        case 18:
-        case 19:
-            e = func_8008810C(0xA, pos, 0);
-            if (e != 0)
-            {
-                func_80087CB0(e, w >> 25, (w >> 17) & 0x7F, (w >> 9) & 0x7F);
-                func_80087A90(e, 0x50);
-            }
-        case 11:
-        case 20:
-        case 21:
-            func_80083C44((rand() & 1) ? 0xB : 1, pos, 0x10, 0);
-            e = func_8008810C(5, pos, 0);
-            if (e != 0)
-            {
-                func_80087A90(e, 0x5A);
-                func_80087CB0(e, w >> 25, (w >> 17) & 0x7F, (w >> 9) & 0x7F);
-            }
-            break;
-        case 1:
-            a = ((s32)w >> 16) & 0xFF;
-            b = ((s32)w >> 8) & 0xFF;
-            func_80083C44((rand() & 1) ? 0xB : 1, pos, (a + b + 1) * 8, 0);
-            e = func_8008810C(5, pos, 0);
-            func_80087CB0(e, w >> 24, a, b);
-            func_80087A90(e, 0x11);
-            func_8008B8EC(5, pos, 1, 0x5A, b, a);
-            break;
-        case 14:
-            shift = 1;
-        case 4:
-        case 13:
-        case 27:
-            func_80087A90(func_8008810C(1, pos, 0), 0x50 >> shift);
-            break;
-        case 7:
-            func_80092018((s32)o);
-            e = func_8008810C(0x11, pos, 0);
-            func_80087A90(e, 0x64);
-            func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD5FC, D_800CD5AC, 0), 1, 0x1E);
-            if (e != 0)
-            {
-                func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD604, D_800CD5AC, 0), 1, e);
-            }
-            func_80062E50(func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD5D0, D_800CD554, 0), 3, 0xC8, 0xC8, 0xC8);
-            break;
-        case 3:
-            func_80083C44(5, pos, 8, 0);
-            break;
-        case 6:
-        case 28:
-            func_80083C44(0x10, pos, 8, 0);
-            break;
-        case 8:
-            func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD5A4, D_800CD5AC, 0), 3, (s16) * (s32 *)(o + 0x1F4),
-                          *(s32 *)(o + 0x1F8), *(s32 *)(o + 0x1FC));
-            break;
-        case 16:
-        case 17:
-            func_80083C44(5, pos, 0x10, 0);
-            func_80083C44(9, pos, 8, 0);
-            break;
-        case 2:
-            func_8008B8EC(5, pos, 1, 0x5A, ((s32)w >> 8) & 0xFF, ((s32)w >> 16) & 0xFF);
-            func_80083C44((rand() & 1) ? 0xB : 1, pos, 4, 0);
-            break;
-    }
-}
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_80092290);
-#endif
-
-void func_800927A0(void)
-{
-    func_8008B6E4(2, 0, 1);
-    func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD60C, D_800CD5AC, 0), 1, 0x29A);
-}
-
-void func_800927F8(s32 *px, s32 *py, s32 sx, s32 sy, s32 *obj, u8 *cam)
-{
-    s32 t;
-
-    *px = ((obj[2] * sx) >> 12) + obj[3];
-    *py = ((obj[4] * sy) >> 12) + obj[5];
-    if (obj[6] & 1)
-    {
-        t = *px;
-        *px = *py;
-        *py = t;
-    }
-    *px -= (*(s32 **)(cam + 0x20))[3];
-    *px /= (*(s32 **)(cam + 0x20))[6];
-    *py -= (*(s32 **)(cam + 0x20))[5];
-    *py /= (*(s32 **)(cam + 0x20))[8];
-}
-
-/* Initialised data (.data) of this file. */
-extern char X_80035764[];
-extern char X_80035770[];
-extern char X_8003577C[];
-extern char X_80035788[];
-extern char X_80035794[];
-extern char X_800357A0[];
-extern char X_800CD288[];
-extern char X_800CD290[];
-extern char X_800CD298[];
-extern char X_800CD2A0[];
-extern char X_800CD2A8[];
-extern char X_800CD2B0[];
-extern char X_800CD2B8[];
-extern char X_800CD2C0[];
-extern char X_800CD2C8[];
-extern char X_800CD2D0[];
-extern char X_800CD2D8[];
-extern char X_800CD304[];
-extern char X_800CD30C[];
-extern char X_800CD314[];
-extern char X_800CD31C[];
-extern char X_800CD324[];
-extern char X_800CD32C[];
-extern char X_800CD334[];
-extern char X_800CD33C[];
-extern char X_800CD344[];
-extern char X_800CD34C[];
-extern char X_800CD354[];
-extern char X_800CD35C[];
-extern char X_800CD364[];
-extern char X_800CD36C[];
-extern char X_800CD374[];
-extern char X_800CD37C[];
-extern char X_800CD384[];
-extern char X_800CD388[];
-extern char X_800CD390[];
-extern char X_800CD398[];
-extern char X_800CD39C[];
-extern char X_800CD3A4[];
-extern char X_800CD3AC[];
-extern char X_800CD3B4[];
-extern char X_800CD3BC[];
-extern char X_800CD3C4[];
-extern char X_800CD3CC[];
-extern char X_800CD3D4[];
-
-typedef struct
-{
-    u8 m0[10];
-    u16 m1[1];
-    u8 m2[4];
-} T_D_800C42B0;
-
-EmitDef D_800C3C50[29] = {
-    {0x78, 0, 0xA, 3, 0xA, 0x32, 0, 1, 0, 0x80, 0x80, 0x80, 0x32, 3, -10, 0, {0, 0, 2, 0}, 425, X_800CD2D8},
-    {0xA, 0xF, 0x14, 0x14, 0x1E, 0x1E, 0, 0, 0, 0x96, 0x96, 0x96, 0x50, 3, 1, 0, {2, 2, 0x19, 0}, 513, X_80035764},
-    {0x14, 0, 0x3C, 0x46, 0x96, 0x1E, 0, 2, 2, 0x96, 0x1E, 0x32, 0x32, 4, 10, 0, {2, 2, 0xA, 0}, 1, X_800CD2D0},
-    {0x14, 0, 0x50, 0x50, 0x96, 0x1E, 0, 0xA, 0xA, 0x28, 0x96, 0x5A, 0x32, 4, 10, 0, {2, 2, 0xA, 0}, 1, X_800CD2D0},
-    {0x28, 0, 0x32, 0x96, 0xC8, 0x1E, 0, 0x64, 0x64, 0x28, 0x96, 0x5A, 0x32, 4, 10, 0, {2, 2, 0xD, 0}, 33, X_800CD2D0},
-    {0x14, 0xC, 0xA, 0x14, 0x1E, 0x50, 0, 0, 0, 0x80, 0x80, 0x80, 0x50, 0, -6, 0, {2, 2, 9, 0}, 97, X_80035764},
-    {0x23, 0, 0x3C, 0x78, 0x96, 0xC8, 0xC8, 0xF, 0xF, 0x64, 0x64, 0x64, 0x32, 0, 10, 0, {0, 0, 0xA, 0}, 7, X_800CD2C8},
-    {0x23, 0, 0x3C, 0x78, 0x96, 0x64, 0x64, 0xA, 0xA, 0x64, 0x64, 0x64, 0x32, 0, 10, 0, {0, 0, 0xA, 0}, 7, X_800CD2C8},
-    {0x23, 0, 0x3C, 0x78, 0x96, 0x32, 0x32, 5, 5, 0x1E, 0x14, 0xA, 0x4B, 0, 10, 0, {0, 0, 0xA, 0}, 6, X_800CD2C8},
-    {0x1E, 0, 6, 0, 0x19, 0x5A, 0, 0, 0xA, 0x78, 0x78, 0x78, 0x19, 4, -2, 0, {2, 2, 5, 0}, 681, X_800CD2D0},
-    {0xA, 0, 6, 0, 0xA, 0x41, 0, 0, 2, 0x78, 0x78, 0x78, 0x19, 4, -2, 0, {2, 2, 0x14, 0}, 41, X_800CD2D0},
-    {0x14, 0, 1, 1, 4, 0x37, 0, 0x32, 0x1E, 0x82, 0x69, 0x45, 0x19, 4, -1, 0, {2, 2, 0xA, 0}, 169, X_800CD2D0},
-    {0x23, 0, 0x3C, 0x8C, 0x96, 0x50, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2C0},
-    {0x23, 0, 0x3C, 0x8C, 0x96, 0x50, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2B8},
-    {0x14, 0, 5, 5, 0x96, 0x3C, 0, 0x32, 0x32, 0xC8, 0xC8, 0xC8, 0x1E, 0, 10, 0, {2, 2, 0x19, 0}, 33, X_80035764},
-    {0x14, 0, 0xA, 0x32, 0x46, 0xF, 0, 2, 2, 0x14, 0x78, 0x14, 0x32, 4, 5, 0, {2, 2, 0xA, 0}, 1025, X_800CD2D0},
-    {0xD, 0, 0x19, 0x2D, 0x32, 0x78, 0, 0x32, 0x32, 0, 0x3C, 0xB4, 0x1E, 0, 8, 0, {2, 2, 0xA, 0}, 33, X_80035764},
-    {0x23, 0, 0x3C, 0x8C, 0x96, 0x5A, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2B0},
-    {0x23, 0, 0x3C, 0x8C, 0x96, 0x5A, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2A8},
-    {0x23, 0, 0x3C, 0x8C, 0x96, 0x6E, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2A0},
-    {0xA, 0, 0x14, 0x14, 0x96, 0x28, 0, 0xA, 0xA, 0x14, 0x64, 0x50, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 33, X_800CD2D0},
-    {0x23, 0, 0x3C, 0x8C, 0x96, 0x5A, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD298},
-    {0x23, 0, 0x3C, 0x8C, 0x96, 0x6E, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD290},
-    {0x14, 0, 0x19, 0x3C, 0x96, 0x3C, 0, 0x32, 0, 0x20, 0x40, 0x58, 0xF, 4, 10, 0, {2, 2, 3, 0}, 2593, X_80035764},
-    {0x14, 0, 0xA, 0x1E, 0x96, 0x1E, 0, 8, 8, 0x20, 0x40, 0x58, 0xF, 4, 5, 0, {2, 2, 5, 0}, 1569, X_80035764},
-    {0xE, 0, 3, 0xF, 0x82, 0x3C, 0, 0x3C, 0, 0x20, 0x40, 0x58, 0xF, 4, 3, 0, {2, 2, 6, 0}, 2593, X_80035764},
-    {0x28, 0, 0x14, 0, 4, 0x32, 0, 0x8C, 0xA, 0x14, 0x80, 0x4E, 0x32, 3, -2, 0, {0, 0, 4, 0}, 169, X_800CD2D8},
-    {0x1E, 0, 6, 0, 0x19, 0x5A, 0, 0x8C, 0xA, 0x78, 0x78, 0x78, 0x19, 4, -2, 0, {2, 2, 5, 0}, 681, X_800CD2D0},
-    {0x78,
-     0,
-     0x50,
-     0x13,
-     0x14,
-     0x64,
-     0x32,
-     0x14,
-     0x14,
-     0x80,
-     0x80,
-     0x80,
-     0x19,
-     5,
-     2,
-     3,
-     {2, 2, 2, 0},
-     1153,
-     X_800CD288},
-};
-
-FxDef D_800C3F7C[40] = {
-    {2, 2, 5, 5, {12, 0}, (s32)X_800CD3D4, 537},
-    {4, 4, 5, 5, {0, 1}, (s32)X_800CD3CC, 537},
-    {2, 2, 5, 5, {0, 262145}, (s32)X_800357A0, 1},
-    {0, 0, 5, 5, {43646978, 131072}, (s32)X_800CD3C4, 1281},
-    {0, 0, 5, 5, {0, 131072}, (s32)X_800CD3C4, 1025},
-    {0, 0, 5, 5, {393235, 131072}, (s32)X_800CD3C4, 3089},
-    {4, 2, 5, 5, {327695, -131072}, (s32)X_800CD3BC, 97},
-    {0, 0, 5, 5, {655367, 262145}, (s32)X_80035794, 97},
-    {4, 2, 5, 5, {983048, -131070}, (s32)X_800CD3BC, 2129},
-    {0, 0, 5, 5, {983048, 262144}, (s32)X_80035794, 2129},
-    {4, 2, 5, 5, {983048, 2}, (s32)X_800CD3B4, 2073},
-    {2, 2, 5, 5, {43646982, 327681}, (s32)X_80035788, 3073},
-    {4, 2, 5, 5, {0, 2}, (s32)X_800CD3AC, 531},
-    {4, 2, 5, 5, {1310726, 1}, (s32)X_800CD3A4, 2073},
-    {0, 0, 5, 5, {0, 524289}, (s32)X_800CD39C, 65},
-    {1, 4, 5, 5, {0, 0}, (s32)X_800CD398, 1},
-    {4, 2, 5, 5, {43646982, 2}, (s32)X_800CD390, 2579},
-    {0, 0, 5, 5, {43646983, 0}, (s32)X_800CD388, 2051},
-    {2, 2, 5, 0xA, {0, 0}, (s32)X_800CD384, 5},
-    {4, 2, 5, 5, {0, 0}, (s32)X_800CD37C, 533},
-    {4, 2, 5, 0x19, {0, 0}, (s32)X_800CD374, 5},
-    {2, 2, 5, 5, {0, 0}, (s32)X_800CD36C, 5},
-    {0, 0, 5, 5, {0, 262145}, (s32)X_8003577C, 65},
-    {4, 2, 5, 8, {0, 2}, (s32)X_800CD364, 531},
-    {4, 2, 5, 5, {0, 0}, (s32)X_800CD35C, 3},
-    {4, 2, 5, 5, {0, 0}, (s32)X_800CD354, 537},
-    {4, 2, 5, 5, {0, 2}, (s32)X_800CD34C, 531},
-    {0, 0, 0xA, 5, {327705, 131072}, (s32)X_800CD3C4, 2065},
-    {4, 4, 5, 5, {0, 1}, (s32)X_80035770, 537},
-    {2, 2, 5, 5, {0, 524289}, (s32)X_80035788, 1025},
-    {0, 0, 5, 5, {43646977, -1179648}, (s32)X_800CD344, 65},
-    {0, 0, 5, 5, {43646977, 917504}, (s32)X_800CD344, 65},
-    {0, 0, 5, 5, {0, 0}, (s32)X_800CD33C, 1},
-    {2, 2, 5, 5, {0, 131072}, (s32)X_800CD334, 65},
-    {2, 2, 5, 5, {0, 131072}, (s32)X_800CD32C, 65},
-    {2, 2, 5, 5, {0, 131072}, (s32)X_800CD324, 65},
-    {2, 2, 5, 5, {0, 131072}, (s32)X_800CD31C, 65},
-    {2, 2, 5, 5, {0, 131072}, (s32)X_800CD314, 65},
-    {2, 2, 5, 5, {0, 131072}, (s32)X_800CD30C, 65},
-    {0, 0, 5, 5, {0, 0}, (s32)X_800CD304, 4096},
-};
-
-#ifdef PLATFORM_PC
-/* The effect type records (D_800C42AC on, 0x28 bytes each) run on from these
- * two tables into effects_data.c's D_800C42C0, as the PS1 .data does. MSVC
- * would order (and place) the three apart; grouped sections .data$fx1..3 are
- * merged in name order, so they stay one block. */
-#pragma data_seg(".data$fx1")
-__declspec(align(8)) /* D_800C42F4, an object of 64 bytes or more, is 8-aligned 0x58 on */
-#endif
-u8 D_800C429C[20] = {0xFF, 0, 0, 0, 0xE6, 0xE6, 0, 0, 0x64, 0x64, 0xFF, 0, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0, 0};
-#ifdef PLATFORM_PC
-#pragma data_seg(".data$fx2")
-#endif
-T_D_800C42B0 D_800C42B0 = {
-    {0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01}, {0x0100}, {0x00, 0x01, 0x00, 0x01}};
-#ifdef PLATFORM_PC
-#pragma data_seg()
-#endif
