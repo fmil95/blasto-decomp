@@ -6,6 +6,7 @@
 #include "asmpath.h"
 #include "main.h"
 #ifdef PLATFORM_PC
+#include "psxpc.h"
 void pc_player_log(void); /* blasto_pc.c */
 s32 pc_start_episode(void); /* blasto_pc.c: episode=N in blasto.ini, once */
 #endif
@@ -104,6 +105,38 @@ extern DrPrio D_800CDF38[2];
 extern DrPrio D_800CDF50[2];
 extern void SetPriority(DrPrio *p, s32 pbc, s32 pbw);
 
+#ifdef PLATFORM_PC
+/* func_80037CA4's last frame, drawn over the whole of a Hor+ screen: a
+ * polygon for each 256 columns of the other wide buffer. */
+static void pc_fade_wide(void)
+{
+    POLY_FT4 *p;
+    s32 bx;
+    s32 by;
+    s32 x;
+    s32 w;
+
+    psx_wide_buffer(D_800CDC18 == 0, &bx, &by);
+    for (x = 0; x < 0x200 + pc_side * 2; x += 0x100)
+    {
+        w = 0x200 + pc_side * 2 - x;
+        if (w > 0xFF)
+        {
+            w = 0x100;
+        }
+        p = (POLY_FT4 *)D_800CDD98;
+        setPolyFT4(p);
+        D_800CDD98 += sizeof(POLY_FT4);
+        setRGB0(p, D_800CDC9C->fadeR, D_800CDC9C->fadeG, D_800CDC9C->fadeB);
+        SetSemiTrans(p, 1);
+        p->tpage = GetTPage(2, D_800CDC9C->fadeMode, bx + x, by);
+        setXY4(p, x - pc_side, -2, x - pc_side + w, -2, x - pc_side, 0x102, x - pc_side + w, 0x102);
+        setUV4(p, 0, 0, w - 1, 0, 0, 0xFF, w - 1, 0xFF);
+        addPrim(D_800CDCC4 + 4, p);
+    }
+}
+#endif
+
 void func_80037CA4(s32 idx)
 {
     FadeTab tab;
@@ -118,6 +151,14 @@ void func_80037CA4(s32 idx)
     SetPriority(&D_800CDF50[D_800CDC18], 0, 0);
     addPrim(D_800CDCC4 + 0x1FFC, &D_800CDF38[D_800CDC18]);
     addPrim(D_800CDCC4 + 4, &D_800CDF50[D_800CDC18]);
+
+#ifdef PLATFORM_PC
+    if (pc_side != 0)
+    {
+        pc_fade_wide();
+        return;
+    }
+#endif
 
     p = (POLY_FT4 *)D_800CDD98;
     setlen(p, 9);
@@ -340,7 +381,7 @@ void func_80038780(void)
     func_800528C8();
     ClearOTagR((u_long *)(D_800D4178 + (D_800CCCC4 << 13)), 0x800);
     D_800CDCC4 = D_800D4178 + (D_800CCCC4 << 13);
-    D_800CDD98 = (u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * D_800CCCC4;
+    D_800CDD98 = PRIM_BUFFER(D_800CCCC4);
 }
 
 void func_80038984(void)
@@ -602,7 +643,11 @@ s32 func_80038E14(s32 argc, char **argv)
                     D_800CCD0C = 0;
                 }
             }
-            D_800CDD98 = (u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * D_800CCCC4;
+            D_800CDD98 = PRIM_BUFFER(D_800CCCC4);
+#ifdef PLATFORM_PC
+            /* on the PS1 the first primitives go over the loaded save here */
+            *(u32 *)PRIM_BUFFERS = 0;
+#endif
             func_8003AE68();
             func_8004D588();
             ClearOTagR((u_long *)(D_800D4178 + (D_800CCCC4 << 13)), 0x800);

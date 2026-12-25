@@ -1996,7 +1996,7 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
                     sv18.vy = BLG(s32, 0x18) + g->unk6C;
                     sv18.vz = (wz & 0x3FFF) + g->dims[8] / 2;
                     RotTrans(&sv18, &v28, (long *)SCRATCHPAD_ADDR(0xC));
-                    v28.vx <<= 8;
+                    v28.vx = VIEW_X(v28.vx) << 8;
                     vis = 0;
                     if (BLG(s32, 0x180) != 0 ||
                         (lim = BLG(s32, 0x1E4) * (v28.vz + g->dims[8]) + 0x19000, v28.vx < lim && -lim < v28.vx))
@@ -2025,7 +2025,7 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
                         if (BLG(s32, 0x60) != 2 && BLG(s32, 0x60) >= 0x14 && D_800CCD0C == 0 &&
                             GRF(g, s32, 0x88) != 0 && GRF(g, s32, 0x80) < BLG(s32, 0x60) &&
                             (BLG(s32, 0x178) != 0 ||
-                             D_800CDD98 < (u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * D_800CDC18 + (s32)D_24700 / 2 - 15000))
+                             D_800CDD98 < PRIM_BUFFER(D_800CDC18) + PRIM_SIZE - 15000))
                         {
                             if (depth >= 0xD49 || BLG(s32, 0x180) != 0)
                             {

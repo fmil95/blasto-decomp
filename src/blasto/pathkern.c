@@ -2674,13 +2674,13 @@ s32 func_8006696C(void)
     setlen(p, 5);
     ((POLY_F4 *)D_800CDD98)->code = 0x28;
     D_800CDD98 += sizeof(POLY_F4);
-    p->x0 = 0;
+    p->x0 = SCREEN_LEFT;
     p->y0 = 0;
-    p->x1 = 0x200;
+    p->x1 = SCREEN_RIGHT;
     p->y1 = 0;
-    p->x2 = 0;
+    p->x2 = SCREEN_LEFT;
     p->y2 = 0x100;
-    p->x3 = 0x200;
+    p->x3 = SCREEN_RIGHT;
     p->y3 = 0x100;
     p->r0 = 0x80;
     p->g0 = 0x80;
@@ -2903,7 +2903,14 @@ void func_80066E14(u8 *otbase, s32 buf, s32 x, s32 y)
         }
         y0 = (i << 5) - (y & 0x1F);
         col = ((x >> 6) + *(s32 *)((u8 *)D_800CDC9C + 0x1E0)) & 0xF;
+#ifdef PLATFORM_PC
+        /* Hor+: more tiles at each side */
+        j = -((pc_side + 0x3F) >> 6);
+        col = (col + j) & 0xF;
+        for (; (j << 6) - (x & 0x3F) < SCREEN_RIGHT; j++)
+#else
         for (j = 0; j < 9; j++)
+#endif
         {
             do
             {

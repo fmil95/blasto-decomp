@@ -26,6 +26,33 @@ extern u8 D_80010000[];
 #endif
 #define PRIM_BUFFERS ((u8 *)LOWRAM(0x80010100))
 
+/*
+ * Hor+ on PC (display=horplus): the screen is wider than 0x200 pixels, by
+ * pc_side at each side. The game's coordinates do not move: 0 to 0x200 stay
+ * the 4:3 middle, and what fills the screen goes from SCREEN_LEFT to
+ * SCREEN_RIGHT. The wide view needs more primitives than fit in low RAM, so
+ * it has buffers of its own (blasto_pc.c).
+ */
+#ifdef PLATFORM_PC
+extern s32 pc_side;
+extern u32 pc_prim_size;
+u8 *pc_prim_buffer(s32 i);
+void pc_wide_envs(void);
+void pc_draw_offset(s32 i, s32 *x, s32 *y);
+#define SCREEN_LEFT    (-pc_side)
+#define SCREEN_RIGHT   (0x200 + pc_side)
+#define PRIM_BUFFER(i) pc_prim_buffer(i)
+#define PRIM_SIZE      ((s32)pc_prim_size)
+/* A width in the view, as it would be if the view were 0x200 wide. */
+#define VIEW_X(x) ((x) * 0x200 / (SCREEN_RIGHT - SCREEN_LEFT))
+#else
+#define SCREEN_LEFT    0
+#define SCREEN_RIGHT   0x200
+#define PRIM_BUFFER(i) ((u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * (i))
+#define PRIM_SIZE      ((s32)D_24700 / 2)
+#define VIEW_X(x)      (x)
+#endif
+
 /* The 24-bit link to primitive p in an ordering-table tag (what addPrim
  * stores); on PC an offset from psx_prim_base, as in libgpu.h. */
 /* Arguments the PS1 code passes by leaving them in a register: the C calls

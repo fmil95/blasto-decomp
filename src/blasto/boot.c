@@ -231,7 +231,7 @@ void func_8009C8D4(void)
     SetPolyF4(&f4);
     SetSemiTrans(&f4, 1);
     setRGB0(&f4, 8, 8, 8);
-    setXY4(&f4, 0, 0, 0x200, 0, 0, 0x100, 0x200, 0x100);
+    setXY4(&f4, SCREEN_LEFT, 0, SCREEN_RIGHT, 0, SCREEN_LEFT, 0x100, SCREEN_RIGHT, 0x100);
     SetPolyFT3(&ft3);
     SetSemiTrans(&ft3, 1);
     ft3.tpage = GetTPage(2, 2, 0, 0);

@@ -30,16 +30,16 @@ void func_8003EE40(void)
     {
         if ((D_800CDCC8 | D_800CDE28) == 0)
         {
-            D_800CDCC8 = -0x2DA;
-            D_800CDE28 = -0x50;
+            D_800CDCC8 = SCREEN_LEFT - 0x2DA;
+            D_800CDE28 = SCREEN_LEFT - 0x50;
         }
-        if (D_800CDCC8 > 0x200)
+        if (D_800CDCC8 > SCREEN_RIGHT)
         {
-            D_800CDCC8 = 0x200;
+            D_800CDCC8 = SCREEN_RIGHT;
         }
-        if (D_800CDE28 > 0x200)
+        if (D_800CDE28 > SCREEN_RIGHT)
         {
-            D_800CDE28 = 0x200;
+            D_800CDE28 = SCREEN_RIGHT;
         }
         if (D_800CCC9C < 0x100)
         {
@@ -229,7 +229,7 @@ void func_8003F114(MATRIX *m, DObj *o)
                     {
                         r = o->unk20A * 2;
                     }
-                    if (abs(v.vx) < v.vz + r && v.vz > -(r / 2) && v.vz < 20000 && hidden == 0 &&
+                    if (abs(VIEW_X(v.vx)) < v.vz + r && v.vz > -(r / 2) && v.vz < 20000 && hidden == 0 &&
                         abs(v.vy * 2) < v.vz + r)
                     {
                         o->unk47E = -1;

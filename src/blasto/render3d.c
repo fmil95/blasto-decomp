@@ -395,6 +395,10 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
     DR_AREA *area;
     DR_AREA *area2;
     POLY_F4 *f;
+#ifdef PLATFORM_PC
+    s32 ofx;
+    s32 ofy;
+#endif
 
     if (SHG->unk164 != 0)
     {
@@ -556,6 +560,15 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
     r.x = 0;
     r.w = 0x200;
     r.y = D_800CDC18 << 8;
+#ifdef PLATFORM_PC
+    if (pc_side != 0)
+    {
+        pc_draw_offset(D_800CDC18, &ofx, &ofy);
+        r.x = ofx - pc_side;
+        r.y = ofy;
+        r.w = 0x200 + pc_side * 2;
+    }
+#endif
     SetDrawArea(area, &r);
     SHADDPRIM(SHOT(z), area);
 
@@ -581,6 +594,21 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
     f->y3 = 0x201 - (D_800CDC18 << 8);
     D_800CDEB0 = (scr >> 1) - 0x240;
     D_800CDEBC = (D_800CDEBC >> 3) - (D_800CDC18 << 8) + 0x1C0;
+#ifdef PLATFORM_PC
+    /* the same place in VRAM, from where the frame is drawn now */
+    pc_draw_offset(D_800CDC18, &ofx, &ofy);
+    f->x0 -= ofx;
+    f->x1 -= ofx;
+    f->x2 -= ofx;
+    f->x3 -= ofx;
+    D_800CDEB0 += ofx;
+    ofy -= D_800CDC18 << 8;
+    f->y0 -= ofy;
+    f->y1 -= ofy;
+    f->y2 -= ofy;
+    f->y3 -= ofy;
+    D_800CDEBC -= ofy;
+#endif
     D_800CDDA4 = (s32)&o->unkE0[D_800CDC18];
     *(u32 *)D_800CDDA4 = 0;
     SHADDPRIM(SHOT(z), D_800CDDA4);

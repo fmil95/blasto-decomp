@@ -35,6 +35,9 @@ void func_80040168(s32 w, s32 h)
     SetDefDispEnv((DISPENV *)D_801FB4B0, 0, yoff, w, h);
     SetDefDrawEnv(&D_801FB3F8 + 1, 0, yoff, w, h);
     SetDefDispEnv((DISPENV *)D_801FB4B0 + 1, 0, 0, w, h);
+#ifdef PLATFORM_PC
+    pc_wide_envs();
+#endif
     D_801FB46C = 1;
     D_801FB410[0] = 1;
     D_801FB46A = 1;
@@ -55,6 +58,9 @@ void func_800402E8(s32 w, s32 h)
     SetDefDispEnv((DISPENV *)D_801FB4B0, 0, yoff, w, h);
     SetDefDrawEnv(&D_801FB3F8 + 1, 0, yoff, w, h);
     SetDefDispEnv((DISPENV *)D_801FB4B0 + 1, 0, 0, w, h);
+#ifdef PLATFORM_PC
+    pc_wide_envs();
+#endif
     D_801FB46C = 1;
     D_801FB410[0] = 1;
     D_801FB46A = 1;

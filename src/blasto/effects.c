@@ -843,7 +843,7 @@ void func_80084794(MATRIX *rot)
             {
                 prim = (POLY_FT4 *)func_80084658((u8 *)def, (u8 *)e, (u8 *)p, slow);
                 x = ((scale * p->vx) >> 12) + sxy[0];
-                if (x > 0)
+                if (x > SCREEN_LEFT)
                 {
                     y = ((scale * p->vz) >> 12) + sxy[1];
                     if (y > 0)
@@ -3483,12 +3483,12 @@ s32 func_8008A388(void)
         p->code |= 2;
     }
     p->y0 = 0;
-    p->x0 = 0;
-    p->x1 = 0x200;
+    p->x0 = SCREEN_LEFT;
+    p->x1 = SCREEN_RIGHT;
     p->y1 = 0;
-    p->x2 = 0;
+    p->x2 = SCREEN_LEFT;
     p->y2 = 0xF0;
-    p->x3 = 0x200;
+    p->x3 = SCREEN_RIGHT;
     p->y3 = 0xF0;
     addPrim((s32)D_800CDCC4 + 0x20, p);
     return 2;

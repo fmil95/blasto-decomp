@@ -76,6 +76,21 @@ void func_80092AD0(s32 a, s32 b)
     *(u8 *)(D_801FB410 + i) = 0;
     *(u16 *)(D_801FB40C + i) = b;
     *(u8 *)(D_801FB40E + i) = 0;
+#ifdef PLATFORM_PC
+    if (pc_side != 0 && a == 1)
+    {
+        /* the map is put together where the PS1's second buffer was, which
+         * Hor+ does not show; the tiles are read from there */
+        DRAWENV env;
+
+        SetDefDrawEnv(&env, 0, 0x100, 0x200, 0xF0);
+        env.tpage = b;
+        env.dtd = 0;
+        env.isbg = 0;
+        PutDrawEnv(&env);
+    }
+    else
+#endif
     PutDrawEnv((DRAWENV *)(D_801FB3F8 + i));
     *(u8 *)(D_801FB410 + i) = u;
     *(u16 *)(D_801FB40C + i) = h;
@@ -276,13 +291,13 @@ void func_80092DF0(void)
     DrawPrim(&tiles[0]);
     SetPolyF4(&bg);
     setRGB0(&bg, 0, 0, 0);
-    bg.x0 = 0;
+    bg.x0 = SCREEN_LEFT;
     bg.y0 = 0;
-    bg.x1 = 0x200;
+    bg.x1 = SCREEN_RIGHT;
     bg.y1 = 0;
-    bg.x2 = 0;
+    bg.x2 = SCREEN_LEFT;
     bg.y2 = 0xF0;
-    bg.x3 = 0x200;
+    bg.x3 = SCREEN_RIGHT;
     bg.y3 = 0xF0;
     table = func_80050E50(D_800357D0);
     if (table != NULL)
