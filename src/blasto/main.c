@@ -797,6 +797,14 @@ s32 func_80038E14(s32 argc, char **argv)
             }
             if (n == 0 && D_800CDC9C->frame >= 21)
             {
+#ifdef PLATFORM_PC
+                if (D_800CDC9C->unk260 != -1 && D_800CDC9C->unk2E0 == 0)
+                {
+                    /* leaving: this step has no level in it, and the last of them is never shown, as the
+                     * game stays on the one before (GAME OVER) until it is gone */
+                    psx_tween_none();
+                }
+#endif
                 func_8004040C(D_800D6174 + (D_800CCCC4 << 13));
             }
             if (D_800CCFCC != 0)
