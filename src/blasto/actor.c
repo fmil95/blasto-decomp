@@ -7,6 +7,14 @@
 #include "actor.h"
 #ifdef PLATFORM_PC
 #include "psxpc.h"
+#include "aim.h"
+/* "Remove fall damage" (no_fall_damage=1 in blasto.ini). The game also kills whoever falls
+ * for long before they land: that stays where there is nothing to land on. */
+#define LANDING_HURTS(far)    ((far) && !pc_no_fall_damage())
+#define FALLING_KILLS(b, far) ((far) && !(pc_no_fall_damage() && pc_floor_below((b)->unk1F4, (b)->unk1F8, (b)->unk1FC)))
+#else
+#define LANDING_HURTS(far)    (far)
+#define FALLING_KILLS(b, far) (far)
 #endif
 
 s32 D_800CCDCC;
@@ -312,7 +320,11 @@ void func_80040DA0(s32 a)
     func_80060B98();
     func_80060D08();
     D_800CDC9C->unk328 = 0;
+#ifdef PLATFORM_PC
+    pc_respawned();
+#else
     func_8008B584();
+#endif
     b = BODY;
     if (b->unk2C4 == 1)
     {
@@ -784,6 +796,20 @@ static s32 pc_mouse_aim(void)
 static s32 pc_mouse_torso(s32 anim)
 {
     return anim == 2 || anim == 0xB || (anim >= 0x10 && anim <= 0x16) || (anim >= 0x1A && anim <= 0x1D);
+}
+
+/* What the torso is tipped to for it (func_80046828's end), for the crosshair. */
+s32 pc_mouse_elevation(void)
+{
+    s32 up;
+
+    if (!pc_mouse_on)
+    {
+        return 0;
+    }
+    up = func_80041810(D_800CDD40, *(s16 *)(*(u8 **)((u8 *)D_800CDC9C + 0x54) + 0x23C), 0x1000);
+    func_80040780(&up, -0x38E, 0x38E);
+    return up + 0x12C;
 }
 #endif
 
@@ -3903,7 +3929,7 @@ s32 func_80046828(Pl *b)
                             if (D_800CCD08 == 0 && PAD->unk478 == 0)
                             {
                                 dy = b->unk1F8 - D_800CCD00;
-                                if (PAD->unk474 != 0 ? dy > 10000000 : dy > 6000)
+                                if (LANDING_HURTS(PAD->unk474 != 0 ? dy > 10000000 : dy > 6000))
                                 {
                                     func_80073464(0x31306C62, 0x27, -2, -2);
                                     func_8004127C(0, 0xA);
@@ -3913,7 +3939,7 @@ s32 func_80046828(Pl *b)
                         if (D_800CCD08 == 0 && PAD->unk478 == 0)
                         {
                             dy = b->unk1F8 - D_800CCD00;
-                            if (PAD->unk474 != 0 ? dy > 100011000 : dy > 7000)
+                            if (FALLING_KILLS(b, PAD->unk474 != 0 ? dy > 100011000 : dy > 7000))
                             {
                                 func_8004127C(0, 0x19);
                             }
@@ -4015,7 +4041,7 @@ s32 func_80046828(Pl *b)
                             if (D_800CCD08 == 0 && PAD->unk478 == 0)
                             {
                                 dy = b->unk1F8 - D_800CCD00;
-                                if (PAD->unk474 != 0 ? dy > 10000000 : dy > 6000)
+                                if (LANDING_HURTS(PAD->unk474 != 0 ? dy > 10000000 : dy > 6000))
                                 {
                                     func_80073464(0x31306C62, 0x27, -2, -2);
                                     func_8004127C(0, 0xA);
@@ -4030,7 +4056,7 @@ s32 func_80046828(Pl *b)
                         if (D_800CCD08 == 0 && PAD->unk478 == 0)
                         {
                             dy = b->unk1F8 - D_800CCD00;
-                            if (PAD->unk474 != 0 ? dy > 100011000 : dy > 7000)
+                            if (FALLING_KILLS(b, PAD->unk474 != 0 ? dy > 100011000 : dy > 7000))
                             {
                                 func_8004127C(0, 0x19);
                             }
@@ -4313,7 +4339,7 @@ s32 func_80046828(Pl *b)
                         b->unk228 = 0;
                         func_8007AB54(b, 0x21, 0x80, 0x40);
                         dy = b->unk1F8 - D_800CCD00;
-                        if (PAD->unk474 != 0 ? dy > 10000000 : dy > 6000)
+                        if (LANDING_HURTS(PAD->unk474 != 0 ? dy > 10000000 : dy > 6000))
                         {
                             func_8004127C(0, 0x19);
                         }
@@ -4923,6 +4949,12 @@ s32 func_8004A5A0(ActEnt *a, ActEnt *b, s32 mode)
                                 }
                                 b->unk396--;
                             }
+#ifdef PLATFORM_PC
+                            if (*(s32 *)((u8 *)b + 0xC8) & 0x20) /* a charged shot */
+                            {
+                                b->unk3E6 = pc_charged_damage(b->unk3E6);
+                            }
+#endif
                             if (D_800CDC9C->unk4E0 == 0)
                             {
                                 if (b->unk3E6 >= 2)

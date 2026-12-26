@@ -232,7 +232,7 @@ s32 func_80094714(void)
             setRGB2(p, 0, 0, 0);
             SetSemiTrans(p, 1);
 #ifdef PLATFORM_PC
-            psx_tween_anchor(&p->x0, 3, 8, &sxy);
+            psx_exact_glow(&p->x0, 3, 8, &sxy, 2);
 #endif
             addPrim((u32 *)D_800CDCC4 + ((otz >> 2) & 0x7FF), p);
         }

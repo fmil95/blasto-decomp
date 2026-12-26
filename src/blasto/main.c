@@ -8,6 +8,7 @@
 #ifdef PLATFORM_PC
 #include "psxpc.h"
 void pc_player_log(void); /* blasto_pc.c */
+#include "aim.h"
 s32 pc_start_episode(void); /* blasto_pc.c: episode=N in blasto.ini, once */
 #endif
 
@@ -714,6 +715,9 @@ s32 func_80038E14(s32 argc, char **argv)
                 func_80062E80();
                 PopMatrix();
             }
+#ifdef PLATFORM_PC
+            pc_invincibility();
+#endif
             func_8003B9D4(0);
             func_800516DC(0);
             func_80052A40();
@@ -736,6 +740,9 @@ s32 func_80038E14(s32 argc, char **argv)
                 func_80088B58(&D_801F4788);
                 func_8004D5C8(tc);
                 func_8008BECC();
+#ifdef PLATFORM_PC
+                pc_crosshair();
+#endif
                 tag = func_8004D5C0(100, 0, 40);
                 func_80066E14(D_800D4178 + (D_800CCCC4 << 13), D_800CCCC4, D_800CDC9C->unk3E << 16 >> 18,
                               72 - ((D_800CDC9C->unk3C << 20 >> 20) / 4));

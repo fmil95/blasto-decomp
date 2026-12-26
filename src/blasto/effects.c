@@ -939,7 +939,7 @@ void func_80084794(MATRIX *rot)
                             setXY4(prim, x - w, y - h, x + w, y - h, x - w, y + h, x + w, y + h);
                         }
 #ifdef PLATFORM_PC
-                        psx_tween_anchor(&prim->x0, 4, 8, xy);
+                        psx_exact_glow(&prim->x0, 4, 8, xy, 2);
 #endif
                         addPrim((u32 *)D_800CDCC4 + ((z >> 1) & 0x7FF), prim);
                     }
@@ -3122,7 +3122,7 @@ void func_80088B58(MATRIX *m)
                         setXY4(p, x - hw, y - hh, x + hw, y - hh, x - hw, y + hh, x + hw, y + hh);
                     }
 #ifdef PLATFORM_PC
-                    psx_tween_anchor(&p->x0, 4, 8, sxy);
+                    psx_exact_glow(&p->x0, 4, 8, sxy, s->unk24 != 0 ? 1 : 2);
 #endif
                     addPrim(&((u32 *)D_800CDCC4)[(z >> 1) & 0x7FF], p);
                 }
@@ -4903,7 +4903,7 @@ void func_8008CDB0(u8 *o)
         g[0x16] = 0x50;
         g[7] |= 2;
 #ifdef PLATFORM_PC
-        psx_tween_anchor(g + 8, 3, 8, &sv);
+        psx_exact_glow(g + 8, 3, 8, &sv, 2);
 #endif
         addPrim((s32)D_800CDCC4 + ((z + 1) & 0x7FF) * 4, g);
         f = D_800CDD98;
@@ -4945,7 +4945,7 @@ void func_8008CDB0(u8 *o)
         f[6] = 0xC8;
         f[7] |= 2;
 #ifdef PLATFORM_PC
-        psx_tween_anchor(f + 8, 3, 4, &sv);
+        psx_exact_glow(f + 8, 3, 4, &sv, 2);
 #endif
         addPrim((s32)D_800CDCC4 + (z & 0x7FF) * 4, f);
     }
