@@ -457,6 +457,9 @@ void *func_8003C85C(Pool *pool)
     if (pool->free == NULL)
     {
         item = (PoolItem *)func_8009BDC0(pool->size, 1);
+#ifdef PLATFORM_PC
+        return item;
+#endif
     }
     else
     {
