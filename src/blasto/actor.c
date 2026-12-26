@@ -779,6 +779,9 @@ s32 D_800CCD34;
  * mouse and lasts while the normal camera does. */
 static s32 pc_mouse_on;   /* the view and the body follow the mouse's aim */
 static s32 pc_mouse_turn; /* what the mouse turns the player by in this step */
+static s32 pc_mouse_body; /* underwater: how far the body was tipped in the last step */
+static s32 pc_mouse_deep; /* the last step was underwater, with pc_mouse_on */
+static s32 pc_mouse_side; /* the animation, for the strokes to the side */
 
 static s32 pc_mouse_aim(void)
 {
@@ -1142,6 +1145,19 @@ void func_80042288(Act *arg)
             D_801F20A4 = -0x3E8;
             break;
         case 5:
+#ifdef PLATFORM_PC
+            if (pc_mouse_on)
+            {
+                /* the aiming camera (case 4) here too */
+                D_801F72F0 = CAMPAD->unk4B4;
+                D_801F8600 = CAMPAD->unk4B8;
+                D_800CDD42 = D_800CDD5A = D_800CCD34 & 0xFFF;
+                D_800CDD58 = (D_800CDD40 + 0x136) & 0xFFF;
+                D_800CDD44 = D_800CDD5C = 0;
+                D_801F20A4 = -0x3E8;
+                break;
+            }
+#endif
             D_800D416C = c->target->unk1F8 - (c->target->unk206 >> 1);
             D_801F72F0 = CAMPAD->unk4B4;
             D_801F8600 = CAMPAD->unk4B8;
@@ -1530,30 +1546,81 @@ typedef struct Buttons
 #define HELD (((Buttons *)&D_800CDE80)->held)
 
 #ifdef PLATFORM_PC
+/* The swimming animations with the head out of the water. */
+static s32 pc_afloat(s32 anim)
+{
+    return anim == 0 || anim == 9 || anim == 0xD || anim == 0xE;
+}
+
+/* The view underwater. It may be as far from where the body points as in the
+ * aiming mode; when the mouse goes on, the body tips along, so that the view
+ * gets everywhere. The keys that tip the body take the view with them. */
+static void pc_mouse_dive(Pl *b, s32 pitch)
+{
+    s32 body = func_80041810(b->unk23C & 0xFFF, 0, 0x1000);
+    s32 view = func_80041810(D_800CDD40 & 0xFFF, 0, 0x1000) + pitch;
+    s32 over;
+    s32 to;
+
+    if (pc_mouse_deep && (((HELD | D_800CDC08) & 0x5000) || PAD->unk74 != 0))
+    {
+        view += func_80041810(body, pc_mouse_body, 0x1000);
+    }
+    func_80040780(&view, -0x3F4, 0x3F4);
+    over = view - body;
+    func_80040780(&over, 0x18F, 0x4AC);
+    over = view - body - over;
+    if (((over > 0 && pitch > 0) || (over < 0 && pitch < 0)) && b->unk298 != 5 && body >= -0x78F && body <= -0xC)
+    {
+        to = body + over;
+        func_80040780(&to, -0x78F, -0xC); /* as far as the keys tip it */
+        over -= to - body;
+        body = to;
+        b->unk23C = body & 0xFFF;
+    }
+    D_800CDD40 = (view - over / 4) & 0xFFF;
+    pc_mouse_body = body;
+}
+
 /* The mouse's aim outside the aiming mode, once a step. */
 static void pc_mouse_step(void)
 {
+    Pl *b = (Pl *)PAD->unk54;
     s32 cam = PAD->unk58->unk394;
     s32 pitch;
     s32 alt;
 
-    /* 1 is the camera behind the player and 7 the one held in place; hanging from an edge is no time to turn */
-    if (!pc_mouse_aim() || (cam != 1 && cam != 7) || PAD->unk90 == 5)
+    /* 1 is the camera behind the player, 5 the one for swimming and 7 the one held in place; hanging from an edge is
+     * no time to turn */
+    if (!pc_mouse_aim() || (cam != 1 && cam != 5 && cam != 7) || PAD->unk90 == 5)
     {
-        pc_mouse_on = 0;
+        pc_mouse_on = pc_mouse_deep = 0;
         return;
     }
     psx_mouse_aim(&pc_mouse_turn, &pitch);
-    if (cam != 1 || PAD->unk90 > 2)
+    if (cam != (PAD->unk90 == 4 ? 5 : 1) || PAD->unk90 == 3)
     {
-        pc_mouse_on = 0; /* swimming and riding have their own view: only turn */
+        pc_mouse_on = pc_mouse_deep = 0; /* riding has its own view: only turn */
         return;
     }
     if (pc_mouse_turn != 0 || pitch != 0)
     {
         pc_mouse_on = 1;
     }
-    if (pc_mouse_on)
+    if (pc_mouse_on && PAD->unk90 == 4 && !pc_afloat(b->unk298))
+    {
+        pc_mouse_dive(b, pitch);
+        pc_mouse_deep = 1;
+        return;
+    }
+    pc_mouse_deep = 0;
+    if (pc_mouse_on && PAD->unk90 == 4)
+    {
+        alt = func_80041810(0x10, (D_800CDD40 + pitch) & 0xFFF, 0x1000);
+        func_80040780(&alt, 0xAA, 0x3C7);
+        D_800CDD40 = (0x10 - alt) & 0xFFF;
+    }
+    else if (pc_mouse_on)
     {
         /* as far up and down as the aiming mode goes */
         alt = func_80041810(0, (D_800CDD40 + pitch + PAD->unk4A4 - 0x13E) & 0xFFF, 0x1000);
@@ -2070,7 +2137,7 @@ void func_80042EF0(Pl *b)
             {
                 p->unk394 = D_800CCD58;
 #ifdef PLATFORM_PC
-                if (pc_mouse_aim() && p->unk394 == 1 && PAD->unk90 <= 2)
+                if (pc_mouse_aim() && ((p->unk394 == 1 && PAD->unk90 <= 2) || (p->unk394 == 5 && PAD->unk90 == 4)))
                 {
                     /* from the aiming mode: go on from where it looks */
                     pc_mouse_on = 1;
@@ -3304,6 +3371,12 @@ s32 func_80046828(Pl *b)
                 {
                     b->unk300 = 0;
                     b->unk2E8 = 0;
+#ifdef PLATFORM_PC
+                    if (pc_mouse_on && pc_afloat(b->unk298))
+                    {
+                        b->unk2E8 = 0x13;
+                    }
+#endif
                 }
                 else
                 {
@@ -4380,7 +4453,11 @@ s32 func_80046828(Pl *b)
             {
                 D_800CCCD4 = 0;
             }
+#ifdef PLATFORM_PC
+            if (PAD->unk58->unk394 == 4 || pc_mouse_on)
+#else
             if (PAD->unk58->unk394 == 4)
+#endif
             {
                 D_800CCCD4 = 0x3D;
             }
@@ -4625,6 +4702,12 @@ s32 func_80046828(Pl *b)
                     }
                     break;
             }
+#ifdef PLATFORM_PC
+            if (pc_mouse_on && pc_afloat(b->unk298))
+            {
+                b->unk300 = 0xF; /* the gun goes on pointing there in every stroke */
+            }
+#endif
             func_800414A4((u8 *)b, 3, 4);
             break;
         case 3:
@@ -4681,6 +4764,19 @@ s32 func_80046828(Pl *b)
         ry = func_80041810((s16)D_800CDD42, b->unk23E, 0x1000);
         func_80040780(&rx, -0x38E, 0x38E);
         func_80040780(&ry, -0x38E, 0x38E);
+#ifdef PLATFORM_PC
+        if (PAD->unk58->unk394 == 4 || PAD->unk90 != 4 || b->unk298 != 0 || !(D_800CDE80 & 3))
+        {
+            pc_mouse_side = b->unk298; /* from one stroke to the next there is a step of 0 */
+        }
+        if (PAD->unk58->unk394 != 4 && PAD->unk90 == 4 && (pc_mouse_side == 0xD || pc_mouse_side == 0xE))
+        {
+            /* the hips roll by 31 degrees to one side in these strokes, and the torso on them */
+            a = rx + 0x12C;
+            ry += pc_mouse_side == 0xE ? 10 - a * 52 / 100 : a * 52 / 100 - 10;
+            rx = a * 85 / 100 - 111 - 0x12C;
+        }
+#endif
         b->unk308 += func_80041810((rx + 0x12C) & 0xFFF, b->unk308, 0x1000) / 4;
         b->unk30A += func_80041810(-ry & 0xFFF, b->unk30A, 0x1000) / 2;
         b->unk30C += func_80041810(0, b->unk30C, 0x1000) / 4;
