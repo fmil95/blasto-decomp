@@ -215,6 +215,10 @@ void func_8003F114(MATRIX *m, DObj *o)
             SetTransMatrix(cur);
 #ifdef PLATFORM_PC
             psx_tween_matrix(cur, o, 0);
+            if (o->unk488 != 0)
+            {
+                psx_exact_scale(PSX_EXACT_WORLD | PSX_EXACT_HELD); /* and its children */
+            }
 #endif
             RotTrans(&zero, &v, &flag);
             r = o->unk206;
@@ -258,6 +262,12 @@ void func_8003F114(MATRIX *m, DObj *o)
             {
                 func_8003F114(cur, o->child);
             }
+#ifdef PLATFORM_PC
+            if (o->unk488 != 0)
+            {
+                psx_exact_scale(PSX_EXACT_WORLD);
+            }
+#endif
             PopMatrix();
         }
         o = o->next;
