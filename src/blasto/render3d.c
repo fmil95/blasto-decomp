@@ -398,6 +398,8 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
 #ifdef PLATFORM_PC
     s32 ofx;
     s32 ofy;
+    VECTOR ground;
+    long flag;
 #endif
 
     if (SHG->unk164 != 0)
@@ -437,6 +439,23 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
     m.t[1] = cam->t[1];
     m.t[2] = cam->t[2];
     PushMatrix();
+#ifdef PLATFORM_PC
+    /* 60 FPS: the matrix is put on the ground, as how far below the actor
+     * that is was another in the step before */
+    gte_SetRotMatrix(&m);
+    gte_SetTransMatrix(&m);
+    v[0].vx = 0;
+    v[0].vz = 0;
+    v[0].vy = o->unkD0 - o->unk1F8;
+    RotTrans(&v[0], &ground, &flag);
+    m.t[0] = ground.vx;
+    m.t[1] = ground.vy;
+    m.t[2] = ground.vz;
+    psx_tween_matrix(&m, o, -1);
+#define SHADOW_Y 0
+#else
+#define SHADOW_Y (o->unkD0 - o->unk1F8)
+#endif
     gte_SetRotMatrix(&m);
     gte_SetTransMatrix(&m);
 
@@ -456,37 +475,37 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
 
     v[0].vx = -0x2BC;
     v[0].vz = 0x190;
-    v[0].vy = o->unkD0 - o->unk1F8;
+    v[0].vy = SHADOW_Y;
     gte_ldv0(&v[0]);
     gte_rtps();
     gte_stsxy(&sxy[0]);
     v[1].vx = 0x2BC;
     v[1].vz = 0x190;
-    v[1].vy = o->unkD0 - o->unk1F8;
+    v[1].vy = SHADOW_Y;
     gte_ldv0(&v[1]);
     gte_rtps();
     gte_stsxy(&sxy[1]);
     v[2].vx = -0x2BC;
     v[2].vz = -0x190;
-    v[2].vy = o->unkD0 - o->unk1F8;
+    v[2].vy = SHADOW_Y;
     gte_ldv0(&v[2]);
     gte_rtps();
     gte_stsxy(&sxy[2]);
     v[3].vx = 0x2BC;
     v[3].vz = -0x190;
-    v[3].vy = o->unkD0 - o->unk1F8;
+    v[3].vy = SHADOW_Y;
     gte_ldv0(&v[3]);
     gte_rtps();
     gte_stsxy(&sxy[3]);
     v[4].vx = -0x2BC;
     v[4].vz = 0;
-    v[4].vy = o->unkD0 - o->unk1F8;
+    v[4].vy = SHADOW_Y;
     gte_ldv0(&v[4]);
     gte_rtps();
     gte_stsxy(&sxy[4]);
     v[5].vx = 0x2BC;
     v[5].vz = 0;
-    v[5].vy = o->unkD0 - o->unk1F8;
+    v[5].vy = SHADOW_Y;
     gte_ldv0(&v[5]);
     gte_rtps();
     gte_stsxy(&sxy[5]);
@@ -608,6 +627,16 @@ void func_8004E4F4(u8 *arg, MATRIX *cam)
     f->y2 -= ofy;
     f->y3 -= ofy;
     D_800CDEBC -= ofy;
+    /* the middle of the shadow's picture is where the actor is */
+    gte_SetRotMatrix(cam);
+    gte_SetTransMatrix(cam);
+    psx_tween_matrix(cam, o, 0);
+    v[0].vx = 0;
+    v[0].vy = 0;
+    v[0].vz = 0;
+    gte_ldv0(&v[0]);
+    gte_rtps();
+    psx_exact_shadow_at(0x240 - ofx, 0x1C0 - (D_800CDC18 << 8) - ofy);
 #endif
     D_800CDDA4 = (s32)&o->unkE0[D_800CDC18];
     *(u32 *)D_800CDDA4 = 0;

@@ -760,6 +760,33 @@ s16 D_800CDD58;
 s16 D_800CDD40;
 s32 D_800CCD34;
 
+#ifdef PLATFORM_PC
+/* "Use Mouse for regular aiming" (mouse_aim=1 in blasto.ini): the mouse turns
+ * the player and tips the view as the aiming mode does, but the player goes on
+ * moving and there is no reticle. It starts with the first movement of the
+ * mouse and lasts while the normal camera does. */
+static s32 pc_mouse_on;   /* the view and the body follow the mouse's aim */
+static s32 pc_mouse_turn; /* what the mouse turns the player by in this step */
+
+static s32 pc_mouse_aim(void)
+{
+    static s32 setting = -1;
+
+    if (setting < 0)
+    {
+        setting = psx_setting("mouse_aim", 0) != 0;
+    }
+    return setting;
+}
+
+/* The animations where the torso, and the gun with it, points where the mouse
+ * does instead of as they have it: walking, running, jumping and sidesteps. */
+static s32 pc_mouse_torso(s32 anim)
+{
+    return anim == 2 || anim == 0xB || (anim >= 0x10 && anim <= 0x16) || (anim >= 0x1A && anim <= 0x1D);
+}
+#endif
+
 void func_80041F44(u8 *p)
 {
     s32 d;
@@ -1039,6 +1066,19 @@ void func_80042288(Act *arg)
             func_80041F44((u8 *)c);
             break;
         case 1:
+#ifdef PLATFORM_PC
+            if (pc_mouse_on)
+            {
+                /* the aiming camera (case 4), behind the player */
+                D_801F72F0 = CAMPAD->unk4B4;
+                D_801F8600 = CAMPAD->unk4B8;
+                D_800CDD42 = D_800CDD5A = D_800CCD34 & 0xFFF;
+                D_800CDD58 = (D_800CDD40 + 0x136) & 0xFFF;
+                D_800CDD44 = D_800CDD5C = 0;
+                D_801F20A4 = -0x3E8;
+                break;
+            }
+#endif
             sv = CAMPAD->unk4A4;
             if (D_800BFDA4[1] == 0)
             {
@@ -1463,6 +1503,40 @@ typedef struct Buttons
 } Buttons;
 #define HELD (((Buttons *)&D_800CDE80)->held)
 
+#ifdef PLATFORM_PC
+/* The mouse's aim outside the aiming mode, once a step. */
+static void pc_mouse_step(void)
+{
+    s32 cam = PAD->unk58->unk394;
+    s32 pitch;
+    s32 alt;
+
+    /* 1 is the camera behind the player and 7 the one held in place; hanging from an edge is no time to turn */
+    if (!pc_mouse_aim() || (cam != 1 && cam != 7) || PAD->unk90 == 5)
+    {
+        pc_mouse_on = 0;
+        return;
+    }
+    psx_mouse_aim(&pc_mouse_turn, &pitch);
+    if (cam != 1 || PAD->unk90 > 2)
+    {
+        pc_mouse_on = 0; /* swimming and riding have their own view: only turn */
+        return;
+    }
+    if (pc_mouse_turn != 0 || pitch != 0)
+    {
+        pc_mouse_on = 1;
+    }
+    if (pc_mouse_on)
+    {
+        /* as far up and down as the aiming mode goes */
+        alt = func_80041810(0, (D_800CDD40 + pitch + PAD->unk4A4 - 0x13E) & 0xFFF, 0x1000);
+        func_80040780(&alt, 0xAA, 0x3C7);
+        D_800CDD40 = (0x13E - PAD->unk4A4 - alt) & 0xFFF;
+    }
+}
+#endif
+
 /* Per-frame update of the player's body: liquid, ground, falling states and the free look camera. */
 void func_80042EF0(Pl *b)
 {
@@ -1846,6 +1920,13 @@ void func_80042EF0(Pl *b)
             p->unk394 = D_800CCD58;
         }
     }
+#ifdef PLATFORM_PC
+    pc_mouse_turn = 0;
+    if (PAD->unk328 != 0)
+    {
+        pc_mouse_on = 0;
+    }
+#endif
     if (PAD->unk328 == 0)
     {
         if ((HELD & 4) || PAD->unk78 != 0 || (PAD->unk7C != 0 && PAD->unk58->unk394 != 9))
@@ -1962,7 +2043,18 @@ void func_80042EF0(Pl *b)
             if (p->unk394 == 4)
             {
                 p->unk394 = D_800CCD58;
+#ifdef PLATFORM_PC
+                if (pc_mouse_aim() && p->unk394 == 1 && PAD->unk90 <= 2)
+                {
+                    /* from the aiming mode: go on from where it looks */
+                    pc_mouse_on = 1;
+                    D_800CCD34 = D_800CDD42 & 0xFFF;
+                }
+#endif
             }
+#ifdef PLATFORM_PC
+            pc_mouse_step();
+#endif
         }
 skip:
         if (((HELD & 0x400) && !(D_800CDC08 & 0x400)) ||
@@ -2143,12 +2235,22 @@ s32 func_80044194(Pl *b)
                         slow = 0x2D;
                     }
                     turn = PAD->unk70;
+#ifdef PLATFORM_PC
+                    if (turn != 0 || pc_mouse_turn != 0)
+#else
                     if (turn != 0)
+#endif
                     {
                         turn = (turn * 0x70E) >> 12;
+#ifdef PLATFORM_PC
+                        turn += pc_mouse_turn;
+#endif
                         if (b->unk384 != 0)
                         {
                             spin = -turn;
+#ifdef PLATFORM_PC
+                            func_80040780(&spin, -0x50, 0x50); /* no further than the keys lean */
+#endif
                         }
                         if (b->unk298 != 0x16)
                         {
@@ -2484,6 +2586,9 @@ s32 func_80044194(Pl *b)
                         }
                     }
                     turn = PAD->unk70 / 3;
+#ifdef PLATFORM_PC
+                    turn += pc_mouse_turn;
+#endif
                     if (turn != 0)
                     {
                         D_800CCD34 = (D_800CCD34 + turn) & 0xFFF;
@@ -2822,6 +2927,9 @@ s32 func_80044194(Pl *b)
                 }
                 roll = 0;
                 turn = PAD->unk70 / 3;
+#ifdef PLATFORM_PC
+                turn += pc_mouse_turn;
+#endif
                 tilt = 0;
                 if (turn != 0)
                 {
@@ -3246,7 +3354,11 @@ s32 func_80046828(Pl *b)
                         {
                             if (b->unk294 == 2)
                             {
+#ifdef PLATFORM_PC
+                                if (b->unk298 == 0 || (pc_mouse_on && pc_mouse_torso(b->unk298)))
+#else
                                 if (b->unk298 == 0)
+#endif
                                 {
                                     b->unk300 = 0xF;
                                 }
@@ -4533,7 +4645,11 @@ s32 func_80046828(Pl *b)
         b->unk300 = 0;
         b->unk2E8 = 0;
     }
+#ifdef PLATFORM_PC
+    if (PAD->unk58->unk394 == 4 || pc_mouse_on)
+#else
     if (PAD->unk58->unk394 == 4)
+#endif
     {
         rx = func_80041810(D_800CDD40, b->unk23C, 0x1000);
         ry = func_80041810((s16)D_800CDD42, b->unk23E, 0x1000);
