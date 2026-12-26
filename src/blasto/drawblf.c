@@ -1893,11 +1893,21 @@ static void pc_place_cell(MATRIX *m, s32 x, s32 y, s32 z)
     psx_exact_ldtr(m, &v);
 }
 
+/* How far from `at`, the middle of a cell at the camera's height, the rest of the cell can be:
+ * at.vx and at.vz go as far that way as anything of it that is not all fog. The game only looks at
+ * that height, and with the camera looking down leaves out cells whose floor is in full view. */
+static void pc_cell_reach(const MATRIX *m, VECTOR *reach)
+{
+    reach->vx = BLF_ABS(m->m[0][1]) * BLG(s32, 0xA8) >> 12;
+    reach->vz = BLF_ABS(m->m[2][1]) * BLG(s32, 0xA8) >> 12;
+}
+
 /* The cells the game has not loaded; m is the view's rotation, loaded. */
 static void pc_draw_far(Grid *g, MATRIX *m)
 {
     SVECTOR mid;
     VECTOR at;
+    VECTOR reach;
     BlfFlag *fl;
     BlfItem *o;
     s32 *dims = g->dims;
@@ -1911,6 +1921,7 @@ static void pc_draw_far(Grid *g, MATRIX *m)
     {
         return;
     }
+    pc_cell_reach(m, &reach);
     for (y = 0; y < dims[2]; y++)
     {
         wz = dims[5] + dims[8] * y;
@@ -1940,9 +1951,9 @@ static void pc_draw_far(Grid *g, MATRIX *m)
             mid.vy = camy;
             mid.vz = (wz & 0x3FFF) + dims[8] / 2;
             RotTrans(&mid, &at, &flag);
-            lim = BLG(s32, 0x1E4) * (at.vz + dims[8]) + 0x19000;
+            lim = BLG(s32, 0x1E4) * (at.vz + reach.vz + dims[8]) + 0x19000 + (reach.vx << 8);
             at.vx = VIEW_X(at.vx) << 8;
-            if (at.vx >= lim || -lim >= at.vx || at.vz - dims[8] > BLG(s32, 0xA8) || (o = pc_scenery(g, x, y)) == NULL ||
+            if (at.vx >= lim || -lim >= at.vx || at.vz - reach.vz - dims[8] > BLG(s32, 0xA8) || (o = pc_scenery(g, x, y)) == NULL ||
                 D_800CDD98 >= PRIM_BUFFER(D_800CDC18) + PRIM_SIZE - 50000)
             {
                 continue;
@@ -2196,6 +2207,17 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
                     sv18.vz = (wz & 0x3FFF) + g->dims[8] / 2;
                     RotTrans(&sv18, &v28, (long *)SCRATCHPAD_ADDR(0xC));
                     v28.vx = VIEW_X(v28.vx) << 8;
+#ifdef PLATFORM_PC
+                    if (psx_exact_enabled())
+                    {
+                        VECTOR reach;
+
+                        pc_cell_reach(&m68, &reach);
+                        v28.vz += reach.vz;
+                        reach.vx <<= 8;
+                        v28.vx = BLF_ABS(v28.vx) > reach.vx ? BLF_ABS(v28.vx) - reach.vx : 0; /* either side is alike */
+                    }
+#endif
                     vis = 0;
                     if (BLG(s32, 0x180) != 0 ||
                         (lim = BLG(s32, 0x1E4) * (v28.vz + g->dims[8]) + 0x19000, v28.vx < lim && -lim < v28.vx))
