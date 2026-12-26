@@ -42,12 +42,18 @@ void pc_draw_offset(s32 i, s32 *x, s32 *y);
 #define SCREEN_LEFT    (-pc_side)
 #define SCREEN_RIGHT   (0x200 + pc_side)
 #define PRIM_BUFFER(i) pc_prim_buffer(i)
+/* The ordering table slot, in bytes, for a depth: with stable 3D the far ones
+ * are in a table of their own (blasto_pc.c). */
+u32 pc_ot_slot(s32 at);
+void pc_far_begin(void);
+#define OT_SLOT(at) pc_ot_slot(at)
 #define PRIM_SIZE      ((s32)pc_prim_size)
 /* A width in the view, as it would be if the view were 0x200 wide. */
 #define VIEW_X(x) ((x) * 0x200 / (SCREEN_RIGHT - SCREEN_LEFT))
 #else
 #define SCREEN_LEFT    0
 #define SCREEN_RIGHT   0x200
+#define OT_SLOT(at) ((at) & 0x1FFC)
 #define PRIM_BUFFER(i) ((u8 *)LOWRAM(0x80010100) + (s32)D_24700 / 2 * (i))
 #define PRIM_SIZE      ((s32)D_24700 / 2)
 #define VIEW_X(x)      (x)

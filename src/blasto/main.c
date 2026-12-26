@@ -379,6 +379,9 @@ void func_80038780(void)
     func_800528C8();
     ClearOTagR((u_long *)(D_800D4178 + (D_800CCCC4 << 13)), 0x800);
     D_800CDCC4 = D_800D4178 + (D_800CCCC4 << 13);
+#ifdef PLATFORM_PC
+    pc_far_begin();
+#endif
     D_800CDD98 = PRIM_BUFFER(D_800CCCC4);
 }
 
@@ -651,6 +654,9 @@ s32 func_80038E14(s32 argc, char **argv)
             ClearOTagR((u_long *)(D_800D4178 + (D_800CCCC4 << 13)), 0x800);
             D_800CDC18 = D_800CCCC4;
             D_800CDCC4 = D_800D4178 + (D_800CCCC4 << 13);
+#ifdef PLATFORM_PC
+            pc_far_begin();
+#endif
             func_80052A40();
             func_8003EB94();
             tag = func_8004D5C0(0, 0, 40);

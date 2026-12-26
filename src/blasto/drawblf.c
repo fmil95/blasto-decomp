@@ -5,6 +5,10 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "drawblf.h"
+#ifdef PLATFORM_PC
+#include "psxpc.h"
+#include "scenery.h"
+#endif
 
 s32 D_800CDC30;
 
@@ -1857,6 +1861,113 @@ extern void func_8007E00C(u8 *o, s32 a, s32 y, s32 b);
 extern void func_8007E688(u8 *o, s32 a, s32 y, s32 b);
 extern void func_8007F6F4(u8 *o, s32 a, s32 y, s32 b);
 
+#ifdef PLATFORM_PC
+/*
+ * Stable 3D: all of the level.
+ *
+ * The PS1 fades the level out at the fog's distance (0xA4) and leaves out the
+ * cells 7000 further on. Here the fog is the same, and from where it is
+ * complete to where the PS1 has no more cells, the level goes over into the
+ * sky: as much is seen as there, but nothing is cut off or appears at once.
+ * For that all that is loaded is drawn, and the rest of the level's cells are
+ * from the PC's own copy (scenery.c). What the game loads, and when, stays as
+ * it was: a cell's objects start with it.
+ */
+#define PC_FAR_MAX 44000 /* to the middle of a cell */
+
+/* The cell's place in the view, to a fraction of a unit: rounded, there were
+ * cracks between the cells of one 0x4000 square and the next. */
+static void pc_place_cell(MATRIX *m, s32 x, s32 y, s32 z)
+{
+    VECTOR v;
+    s32 i;
+
+    v.vx = x;
+    v.vy = y;
+    v.vz = z;
+    for (i = 0; i < 3; i++)
+    {
+        m->t[i] = (s32)(((long long)m->m[i][0] * x + (long long)m->m[i][1] * y + (long long)m->m[i][2] * z) >> 12);
+    }
+    SetTransMatrix(m);
+    psx_exact_ldtr(m, &v);
+}
+
+/* The cells the game has not loaded; m is the view's rotation, loaded. */
+static void pc_draw_far(Grid *g, MATRIX *m)
+{
+    SVECTOR mid;
+    VECTOR at;
+    BlfFlag *fl;
+    BlfItem *o;
+    s32 *dims = g->dims;
+    s32 camx = BLG(s32, 0x14) + g->unk68;
+    s32 camy = BLG(s32, 0x18) + g->unk6C;
+    s32 camz = BLG(s32, 0x1C) + g->unk70;
+    s32 x, y, wx, wz, dx, dz, lim;
+    long flag;
+
+    if (BLG(s32, 0x60) < 0x14 || D_800CCD0C != 0 || GRF(g, s32, 0x88) == 0 || GRF(g, s32, 0x80) >= BLG(s32, 0x60))
+    {
+        return;
+    }
+    for (y = 0; y < dims[2]; y++)
+    {
+        wz = dims[5] + dims[8] * y;
+        dz = wz - camz + dims[8] / 2;
+        if (BLF_ABS(dz) > PC_FAR_MAX)
+        {
+            continue;
+        }
+        for (x = 0; x < dims[0]; x++)
+        {
+            wx = dims[3] + dims[6] * x;
+            dx = wx - camx + dims[6] / 2;
+            fl = (BlfFlag *)g->flags + y * dims[0] + x;
+            if (g->cells[y * dims[0] + x].unk4 <= 0x60 || BLF_ABS(dx) > PC_FAR_MAX)
+            {
+                continue;
+            }
+            o = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
+            if (fl->b[3] == 4 && o != NULL && o->x == x && o->y == y && x >= D_800CDF30 && x < D_800CDF30 + 10 &&
+                y >= D_800CDF34 && y < D_800CDF34 + 10)
+            {
+                continue; /* the game's own, just drawn */
+            }
+            pc_place_cell(m, (((wx + 0x100000) & ~0x3FFF) - 0x100000) - camx, -camy,
+                          (((wz + 0x100000) & ~0x3FFF) - 0x100000) - camz);
+            mid.vx = (wx & 0x3FFF) + dims[6] / 2;
+            mid.vy = camy;
+            mid.vz = (wz & 0x3FFF) + dims[8] / 2;
+            RotTrans(&mid, &at, &flag);
+            lim = BLG(s32, 0x1E4) * (at.vz + dims[8]) + 0x19000;
+            at.vx = VIEW_X(at.vx) << 8;
+            if (at.vx >= lim || -lim >= at.vx || at.vz - dims[8] > BLG(s32, 0xA8) || (o = pc_scenery(g, x, y)) == NULL ||
+                D_800CDD98 >= PRIM_BUFFER(D_800CDC18) + PRIM_SIZE - 50000)
+            {
+                continue;
+            }
+            if (BLF_ABS(dx) > 0x1800 || BLF_ABS(dz) > 0x1800)
+            {
+                func_8007DAE8((u8 *)o, 0, camy, 0);
+                func_8007E00C((u8 *)o, 0, camy, 0);
+                func_8007E00C((u8 *)o, 1, camy, 0);
+            }
+            else
+            {
+                func_8007E688((u8 *)o, 0, camy, 0);
+                func_8007F6F4((u8 *)o, 0, camy, 0);
+                func_8007F6F4((u8 *)o, 1, camy, 0);
+            }
+        }
+    }
+    m->t[0] = 0;
+    m->t[1] = 0;
+    m->t[2] = 0;
+    SetTransMatrix(m);
+}
+#endif
+
 void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
 {
     SVECTOR sv10;
@@ -1865,6 +1976,9 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
     VECTOR v28;
     MATRIX m48;
     MATRIX m68;
+#ifdef PLATFORM_PC
+    s32 far;
+#endif
     s32 vis;
     s32 depth;
     s32 lim;
@@ -1980,6 +2094,9 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
         sv18.vz = g->dims[8] / 2;
         RotTrans(&sv18, &D_801FCA00, (long *)SCRATCHPAD_ADDR(0xC));
         D_800CDD8C = BLG(s32, 0xA4);
+#ifdef PLATFORM_PC
+        psx_exact_fade(BLG(s32, 0xA4) + 1024, BLG(s32, 0xA8));
+#endif
         func_8009BC28((void *)SCRATCHPAD_ADDR(0x2C), (s32)&D_800CDEA4, 4);
         func_800528C8();
         do
@@ -1989,9 +2106,15 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
             {
                 func_80052A40();
             }
+#ifdef PLATFORM_PC
+            psx_exact_scale(PSX_EXACT_WORLD | PSX_EXACT_FADES);
+#endif
             for (y = y0, wz = g->dims[5] + g->dims[8] * y; y < y0 + 10 && y < g->dims[2]; y++, wz += g->dims[8])
             {
                 dz = wz - (BLG(s32, 0x1C) + g->unk70) + g->dims[8] / 2;
+#ifdef PLATFORM_PC
+                if (!psx_exact_enabled())
+#endif
                 if (BLG(s32, 0x180) == 0 && (-BLG(s32, 0xA8) >= dz || dz >= BLG(s32, 0xA8)))
                 {
                     continue;
@@ -2016,6 +2139,21 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
                     }
                     s = BLG(s32, 0x14) + g->unk68;
                     dx = wx - s + g->dims[6] / 2;
+#ifdef PLATFORM_PC
+                    /* one the PS1 leaves out: only drawn, if it is loaded */
+                    far = BLG(s32, 0x180) == 0 &&
+                          (-BLG(s32, 0xA8) >= dz || dz >= BLG(s32, 0xA8) || -BLG(s32, 0xA8) >= dx ||
+                           dx >= BLG(s32, 0xA8) || BLG(s32, 0xA8) * BLG(s32, 0xA8) < dx * dx + dz * dz ||
+                           BLF_ABS(dx) >= saveA4 + g->dims[6] + 0x400 || BLF_ABS(dz) >= g->dims[8] + saveA4 + 0x7E8);
+                    if (far && psx_exact_enabled())
+                    {
+                        if (fl->b[3] != 4)
+                        {
+                            continue;
+                        }
+                    }
+                    else
+#endif
                     if (BLG(s32, 0x180) == 0)
                     {
                         if (-BLG(s32, 0xA8) >= dx || dx >= BLG(s32, 0xA8))
@@ -2038,8 +2176,21 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
                     sv10.vx = (((wx + 0x100000) & ~0x3FFF) - 0x100000) - s;
                     sv10.vz = wzr - (BLG(s32, 0x1C) + g->unk70);
                     sv10.vy = -(BLG(s32, 0x18) + g->unk6C);
+#ifdef PLATFORM_PC
+                    if (psx_exact_enabled())
+                    {
+                        pc_place_cell(&m68, (((wx + 0x100000) & ~0x3FFF) - 0x100000) - s, sv10.vy,
+                                      wzr - (BLG(s32, 0x1C) + g->unk70));
+                    }
+                    else
+                    {
+                        RotTrans(&sv10, (VECTOR *)m68.t, (long *)SCRATCHPAD_ADDR(0xC));
+                        SetTransMatrix(&m68);
+                    }
+#else
                     RotTrans(&sv10, (VECTOR *)m68.t, (long *)SCRATCHPAD_ADDR(0xC));
                     SetTransMatrix(&m68);
+#endif
                     sv18.vx = (wx & 0x3FFF) + g->dims[6] / 2;
                     sv18.vy = BLG(s32, 0x18) + g->unk6C;
                     sv18.vz = (wz & 0x3FFF) + g->dims[8] / 2;
@@ -2084,6 +2235,9 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
                             }
                             else
                             {
+#ifdef PLATFORM_PC
+                                if (!far)
+#endif
                                 if (x >= 0 && x < g->dims[0] && y >= 0 && y < g->dims[2])
                                 {
                                     n = x + y * g->dims[0];
@@ -2103,6 +2257,13 @@ void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
                     SetTransMatrix(&m68);
                 }
             }
+#ifdef PLATFORM_PC
+            if (psx_exact_enabled())
+            {
+                pc_draw_far(g, &m68);
+            }
+            psx_exact_scale(PSX_EXACT_WORLD);
+#endif
             if (BLG(s32, 0x180) == 0 && D_800CD044 == 0 && BLG(s32, 0x60) >= 3)
             {
                 for (y = y0, wz = g->dims[5] + g->dims[8] * y; y < y0 + 10 && y < g->dims[2]; y++, wz += g->dims[8])
@@ -2367,10 +2528,10 @@ void func_8006CC20(void *arg, s32 unused)
                     *(u32 *)&p->r0 = *(u32 *)&e->c[0];
                     *(u32 *)&p->r1 = *(u32 *)&e->c[1];
                     *(u32 *)&p->r2 = *(u32 *)&e->c[2];
-                    addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+                    addPrim(OT_SLOT(z << 1) + (s32)D_800CDCC4, p);
                     continue;
                 }
-                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+                addPrim(OT_SLOT(z << 1) + (s32)D_800CDCC4, p);
                 SH_FOG(p, e, d);
                 continue;
             }
@@ -2494,7 +2655,7 @@ void func_8006CC20(void *arg, s32 unused)
                 gte_avsz3();
                 gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
                 SH_OTZ(p, e, z);
-                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+                addPrim(OT_SLOT(z << 1) + (s32)D_800CDCC4, p);
                 SH_FOG(p, e, d);
             }
             PopMatrix();
@@ -2585,7 +2746,7 @@ void func_8006CC20(void *arg, s32 unused)
             gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
             SH_OTZ(p, e, z);
             p->code = e->c[0].cd;
-            addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+            addPrim(OT_SLOT(z << 1) + (s32)D_800CDCC4, p);
             SH_FOG(p, e, d);
             PopMatrix();
         }
@@ -2745,10 +2906,10 @@ void func_8006DEA8(void *arg, s32 unused)
                     *(u32 *)&p->r0 = *(u32 *)&e->c[0];
                     *(u32 *)&p->r1 = *(u32 *)&e->c[1];
                     *(u32 *)&p->r2 = *(u32 *)&e->c[2];
-                    addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+                    addPrim(OT_SLOT(z << 1) + (s32)D_800CDCC4, p);
                     continue;
                 }
-                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+                addPrim(OT_SLOT(z << 1) + (s32)D_800CDCC4, p);
                 SHT_FOG(p, &e->c[0], &e->c[1], &e->c[2], e->c[0].cd, d);
                 continue;
             }
@@ -2872,7 +3033,7 @@ void func_8006DEA8(void *arg, s32 unused)
                 gte_avsz3();
                 gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
                 SH_OTZ(p, e, z);
-                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+                addPrim(OT_SLOT(z << 1) + (s32)D_800CDCC4, p);
                 SHT_FOG(p, &p->r0, &p->r1, &p->r2, e->c[0].cd, d);
             }
             PopMatrix();
@@ -2967,7 +3128,7 @@ void func_8006DEA8(void *arg, s32 unused)
             gte_stotz((s32 *)SCRATCHPAD_ADDR(0x4));
             SH_OTZ(p, e, z);
             p->code = e->c[0].cd;
-            addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
+            addPrim(OT_SLOT(z << 1) + (s32)D_800CDCC4, p);
             SHT_FOG(p, &p->r0, &p->r1, &p->r2, e->c[0].cd, d);
             PopMatrix();
         }
