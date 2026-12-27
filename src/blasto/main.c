@@ -289,7 +289,11 @@ void func_800380C8(void)
         }
     }
     func_800A656C();
+#ifdef PLATFORM_PC
+    if ((D_800100B8 & 0x200) || psx_setting("evil_blasto", 0) != 0) /* the title menu's cheat B, or the launcher */
+#else
     if (D_800100B8 & 0x200)
+#endif
     {
         sprintf(buf, (char *)D_80034904);
     }
