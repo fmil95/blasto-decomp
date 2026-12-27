@@ -803,13 +803,14 @@ static s32 pc_mouse_aim(void)
 }
 
 /* The animations where the torso, and the gun with it, points where the mouse
- * does instead of as they have it: walking, running, jumping and sidesteps. */
+ * does instead of as they have it: walking, running, jumping and sidesteps. With
+ * the jetpack it does in all of them. */
 static s32 pc_mouse_torso(s32 anim)
 {
     return anim == 2 || anim == 0xB || (anim >= 0x10 && anim <= 0x16) || (anim >= 0x1A && anim <= 0x1D);
 }
 
-/* What the torso is tipped to for it (func_80046828's end), for the crosshair. */
+/* What the torso is tipped to for it (func_80046828's end), from the body, for the crosshair. */
 s32 pc_mouse_elevation(void)
 {
     s32 up;
@@ -1606,9 +1607,9 @@ static void pc_mouse_step(void)
         return;
     }
     psx_mouse_aim(&pc_mouse_turn, &pitch);
-    if (cam != (PAD->unk90 == 4 ? 5 : 1) || PAD->unk90 == 3)
+    if (cam != (PAD->unk90 == 4 ? 5 : 1))
     {
-        pc_mouse_on = pc_mouse_deep = 0; /* riding has its own view: only turn */
+        pc_mouse_on = pc_mouse_deep = 0; /* a view of its own: only turn */
         return;
     }
     if (pc_mouse_turn != 0 || pitch != 0)
@@ -2145,7 +2146,7 @@ void func_80042EF0(Pl *b)
             {
                 p->unk394 = D_800CCD58;
 #ifdef PLATFORM_PC
-                if (pc_mouse_aim() && ((p->unk394 == 1 && PAD->unk90 <= 2) || (p->unk394 == 5 && PAD->unk90 == 4)))
+                if (pc_mouse_aim() && ((p->unk394 == 1 && PAD->unk90 <= 3) || (p->unk394 == 5 && PAD->unk90 == 4)))
                 {
                     /* from the aiming mode: go on from where it looks */
                     pc_mouse_on = 1;
@@ -3503,7 +3504,11 @@ s32 func_80046828(Pl *b)
             break;
         case 3:
             b->unk300 = 0xF;
+#ifdef PLATFORM_PC
+            if (PAD->unk58->unk394 != 4 && !pc_mouse_on)
+#else
             if (PAD->unk58->unk394 != 4)
+#endif
             {
                 b->unk300 = 0;
             }
