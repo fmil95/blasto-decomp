@@ -797,7 +797,7 @@ static s32 pc_mouse_aim(void)
 
     if (setting < 0)
     {
-        setting = psx_setting("mouse_aim", 0) != 0;
+        setting = psx_setting("mouse_aim", 1) != 0;
     }
     return setting;
 }
