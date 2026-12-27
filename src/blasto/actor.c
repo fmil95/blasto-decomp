@@ -517,7 +517,11 @@ void func_800414A4(u8 *o, s32 a, s32 b)
     switch (D_800CCCEC)
     {
         case 2:
+#ifdef PLATFORM_PC
+            dmg += pc_panel_damage(o, 8000);
+#else
             dmg += 8000;
+#endif
             if (--D_800CCCCC < 0)
             {
                 func_80098ED4(12, *(s16 *)(o + 0x3E4) - dmg);
@@ -526,7 +530,11 @@ void func_800414A4(u8 *o, s32 a, s32 b)
             break;
         case 1:
         case 3:
+#ifdef PLATFORM_PC
+            dmg += pc_panel_damage(o, 300);
+#else
             dmg += 300;
+#endif
             if (--D_800CCCCC < 0)
             {
                 func_80098ED4(12, *(s16 *)(o + 0x3E4) - dmg);
