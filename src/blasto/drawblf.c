@@ -5,6 +5,7 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "drawblf.h"
+#include "world.h"
 
 s32 D_800CDC30;
 
@@ -1821,350 +1822,413 @@ void func_8006B390(s32 all, BlfObj *o)
     }
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and in a few reordered loads and branches. */
 #include <inline_c.h>
 #include <libapi.h>
 
-#define BLG(t, off)    (*(t *)((u8 *)D_800CDC9C + (off)))
-#define BLP(t, off)    (*(t *)(BLG(u8 *, 0x54) + (off)))
-#define GRF(g, t, off) (*(t *)((u8 *)(g) + (off)))
-
-s32 D_800CD0A0;
-s32 D_800CD09C;
-s32 D_800CDECC;
-extern s16 D_800CDF30;
-extern s16 D_800CDF34;
-s32 D_800CDE54;
-s32 D_800CDD8C;
-extern s32 D_800CD0B8;
-extern VECTOR D_801FCA00;
-extern SVECTOR D_800CD0A4;
+extern BlfNode *D_800CDC6C;
+extern char D_80034800[];
 extern s32 D_800CCD0C;
-extern u8 D_24700[];
-extern s32 func_8004D5C0(s32 a, s32 b, s32 c);
-extern void func_8004D5C8(s32 a);
-extern void func_800779DC(void);
-extern void func_80042288(u8 *a);
-extern void func_800528C8(void);
-extern void func_80052A40(void);
-extern void func_800559EC(s32 a, s32 b, s32 c);
-extern void func_80051440(char *file, s32 line, s32 *a);
-extern void func_8007DAE8(u8 *o, s32 a, s32 y, s32 b);
-extern void func_8007E00C(u8 *o, s32 a, s32 y, s32 b);
-extern void func_8007E688(u8 *o, s32 a, s32 y, s32 b);
-extern void func_8007F6F4(u8 *o, s32 a, s32 y, s32 b);
+s32 D_800CD09C; /* only cleared, as D_800CD0A0 */
+s32 D_800CD0A0;
+extern SVECTOR D_800CD0A4; /* all 0 */
+extern char D_800CD0B8[];
+s32 D_800CDD8C;
+s32 D_800CDE54;
+extern u8 D_800CDEA4;
+s32 D_800CDECC;
+extern SVECTOR D_800CDF30;
+extern VECTOR D_801FCA00;
 
-void func_8006B7A0(MATRIX *view, s32 a1, s32 a2, s32 a3)
+#define FIRST_LEVEL ((LevelNode *)D_800CDC6C) /* the first of the loaded levels */
+
+/* Draws the levels, seen through `view`, into the picture's ordering table.  For each level it looks at the 10 by 10 cells
+   around the player, takes those that are near enough and in sight, and draws the faces of those that are loaded: with
+   the near emitters up to 3,400 in front (they are then marked as seen on the map), with the far ones beyond.  Cells that
+   are not loaded are asked for, a block or one cell at a time.  During the first 20 pictures it goes on until everything
+   asked for has been read. */
+void func_8006B7A0(MATRIX *view, u_long *ordering_table, s32 buffer, s32 y)
 {
-    SVECTOR sv10;
-    SVECTOR sv18;
-    SVECTOR rot;
-    VECTOR v28;
-    MATRIX m48;
-    MATRIX m68;
-    s32 vis;
-    s32 depth;
-    s32 lim;
-    s32 n;
-    s32 x0;
-    s32 y0;
-    BlfFlag *fl;
-    s32 dz;
-    s32 wz;
-    s32 handle;
-    s32 wzr;
-    s32 saveA4;
-    s32 dx;
-    s32 x;
-    s32 y;
-    s32 wx;
-    s32 i;
-    s32 s;
-    s32 *dims;
-    u8 *pl;
-    Grid *g;
-    BlfItem *o;
+    SVECTOR offset, middle;
+    SVECTOR turn = D_800CD0A4;
+    VECTOR seen[2];
+    MATRIX turned, matrix;
+    MATRIX unused[3]; // FAKE: unused, but the original frame has them
+    LevelNode *level;
+    LevelCell *cell;
+    CellFile *file;
+    s32 first_x, first_z;
+    CellState *state;
+    s32 away_z, world_z, part, block_z, draw_distance;
+    s32 x, z, world_x, away_x, block_x, visible;
+    s32 left, across, along, sine, depth, number, locked;
+    s32 limited; /* nothing uses what it is limited to */
 
-    rot = D_800CD0A4;
-    D_800CD0A0 = 0;
-    D_800CD09C = 0;
-    for (g = (Grid *)D_800CDC6C; g != NULL; g = GRF(g, Grid *, 0x14))
+    D_800CD09C = D_800CD0A0 = 0;
+    /* gives back the records of cells near the player that hold another cell's faces */
+    for (level = FIRST_LEVEL; level != 0; level = level->next)
     {
-        if (GRF(g, s32, 0x84) != 1)
+        if (level->loaded != LEVEL_LOADED)
         {
             continue;
         }
-        dims = g->dims;
-        pl = BLG(u8 *, 0x54);
-        y = (*(s32 *)(pl + 0x1FC) + g->unk70 - dims[5]) / dims[8];
-        x0 = (*(s32 *)(pl + 0x1F4) + g->unk68 - dims[3]) / dims[6] - 5;
-        y0 = y - 5;
-        for (y = y0; y < y0 + 10 && y < g->dims[2]; y++)
+        first_x =
+            (GAME->player->position.vx + level->offset.vx - level->header->origin_x) / level->header->cell_size_x - 5;
+        first_z =
+            (GAME->player->position.vz + level->offset.vz - level->header->origin_z) / level->header->cell_size_z - 5;
+        for (z = first_z; z < first_z + 10; z++)
         {
-            if (y < 0)
+            if (z >= level->header->cells_z)
+            {
+                break;
+            }
+            if (z < 0)
             {
                 continue;
             }
-            for (x = x0; x < x0 + 10 && x < g->dims[0]; x++)
+            for (x = first_x; x < first_x + 10; x++)
             {
+                if (x >= level->header->cells_x)
+                {
+                    break;
+                }
                 if (x < 0)
                 {
                     continue;
                 }
-                o = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
-                if (o != NULL && (o->x != -1 || o->y != -1) && (o->x != x || o->y != y))
+                cell = (LevelCell *)func_8006CA64(x, z, (u8 *)level);
+                if (cell != 0 && (cell->x != -1 || cell->z != -1) && (cell->x != x || cell->z != z))
                 {
-                    func_80069F2C(o, 0x1C, g, 0);
+                    func_80069F2C((BlfItem *)cell, 28, (Grid *)level, 0);
                 }
             }
         }
     }
-    saveA4 = BLG(s32, 0xA4);
-    if (BLG(s32, 0x258) == 0)
+    draw_distance = GAME->draw_distance;
+    limited = draw_distance;
+    if (limited > 16000)
+    {
+        limited = 16000;
+    }
+    if (GAME->sound_mix_off == 0)
     {
         func_800779DC();
     }
-    if (D_800CCD0C != 0 && BLG(u8 *, 0x58) != NULL)
+    if (D_800CCD0C != 0 && GAME->camera != 0)
     {
-        s = BLG(s32, 0x328);
-        BLG(s32, 0x328) = 0;
-        *(s16 *)(BLG(u8 *, 0x58) + 0x394) = 1;
-        for (i = 0; i < 10; i++)
+        locked = GAME->player_locked;
+        GAME->player_locked = 0;
+        GAME->camera->as.camera.view = VIEW_BEHIND;
+        for (number = 0; number < 10; number++)
         {
-            func_80042288(BLG(u8 *, 0x58));
+            func_80042288(GAME->camera);
         }
-        BLG(s32, 0x328) = s;
+        GAME->player_locked = locked;
     }
-    if (BLG(s32, 0x60) < 0x14)
+    if (GAME->frames < 20)
     {
-        BLG(s32, 0x14) = BLP(s32, 0x1F4) + GRF(D_800CDC6C, s32, 0x68);
-        BLG(s32, 0x18) = BLP(s32, 0x1F8) + GRF(D_800CDC6C, s32, 0x6C) - 900;
-        BLG(s32, 0x1C) = BLP(s32, 0x1FC) + GRF(D_800CDC6C, s32, 0x70) - 1500;
+        GAME->view_position.vx = GAME->player->position.vx + FIRST_LEVEL->offset.vx;
+        GAME->view_position.vy = GAME->player->position.vy + FIRST_LEVEL->offset.vy - 900;
+        GAME->view_position.vz = GAME->player->position.vz + FIRST_LEVEL->offset.vz - 1500;
     }
-    for (g = (Grid *)D_800CDC6C; g != NULL; g = GRF(g, Grid *, 0x14))
+    for (level = FIRST_LEVEL; level != 0; level = level->next)
     {
-        if (GRF(g, s32, 0x84) != 1)
+        if (level->loaded != LEVEL_LOADED)
         {
             continue;
         }
-        sv18.vy = 0;
-        sv18.vx = g->dims[6] / 2;
-        sv18.vz = g->dims[8] / 2;
-        dims = g->dims;
-        pl = BLG(u8 *, 0x54);
-        x0 = (*(s32 *)(pl + 0x1F4) + g->unk68 - dims[3]) / dims[6] - 5;
-        D_800CDF30 = x0;
-        y0 = (*(s32 *)(pl + 0x1FC) + g->unk70 - dims[5]) / dims[8] - 5;
-        D_800CDF34 = y0;
-        if (BLG(s32, 0x60) == 0x1E)
+        middle.vx = level->header->cell_size_x / 2;
+        middle.vy = 0;
+        middle.vz = level->header->cell_size_z / 2;
+        first_x =
+            (GAME->player->position.vx + level->offset.vx - level->header->origin_x) / level->header->cell_size_x - 5;
+        first_z =
+            (GAME->player->position.vz + level->offset.vz - level->header->origin_z) / level->header->cell_size_z - 5;
+        D_800CDF30.vx = first_x;
+        D_800CDF30.vz = first_z;
+        if (GAME->frames == 30)
         {
-            func_8006F5A8(BLG(s32, 0x234));
+            func_8006F5A8(GAME->wave_height);
         }
         D_800CDE54 = 0;
-        if (BLG(s32, 0x9C) == 0 || BLG(s32, 0x60) == 0)
+        if (GAME->levels_drawn == 0)
         {
-            BLG(s32, 0xA4) = saveA4;
+            GAME->draw_distance = draw_distance;
             return;
         }
-        handle = func_8004D5C0(200, 100, 100);
+        if (GAME->frames == 0)
+        {
+            GAME->draw_distance = draw_distance;
+            return;
+        }
+        part = func_8004D5C0(200, 100, 100);
         PushMatrix();
-        RotMatrixYXZ(&rot, &m48);
-        m68 = *view;
+        RotMatrixYXZ(&turn, &turned);
+        matrix = *view;
         PopMatrix();
-        SetRotMatrix(&m68);
-        sv18.vy = 0;
-        sv18.vx = g->dims[6] / 2;
-        sv18.vz = g->dims[8] / 2;
-        RotTrans(&sv18, &D_801FCA00, (long *)0x1F80000C);
-        D_800CDD8C = BLG(s32, 0xA4);
-        func_8009BC28((void *)0x1F80002C, (s32)&D_800CDEA4, 4);
+        SetRotMatrix(&matrix);
+        middle.vx = level->header->cell_size_x / 2;
+        middle.vy = 0;
+        middle.vz = level->header->cell_size_z / 2;
+        RotTrans(&middle, &D_801FCA00, (long *)getScratchAddr(3));
+        limited = y + 183;
+        D_800CDD8C = GAME->draw_distance;
+        if (limited > 0)
+        {
+            limited = 0;
+        }
+        if (limited < -240)
+        {
+            limited = -240;
+        }
+        func_8009BC28(getScratchAddr(11), (s32) & (*(CVECTOR *)&D_800CDEA4), 4);
         func_800528C8();
         do
         {
             func_800516DC(0);
-            if (BLG(s32, 0x60) == 2)
+            if (GAME->frames == 2)
             {
                 func_80052A40();
             }
-            for (y = y0, wz = g->dims[5] + g->dims[8] * y; y < y0 + 10 && y < g->dims[2]; y++, wz += g->dims[8])
+            z = first_z;
+            world_z = level->header->origin_z + level->header->cell_size_z * z;
+            for (; z < first_z + 10; z++, world_z += level->header->cell_size_z)
             {
-                dz = wz - (BLG(s32, 0x1C) + g->unk70) + g->dims[8] / 2;
-                if (BLG(s32, 0x180) == 0 && (-BLG(s32, 0xA8) >= dz || dz >= BLG(s32, 0xA8)))
+                if (z >= level->header->cells_z)
                 {
-                    continue;
+                    break;
                 }
-                x = x0;
-                fl = (BlfFlag *)g->flags + y * g->dims[0] + x;
-                wzr = ((wz + 0x100000) & ~0x3FFF) - 0x100000;
-                for (wx = g->dims[3] + g->dims[6] * x; x < x0 + 10 && x < g->dims[0]; x++, wx += g->dims[6], fl++)
+                away_z = world_z - (GAME->view_position.vz + level->offset.vz) + level->header->cell_size_z / 2;
+                if (GAME->every_cell_drawn == 0)
                 {
-                    o = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
-                    if (o == NULL)
+                    if (away_z <= -GAME->cell_distance)
                     {
                         continue;
                     }
-                    if (o->x != -1 && o->y != -1 && (o->x != x || o->y != y) && func_80069F2C(o, 0x16, g, 0) == 0)
+                    if (away_z >= GAME->cell_distance)
+                    {
+                        break;
+                    }
+                }
+                x = first_x;
+                state = level->cell_states + z * level->header->cells_x + x;
+                world_x = level->header->origin_x + level->header->cell_size_x * x;
+                block_z = BLOCK_CORNER(world_z);
+                for (; x < first_x + 10; x++, state++, world_x += level->header->cell_size_x)
+                {
+                    if (x >= level->header->cells_x)
+                    {
+                        break;
+                    }
+                    cell = (LevelCell *)func_8006CA64(x, z, (u8 *)level);
+                    if (cell == 0)
                     {
                         continue;
                     }
-                    if (g->cells[y * g->dims[0] + x].unk4 == 0x60)
+                    if (cell->x != -1 && cell->z != -1 && (cell->x != x || cell->z != z) &&
+                        func_80069F2C((BlfItem *)cell, 22, (Grid *)level, 0) == 0)
                     {
                         continue;
                     }
-                    s = BLG(s32, 0x14) + g->unk68;
-                    dx = wx - s + g->dims[6] / 2;
-                    if (BLG(s32, 0x180) == 0)
+                    file = level->cell_files + z * level->header->cells_x + x;
+                    if (file->size == sizeof(BlfCellHeader)) /* a cell without faces */
                     {
-                        if (-BLG(s32, 0xA8) >= dx || dx >= BLG(s32, 0xA8))
+                        continue;
+                    }
+                    left = GAME->view_position.vx + level->offset.vx;
+                    away_x = world_x - left + level->header->cell_size_x / 2;
+                    if (GAME->every_cell_drawn == 0)
+                    {
+                        if (away_x <= -GAME->cell_distance)
                         {
                             continue;
                         }
-                        if (BLG(s32, 0xA8) * BLG(s32, 0xA8) < dx * dx + dz * dz)
+                        if (away_x >= GAME->cell_distance)
+                        {
+                            break;
+                        }
+                        if (away_x * away_x + away_z * away_z > GAME->cell_distance * GAME->cell_distance)
                         {
                             continue;
                         }
-                        if ((dx < 0 ? -dx : dx) >= saveA4 + g->dims[6] + 0x400)
+                        if (MAGNITUDE(away_x) >= draw_distance + 1024 + level->header->cell_size_x)
                         {
                             continue;
                         }
-                        if ((dz < 0 ? -dz : dz) >= g->dims[8] + saveA4 + 0x7E8)
+                        if (MAGNITUDE(away_z) >= level->header->cell_size_z + draw_distance + 2024)
                         {
                             continue;
                         }
                     }
-                    sv10.vx = (((wx + 0x100000) & ~0x3FFF) - 0x100000) - s;
-                    sv10.vz = wzr - (BLG(s32, 0x1C) + g->unk70);
-                    sv10.vy = -(BLG(s32, 0x18) + g->unk6C);
-                    RotTrans(&sv10, (VECTOR *)m68.t, (long *)0x1F80000C);
-                    SetTransMatrix(&m68);
-                    sv18.vx = (wx & 0x3FFF) + g->dims[6] / 2;
-                    sv18.vy = BLG(s32, 0x18) + g->unk6C;
-                    sv18.vz = (wz & 0x3FFF) + g->dims[8] / 2;
-                    RotTrans(&sv18, &v28, (long *)0x1F80000C);
-                    v28.vx <<= 8;
-                    vis = 0;
-                    if (BLG(s32, 0x180) != 0 ||
-                        (lim = BLG(s32, 0x1E4) * (v28.vz + g->dims[8]) + 0x19000, v28.vx < lim && -lim < v28.vx))
+                    /* the matrix's place takes shorts: what is over a multiple of 16384 goes into the point */
+                    block_x = BLOCK_CORNER(world_x);
+                    offset.vx = block_x - left;
+                    offset.vz = block_z - (GAME->view_position.vz + level->offset.vz);
+                    offset.vy = -(GAME->view_position.vy + level->offset.vy);
+                    RotTrans(&offset, (VECTOR *)matrix.t, (long *)getScratchAddr(3));
+                    SetTransMatrix(&matrix);
+                    middle.vx = (world_x & 16383) + level->header->cell_size_x / 2;
+                    middle.vy = GAME->view_position.vy + level->offset.vy;
+                    middle.vz = (world_z & 16383) + level->header->cell_size_z / 2;
+                    RotTrans(&middle, seen, (long *)getScratchAddr(3));
+                    seen[0].vx <<= 8;
+                    visible = 0;
+                    if (GAME->every_cell_drawn != 0 ||
+                        (seen[0].vx < GAME->view_slope * (seen[0].vz + level->header->cell_size_z) + 102400 &&
+                         seen[0].vx > -(GAME->view_slope * (seen[0].vz + level->header->cell_size_z) + 102400)))
                     {
-                        vis = 1;
+                        visible = 1;
                     }
-                    if (vis)
+                    if (visible)
                     {
-                        pl = BLG(u8 *, 0x54);
-                        dx = (wx - *(s32 *)(pl + 0x1F4)) + g->dims[6] / 2 - g->unk68;
-                        dz = (wz - *(s32 *)(pl + 0x1FC)) + g->dims[8] / 2 - g->unk70;
-                        depth = (dx * rsin(BLG(s16, 0x3E)) + dz * rcos(BLG(s16, 0x3E))) >> 12;
-                        if (fl->b[3] != 4)
+                        across =
+                            world_x - GAME->player->position.vx + level->header->cell_size_x / 2 - level->offset.vx;
+                        along = world_z - GAME->player->position.vz + level->header->cell_size_z / 2 - level->offset.vz;
+                        sine = rsin(GAME->view_rotation.vy);
+                        depth = across * sine + along * rcos(GAME->view_rotation.vy) >> 12;
+                        if ((u8)state->parts.step != CELL_READY)
                         {
-                            m68.t[0] = 0;
-                            m68.t[1] = 0;
-                            m68.t[2] = 0;
-                            SetTransMatrix(&m68);
-                            if (BLG(s32, 0x60) >= 2 && fl->b[3] == 0 && BLG(s32, 0x180) == 0 &&
-                                func_80069530(g, x, y) == 0)
+                            matrix.t[0] = 0;
+                            matrix.t[1] = 0;
+                            matrix.t[2] = 0;
+                            SetTransMatrix(&matrix);
+                            if (GAME->frames >= 2 && state->parts.step == 0 && GAME->every_cell_drawn == 0 &&
+                                func_80069530((Grid *)level, x, z) == 0)
                             {
-                                func_80068910(g, x, y);
+                                func_80068910((Grid *)level, x, z);
                             }
                             continue;
                         }
-                        if (BLG(s32, 0x60) != 2 && BLG(s32, 0x60) >= 0x14 && D_800CCD0C == 0 &&
-                            GRF(g, s32, 0x88) != 0 && GRF(g, s32, 0x80) < BLG(s32, 0x60) &&
-                            (BLG(s32, 0x178) != 0 ||
-                             D_800CDD98 < (u8 *)0x80010100 + (s32)D_24700 / 2 * D_800CDC18 + (s32)D_24700 / 2 - 15000))
+                        if (GAME->frames != 2 && GAME->frames >= 20 && D_800CCD0C == 0 && level->visible != 0 &&
+                            level->start_time < GAME->frames &&
+                            (GAME->primitive_limit_off != 0 ||
+                             (u32)D_800CDD98 < ((s32)D_80034800 - PRIMITIVE_AREA) / 2 * D_800CDC18 +
+                                                   (PRIMITIVE_AREA - 15000 + ((s32)D_80034800 - PRIMITIVE_AREA) / 2)))
                         {
-                            if (depth >= 0xD49 || BLG(s32, 0x180) != 0)
+                            if (depth > 3400 || GAME->every_cell_drawn != 0)
                             {
                                 EnterCriticalSection();
-                                func_8007DAE8((u8 *)o, 0, BLG(s32, 0x18) + g->unk6C, 0);
-                                func_8007E00C((u8 *)o, 0, BLG(s32, 0x18) + g->unk6C, 0);
-                                func_8007E00C((u8 *)o, 1, BLG(s32, 0x18) + g->unk6C, 0);
+                                func_8007DAE8(cell, 0, GAME->view_position.vy + level->offset.vy, 0);
+                                func_8007E00C(cell, 0, GAME->view_position.vy + level->offset.vy, 0);
+                                func_8007E00C(cell, 1, GAME->view_position.vy + level->offset.vy, 0);
                             }
                             else
                             {
-                                if (x >= 0 && x < g->dims[0] && y >= 0 && y < g->dims[2])
+                                if (x >= 0 && x < level->header->cells_x && z >= 0 && z < level->header->cells_z)
                                 {
-                                    n = x + y * g->dims[0];
-                                    GRF(g, u8 *, 0x54)[n / 8] |= 1 << (n & 7);
+                                    s32 bit = x + z * level->header->cells_x;
+
+                                    level->map[bit / 8] |= 1 << (bit & 7);
                                 }
                                 EnterCriticalSection();
-                                func_8007E688((u8 *)o, 0, BLG(s32, 0x18) + g->unk6C, 0);
-                                func_8007F6F4((u8 *)o, 0, BLG(s32, 0x18) + g->unk6C, 0);
-                                func_8007F6F4((u8 *)o, 1, BLG(s32, 0x18) + g->unk6C, 0);
+                                func_8007E688(cell, 0, GAME->view_position.vy + level->offset.vy, 0);
+                                func_8007F6F4(cell, 0, GAME->view_position.vy + level->offset.vy, 0);
+                                func_8007F6F4(cell, 1, GAME->view_position.vy + level->offset.vy, 0);
                             }
                             ExitCriticalSection();
                         }
                     }
-                    m68.t[0] = 0;
-                    m68.t[1] = 0;
-                    m68.t[2] = 0;
-                    SetTransMatrix(&m68);
+                    matrix.t[0] = 0;
+                    matrix.t[1] = 0;
+                    matrix.t[2] = 0;
+                    SetTransMatrix(&matrix);
                 }
             }
-            if (BLG(s32, 0x180) == 0 && D_800CD044 == 0 && BLG(s32, 0x60) >= 3)
+            /* asks for the faces of more cells around the player when none is under way */
+            if (GAME->every_cell_drawn == 0 && D_800CD044 == 0 && GAME->frames >= 3)
             {
-                for (y = y0, wz = g->dims[5] + g->dims[8] * y; y < y0 + 10 && y < g->dims[2]; y++, wz += g->dims[8])
+                z = first_z;
+                world_z = level->header->origin_z + level->header->cell_size_z * z;
+                for (; z < first_z + 10; z++, world_z += level->header->cell_size_z)
                 {
-                    dz = wz - (BLP(s32, 0x1FC) + g->unk70) + g->dims[8] / 2;
-                    if (-BLG(s32, 0xA8) >= dz || dz >= BLG(s32, 0xA8))
+                    if (z >= level->header->cells_z)
+                    {
+                        break;
+                    }
+                    away_z = world_z - (GAME->player->position.vz + level->offset.vz) + level->header->cell_size_z / 2;
+                    if (away_z <= -GAME->cell_distance)
                     {
                         continue;
                     }
-                    x = x0;
-                    fl = (BlfFlag *)g->flags + y * g->dims[0] + x;
-                    for (wx = g->dims[3] + g->dims[6] * x; x < x0 + 10 && x < g->dims[0]; x++, wx += g->dims[6], fl++)
+                    if (away_z >= GAME->cell_distance)
                     {
-                        o = (BlfItem *)func_8006CA64(x, y, (u8 *)g);
-                        if (o == NULL || (o->x == x && o->y == y))
+                        break;
+                    }
+                    x = first_x;
+                    state = level->cell_states + z * level->header->cells_x + x;
+                    world_x = level->header->origin_x + level->header->cell_size_x * x;
+                    for (; x < first_x + 10; x++, state++, world_x += level->header->cell_size_x)
+                    {
+                        if (x >= level->header->cells_x)
+                        {
+                            break;
+                        }
+                        cell = (LevelCell *)func_8006CA64(x, z, (u8 *)level);
+                        if (cell == 0)
                         {
                             continue;
                         }
-                        if (o->x != -1 && o->y != -1 && (o->x != x || o->y != y) && func_80069F2C(o, 0x17, g, 0) == 0)
+                        if (cell->x == x && cell->z == z)
+                        {
+                            continue;
+                        }
+                        if (cell->x != -1 && cell->z != -1 && (cell->x != x || cell->z != z) &&
+                            func_80069F2C((BlfItem *)cell, 23, (Grid *)level, 0) == 0)
                         {
                             func_8009B3A0();
                             continue;
                         }
-                        if (g->cells[y * g->dims[0] + x].unk4 == 0x60 || fl->b[3] != 0)
+                        file = level->cell_files + z * level->header->cells_x + x;
+                        if (file->size == sizeof(BlfCellHeader)) /* a cell without faces */
                         {
                             continue;
                         }
-                        dx = wx - (BLP(s32, 0x1F4) + g->unk68) + g->dims[6] / 2;
-                        if (-BLG(s32, 0xA8) >= dx || dx >= BLG(s32, 0xA8))
+                        if (state->parts.step != 0)
                         {
                             continue;
                         }
-                        if (BLG(s32, 0xA8) * BLG(s32, 0xA8) >= dx * dx + dz * dz && func_80069F2C(o, 8, g, 0) != 0 &&
-                            func_80069530(g, x, y) == 0)
+                        away_x =
+                            world_x - (GAME->player->position.vx + level->offset.vx) + level->header->cell_size_x / 2;
+                        if (away_x <= -GAME->cell_distance)
                         {
-                            func_80068910(g, x, y);
+                            continue;
+                        }
+                        if (away_x >= GAME->cell_distance)
+                        {
+                            break;
+                        }
+                        if (away_x * away_x + away_z * away_z > GAME->cell_distance * GAME->cell_distance)
+                        {
+                            continue;
+                        }
+                        if (func_80069F2C((BlfItem *)cell, 8, (Grid *)level, 0) != 0 &&
+                            func_80069530((Grid *)level, x, z) == 0)
+                        {
+                            func_80068910((Grid *)level, x, z);
                         }
                     }
                 }
             }
             func_800559EC(0, 0, 0);
-            if (BLG(s32, 0x60) < 0x14)
+            if (GAME->frames < 20)
             {
-                func_80051440(D_8003526C, 0xBF3, &D_800CD0B8);
+                func_80051440(D_8003526C, 3059, D_800CD0B8);
             }
-            if (BLG(s32, 0x60) >= 0x15)
+            if (GAME->frames > 20)
             {
-                func_8006B390(0, (BlfObj *)g);
+                func_8006B390(0, (BlfObj *)level);
             }
-            if (g->unk9C != 0 || BLG(s32, 0x60) == 2)
+            if (level->waiting_cells != 0 || GAME->frames == 2)
             {
-                func_8006ADDC(g);
+                func_8006ADDC((Grid *)level);
             }
-        } while (BLG(s32, 0x60) < 0x14 && D_800CCE34 != NULL);
-        BLG(s32, 0xA0) = 0;
-        func_8004D5C8(handle);
+        } while (GAME->frames < 20 && D_800CCE34 != 0);
+        GAME->unused_level_bounds = 0;
+        func_8004D5C8(part);
     }
-    BLG(s32, 0xA4) = saveA4;
-    BLG(s32, 0x64) += D_800CDECC;
-    gte_SetFarColor(0x10, 0x10, 0x3A);
+    GAME->draw_distance = draw_distance;
+    GAME->faces_drawn += D_800CDECC;
+    gte_SetFarColor(16, 16, 58);
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006B7A0);
-#endif
 
 s32 func_8006C9FC(void)
 {
@@ -2233,748 +2297,3 @@ s32 func_8006CB70(void)
     }
     return 2;
 }
-
-void func_8006CC10(void)
-{
-}
-
-void func_8006CC18(void)
-{
-}
-
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and scheduling around the inline GTE sequences. */
-#include <inline_c.h>
-
-/* A gouraud triangle of a shadow/reflection mesh. */
-typedef struct ShTri
-{
-    /* 0x00 */ u8 pad0[8];
-    /* 0x08 */ SVECTOR v[3];
-    /* 0x20 */ CVECTOR c[3];
-} ShTri; /* size 0x2C */
-
-extern s32 D_800CDD8C;
-extern MATRIX D_800C14AC;
-extern u8 *D_800CDCC4;
-
-#define SPAD(t, off) (*(t *)(0x1F800000 + (off)))
-
-/* Depth-cue factor for a vertex depth. */
-#define SH_DP(d, z)                                                                                                    \
-    d = ((z) - fogz) * 4;                                                                                              \
-    if (d >= 0x1000)                                                                                                   \
-    {                                                                                                                  \
-        d = 0xFFF;                                                                                                     \
-    }                                                                                                                  \
-    if (d < 0)                                                                                                         \
-    {                                                                                                                  \
-        d = 0;                                                                                                         \
-    }
-
-/* Fog the three vertex colours of a triangle into the primitive. */
-#define SH_FOG(p, e, d)                                                                                                \
-    gte_ldrgb(&(e)->c[0]);                                                                                             \
-    SH_DP(d, SPAD(s32, 0x10));                                                                                         \
-    if (!((e)->c[0].cd & 2))                                                                                           \
-    {                                                                                                                  \
-        gte_SetFarColor(SPAD(s32, 0x2C) & 0xFF, (SPAD(s32, 0x2C) >> 8) & 0xFF, (SPAD(s32, 0x2C) >> 16) & 0xFF);        \
-    }                                                                                                                  \
-    else                                                                                                               \
-    {                                                                                                                  \
-        gte_SetFarColor(0, 0, 0);                                                                                      \
-    }                                                                                                                  \
-    gte_lddp(d);                                                                                                       \
-    gte_dpcs();                                                                                                        \
-    SH_DP(d, SPAD(s32, 0x14));                                                                                         \
-    gte_strgb(&(p)->r0);                                                                                               \
-    gte_ldrgb(&(e)->c[1]);                                                                                             \
-    gte_lddp(d);                                                                                                       \
-    gte_dpcs();                                                                                                        \
-    SH_DP(d, SPAD(s32, 0x18));                                                                                         \
-    gte_strgb(&(p)->r1);                                                                                               \
-    gte_ldrgb(&(e)->c[2]);                                                                                             \
-    gte_lddp(d);                                                                                                       \
-    gte_dpcs();                                                                                                        \
-    gte_strgb(&(p)->r2);
-
-/* OT slot of a triangle from its average depth, screen height and layer. */
-#define SH_OTZ(p, e, z)                                                                                                \
-    z = 0x178 - ((p)->y0 + (p)->y1 + (p)->y2);                                                                         \
-    z = SPAD(s32, 0x04) + ((z < 0 ? -z : z) >> 2) + (((e)->v[2].pad & 0xF) << 5);
-
-void func_8006CC20(void *arg, s32 unused)
-{
-    SVECTOR tri[3];
-    SVECTOR out[3];
-    s32 idx[3];
-    POLY_G3 loc;
-    s32 t[3];
-    ShTri *e;
-    u8 *pc;
-    u8 *pv;
-    s32 n;
-    s32 fogz;
-    s32 mask;
-    s32 cnt;
-    s32 side;
-    s32 px;
-    s32 py;
-    s32 pz;
-    s32 i;
-    s32 k;
-    s32 z;
-    s32 d;
-    u8 *prev;
-    POLY_G3 *p;
-    SVECTOR *v;
-
-    prev = NULL;
-    e = (ShTri *)(*(u8 **)arg + 0x60);
-    n = *(s16 *)((u8 *)arg + 8);
-    fogz = D_800CDD8C;
-    for (; n > 0; n--, e++)
-    {
-        gte_ldv3c(e->v);
-        gte_rtpt();
-        gte_stsz3c((s32 *)0x1F800010);
-        if (SPAD(s32, 0x10) < 0x80)
-        {
-            continue;
-        }
-        if (e->v[0].vy >= D_800CDC30 && e->v[1].vy >= D_800CDC30 && e->v[2].vy >= D_800CDC30)
-        {
-            if (D_800CDC34 >= e->v[0].vy && D_800CDC34 >= e->v[1].vy && D_800CDC34 >= e->v[2].vy)
-            {
-                gte_nclip();
-                gte_stopz((s32 *)0x1F800008);
-                if (SPAD(s32, 0x08) <= 0)
-                {
-                    continue;
-                }
-                p = (POLY_G3 *)D_800CDD98;
-                setPolyG3(p);
-                D_800CDD98 += sizeof(POLY_G3);
-                gte_stsxy3_g3(p);
-                gte_avsz3();
-                gte_stotz((s32 *)0x1F800004);
-                SH_OTZ(p, e, z);
-                SPAD(s32, 0x1C) = SPAD(s32, 0x04) * 4 - fogz;
-                if (SPAD(s32, 0x1C) < -0x6C0)
-                {
-                    *(u32 *)&p->r0 = *(u32 *)&e->c[0];
-                    *(u32 *)&p->r1 = *(u32 *)&e->c[1];
-                    *(u32 *)&p->r2 = *(u32 *)&e->c[2];
-                    addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
-                    continue;
-                }
-                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
-                SH_FOG(p, e, d);
-                continue;
-            }
-            if (e->v[0].vy > D_800CDC34 + 0x6C0)
-            {
-                continue;
-            }
-            side = 1;
-            mask = 0;
-            cnt = 0;
-            if (e->v[0].vy < D_800CDC34)
-            {
-                mask = 1;
-                cnt = 1;
-            }
-            if (e->v[1].vy < D_800CDC34)
-            {
-                mask += 2;
-                cnt++;
-            }
-            if (e->v[2].vy < D_800CDC34)
-            {
-                mask += 4;
-                cnt++;
-            }
-        }
-        else
-        {
-            if (e->v[0].vy < D_800CDC30 - 0x6C0)
-            {
-                continue;
-            }
-            side = 0;
-            mask = 0;
-            cnt = 0;
-            if (D_800CDC30 < e->v[0].vy)
-            {
-                mask = 1;
-                cnt = 1;
-            }
-            if (D_800CDC30 < e->v[1].vy)
-            {
-                mask += 2;
-                cnt++;
-            }
-            if (D_800CDC30 < e->v[2].vy)
-            {
-                mask += 4;
-                cnt++;
-            }
-        }
-        if (side < 0 || cnt == 0)
-        {
-            continue;
-        }
-        tri[0] = e->v[0];
-        tri[1] = e->v[1];
-        tri[2] = e->v[2];
-        if (cnt == 1)
-        {
-            k = mask >> 1;
-            px = tri[k].vx;
-            py = tri[k].vy;
-            pz = tri[k].vz;
-            for (i = 0; i < 3; i++)
-            {
-                if (i == k)
-                {
-                    continue;
-                }
-                v = &tri[i];
-                if (side == 1)
-                {
-                    t[i] = ((v->vy - D_800CDC34) << 12) / ((v->vy - py) | 1);
-                }
-                else
-                {
-                    t[i] = ((D_800CDC30 - v->vy) << 12) / ((py - v->vy) | 1);
-                }
-                v->vx -= (v->vx - px) * t[i] / 4096;
-                v->vz -= (v->vz - pz) * t[i] / 4096;
-                v->vy = (&D_800CDC30)[side];
-            }
-            gte_ldv0(&tri[0]);
-            gte_rtv0tr();
-            gte_stsv(&tri[0]);
-            gte_ldv0(&tri[1]);
-            gte_rtv0tr();
-            gte_stsv(&tri[1]);
-            gte_ldv0(&tri[2]);
-            gte_rtv0tr();
-            gte_stsv(&tri[2]);
-            gte_ldv3c(tri);
-            PushMatrix();
-            SetRotMatrix(&D_800C14AC);
-            SetTransMatrix(&D_800C14AC);
-            gte_rtpt();
-            gte_nclip();
-            gte_stopz((s32 *)0x1F800008);
-            if (SPAD(s32, 0x08) > 0)
-            {
-                p = (POLY_G3 *)D_800CDD98;
-                setPolyG3(p);
-                D_800CDD98 += sizeof(POLY_G3);
-                gte_stsxy3_g3(p);
-                pc = &p->r0;
-                *(u32 *)&p->r0 = *(u32 *)&e->c[0];
-                *(u32 *)&p->r1 = *(u32 *)&e->c[1];
-                *(u32 *)&p->r2 = *(u32 *)&e->c[2];
-                for (i = 0; i < 3; i++)
-                {
-                    if (i == k)
-                    {
-                        continue;
-                    }
-                    pv = pc + i * 8;
-                    pv[0] -= (pv[0] - pc[k * 8 + 0]) * t[i] / 4096;
-                    pv[1] -= (pv[1] - pc[k * 8 + 1]) * t[i] / 4096;
-                    pv[2] -= (pv[2] - pc[k * 8 + 2]) * t[i] / 4096;
-                }
-                gte_avsz3();
-                gte_stotz((s32 *)0x1F800004);
-                SH_OTZ(p, e, z);
-                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
-                SH_FOG(p, e, d);
-            }
-            PopMatrix();
-            continue;
-        }
-        *(u32 *)&loc.r0 = *(u32 *)&e->c[0];
-        *(u32 *)&loc.r1 = *(u32 *)&e->c[1];
-        *(u32 *)&loc.r2 = *(u32 *)&e->c[2];
-        if (!(mask & 1))
-        {
-            idx[0] = 0;
-            idx[1] = 1;
-            idx[2] = 2;
-        }
-        if (!(mask & 2))
-        {
-            idx[0] = 1;
-            idx[1] = 0;
-            idx[2] = 2;
-        }
-        if (!(mask & 4))
-        {
-            idx[0] = 2;
-            idx[1] = 1;
-            idx[2] = 0;
-        }
-        px = tri[idx[0]].vx;
-        py = tri[idx[0]].vy;
-        pz = tri[idx[0]].vz;
-        for (i = 1; i < 3; i++)
-        {
-            p = (POLY_G3 *)D_800CDD98;
-            setPolyG3(p);
-            D_800CDD98 += sizeof(POLY_G3);
-            *(u32 *)&p->r0 = *(u32 *)&loc.r0;
-            *(u32 *)&p->r1 = *(u32 *)&loc.r1;
-            *(u32 *)&p->r2 = *(u32 *)&loc.r2;
-            pc = &p->r0;
-            if (i == 2)
-            {
-                tri[idx[1]].vx = tri[idx[0]].vx;
-                tri[idx[1]].vy = tri[idx[0]].vy;
-                tri[idx[1]].vz = tri[idx[0]].vz;
-                *(u32 *)(pc + idx[1] * 8) = *(u32 *)(prev + idx[0] * 8);
-            }
-            if (side == 1)
-            {
-                t[0] = ((py - D_800CDC34) << 12) / ((py - tri[idx[i]].vy) | 1);
-            }
-            else
-            {
-                t[0] = ((D_800CDC30 - py) << 12) / ((tri[idx[i]].vy - py) | 1);
-            }
-            tri[idx[0]].vx = px + (tri[idx[i]].vx - px) * t[0] / 4096;
-            tri[idx[0]].vz = pz + (tri[idx[i]].vz - pz) * t[0] / 4096;
-            tri[idx[0]].vy = (&D_800CDC30)[side];
-            gte_ldv0(&tri[0]);
-            gte_rtv0tr();
-            gte_stsv(&out[0]);
-            gte_ldv0(&tri[1]);
-            gte_rtv0tr();
-            gte_stsv(&out[1]);
-            gte_ldv0(&tri[2]);
-            gte_rtv0tr();
-            gte_stsv(&out[2]);
-            PushMatrix();
-            SetRotMatrix(&D_800C14AC);
-            SetTransMatrix(&D_800C14AC);
-            gte_ldv3c(out);
-            gte_rtpt();
-            pv = pc + idx[0] * 8;
-            pv[0] -= (pv[0] - pc[idx[i] * 8 + 0]) * t[0] / 4096;
-            pv[1] -= (pv[1] - pc[idx[i] * 8 + 1]) * t[0] / 4096;
-            pv[2] -= (pv[2] - pc[idx[i] * 8 + 2]) * t[0] / 4096;
-            if (i == 1)
-            {
-                gte_nclip();
-                gte_stopz((s32 *)0x1F800008);
-                if (SPAD(s32, 0x08) <= 0)
-                {
-                    PopMatrix();
-                    break;
-                }
-                prev = pc;
-            }
-            gte_stsxy3_g3(p);
-            gte_avsz3();
-            gte_stotz((s32 *)0x1F800004);
-            SH_OTZ(p, e, z);
-            p->code = e->c[0].cd;
-            addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
-            SH_FOG(p, e, d);
-            PopMatrix();
-        }
-    }
-}
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006CC20);
-#endif
-
-void func_8006DE88(void)
-{
-}
-
-void func_8006DE90(void)
-{
-}
-
-void func_8006DE98(void)
-{
-}
-
-void func_8006DEA0(void)
-{
-}
-
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and scheduling around the inline GTE sequences. */
-#include <inline_c.h>
-
-extern s32 D_800CDD8C;
-extern MATRIX D_800C14AC;
-extern u8 *D_800CDCC4;
-
-#define SPAD(t, off) (*(t *)(0x1F800000 + (off)))
-
-/* Depth-cue factor for a vertex depth. */
-#define SH_DP(d, z)                                                                                                    \
-    d = ((z) - fogz) * 4;                                                                                              \
-    if (d >= 0x1000)                                                                                                   \
-    {                                                                                                                  \
-        d = 0xFFF;                                                                                                     \
-    }                                                                                                                  \
-    if (d < 0)                                                                                                         \
-    {                                                                                                                  \
-        d = 0;                                                                                                         \
-    }
-
-/* OT slot of a triangle from its average depth, screen height and layer. */
-#define SH_OTZ(p, e, z)                                                                                                \
-    z = 0x178 - ((p)->y0 + (p)->y1 + (p)->y2);                                                                         \
-    z = SPAD(s32, 0x04) + ((z < 0 ? -z : z) >> 2) + (((e)->v[2].pad & 0xF) << 5);
-
-/* A gouraud textured triangle of a shadow/reflection mesh. */
-typedef struct ShTex
-{
-    /* 0x00 */ u8 pad0[8];
-    /* 0x08 */ SVECTOR v[3];
-    /* 0x20 */ CVECTOR c[3];
-    /* 0x2C */ u32 uv[3];
-} ShTex; /* size 0x38 */
-
-/* Fog three colours (c0..c2) into the primitive; cd selects the far colour. */
-#define SHT_FOG(p, c0, c1, c2, cd, d)                                                                                  \
-    gte_ldrgb(c0);                                                                                                     \
-    SH_DP(d, SPAD(s32, 0x10));                                                                                         \
-    if (!((cd) & 2))                                                                                                   \
-    {                                                                                                                  \
-        gte_SetFarColor(SPAD(s32, 0x2C) & 0xFF, (SPAD(s32, 0x2C) >> 8) & 0xFF, (SPAD(s32, 0x2C) >> 16) & 0xFF);        \
-    }                                                                                                                  \
-    else                                                                                                               \
-    {                                                                                                                  \
-        gte_SetFarColor(0, 0, 0);                                                                                      \
-    }                                                                                                                  \
-    gte_lddp(d);                                                                                                       \
-    gte_dpcs();                                                                                                        \
-    SH_DP(d, SPAD(s32, 0x14));                                                                                         \
-    gte_strgb(&(p)->r0);                                                                                               \
-    gte_ldrgb(c1);                                                                                                     \
-    gte_lddp(d);                                                                                                       \
-    gte_dpcs();                                                                                                        \
-    SH_DP(d, SPAD(s32, 0x18));                                                                                         \
-    gte_strgb(&(p)->r1);                                                                                               \
-    gte_ldrgb(c2);                                                                                                     \
-    gte_lddp(d);                                                                                                       \
-    gte_dpcs();                                                                                                        \
-    gte_strgb(&(p)->r2);
-
-/* Move colour and texture coordinate of vertex a toward vertex b by f/4096. */
-#define SHT_LERP(pc, a, b, f)                                                                                          \
-    (pc)[(a) * 12 + 0] -= ((pc)[(a) * 12 + 0] - (pc)[(b) * 12 + 0]) * (f) / 4096;                                      \
-    (pc)[(a) * 12 + 1] -= ((pc)[(a) * 12 + 1] - (pc)[(b) * 12 + 1]) * (f) / 4096;                                      \
-    (pc)[(a) * 12 + 2] -= ((pc)[(a) * 12 + 2] - (pc)[(b) * 12 + 2]) * (f) / 4096;                                      \
-    (pc)[(a) * 12 + 8] -= ((pc)[(a) * 12 + 8] - (pc)[(b) * 12 + 8]) * (f) / 4096;                                      \
-    (pc)[(a) * 12 + 9] -= ((pc)[(a) * 12 + 9] - (pc)[(b) * 12 + 9]) * (f) / 4096;
-
-void func_8006DEA8(void *arg, s32 unused)
-{
-    SVECTOR tri[3];
-    SVECTOR out[3];
-    s32 idx[3];
-    POLY_GT3 loc;
-    s32 t[3];
-    ShTex *e;
-    u8 *pc;
-    s32 n;
-    s32 fogz;
-    s32 mask;
-    s32 cnt;
-    s32 side;
-    s32 px;
-    s32 py;
-    s32 pz;
-    s32 i;
-    s32 k;
-    s32 z;
-    s32 d;
-    u8 *prev;
-    POLY_GT3 *p;
-    SVECTOR *v;
-
-    prev = NULL;
-    n = *(s16 *)((u8 *)arg + 0xA);
-    fogz = D_800CDD8C;
-    e = (ShTex *)(*(u8 **)arg + *(s16 *)((u8 *)arg + 8) * 0x2C + 0x60 + *(s16 *)((u8 *)arg + 0xE) * 0x20);
-    for (; n > 0; n--, e++)
-    {
-        gte_ldv3c(e->v);
-        gte_rtpt();
-        gte_stsz3c((s32 *)0x1F800010);
-        if (SPAD(s32, 0x10) < 0x80)
-        {
-            continue;
-        }
-        if (e->v[0].vy >= D_800CDC30 && e->v[1].vy >= D_800CDC30 && e->v[2].vy >= D_800CDC30)
-        {
-            if (D_800CDC34 >= e->v[0].vy && D_800CDC34 >= e->v[1].vy && D_800CDC34 >= e->v[2].vy)
-            {
-                gte_nclip();
-                gte_stopz((s32 *)0x1F800008);
-                if (SPAD(s32, 0x08) <= 0)
-                {
-                    continue;
-                }
-                p = (POLY_GT3 *)D_800CDD98;
-                setPolyGT3(p);
-                D_800CDD98 += sizeof(POLY_GT3);
-                gte_stsxy3_gt3(p);
-                *(u32 *)&p->u0 = e->uv[0];
-                *(u32 *)&p->u1 = e->uv[1];
-                *(u32 *)&p->u2 = e->uv[2];
-                gte_avsz3();
-                gte_stotz((s32 *)0x1F800004);
-                SH_OTZ(p, e, z);
-                SPAD(s32, 0x1C) = SPAD(s32, 0x04) * 4 - fogz;
-                if (SPAD(s32, 0x1C) < -0x6C0)
-                {
-                    *(u32 *)&p->r0 = *(u32 *)&e->c[0];
-                    *(u32 *)&p->r1 = *(u32 *)&e->c[1];
-                    *(u32 *)&p->r2 = *(u32 *)&e->c[2];
-                    addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
-                    continue;
-                }
-                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
-                SHT_FOG(p, &e->c[0], &e->c[1], &e->c[2], e->c[0].cd, d);
-                continue;
-            }
-            if (e->v[0].vy > D_800CDC34 + 0x6C0)
-            {
-                continue;
-            }
-            side = 1;
-            mask = 0;
-            cnt = 0;
-            if (e->v[0].vy < D_800CDC34)
-            {
-                mask = 1;
-                cnt = 1;
-            }
-            if (e->v[1].vy < D_800CDC34)
-            {
-                mask += 2;
-                cnt++;
-            }
-            if (e->v[2].vy < D_800CDC34)
-            {
-                mask += 4;
-                cnt++;
-            }
-        }
-        else
-        {
-            if (e->v[0].vy < D_800CDC30 - 0x6C0)
-            {
-                continue;
-            }
-            side = 0;
-            mask = 0;
-            cnt = 0;
-            if (D_800CDC30 < e->v[0].vy)
-            {
-                mask = 1;
-                cnt = 1;
-            }
-            if (D_800CDC30 < e->v[1].vy)
-            {
-                mask += 2;
-                cnt++;
-            }
-            if (D_800CDC30 < e->v[2].vy)
-            {
-                mask += 4;
-                cnt++;
-            }
-        }
-        if (side < 0 || cnt == 0)
-        {
-            continue;
-        }
-        tri[0] = e->v[0];
-        tri[1] = e->v[1];
-        tri[2] = e->v[2];
-        if (cnt == 1)
-        {
-            k = mask >> 1;
-            px = tri[k].vx;
-            py = tri[k].vy;
-            pz = tri[k].vz;
-            for (i = 0; i < 3; i++)
-            {
-                if (i == k)
-                {
-                    continue;
-                }
-                v = &tri[i];
-                if (side == 1)
-                {
-                    t[i] = ((v->vy - D_800CDC34) << 12) / ((v->vy - py) | 1);
-                }
-                else
-                {
-                    t[i] = ((D_800CDC30 - v->vy) << 12) / ((py - v->vy) | 1);
-                }
-                v->vx -= (v->vx - px) * t[i] / 4096;
-                v->vz -= (v->vz - pz) * t[i] / 4096;
-                v->vy = (&D_800CDC30)[side];
-            }
-            gte_ldv0(&tri[0]);
-            gte_rtv0tr();
-            gte_stsv(&tri[0]);
-            gte_ldv0(&tri[1]);
-            gte_rtv0tr();
-            gte_stsv(&tri[1]);
-            gte_ldv0(&tri[2]);
-            gte_rtv0tr();
-            gte_stsv(&tri[2]);
-            gte_ldv3c(tri);
-            PushMatrix();
-            SetRotMatrix(&D_800C14AC);
-            SetTransMatrix(&D_800C14AC);
-            gte_rtpt();
-            gte_nclip();
-            gte_stopz((s32 *)0x1F800008);
-            if (SPAD(s32, 0x08) > 0)
-            {
-                p = (POLY_GT3 *)D_800CDD98;
-                setPolyGT3(p);
-                D_800CDD98 += sizeof(POLY_GT3);
-                gte_stsxy3_gt3(p);
-                pc = &p->r0;
-                *(u32 *)&p->r0 = *(u32 *)&e->c[0];
-                *(u32 *)&p->r1 = *(u32 *)&e->c[1];
-                *(u32 *)&p->r2 = *(u32 *)&e->c[2];
-                *(u32 *)&p->u0 = e->uv[0];
-                *(u32 *)&p->u1 = e->uv[1];
-                *(u32 *)&p->u2 = e->uv[2];
-                for (i = 0; i < 3; i++)
-                {
-                    if (i == k)
-                    {
-                        continue;
-                    }
-                    SHT_LERP(pc, i, k, t[i]);
-                }
-                gte_avsz3();
-                gte_stotz((s32 *)0x1F800004);
-                SH_OTZ(p, e, z);
-                addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
-                SHT_FOG(p, &p->r0, &p->r1, &p->r2, e->c[0].cd, d);
-            }
-            PopMatrix();
-            continue;
-        }
-        *(u32 *)&loc.r0 = *(u32 *)&e->c[0];
-        *(u32 *)&loc.r1 = *(u32 *)&e->c[1];
-        *(u32 *)&loc.r2 = *(u32 *)&e->c[2];
-        *(u32 *)&loc.u0 = e->uv[0];
-        *(u32 *)&loc.u1 = e->uv[1];
-        *(u32 *)&loc.u2 = e->uv[2];
-        if (!(mask & 1))
-        {
-            idx[0] = 0;
-            idx[1] = 1;
-            idx[2] = 2;
-        }
-        if (!(mask & 2))
-        {
-            idx[0] = 1;
-            idx[1] = 0;
-            idx[2] = 2;
-        }
-        if (!(mask & 4))
-        {
-            idx[0] = 2;
-            idx[1] = 1;
-            idx[2] = 0;
-        }
-        px = tri[idx[0]].vx;
-        py = tri[idx[0]].vy;
-        pz = tri[idx[0]].vz;
-        for (i = 1; i < 3; i++)
-        {
-            p = (POLY_GT3 *)D_800CDD98;
-            setPolyGT3(p);
-            D_800CDD98 += sizeof(POLY_GT3);
-            *(u32 *)&p->r0 = *(u32 *)&loc.r0;
-            *(u32 *)&p->r1 = *(u32 *)&loc.r1;
-            *(u32 *)&p->r2 = *(u32 *)&loc.r2;
-            *(u32 *)&p->u0 = *(u32 *)&loc.u0;
-            *(u32 *)&p->u1 = *(u32 *)&loc.u1;
-            *(u32 *)&p->u2 = *(u32 *)&loc.u2;
-            pc = &p->r0;
-            if (i == 2)
-            {
-                tri[idx[1]].vx = tri[idx[0]].vx;
-                tri[idx[1]].vy = tri[idx[0]].vy;
-                tri[idx[1]].vz = tri[idx[0]].vz;
-                *(u32 *)(pc + idx[1] * 12) = *(u32 *)(prev + idx[0] * 12);
-                *(u16 *)(pc + idx[1] * 12 + 8) = *(u16 *)(prev + idx[0] * 12 + 8);
-            }
-            if (side == 1)
-            {
-                t[0] = ((py - D_800CDC34) << 12) / ((py - tri[idx[i]].vy) | 1);
-            }
-            else
-            {
-                t[0] = ((D_800CDC30 - py) << 12) / ((tri[idx[i]].vy - py) | 1);
-            }
-            tri[idx[0]].vx = px + (tri[idx[i]].vx - px) * t[0] / 4096;
-            tri[idx[0]].vz = pz + (tri[idx[i]].vz - pz) * t[0] / 4096;
-            tri[idx[0]].vy = (&D_800CDC30)[side];
-            gte_ldv0(&tri[0]);
-            gte_rtv0tr();
-            gte_stsv(&out[0]);
-            gte_ldv0(&tri[1]);
-            gte_rtv0tr();
-            gte_stsv(&out[1]);
-            gte_ldv0(&tri[2]);
-            gte_rtv0tr();
-            gte_stsv(&out[2]);
-            PushMatrix();
-            SetRotMatrix(&D_800C14AC);
-            SetTransMatrix(&D_800C14AC);
-            gte_ldv3c(out);
-            gte_rtpt();
-            SHT_LERP(pc, idx[0], idx[i], t[0]);
-            if (i == 1)
-            {
-                gte_nclip();
-                gte_stopz((s32 *)0x1F800008);
-                if (SPAD(s32, 0x08) <= 0)
-                {
-                    PopMatrix();
-                    break;
-                }
-                prev = pc;
-            }
-            gte_stsxy3_gt3(p);
-            gte_avsz3();
-            gte_stotz((s32 *)0x1F800004);
-            SH_OTZ(p, e, z);
-            p->code = e->c[0].cd;
-            addPrim(((z << 1) & 0x1FFC) + (s32)D_800CDCC4, p);
-            SHT_FOG(p, &p->r0, &p->r1, &p->r2, e->c[0].cd, d);
-            PopMatrix();
-        }
-    }
-}
-#else
-INCLUDE_ASM(BLASTO_ASM "/drawblf", func_8006DEA8);
-#endif
-
-/* Initialised data (.data) of this file. */
-MATRIX D_800C14AC = {{{0x1000, 0, 0}, {0, 0x1000, 0}, {0, 0, 0x1000}}, {0, 0, 0}};
-s32 D_800C14CC[18] = {20, 28, 32, 40, 24, 36, 40, 52, 32, 40, 40, 52, 32, 40, 40, 52, 40, 40};

@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include "scriptapi.h"
 
+struct GpThread;
+
 typedef struct ScriptNode
 {
     u8 unk0[8];
@@ -46,10 +48,10 @@ typedef struct PathEntry
 
 u8 *func_800622F0(u8 *a0, char *a1);
 
-extern char D_800350B8[];
+extern const char D_800350B8[];
 
-extern u8 D_800350C8[];
-extern char D_800350D4[];
+extern const char D_800350C8[];
+extern const char D_800350D4[];
 extern void func_80061E6C();
 
 s32 func_80050BAC(char *a0, s32 a1, s32 a2, s32 a3);
@@ -62,7 +64,7 @@ extern char D_800CE0A8[];
 
 extern char D_800CD000[];
 
-void func_800639D8(u8 *a0);
+void func_800639D8(struct GpThread *thread);
 
 typedef struct Block
 {
@@ -236,7 +238,7 @@ extern char D_800CD028[];
 
 void func_8009BEA4(char *s);
 
-extern char D_80035164[];
+extern const char D_80035164[];
 
 extern s32 D_801F7220[];
 
@@ -507,7 +509,7 @@ extern u32 *D_800CDCC4;
 extern char *D_800BFB2C[];
 extern char D_800CD034[];
 extern u8 D_800C09AC[];
-extern char D_80035190[];
+extern const char D_80035190[];
 
 extern u8 *func_8003F728();
 extern void func_8004BE64();

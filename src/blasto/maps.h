@@ -12,6 +12,8 @@
 #include <rand.h>
 #include "scriptapi.h"
 
+struct PlayerEntity;
+
 extern u8 *D_800CDC64;
 
 extern u8 D_801FB3F8[];
@@ -20,11 +22,11 @@ extern u8 D_801FB40C[];
 
 extern u8 D_801FB40E[];
 
-s32 func_8008E160(u8 *a, s32 b, s32 c, void *d);
+struct PlayerEntity *func_8008E160(struct PlayerEntity *shooter, s32 weapon, s32 joint, SVECTOR *offset);
 
 extern u8 *D_800CDC9C;
 
-void func_80092290(u8 *a);
+void func_80092290(struct PlayerEntity *entity);
 
 void func_80091244(u8 *a);
 

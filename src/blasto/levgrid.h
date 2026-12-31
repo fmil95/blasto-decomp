@@ -8,6 +8,8 @@
 #include "blasto.h"
 #include "psyq.h"
 
+struct PlayerEntity;
+
 typedef struct Owner
 {
     /* 0x00 */ u8 unk0[0x48];
@@ -389,7 +391,8 @@ void func_80040CE8(void);
 
 s32 func_80055BD4(void);
 
-s32 func_8005B73C(Body *b, s32 flags, s32 cb);
+s32 func_8005B73C(struct PlayerEntity *entity, s32 mask,
+                  s32 (*contact)(struct PlayerEntity *mover, struct PlayerEntity *hit, s32 mode));
 
 void func_80057E38(Handle *h, u32 n, s32 val);
 
@@ -425,7 +428,7 @@ extern s32 D_801F4310[];
 
 extern u8 D_800C1CB0[];
 
-s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e);
+s32 func_8005AD00(struct PlayerEntity *entity, VECTOR *start, VECTOR *ray, s32 kind, s32 flags);
 
 void func_8009BC28(void *dst, void *src, s32 n);
 
@@ -554,7 +557,7 @@ s32 func_80059444(s32 a, s32 b);
 void func_80059824(Body *a, Body *b);
 s32 func_8005999C(s32 *a, s32 *b, s16 *m, s16 *out);
 s32 func_8005B46C(s32 a, s32 b, s32 c, s32 d);
-void func_8005B520(s16 x, s16 y, s16 z, s16 w, VECTOR *pos);
+void func_8005B520(s32 x, s32 y, s32 z, s32 w, VECTOR *pos);
 void func_8005B5C4(s32 a, s32 b);
 void func_8005B710(s32 a, s32 b, s32 c);
 s32 func_8005D530(void);

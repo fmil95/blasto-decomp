@@ -5,6 +5,7 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "effects.h"
+#include "world.h"
 #include "spadstack.h"
 #include <inline_c.h>
 
@@ -688,147 +689,129 @@ void func_80092018(s32 arg)
     }
 }
 
-#ifdef NON_MATCHING
-extern s32 D_800CD5FC[];
-extern s32 D_800CD604[];
-extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
-extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
+extern char D_800CD5FC[];
+extern char D_800CD604[];
 
-/* Explosion and impact effects when an object is destroyed. Close: only the registers
- * of the masked type ($v0) and of the switch index ($v1) differ. */
-void func_80092290(u8 *o)
+/* A shot hits something: its sound, the scripts of the faces it hit, and what its weapon shows there (the higher bytes of a shot
+   are its colour). */
+void func_80092290(PlayerEntity *entity)
 {
-    s32 rep[5];
-    s32 pad[2]; // FAKE
-    u32 w;
-    s32 type;
-    s32 snd;
-    s32 shift;
-    s32 kind;
-    s32 h;
-    s16 a2;
-    s32 e;
-    s32 a;
-    s32 b;
-    u8 *f;
+    s32 shot = entity->weapon;
+    s16 kind = shot & 0xFF;
+    s32 sound = ((Weapon *)D_800C42AC)[kind].hit_sound;
+    s32 half = 0;
+    s32 level, charge, count;
+    s16 handle;
+    LevelFace *face;
+    TaggedFaces *faces;
+    s32 arguments[8];
 
-    w = *(u32 *)(o + 0x3AC);
-    e = w & 0xFF;
-    type = e;
-    do // FAKE
+    if (sound != NO_SOUND && D_800CCD08 == 0)
     {
-        snd = *(s16 *)(D_800C42BA + e * 40);
-    } while (0);
-    shift = 0;
-    if (snd != 0x100 && D_800CCD08 == 0)
-    {
-        func_80078204(o, func_8007798C(), snd);
+        func_80078204((u8 *)entity, func_8007798C(), sound);
     }
-    if (*(s32 *)(o + 0x11C) != 0)
+    if (entity->wall_face != 0)
     {
-        f = func_800589CC(o, 2);
-        kind = *(s16 *)(f + 0xE) >> 10;
-        if (kind != 0 && !(*(u16 *)(f + 0xE) & 0x100))
+        face = (LevelFace *)func_800589CC((u8 *)entity, TOUCHED_WALL);
+        if (face->ground >> 10 != 0 && !(face->ground & FACE_OPEN))
         {
-            h = func_80080D58(kind, *(u8 *)(f + 0x16), *(u8 **)(o + 0x14C), 0);
-            if (h != 0)
+            faces = (TaggedFaces *)func_80080D58(face->ground >> 10, face->tag & 0xFF, entity->wall_entity, 0);
+            if (faces != 0)
             {
-                rep[0] = *(u16 *)(f + 0x16) >> 8;
-                rep[1] = *(s32 *)(o + 0x1F4);
-                rep[2] = *(s32 *)(o + 0x1F8);
-                rep[3] = *(s32 *)(o + 0x1FC);
-                rep[4] = (s32)o;
-                func_80062540(h, (s32)o, 1, rep, 5);
+                arguments[0] = face->tag >> 8;
+                arguments[1] = entity->position.vx;
+                arguments[2] = entity->position.vy;
+                arguments[3] = entity->position.vz;
+                arguments[4] = (s32)entity;
+                (CallFrame *)func_80062540(&faces->scripts, &entity->scripts, 1, arguments, 5);
             }
         }
     }
-    switch (type)
+    switch (kind)
     {
-        case 9:
-            if (*(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x27C) > *(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x1F8))
+        case WEAPON_SPEAR:
+            if (GAME->camera->surface_height > GAME->camera->position.vy)
             {
-                func_80083C44(1, (s32 *)(o + 0x1F4), 0x10, 0);
+                func_80083C44(1, (s32 *)&entity->position, 16, 0);
             }
             else
             {
-                func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD574, D_800CD554, 0);
-                func_80083C44(0, (s32 *)(o + 0x1F4), 0x10, 0);
+                (GpThread *)func_80062D60((s32)GAME->player, D_800CD574, D_800CD554, 0);
+                func_80083C44(0, (s32 *)&entity->position, 16, 0);
             }
             break;
-        case 10:
-        case 15:
-        case 18:
-        case 19:
-            e = (s16)func_8008810C(0xA, (s32 *)(o + 0x1F4), 0);
-            if (e != 0)
+        case WEAPON_PHLEGM:
+        case WEAPON_GLOW:
+        case WEAPON_LIGHTNING:
+        case WEAPON_BOLT:
+            handle = func_8008810C(10, (s32 *)&entity->position, 0);
+            if (handle != 0)
             {
-                func_80087CB0(e, w >> 25, (w >> 17) & 0x7F, (w >> 9) & 0x7F);
-                func_80087A90(e, 0x50);
+                func_80087CB0(handle, (shot >> 24 & 0xFF) / 2, (shot >> 16 & 0xFF) / 2, (shot >> 8 & 0xFF) / 2);
+                func_80087A90(handle, 80);
             }
-        case 11:
-        case 20:
-        case 21:
-            func_80083C44((rand() & 1) ? 0xB : 1, (s32 *)(o + 0x1F4), 0x10, 0);
-            e = (s16)func_8008810C(5, (s32 *)(o + 0x1F4), 0);
-            if (e != 0)
+        case WEAPON_PISTOL:
+        case WEAPON_PLASMA:
+        case WEAPON_PUFF_PISTOL:
+            func_80083C44(rand() & 1 ? 11 : 1, (s32 *)&entity->position, 16, 0);
+            handle = func_8008810C(5, (s32 *)&entity->position, 0);
+            if (handle != 0)
             {
-                func_80087A90(e, 0x5A);
-                func_80087CB0(e, w >> 25, (w >> 17) & 0x7F, (w >> 9) & 0x7F);
+                func_80087A90(handle, 90);
+                func_80087CB0(handle, (shot >> 24 & 0xFF) / 2, (shot >> 16 & 0xFF) / 2, (shot >> 8 & 0xFF) / 2);
             }
             break;
-        case 1:
-            type = ((s32)w >> 16) & 0xFF;
-            shift = ((s32)w >> 8) & 0xFF;
-            e = type + shift + 1;
-            func_80083C44((rand() & 1) ? 0xB : 1, (s32 *)(o + 0x1F4), e * 8, 0);
-            a2 = func_8008810C(5, (s32 *)(o + 0x1F4), 0);
-            func_80087CB0(a2, w >> 24, type, shift);
-            func_80087A90(a2, 0x11);
-            func_8008B8EC(5, (s32 *)(o + 0x1F4), 1, 0x5A, shift, type);
+        case WEAPON_LASER:
+            level = shot >> 16 & 0xFF;
+            charge = shot >> 8 & 0xFF;
+            count = level + charge + 1;
+            func_80083C44(rand() & 1 ? 11 : 1, (s32 *)&entity->position, count * 8, 0);
+            handle = func_8008810C(5, (s32 *)&entity->position, 0);
+            func_80087CB0(handle, shot >> 24 & 0xFF, level, charge); /* as if they were a colour */
+            func_80087A90(handle, 17);
+            func_8008B8EC(5, (s32 *)&entity->position, 1, 90, charge, level);
             break;
-        case 14:
-            shift = 1;
-        case 4:
-        case 13:
-        case 27:
-            func_80087A90((s16)func_8008810C(1, (s32 *)(o + 0x1F4), 0), 0x50 >> shift);
+        case WEAPON_SMALL_SEEKER:
+            half = 1;
+        case WEAPON_HEAT:
+        case WEAPON_MEAT_SEEKER:
+        case WEAPON_ENEMY_HEAT:
+            handle = func_8008810C(1, (s32 *)&entity->position, 0);
+            func_80087A90(handle, 80 >> half);
             break;
-        case 7:
-            func_80092018((s32)o);
-            e = (s16)func_8008810C(0x11, (s32 *)(o + 0x1F4), 0);
-            func_80087A90(e, 0x64);
-            func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD5FC, D_800CD5AC, 0), 1, 0x1E);
-            if (e != 0)
+        case WEAPON_NUKE:
+            func_80092018((s32)entity);
+            handle = func_8008810C(17, (s32 *)&entity->position, 0);
+            func_80087A90(handle, 100);
+            func_80062E50((GpThread *)func_80062D60((s32)GAME, D_800CD5FC, D_800CD5AC, 0), 1, 30);
+            if (handle != 0)
             {
-                func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD604, D_800CD5AC, 0), 1, e);
+                func_80062E50((GpThread *)func_80062D60((s32)GAME, D_800CD604, D_800CD5AC, 0), 1, handle);
             }
-            func_80062E50(func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD5D0, D_800CD554, 0), 3, 0xC8, 0xC8, 0xC8);
+            func_80062E50((GpThread *)func_80062D60((s32)GAME->player, D_800CD5D0, D_800CD554, 0), 3, 200, 200, 200);
             break;
-        case 3:
-            func_80083C44(5, (s32 *)(o + 0x1F4), 8, 0);
+        case WEAPON_FLAME:
+            func_80083C44(5, (s32 *)&entity->position, 8, 0);
             break;
-        case 6:
-        case 28:
-            func_80083C44(0x10, (s32 *)(o + 0x1F4), 8, 0);
+        case WEAPON_FREEZE:
+        case WEAPON_ENEMY_FREEZE:
+            func_80083C44(16, (s32 *)&entity->position, 8, 0);
             break;
-        case 8:
-            func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD5A4, D_800CD5AC, 0), 3, *(s32 *)(o + 0x1F4),
-                          *(s32 *)(o + 0x1F8), *(s32 *)(o + 0x1FC));
+        case WEAPON_MEGA:
+            func_80062E50((GpThread *)func_80062D60((s32)GAME, D_800CD5A4, D_800CD5AC, 0), 3, entity->position.vx,
+                          entity->position.vy, entity->position.vz);
             break;
-        case 16:
-        case 17:
-            func_80083C44(5, (s32 *)(o + 0x1F4), 0x10, 0);
-            func_80083C44(9, (s32 *)(o + 0x1F4), 8, 0);
+        case WEAPON_FIREBALL:
+        case WEAPON_QUIET_FIREBALL:
+            func_80083C44(5, (s32 *)&entity->position, 16, 0);
+            func_80083C44(9, (s32 *)&entity->position, 8, 0);
             break;
-        case 2:
-            func_8008B8EC(5, (s32 *)(o + 0x1F4), 1, 0x5A, ((s32)w >> 8) & 0xFF, ((s32)w >> 16) & 0xFF);
-            func_80083C44((rand() & 1) ? 0xB : 1, (s32 *)(o + 0x1F4), 4, 0);
+        case WEAPON_RAPID:
+            func_8008B8EC(5, (s32 *)&entity->position, 1, 90, shot >> 8 & 0xFF, shot >> 16 & 0xFF);
+            func_80083C44(rand() & 1 ? 11 : 1, (s32 *)&entity->position, 4, 0);
             break;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects2", func_80092290);
-#endif
 
 void func_800927A0(void)
 {

@@ -12,6 +12,9 @@
 #include <rand.h>
 #include "scriptapi.h"
 
+struct PlayerEntity;
+struct LevelCell;
+
 /* Four bytes with no alignment, copied as a unit. */
 typedef struct Rgb4
 {
@@ -96,9 +99,9 @@ void func_8007E00C(void *a, s32 b, s32 c, s32 d);
 
 void func_8006F2EC(void *a, s32 b, s32 c, s32 d);
 
-void func_8006DEA8(void *a, s32 b);
+void func_8006DEA8(struct LevelCell *cell, s32 unused);
 
-void func_8006CC20(void *a, s32 b);
+void func_8006CC20(struct LevelCell *cell, s32 unused);
 
 typedef struct Slot
 {
@@ -184,7 +187,7 @@ s16 func_80083C44(s32 type, s32 *pos, s32 count, s32 scale);
 
 s32 func_800844E4(s32 a, s32 b, s32 c, s32 d);
 
-s32 func_8008E160(u8 *a, s32 b, s32 c, void *d);
+struct PlayerEntity *func_8008E160(struct PlayerEntity *shooter, s32 weapon, s32 joint, SVECTOR *offset);
 
 void func_80082BD4(s32 *v, s32 a);
 extern const VECTOR D_8003571C; /* effprim.c */
@@ -223,7 +226,7 @@ Entry *func_80087508(s32 a);
 
 s32 func_8008A014(s32 *a);
 
-void func_80092290(u8 *a);
+void func_80092290(struct PlayerEntity *entity);
 
 void func_80091244(u8 *a);
 
