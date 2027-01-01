@@ -31,9 +31,11 @@ const char D_800348B0[] = "LEVEL1\\PRELOAD\\ASPLAT.TIM";
 const char D_800348CC[] = "LEVEL1\\BOF\\ANT.BOF";
 const char D_800348E0[] = "LEVEL1\\BLO\\BARB.BLO";
 const char D_800348F4[] = "MODULES\\%s.gp";
+#ifndef VERSION_BABES
 const char D_80034904[] = "LEVEL1\\BOF\\BLASBLK.BOF";
 const char D_8003491C[] = "LEVEL1\\BOF\\BLASNUD.BOF";
 const char D_80034934[] = "LEVEL1\\BOF\\BLASTO.BOF";
+#endif
 const char D_8003494C[] = "LEVEL1\\TIM\\DEMO.TIM";
 const char D_80034960[] = "LOADIN%d";
 const char D_8003496C[] = "CheckForRemoveableLevels";
@@ -243,6 +245,7 @@ void func_800380C8(void)
         }
     }
     func_800A656C();
+#ifndef VERSION_BABES
     if (D_800100B8 & 0x200)
     {
         sprintf(buf, (char *)D_80034904);
@@ -256,6 +259,7 @@ void func_800380C8(void)
         sprintf(buf, (char *)D_80034934);
     }
     func_8004DF88(func_80050E50(buf), D_800CCBE4);
+#endif
     if (D_80010008[0] != 0)
     {
         sprintf(buf, (char *)D_8003494C);
@@ -436,14 +440,24 @@ void func_80038ADC(s32 *ev, s32 argc, char **argv)
     a = func_8003F728(0, 0);
     W(u8 *, 0x58) = a;
     *(void **)(a + 0xA0) = func_80042174;
+#ifdef VERSION_BABES
+    b = func_8003F728(0, 0);
+    W(u8 *, 0x54) = b;
+    *(s32 *)(b + 0x110) = 1;
+    *(s16 *)(W(u8 *, 0x54) + 0x484) = 1;
+    func_80062D60(W(u8 *, 0x54), D_800CCC0C, D_800CCC14, 0);
+#else
     b = func_8003F728(0, D_800CCBE4);
     W(u8 *, 0x54) = b;
     *(s32 *)(b + 0x110) = 1;
     *(void **)(W(u8 *, 0x54) + 0xA0) = func_8004A4A0;
     func_80079E88(D_800CDC9C);
+#endif
     D_800CCA98 = -1;
     func_80051440(D_800CCBF4, 0x45B, (char *)D_80034988);
+#ifndef VERSION_BABES
     func_80062D60(W(u8 *, 0x54), D_800CCC0C, D_800CCC14, 0);
+#endif
     VSync(0);
     func_8005398C();
     func_800A617C();
@@ -487,7 +501,11 @@ s32 func_80038E14(s32 argc, char **argv)
     o->unk88 = 0;
     o->frame = 0;
     o->unk30C = 10;
+#ifdef VERSION_BABES
+    o->unk260 = 3;
+#else
     o->unk260 = 0;
+#endif
     D_800CDC9C = o;
     if (D_80010008[0] != 0)
     {
@@ -609,6 +627,25 @@ s32 func_80038E14(s32 argc, char **argv)
             func_800528C8();
             func_800385C0();
             func_8004D5C8(tag);
+#ifdef VERSION_BABES
+            /* A button turns the coloured fade on and off; its colour changes every 8 frames. */
+            if (func_80061190(0, 0x10) != 0)
+            {
+                D_800CCC2C = D_800CCC2C == 0;
+            }
+            if (D_800CCC2C != 0)
+            {
+                func_80037CA4(D_800CCC2C);
+                if (!(D_800CDC9C->frame & 7))
+                {
+                    D_800CCC2C = (D_800CCC2C + 1) & 7;
+                    if (D_800CCC2C == 0)
+                    {
+                        D_800CCC2C = 1;
+                    }
+                }
+            }
+#else
             if (D_800CDC9C->frame >= 20 && D_800CCD0C == 0 && D_800CDC9C->unk260 == -1)
             {
                 func_800A4F2C();
@@ -625,6 +662,7 @@ s32 func_80038E14(s32 argc, char **argv)
                     }
                 }
             }
+#endif
             tag = func_8004D5C0(0, 255, 64);
             for (p = (Obj *)D_800CDC6C; p != NULL; p = p->next)
             {
@@ -739,6 +777,12 @@ s32 func_80038E14(s32 argc, char **argv)
             {
                 func_80092DF0();
             }
+#ifdef VERSION_BABES
+            if (func_80061190(0, 0x800) != 0)
+            {
+                D_800CDC9C->unk260 = -2;
+            }
+#endif
             if (D_800CDC9C->unk88 != 0)
             {
                 func_8009B3A0();

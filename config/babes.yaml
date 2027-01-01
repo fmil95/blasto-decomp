@@ -54,7 +54,7 @@ segments:
     vram: 0x80034800
     bss_size: 0x12F040
     subsegments:
-      - [0x800, .rodata, babes/main_data]
+      - [0x800, .rodata, blasto/main]
       - [0xA38, .rodata, blasto/exception]
       - [0xA6C, .rodata, blasto/objects]
       - [0xA7C, .rodata, blasto/texture]
@@ -95,7 +95,7 @@ segments:
       - [0x28B4, rodata, rodata_28B4]
       - [0x2CC4, .rodata, blasto/menu]
       - [0x2EB4, rodata, rodata_2EB4]
-      - [0x3BD4, asm, babes/main]    # differs from BLASTO.EXE (debug code removed)
+      - [0x3BD4, c, blasto/main]
       - [0x7700, c, blasto/exception]
       - [0x7844, c, blasto/objects]
       - [0x9560, c, blasto/texture]
@@ -408,7 +408,7 @@ segments:
       - [0x8b9c4, asm, psyq/libspu/s_gvv]
       - [0x8ba24, asm, psyq/libspu/s_gvex]
       # psyq:end
-      - [0x8BA44, .data, babes/main_data]
+      - [0x8BA44, .data, blasto/main]
       - [0x8BBF0, .data, blasto/render3d]
       - [0x8BD6C, .data, blasto/levgrid]
       - [0x8BDBC, .data, blasto/pathkern]
