@@ -6,8 +6,8 @@
 
 extern char D_800362FC[];
 extern char D_80036350[];
-extern char X_8003549C[];
-extern char X_800354AC[];
+extern const char D_800354E4[];
+extern const char D_800354F4[];
 extern char X_800362C8[];
 extern char X_800362DC[];
 extern char X_800362EC[];
@@ -1043,7 +1043,7 @@ u32 D_800CD144 = 0x00000258;
 u32 D_800CD148 = 0x0000000A;
 u8 D_800CD14C[4] = {0x00, 0x00, 0x00, 0x00};
 u32 D_800CD150 = 0x00000000;
-u32 D_800CD154[2] = {(u32)X_800354AC, (u32)X_8003549C};
+u32 D_800CD154[2] = {(u32)D_800354F4, (u32)D_800354E4};
 u32 D_800CD15C = 0x00000000;
 u32 D_800CD160 = 0x00000000;
 u32 D_800CD164 = 0xFFFFFFFF;

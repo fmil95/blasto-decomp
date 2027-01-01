@@ -8,6 +8,8 @@
 #include "world.h"
 #include <inline_c.h>
 
+const S32x3 D_80034D1C = {{1, 3, 16}};
+
 u8 *D_800CDE90;
 
 s32 D_800CDD90;
@@ -1257,7 +1259,7 @@ s32 D_800CCDD8;
 SVECTOR *D_800CDF00;
 SVECTOR *D_800CDDC0;
 extern SVECTOR D_800CCDE4;
-extern PolyTypes D_80034D28;
+const PolyTypes D_80034D28 = {{1, 16, 3, 0}};
 extern s32 D_800BFCD8[];
 extern s32 D_800BFDB4[];
 extern u8 D_800BFD25;

@@ -61,7 +61,7 @@ extern s16 D_800100B2;
 
 extern u8 *D_800CCE34;
 
-extern char D_80035084[];
+extern const char D_80035084[];
 
 extern s32 D_800CCDF8;
 

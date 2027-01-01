@@ -1225,9 +1225,9 @@ s32 func_800969EC(void)
 }
 
 /* Initialised data (.data) of this file. */
-extern char X_800357AC[];
-extern char X_800357B8[];
-extern char X_800357C4[];
+extern const char D_800357AC[];
+extern const char D_800357B8[];
+extern const char D_800357C4[];
 extern char X_800CD4D0[];
 extern char X_800CD4D8[];
 extern char X_800CD4E0[];
@@ -1239,13 +1239,13 @@ extern char X_800CD504[];
 extern char X_800CD50C[];
 extern char X_800CD514[];
 extern char X_800CD634[];
-extern char X_80035840[];
-extern char X_80035860[];
-extern char X_80035880[];
-extern char X_80035898[];
-extern char X_800358BC[];
-extern char X_800358D4[];
-extern char X_800358F0[];
+extern const char D_80035840[];
+extern const char D_80035860[];
+extern const char D_80035880[];
+extern const char D_80035898[];
+extern const char D_800358BC[];
+extern const char D_800358D4[];
+extern const char D_800358F0[];
 extern char X_800CD624[];
 extern char X_800CD62C[];
 extern char X_800CD65C[];
@@ -1261,10 +1261,10 @@ s32 D_800C47AC[22] = {(s32)X_800CD514,
                       (s32)X_800CD504,
                       0,
                       (s32)X_800CD4FC,
-                      (s32)X_800357C4,
+                      (s32)D_800357C4,
                       0,
-                      (s32)X_800357B8,
-                      (s32)X_800357AC,
+                      (s32)D_800357B8,
+                      (s32)D_800357AC,
                       0,
                       0,
                       (s32)X_800CD4F4,
@@ -1280,5 +1280,5 @@ s32 D_800C47AC[22] = {(s32)X_800CD514,
                       (s32)X_800CD634};
 s32 D_800C4804[7] = {(s32)X_800CD62C, (s32)X_800CD624, (s32)X_800CD68C, (s32)X_800CD684,
                      (s32)X_800CD67C, (s32)X_800CD674, (s32)X_800CD66C};
-char *D_800C4820[9] = {X_800CD664, X_800CD65C, X_800358F0, X_800358D4, X_800358BC,
-                       X_80035898, X_80035880, X_80035860, X_80035840};
+char *D_800C4820[9] = {X_800CD664, X_800CD65C, D_800358F0, D_800358D4, D_800358BC,
+                       D_80035898, D_80035880, D_80035860, D_80035840};

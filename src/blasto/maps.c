@@ -7,6 +7,33 @@
 #include "maps.h"
 #include "world.h"
 
+/* Sprite names (effects2.c, effects.c, actordraw.c). */
+const char D_80035764[] = "BLSTPLAS";
+const char D_80035770[] = "EXP_16BW";
+const char D_8003577C[] = "FIREGLOW";
+const char D_80035788[] = "BLSTPLAS";
+const char D_80035794[] = "CHARGING";
+const char D_800357A0[] = "FIREBALL";
+const char D_800357AC[] = "FIREBALL";
+const char D_800357B8[] = "FIREGLOW";
+const char D_800357C4[] = "EXP_16BW";
+/* Map files and captions. */
+const char D_800357D0[] = "level1\\maps\\mapinfo";
+const char D_800357E4[] = "Press X to exit the map.";
+const char D_80035800[] = "level1\\maps\\MAP%d%s.TIM";
+const char D_80035818[] = "level1\\maps\\NOMAP%d%s.TIM";
+const char D_80035834[] = "Map Bonus";
+/* Weapon names (actordraw.c). */
+const char D_80035840[] = "FISSION& One Shot Mega-blast";
+const char D_80035860[] = "NUKE-O-MATIK& Atomscatter 9000";
+const char D_80035880[] = "CHILCO 350& Ice-Blaster";
+const char D_80035898[] = "XENOMATIK& Instant alien generator";
+const char D_800358BC[] = "LOKENBURN& Heatseek 360";
+const char D_800358D4[] = "KRISPI 500& Flamespitter";
+const char D_800358F0[] = "ATOMDICER& Rapid-fire plasmatik";
+const char D_80035910[] = "%d00 tetrawatt charge-up";
+const char D_8003592C[0x30] = "BLASTOMATIK& Death Merchant 220 (Deluxe)";
+
 s16 D_800CD544;
 
 void func_80092920(s32 *obj, u8 *cam)
@@ -206,10 +233,10 @@ void func_80092DF0(void)
     SetPolyF4(&cover);
     setRGB0(&cover, 0, 0, 0);
     setXY4(&cover, 0, 0, 512, 0, 0, 240, 512, 240);
-    file = (void *)func_80050E50("level1\\maps\\mapinfo");
+    file = (void *)func_80050E50((char *)D_800357D0);
     if (file != 0)
     {
-        count = func_80052C10("level1\\maps\\mapinfo") / sizeof(MapPicture);
+        count = func_80052C10((char *)D_800357D0) / sizeof(MapPicture);
         for (number = 0, pictures = file; number < count; number++, pictures++)
         {
             if (pictures->level == GAME->map_shown - 1)
@@ -288,15 +315,15 @@ void func_80092DF0(void)
     DrawPrim(&cover);
     func_800A1858(1);
     func_800A1528(D_800C4CE4[4], 1, 4096, 1, 1, 1);
-    func_800A23B0(256, 215, "Press X to exit the map.", 0);
+    func_800A23B0(256, 215, (char *)D_800357E4, 0);
     func_800A1858(0);
     SetSemiTrans(&cover, 0);
     for (number = 0; number < 2; number++)
     {
-        sprintf(name, "level1\\maps\\MAP%d%s.TIM", GAME->map_shown, number ? D_800CD614 : D_800CD618);
+        sprintf(name, (char *)D_80035800, GAME->map_shown, number ? D_800CD614 : D_800CD618);
         if (func_80050DCC(name, (void *)PRIMITIVE_AREA) == 0)
         {
-            sprintf(name, "level1\\maps\\NOMAP%d%s.TIM", rand() % 1, number ? D_800CD614 : D_800CD618);
+            sprintf(name, (char *)D_80035818, rand() % 1, number ? D_800CD614 : D_800CD618);
             seen = 0;
             if (func_80050DCC(name, (void *)PRIMITIVE_AREA) == 0)
             {
@@ -381,7 +408,7 @@ void func_80092DF0(void)
         if (tile != 0 && frames >> 2 & 1)
         {
             func_800A1858(1);
-            func_800A23B0((tile->x0 + tile->x1) >> 1, tile->y0 + 42, "Map Bonus", 0);
+            func_800A23B0((tile->x0 + tile->x1) >> 1, tile->y0 + 42, (char *)D_80035834, 0);
             func_800A1858(0);
             setXY4(&text_background, tile->x0, tile->y0 + 42, tile->x0 + 128, tile->y0 + 42, tile->x0, tile->y0 + 54,
                    tile->x0 + 128, tile->y0 + 54);

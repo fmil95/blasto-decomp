@@ -6,6 +6,9 @@
 #include "asmpath.h"
 #include "geometry.h"
 
+const VECTOR D_8003504C = {0, 0, 0, 0};
+const char D_8003505C[] = "ERROR : getanglexy not enough params";
+
 s32 func_8005D930(void)
 {
     u32 i = ARG(0);

@@ -6,6 +6,22 @@
 #include "asmpath.h"
 #include "soundsys.h"
 
+/* Error messages of sound.c. */
+const char D_800352E8[] = "PlaySoundVolPan called with an invalid sound id!";
+const char D_8003531C[] = "PlaySoundVolPan";
+const char D_8003532C[] = "SetSoundVol called with an invalid sound id!";
+const char D_8003535C[] = "SetSoundVol";
+const char D_80035368[] = "GetSoundVol bad id -->%d";
+const char D_80035384[] = "GetSoundVol";
+const char D_80035390[] = "SetSoundPan called with an invalid sound id!";
+const char D_800353C0[] = "SetSoundPan";
+const char D_800353CC[] = "SetSoundNote called with an invalid sound id!";
+const char D_800353FC[] = "SetSoundNote";
+const u8 D_8003540C[] = "GetSoundNote called with an invalid sound id!";
+const u8 D_8003543C[] = "GetSoundNote";
+const u8 D_8003544C[] = "StopSound called with an invalid sound id!";
+const u8 D_80035478[0x10] = "StopSound";
+
 s16 D_800CD0C0; /* stereo/mono setting */
 
 s16 D_800CD0C2;

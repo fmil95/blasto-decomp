@@ -47,13 +47,13 @@ void func_80074CE4(Bank *p, s16 a, s16 b, s16 c, s16 d);
 
 s32 func_800730C8(SoundFile *p, s16 a, s16 b, s16 c, s16 d, s32 e);
 
-extern u8 D_8003540C[];
+extern const u8 D_8003540C[];
 
-extern u8 D_8003543C[];
+extern const u8 D_8003543C[];
 
-extern u8 D_8003544C[];
+extern const u8 D_8003544C[];
 
-extern u8 D_80035478[];
+extern const u8 D_80035478[];
 
 extern u8 D_800CD114[];
 
@@ -114,8 +114,8 @@ void func_80076194(s32 *a, s16 b);
 void func_8007627C(void);
 void func_80076698(void *a);
 
-extern char D_80035368[];
-extern char D_80035384[];
+extern const char D_80035368[];
+extern const char D_80035384[];
 extern s32 D_801F9B30;
 extern s16 D_801F9B1A;
 extern s32 D_801F9B1C;
@@ -127,16 +127,16 @@ void func_80097D90(void);
 void func_80097E5C();
 s32 func_80075E40(s32 arg0, s32 arg1, s32 arg2);
 
-extern char D_8003532C[];
-extern char D_8003535C[];
+extern const char D_8003532C[];
+extern const char D_8003535C[];
 
-extern char D_80035390[];
-extern char D_800353C0[];
+extern const char D_80035390[];
+extern const char D_800353C0[];
 
-extern char D_800353CC[];
-extern char D_800352E8[];
-extern char D_8003531C[];
-extern char D_800353FC[];
+extern const char D_800353CC[];
+extern const char D_800352E8[];
+extern const char D_8003531C[];
+extern const char D_800353FC[];
 
 extern s32 D_800C1590[];
 extern s32 D_800C15A4;
@@ -144,7 +144,7 @@ extern s32 D_800C15A8;
 extern s32 D_800C1574[];
 extern s32 *D_800C1554[8];
 extern s32 D_801F20B0[];
-extern char D_80035504[];
+extern const char D_80035504[];
 extern s32 D_800CDD9C;
 
 #endif /* SOUND_H */

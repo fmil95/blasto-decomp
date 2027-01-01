@@ -6,6 +6,8 @@
 #include "asmpath.h"
 #include "pad.h"
 
+const char D_80035084[] = "level1\\keydemos\\key%d_%d.key";
+
 s8 *D_800CDAA8;
 
 s8 *D_800CDAAC;

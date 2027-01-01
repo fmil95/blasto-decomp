@@ -8,11 +8,11 @@
 #include "blasto.h"
 #include "scriptapi.h"
 
-extern char D_80035594[];
+extern const char D_80035594[];
 
-extern char D_80035604[];
+extern const char D_80035604[];
 
-extern char D_80035610[];
+extern const char D_80035610[];
 
 extern char D_800C15E8[];
 
@@ -252,7 +252,7 @@ extern char D_800CD184[];
 extern char D_800CD188[];
 extern char D_800CD18C[];
 extern char D_800CD17C[];
-extern char D_80035530[];
+extern const char D_80035530[];
 extern Slot D_800C1D08[];
 
 extern Slot D_800C1D0C[];
@@ -266,8 +266,8 @@ extern s32 func_80097FE0(void);
 extern s32 D_801F20AC[];
 extern char D_800CD174[];
 extern char D_800CD190[];
-extern char D_80035540[];
-extern char D_8003556C[];
+extern const char D_80035540[];
+extern const char D_8003556C[];
 extern s32 D_800C1598[];
 extern u8 *D_800C159C;
 extern s32 D_800CDC58[];

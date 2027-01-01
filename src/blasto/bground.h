@@ -116,14 +116,14 @@ typedef struct Quad
 } Quad;
 
 extern char D_800CD03C[];
-extern char D_800351D8[];
-extern char D_800351F4[];
+extern const char D_800351D8[];
+extern const char D_800351F4[];
 extern Slot D_800D11EF[];
 extern Slot D_800D11F8[];
 extern Slot D_800D11FA[];
-extern char D_80035200[];
-extern char D_80035224[];
-extern char D_80035240[];
+extern const char D_80035200[];
+extern const char D_80035224[];
+extern const char D_80035240[];
 
 extern void func_8006A0E4(Quad q);
 extern void func_80052780(char *a, void *cb, void *b, s32 c, char *d, s32 e, s32 f, s32 g, s32 h);

@@ -7,6 +7,17 @@
 #include "drawblf.h"
 #include "world.h"
 
+/* Error messages and the levels whose background is drawn differently. */
+const char D_8003526C[] = "drawblf.c";
+const char D_80035278[] = "SP3TOSWP";
+const char D_80035284[] = "VORTCITY";
+const char D_80035290[] = "DES2ANT1";
+const char D_8003529C[] = "DES2SWM3";
+const char D_800352A8[] = "DES2SWM2";
+const char D_800352B4[] = "DES2SWM1";
+const char D_800352C0[] = "NO INFO PTR FOR BLOCK";
+const char D_800352D8[] = "BLF DATA ERROR";
+
 s32 D_800CDC30;
 
 BlfNode *D_800CDC6C;

@@ -6,6 +6,13 @@
 #include "asmpath.h"
 #include "bground.h"
 
+/* Paths and error messages. */
+const char D_800351D8[] = "LEVEL1\\TIM\\BGROUNDS\\%s.TIM";
+const char D_800351F4[] = "bground.c";
+const char D_80035200[] = "TOO MANY TEXTURES FOR GLOBAL LIST!";
+const char D_80035224[] = "TEXTURE FREED TO MANY TIMES";
+const char D_80035240[] = "TRYING TO FREE TEXTURE WHICH WASN'T LOADED";
+
 s32 D_800CD02C;
 s32 D_800CD030;
 

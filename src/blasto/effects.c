@@ -4208,9 +4208,9 @@ void func_8008B988(s32 a, s32 b)
     }
 }
 
-extern char D_800357AC[];
-extern char D_800357B8[];
-extern char D_800357C4[];
+extern const char D_800357AC[];
+extern const char D_800357B8[];
+extern const char D_800357C4[];
 
 s32 func_8008BA34(void)
 {

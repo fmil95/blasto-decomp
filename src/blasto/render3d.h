@@ -144,7 +144,7 @@ typedef struct S32x3
     s32 v[3];
 } S32x3;
 
-extern S32x3 D_80034D1C; /* {1, 3, 16} */
+extern const S32x3 D_80034D1C; /* {1, 3, 16} */
 extern u8 D_800BFD34[];
 
 #endif /* RENDER3D_H */
