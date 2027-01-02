@@ -823,7 +823,7 @@ static s32 pc_alternate(void)
 
     if (setting < 0)
     {
-        setting = psx_setting("alternate_controls", 0) != 0;
+        setting = psx_setting("alternate_controls", 1) != 0;
     }
     return setting;
 }
