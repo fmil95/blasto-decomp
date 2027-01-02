@@ -529,6 +529,22 @@ void func_80038ADC(s32 *ev, s32 argc, char **argv)
 }
 
 #undef W
+#ifdef PLATFORM_PC
+/* full_load_screen=1: holds the loading screen until the last of its two (func_8003EE40) has got to `x`, of
+ * the PS1's 512 columns. */
+static void pc_full_load(s32 x)
+{
+    if (psx_setting("full_load_screen", 0) != 0)
+    {
+        while (D_800CCC94 != 0 && D_800CCC98 != 0 && D_800CDCC8 < x)
+        {
+            VSync(0);
+        }
+        D_800CDD20 = 0;
+    }
+}
+#endif
+
 s32 func_80038E14(s32 argc, char **argv)
 {
     u8 pad[0x60];
@@ -625,6 +641,10 @@ s32 func_80038E14(s32 argc, char **argv)
                 func_80052A40();
             }
         }
+#ifdef PLATFORM_PC
+        /* before the music, which starts as soon as it is read; what is left to do takes some 45 vblanks */
+        pc_full_load(0x200 - 45 * 2);
+#endif
         func_80051440(D_800CCBF4, 0x567, D_800CCC20);
         n = 0;
         func_800776F4();
@@ -837,15 +857,7 @@ s32 func_80038E14(s32 argc, char **argv)
             if (D_800CDC9C->frame == 12)
             {
 #ifdef PLATFORM_PC
-                if (D_800CCC94 != 0 && D_800CCC98 != 0 && psx_setting("full_load_screen", 0) != 0)
-                {
-                    /* the loading screen's two go on (func_8003EE40) until the last of them has run off it */
-                    while (D_800CDCC8 < SCREEN_RIGHT)
-                    {
-                        VSync(0);
-                    }
-                    D_800CDD20 = 0;
-                }
+                pc_full_load(0x200);
 #endif
                 D_800CCC94 = 0;
                 func_800402E8(512, 240);

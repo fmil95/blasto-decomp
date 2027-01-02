@@ -17,6 +17,20 @@ s32 D_800CCC94;
 s32 D_800CCC98;
 s32 D_800CCC9C;
 
+#ifdef PLATFORM_PC
+/* The loading screen's two cross a Hor+ screen in the time they take over the PS1's 512 columns, and the
+ * one behind starts far enough back not to reach the other while either shows. */
+#define CHASE_X(x)  (SCREEN_LEFT + (x) * (SCREEN_RIGHT - SCREEN_LEFT) / 0x200)
+#define CHASE_LEFT  0
+#define CHASE_RIGHT 0x200
+#define CHASE_BACK  0x2FC
+#else
+#define CHASE_X(x)  (x)
+#define CHASE_LEFT  SCREEN_LEFT
+#define CHASE_RIGHT SCREEN_RIGHT
+#define CHASE_BACK  0x2DA
+#endif
+
 void func_8003EE40(void)
 {
     POLY_FT4 p;
@@ -33,16 +47,16 @@ void func_8003EE40(void)
     {
         if ((D_800CDCC8 | D_800CDE28) == 0)
         {
-            D_800CDCC8 = SCREEN_LEFT - 0x2DA;
-            D_800CDE28 = SCREEN_LEFT - 0x50;
+            D_800CDCC8 = CHASE_LEFT - CHASE_BACK;
+            D_800CDE28 = CHASE_LEFT - 0x50;
         }
-        if (D_800CDCC8 > SCREEN_RIGHT)
+        if (D_800CDCC8 > CHASE_RIGHT)
         {
-            D_800CDCC8 = SCREEN_RIGHT;
+            D_800CDCC8 = CHASE_RIGHT;
         }
-        if (D_800CDE28 > SCREEN_RIGHT)
+        if (D_800CDE28 > CHASE_RIGHT)
         {
-            D_800CDE28 = SCREEN_RIGHT;
+            D_800CDE28 = CHASE_RIGHT;
         }
         if (D_800CCC9C < 0x100)
         {
@@ -53,9 +67,9 @@ void func_8003EE40(void)
         p.tpage = GetTPage(1, 0, 0, 0x100);
         p.clut = GetClut(0, 0x1FF);
         setUVWH(&p, (D_800CCC9C & 0xC) << 4, ((D_800CCC9C & 0x10) << 2) + 0x80, 0x3F, 0x3F);
-        setXYWH(&p, D_800CDE28, 0x32, 0x5C, 0x40);
+        setXYWH(&p, CHASE_X(D_800CDE28), 0x32, 0x5C, 0x40);
         DrawPrim(&p);
-        setXYWH(&p, D_800CDCC8, 0x32, 0x5C, 0x40);
+        setXYWH(&p, CHASE_X(D_800CDCC8), 0x32, 0x5C, 0x40);
         setUVWH(&p, (D_800CCC9C & 0xC) << 4, (D_800CCC9C & 0x10) << 2, 0x3F, 0x3F);
         DrawPrim(&p);
         p.tpage = GetTPage(1, 0, 0x80, 0x100);
