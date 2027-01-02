@@ -5,6 +5,9 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "geometry.h"
+#ifdef PLATFORM_PC
+#include "aim.h"
+#endif
 
 const VECTOR D_8003504C = {0, 0, 0, 0};
 const char D_8003505C[] = "ERROR : getanglexy not enough params";
@@ -74,6 +77,9 @@ void func_8005DA28(u8 *a)
     *(s32 *)(a + 0x160) = (&D_800C1CE8[*(s32 *)(a + 0x2C8)].pos)->z;
     *(s16 *)(a + 0x154) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk21;
     *(s16 *)(a + 0x3E4) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk14;
+#ifdef PLATFORM_PC
+    *(s16 *)(a + 0x3E4) = pc_enemy_health(a, *(s16 *)(a + 0x3E4));
+#endif
     *(s16 *)(a + 0x3E6) = D_800C1CE8[*(s32 *)(a + 0x2C8)].unk16;
 }
 

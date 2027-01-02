@@ -5198,6 +5198,7 @@ s32 func_8004A5A0(ActEnt *a, ActEnt *b, s32 mode)
                             {
                                 b->unk3E6 = pc_charged_damage(b->unk3E6);
                             }
+                            b->unk3E6 = pc_flame_damage(b->unk3AC, b->unk3E6, canHurt);
 #endif
                             if (D_800CDC9C->unk4E0 == 0)
                             {

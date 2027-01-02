@@ -11,6 +11,9 @@
 #include <gtemac.h>
 #ifdef PLATFORM_PC
 #include "psxpc.h"
+#ifdef PLATFORM_PC
+#include "aim.h"
+#endif
 #endif
 
 #ifdef PLATFORM_PC
@@ -4527,6 +4530,12 @@ void func_8008C1D0(u8 *a, u8 *b, s32 c)
             {
                 break;
             }
+#ifdef PLATFORM_PC
+            if (type == 12 && pc_weak_flames() && *(s16 *)(b + 0x3E6) < *(s16 *)(a + 0x3E4))
+            {
+                break;
+            }
+#endif
             if (D_800C42C0[type].unk0 < *(s16 *)(a + 0x3E4))
             {
                 break;

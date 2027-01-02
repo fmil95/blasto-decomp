@@ -5,6 +5,11 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "scriptops.h"
+#ifdef PLATFORM_PC
+#include "aim.h"
+
+extern u8 *D_800CDC64, *D_800CDC9C;
+#endif
 
 void func_8006F2CC(void)
 {
@@ -728,6 +733,12 @@ s32 func_80070668(void)
     if (ARGS[0].type == 2)
     {
         *(s16 *)ARGS[0].ptr = script->result;
+#ifdef PLATFORM_PC
+        if ((u8 *)ARGS[0].ptr == D_800CDC64 - 0x10 + 0x3E4 && D_800CDC64 - 0x10 != D_800CDC9C)
+        {
+            *(s16 *)ARGS[0].ptr = pc_enemy_health(D_800CDC64 - 0x10, script->result);
+        }
+#endif
     }
     else
     {
