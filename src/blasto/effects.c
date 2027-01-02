@@ -4477,6 +4477,12 @@ void func_8008C050(s32 a)
         *(s32 *)(o + 0x2A8) = 0x4800;
         *(s32 *)(o + 0x2A4) = 0x4800;
     }
+#ifdef PLATFORM_PC
+    if (pc_shot_frame() != 0)
+    {
+        *(s32 *)(o + 0x2A8) = *(s32 *)(o + 0x2A4) = pc_shot_frame();
+    }
+#endif
     *(s32 *)(o + 0x2B0) = 0x4800;
     *(s32 *)(o + 0x2AC) = 0x4800;
     func_8008E160((struct PlayerEntity *)o, a, 0, 0);

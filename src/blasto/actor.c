@@ -812,10 +812,14 @@ static s32 pc_mouse_torso(s32 anim)
 }
 
 /* "Use alternate control scheme" (alternate_controls=1): left and right move the
- * player to that side instead of turning, and L2 and R2, which did that, turn.
- * On foot the legs turn to where the player goes and the torso stays as it is. */
+ * player to that side instead of turning. On foot the legs turn to where the
+ * player goes and the torso stays as it is; L2 and R2 are the game's own steps to
+ * the side, or without the mouse's aim what turns. In the water left and right
+ * turn, and under it up and down swim forwards and backwards. */
 static s32 pc_legs;     /* on foot: where the legs go, from the way the player faces */
 static s32 pc_legs_now; /* and how far they are turned */
+static s32 pc_swims;    /* under water: 1 forwards, -1 backwards, 0 neither */
+static s32 pc_mouse_used; /* the mouse has aimed since the start: who plays without it turns and tips with the buttons */
 
 static s32 pc_alternate(void)
 {
@@ -1495,6 +1499,25 @@ s32 pc_afloat(s32 anim)
     return anim == 0 || anim == 9 || anim == 0xD || anim == 0xE;
 }
 
+/* And those under it where the gun points where the view does. */
+s32 pc_under(s32 anim)
+{
+    return anim == 1 || anim == 2 || anim == 7 || anim == 8 || anim == 16 || anim == 17;
+}
+
+/* The frame whose pose a shot leaves from under water, or 0 for the one shown: in a stroke the torso rocks, and this one
+ * points where the view does. */
+s32 pc_shot_frame(void)
+{
+    Pl *b = (Pl *)PAD->unk54;
+
+    if (!pc_mouse_on || PAD->unk90 != 4 || !pc_under(b->unk298))
+    {
+        return 0;
+    }
+    return (func_8007B3E8((s32)b, 7) + 13) << 8;
+}
+
 /* The view underwater. It may be as far from where the body points as in the
  * aiming mode; when the mouse goes on, the body tips along, so that the view
  * gets everywhere. The keys that tip the body take the view with them. */
@@ -1505,7 +1528,7 @@ static void pc_mouse_dive(Pl *b, s32 pitch)
     s32 over;
     s32 to;
 
-    if (pc_mouse_deep && (((HELD | D_800CDC08) & 0x5000) || PAD->unk74 != 0))
+    if (pc_mouse_deep && ((!pc_alternate() && ((HELD | D_800CDC08) & 0x5000)) || PAD->unk74 != 0))
     {
         view += func_80041810(body, pc_mouse_body, 0x1000);
     }
@@ -1522,6 +1545,13 @@ static void pc_mouse_dive(Pl *b, s32 pitch)
         b->unk23C = body & 0xFFF;
     }
     D_800CDD40 = (view - over / 4) & 0xFFF;
+    if (pc_swims != 0 && b->unk298 != 5)
+    {
+        to = view - 0x2CA; /* the body lies along the view: swims to where the player looks */
+        func_80040780(&to, -0x78F, -0xC);
+        body += func_80041D04(0, to - body, 0x400);
+        b->unk23C = body & 0xFFF;
+    }
     pc_mouse_body = body;
 }
 
@@ -1548,7 +1578,11 @@ static void pc_mouse_step(void)
     }
     if (pc_mouse_turn != 0 || pitch != 0)
     {
-        pc_mouse_on = 1;
+        pc_mouse_on = pc_mouse_used = 1;
+    }
+    if (pc_swims != 0)
+    {
+        pc_mouse_on = 1; /* to where he looks, after a dive as well */
     }
     if (pc_mouse_on && PAD->unk90 == 4 && !pc_afloat(b->unk298))
     {
@@ -1574,9 +1608,13 @@ static void pc_mouse_step(void)
 #endif
 
 #ifdef PLATFORM_PC
-/* Left and right for L2 and R2, and these for them. */
+/* Left and right for L2 and R2, and these for them if nothing else turns. */
 static s32 pc_swap_sides(s32 held)
 {
+    if (pc_mouse_aim() && pc_mouse_used)
+    {
+        return (held & ~(PADLleft | PADLright)) | (held & PADLleft ? PADL2 : 0) | (held & PADLright ? PADR2 : 0);
+    }
     return (held & ~(PADLleft | PADLright | PADL2 | PADR2)) | (held & PADLleft ? PADL2 : 0) |
            (held & PADLright ? PADR2 : 0) | (held & PADL2 ? PADLleft : 0) | (held & PADR2 ? PADLright : 0);
 }
@@ -1590,21 +1628,44 @@ static s32 pc_sidestep(void)
     return -1024 + (D_800CDDDC > 0 ? ahead : -ahead);
 }
 
+/* Under water: up and down are forwards, which is cross, and backwards. Without the mouse they go on tipping the body, as
+ * nothing else does. Cross with down still turns round. */
+static s32 pc_swim_keys(s32 held, s32 last)
+{
+    if ((held & PADLdown) && (held & PADRdown) && !(last & PADRdown))
+    {
+        return held;
+    }
+    return (held & ~(PADLup | PADLdown)) | (held & PADLup ? PADRdown : 0);
+}
+
 /* func_80044194 with the alternate controls: it gets its own buttons for what the player means. */
 static void pc_alternate_step(Pl *b)
 {
     s32 held = HELD, last = D_800CDC08, given;
     s32 side;
 
-    pc_legs = 0;
+    pc_legs = pc_swims = 0;
     if (!pc_alternate() || PAD->unk90 == 5 || PAD->unk58->unk394 == 4) /* hanging from an edge, or aiming */
     {
         func_80044194(b);
         return;
     }
-    HELD = pc_swap_sides(held);
-    D_800CDC08 = pc_swap_sides(last);
-    if (PAD->unk90 <= 2)
+    if (PAD->unk90 == 4)
+    {
+        if (pc_mouse_aim() && pc_mouse_used && !pc_afloat(b->unk298))
+        {
+            pc_swims = held & (PADLup | PADRdown) ? 1 : held & PADLdown ? -1 : 0;
+            HELD = pc_swim_keys(held, last);
+            D_800CDC08 = pc_swim_keys(last, last);
+        }
+    }
+    else
+    {
+        HELD = pc_swap_sides(held);
+        D_800CDC08 = pc_swap_sides(last);
+    }
+    if (PAD->unk90 <= 2 && !(pc_mouse_aim() && pc_mouse_used && (held & (PADL2 | PADR2))))
     {
         side = (HELD & PADR2 ? 1 : 0) - (HELD & PADL2 ? 1 : 0);
         HELD &= ~(PADL2 | PADR2);
@@ -2230,6 +2291,7 @@ extern VECTOR D_801FC408;
 
 #ifdef PLATFORM_PC
 #define SIDESTEP_TURN pc_sidestep()
+#define PC_BACKWARDS  188 /* how fast, as at the surface */
 #else
 #define SIDESTEP_TURN -1024
 #endif
@@ -2935,6 +2997,17 @@ s32 func_80044194(PlayerEntity *entity)
                                 }
                             }
                         }
+#ifdef PLATFORM_PC
+                        if (pc_swims < 0 && !(BOTH_PADS & PADR1))
+                        {
+                            entity->frame_step -= 8;
+                            if (entity->frame_step < -PC_BACKWARDS)
+                            {
+                                entity->frame_step = -PC_BACKWARDS;
+                            }
+                        }
+                        else
+#endif
                         if (BOTH_PADS & PADRdown)
                         {
                             if (BOTH_PADS & PADR1)
@@ -3417,7 +3490,7 @@ s32 func_80046828(PlayerEntity *entity)
                     entity->body_joint = 0;
                     entity->aim_joint = 0;
 #ifdef PLATFORM_PC
-                    if (pc_mouse_on && pc_afloat(entity->animation))
+                    if (pc_mouse_on && (pc_afloat(entity->animation) || pc_under(entity->animation)))
                     {
                         entity->aim_joint = 19;
                     }
@@ -4832,7 +4905,7 @@ s32 func_80046828(PlayerEntity *entity)
                     break;
             }
 #ifdef PLATFORM_PC
-            if (pc_mouse_on && pc_afloat(entity->animation))
+            if (pc_mouse_on && (pc_afloat(entity->animation) || pc_under(entity->animation)))
             {
                 entity->body_joint = 15; /* the gun goes on pointing there in every stroke */
             }
@@ -4904,7 +4977,7 @@ s32 func_80046828(PlayerEntity *entity)
             heading = func_80041810(FOLLOW_ANGLES.vy, entity->rotation.vy, 4096); /* the legs go to the side */
         }
         if (GAME->camera->as.camera.view == VIEW_EYES || GAME->mode != MODE_SWIM || entity->animation != 0 ||
-            !(BOTH_PADS & (pc_alternate() ? PADLleft | PADLright : PADL2 | PADR2)))
+            !(BOTH_PADS & (PADL2 | PADR2)))
         {
             pc_mouse_side = entity->animation; /* from one stroke to the next there is a step of 0 */
         }
@@ -4916,6 +4989,12 @@ s32 func_80046828(PlayerEntity *entity)
 
             heading += pc_mouse_side == 14 ? 10 - tipped * 52 / 100 : tipped * 52 / 100 - 10;
             pitch = tipped * 85 / 100 - 111 - 300;
+        }
+        if (GAME->camera->as.camera.view != VIEW_EYES && GAME->mode == MODE_SWIM && pc_under(entity->animation))
+        {
+            /* the body lies, and the arm points ahead along it */
+            pitch = func_80041810(FOLLOW_ANGLES.vx, (entity->rotation.vx + 1024) & 4095, 4096);
+            heading = 0;
         }
 #endif
         entity->body_turn.vx += func_80041810((pitch + 300) & 4095, entity->body_turn.vx, 4096) / 4;
@@ -5337,6 +5416,221 @@ extern void func_800405AC(u8 *a, Pl *b, Pl *c, u8 *d);
 extern void func_800833A8(Pl *b);
 extern void func_80091A7C(Pl *b);
 
+#ifdef PLATFORM_PC
+extern struct LevelFace *D_800CDD38;
+extern s32 D_800CDD64;
+
+/* Round a sharp corner of the ledge he hangs on.  The game only follows slight turns: at a sharp one the edge is gone from in
+ * front of him, he is put back each step and then cannot go on that way. */
+#define LEDGE_AWAY  120 /* how far he hangs from the edge */
+#define LEDGE_REACH 200 /* how far in front of him it is looked for */
+#define CORNER_TIME 10  /* steps it takes him */
+
+static struct
+{
+    s32 left;              /* steps to go, 0: he is at no corner */
+    VECTOR from, to, last; /* last: where he was put */
+    s32 heading, turn;
+} pc_corner;
+
+static void pc_ahead(VECTOR *out, const VECTOR *from, s32 heading, s32 by)
+{
+    VECTOR way = {0, 0, 0, 0};
+
+    func_8005B520(0, heading & 0xFFF, 0, by, (s32)&way);
+    out->vx = from->vx + way.vx;
+    out->vy = from->vy;
+    out->vz = from->vz + way.vz;
+}
+
+/* How far down from the height of his hands the ledge is at that place, or -1 when there is none he could hang on. */
+static s32 pc_ledge_under(Pl *b, const VECTOR *at)
+{
+    VECTOR start = *at;
+    VECTOR ray = {0, 200, 0, 0};
+    Tri *face;
+    s32 hit;
+
+    start.vy -= b->unk206;
+    D_800CDD38 = 0;
+    hit = func_80059A3C(&start, &ray, 8, 0);
+    if (hit == 0)
+    {
+        return -1;
+    }
+    face = func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, (Tri *)hit);
+    if (face->unk2 <= 3500 || (face->flags & 0xF) == 6 || (face->flags & 0xF) == 7 || (face->flags & 0xF) == 0xA)
+    {
+        return -1;
+    }
+    return ray.vy;
+}
+
+/* How far in front of him the edge is, or -1; 0 when he would be over the ledge himself. */
+static s32 pc_edge_ahead(Pl *b, const VECTOR *at, s32 heading, s32 *under)
+{
+    VECTOR place;
+    s32 by;
+
+    for (by = 0; by <= LEDGE_REACH; by += 20)
+    {
+        pc_ahead(&place, at, heading, by);
+        *under = pc_ledge_under(b, &place);
+        if (*under >= 0)
+        {
+            return by;
+        }
+    }
+    return -1;
+}
+
+/* The wall between two places at the height of his head, 0 for none. */
+static s32 pc_wall_between(Pl *b, const VECTOR *from, const VECTOR *to)
+{
+    VECTOR start = *from;
+    VECTOR ray = {to->vx - from->vx, 0, to->vz - from->vz, 0};
+
+    start.vy += 0x96 - b->unk206;
+    D_800CDD38 = 0;
+    return func_80059A3C(&start, &ray, 3, 0);
+}
+
+/* Could he hang there?  Puts him at the right distance from the edge and at its height. */
+static s32 pc_hangs_at(Pl *b, VECTOR *at, s32 heading, s32 side)
+{
+    VECTOR next;
+    s32 by, under;
+
+    by = pc_edge_ahead(b, at, heading, &under);
+    if (by <= 0 || under < 40 || under > 160) /* none, or another ledge, higher or lower */
+    {
+        return 0;
+    }
+    pc_ahead(at, at, heading, by - LEDGE_AWAY);
+    at->vy += under - 100;
+    if (pc_edge_ahead(b, at, heading, &under) < LEDGE_AWAY - 40)
+    {
+        return 0;
+    }
+    /* and go on from there, along that edge */
+    pc_ahead(&next, at, heading + side, 0x78);
+    by = pc_edge_ahead(b, &next, heading, &under);
+    return by >= LEDGE_AWAY - 40 && by <= LEDGE_AWAY + 60 && !pc_wall_between(b, at, &next);
+}
+
+/* Looks for the ledge round the corner; side is the way he goes, a quarter turn to the left or to the right. */
+static s32 pc_find_corner(Pl *b, s32 side)
+{
+    VECTOR at, place;
+    s32 heading = b->unk23E & 0xFFF;
+    s32 way = side > 0 ? 1 : -1;
+    s32 saved[4] = {D_800CDC24, D_800CDC28, D_800CDE04, D_800CDD64};
+    void *level = D_800CCF98;
+    s32 edge, under, turn, by, inside, found = 0;
+
+    at.vx = b->unk1E4;
+    at.vy = b->unk1E8;
+    at.vz = b->unk1EC;
+    D_800CDD64 = 0; /* no script is to hear of these rays */
+    edge = pc_edge_ahead(b, &at, heading, &under);
+    pc_ahead(&place, &at, heading + side, 240);
+    inside = pc_wall_between(b, &at, &place);
+    if (inside != 0)
+    {
+        /* as he would face that wall */
+        inside = func_80042D9C((s16 *)func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, (Tri *)inside)) + 0x800 - heading;
+        inside = way * func_80041810(inside & 0xFFF, 0, 0x1000);
+        edge = inside >= 0x80 && inside <= 0x680 ? edge : 0;
+    }
+    if (edge > 0)
+    {
+        for (turn = inside != 0 ? inside : 0x80; turn <= 0x680 && !found; turn += inside != 0 ? 0x1000 : 0x80)
+        {
+            /* round the outside of a corner, about the edge in front of him */
+            for (by = 0; by <= 240 && !found && inside == 0; by += 40)
+            {
+                pc_ahead(&place, &at, heading, edge);
+                pc_ahead(&place, &place, heading + side, by);
+                pc_ahead(&place, &place, heading - way * turn, -LEDGE_AWAY);
+                if (pc_hangs_at(b, &place, heading - way * turn, side) && !pc_wall_between(b, &at, &place))
+                {
+                    pc_corner.turn = -way * turn;
+                    found = 1;
+                }
+            }
+            /* or into the inside of one */
+            for (by = 0; by <= 160 && !found && inside != 0; by += 40)
+            {
+                pc_ahead(&place, &at, heading + side, -by);
+                if (pc_hangs_at(b, &place, heading + way * turn, side) && !pc_wall_between(b, &at, &place))
+                {
+                    pc_corner.turn = way * turn;
+                    found = 1;
+                }
+            }
+        }
+    }
+    if (found)
+    {
+        pc_corner.from = pc_corner.last = at;
+        pc_corner.to = place;
+        pc_corner.heading = heading;
+        pc_corner.left = CORNER_TIME;
+    }
+    D_800CDC24 = saved[0];
+    D_800CDC28 = saved[1];
+    D_800CDE04 = saved[2];
+    D_800CDD64 = saved[3];
+    D_800CCF98 = level;
+    return found;
+}
+
+/* One step round the corner he is at; 0 when he is at none. */
+static s32 pc_round_corner(Pl *b)
+{
+    VECTOR pivot, place;
+    s32 done, heading;
+
+    if (pc_corner.left == 0)
+    {
+        return 0;
+    }
+    if (PAD->unk90 != 5 || D_800CCD08 != 0 || b->unk1F4 != pc_corner.last.vx || b->unk1F8 != pc_corner.last.vy ||
+        b->unk1FC != pc_corner.last.vz)
+    {
+        pc_corner.left = 0; /* something else has moved him */
+        return 0;
+    }
+    pc_corner.left = b->unk298 == 0x22 ? 0 : pc_corner.left - 1; /* he climbs up from the end */
+    done = CORNER_TIME - pc_corner.left;
+    heading = pc_corner.heading + pc_corner.turn * done / CORNER_TIME;
+    /* about the edge in front of him, which goes from the one place's to the other's */
+    pc_ahead(&pivot, &pc_corner.from, pc_corner.heading, LEDGE_AWAY);
+    pc_ahead(&place, &pc_corner.to, pc_corner.heading + pc_corner.turn, LEDGE_AWAY);
+    pivot.vx += (place.vx - pivot.vx) * done / CORNER_TIME;
+    pivot.vy = pc_corner.from.vy + (pc_corner.to.vy - pc_corner.from.vy) * done / CORNER_TIME;
+    pivot.vz += (place.vz - pivot.vz) * done / CORNER_TIME;
+    pc_ahead(&place, &pivot, heading, -LEDGE_AWAY);
+    if (pc_corner.left == 0)
+    {
+        place = pc_corner.to;
+    }
+    b->unk1E4 = b->unk1F4;
+    b->unk1E8 = b->unk1F8;
+    b->unk1EC = b->unk1FC;
+    b->unk1F4 = place.vx;
+    b->unk1F8 = place.vy;
+    b->unk1FC = place.vz;
+    b->unk224 = b->unk228 = b->unk22C = 0;
+    pc_corner.last = place;
+    D_800CCD34 = heading & 0xFFF;
+    b->unk23E = D_800CCD34;
+    D_800CCDAC = 0;
+    D_800CCDB8 = 0;
+    return 1;
+}
+#endif
+
 /* Per-frame update of the player: collide the body, handle climbing walls, set the body size, then move and draw. */
 void func_8004AB10(u8 *arg)
 {
@@ -5362,6 +5656,9 @@ void func_8004AB10(u8 *arg)
     s32 kind;
     s32 rot;
     s32 d;
+#ifdef PLATFORM_PC
+    s32 ground;
+#endif
 
     if (!(b->unk114 & 0x3000))
     {
@@ -5373,8 +5670,17 @@ void func_8004AB10(u8 *arg)
     save.unk11C = b->unk11C;
     save.unk120 = b->unk120;
     save.unk150 = b->unk150;
+#ifdef PLATFORM_PC
+    ground = b->unkD0;
+#endif
     D_800CCCE4 = 0;
     D_800CCCEC = 0;
+#ifdef PLATFORM_PC
+    if (pc_round_corner(b))
+    {
+    }
+    else
+#endif
     if ((D_800CCCF4 != 0 && b->unk60 == 0 && b->unk228 > 0 && ABS(b->unk1F8 - b->unkD0) > 0x64) ||
         (PAD->unk90 == 5 && b->unk298 != 0x22 && D_800CCD08 == 0))
     {
@@ -5511,6 +5817,14 @@ void func_8004AB10(u8 *arg)
                     b->unk1F4 = b->unk1E4;
                     b->unk1F8 = b->unk1E8;
                     b->unk1FC = b->unk1EC;
+#ifdef PLATFORM_PC
+                    b->unkD0 = ground; /* not the ledge itself, which would make him let go */
+                    if (side != 0 && pc_find_corner(b, side))
+                    {
+                        D_800CCDAC = 0;
+                    }
+                    else
+#endif
                     if (++D_800CCDAC >= 5)
                     {
                         D_800CCD4C = b->unk298;

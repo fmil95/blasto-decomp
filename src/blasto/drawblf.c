@@ -2143,7 +2143,8 @@ void func_8006B7A0(MATRIX *view, u_long *ordering_table, s32 buffer, s32 y)
                 func_80052A40();
             }
 #ifdef PLATFORM_PC
-            psx_exact_scale(pc_far >= 0 ? PSX_EXACT_WORLD | PSX_EXACT_FADES : PSX_EXACT_WORLD);
+            /* the floor is sorted over what stands on it, like a save station: not over what is clearly above it */
+            psx_exact_scale(PSX_EXACT_WORLD | PSX_EXACT_FIXED | (pc_far >= 0 ? PSX_EXACT_FADES : 0));
 #endif
             z = first_z;
             world_z = level->header->origin_z + level->header->cell_size_z * z;
