@@ -834,6 +834,17 @@ s32 func_80038E14(s32 argc, char **argv)
             }
             if (D_800CDC9C->frame == 12)
             {
+#ifdef PLATFORM_PC
+                if (D_800CCC94 != 0 && D_800CCC98 != 0 && psx_setting("full_load_screen", 0) != 0)
+                {
+                    /* the loading screen's two go on (func_8003EE40) until the last of them has run off it */
+                    while (D_800CDCC8 < SCREEN_RIGHT)
+                    {
+                        VSync(0);
+                    }
+                    D_800CDD20 = 0;
+                }
+#endif
                 D_800CCC94 = 0;
                 func_800402E8(512, 240);
             }

@@ -400,6 +400,7 @@ extern MATRIX D_801F4788;
 extern u8 D_800D6174[];
 extern char D_800CCC30[];
 extern s32 D_800CCC94;
+extern s32 D_800CDCC8;
 extern s32 D_800CCFCC;
 extern s32 D_800CDD20;
 extern s32 D_800CCD08;
