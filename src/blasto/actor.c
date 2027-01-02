@@ -811,6 +811,29 @@ static s32 pc_mouse_torso(s32 anim)
     return anim == 2 || anim == 0xB || (anim >= 0x10 && anim <= 0x16) || (anim >= 0x1A && anim <= 0x1D);
 }
 
+/* "Use alternate control scheme" (alternate_controls=1): left and right move the
+ * player to that side instead of turning, and L2 and R2, which did that, turn.
+ * On foot the legs turn to where the player goes and the torso stays as it is. */
+static s32 pc_legs;     /* on foot: where the legs go, from the way the player faces */
+static s32 pc_legs_now; /* and how far they are turned */
+
+static s32 pc_alternate(void)
+{
+    static s32 setting = -1;
+
+    if (setting < 0)
+    {
+        setting = psx_setting("alternate_controls", 0) != 0;
+    }
+    return setting;
+}
+
+/* The other animations where the legs may be turned: setting off, and backwards. */
+static s32 pc_legs_torso(s32 anim)
+{
+    return anim == 3 || anim == 4 || anim == 6 || anim == 31;
+}
+
 /* What the torso is tipped to for it (func_80046828's end), from the body, for the crosshair. */
 s32 pc_mouse_elevation(void)
 {
@@ -1550,6 +1573,62 @@ static void pc_mouse_step(void)
 }
 #endif
 
+#ifdef PLATFORM_PC
+/* Left and right for L2 and R2, and these for them. */
+static s32 pc_swap_sides(s32 held)
+{
+    return (held & ~(PADLleft | PADLright | PADL2 | PADR2)) | (held & PADLleft ? PADL2 : 0) |
+           (held & PADLright ? PADR2 : 0) | (held & PADL2 ? PADLleft : 0) | (held & PADR2 ? PADLright : 0);
+}
+
+/* The turn of the body in which the sidesteps in the water and with the jetpack go (D_800CDDDC is positive to the left);
+ * forwards or backwards as well with the alternate controls. */
+static s32 pc_sidestep(void)
+{
+    s32 ahead = !pc_alternate() ? 0 : HELD & PADLup ? 512 : HELD & PADLdown ? -512 : 0;
+
+    return -1024 + (D_800CDDDC > 0 ? ahead : -ahead);
+}
+
+/* func_80044194 with the alternate controls: it gets its own buttons for what the player means. */
+static void pc_alternate_step(Pl *b)
+{
+    s32 held = HELD, last = D_800CDC08, given;
+    s32 side;
+
+    pc_legs = 0;
+    if (!pc_alternate() || PAD->unk90 == 5 || PAD->unk58->unk394 == 4) /* hanging from an edge, or aiming */
+    {
+        func_80044194(b);
+        return;
+    }
+    HELD = pc_swap_sides(held);
+    D_800CDC08 = pc_swap_sides(last);
+    if (PAD->unk90 <= 2)
+    {
+        side = (HELD & PADR2 ? 1 : 0) - (HELD & PADL2 ? 1 : 0);
+        HELD &= ~(PADL2 | PADR2);
+        if (HELD & PADLup)
+        {
+            pc_legs = side * 512;
+        }
+        else if (HELD & PADLdown)
+        {
+            pc_legs = side * -512;
+        }
+        else if (side != 0)
+        {
+            pc_legs = side * 1024;
+            HELD |= PADLup;
+        }
+    }
+    given = HELD;
+    func_80044194(b);
+    HELD = held & ~(given & ~HELD); /* without the buttons it has used */
+    D_800CDC08 = last;
+}
+#endif
+
 /* Per-frame update of the player's body: liquid, ground, falling states and the free look camera. */
 void func_80042EF0(Pl *b)
 {
@@ -2107,7 +2186,11 @@ skip:
             }
         }
     }
+#ifdef PLATFORM_PC
+    pc_alternate_step(b);
+#else
     func_80044194(b);
+#endif
 }
 
 LevelNode *D_800CCD1C;
@@ -2144,6 +2227,12 @@ extern VECTOR D_801FC408;
 #define BOTH_PADS  ((PadWord *)&D_800CDE80)[0].buttons /* the buttons held on either pad */
 #define LAST_PADS  ((PadWord *)&D_800CDC08)[0].buttons /* those held in the frame before */
 #define LAST_LEVEL ((LevelNode *)D_800CDE04)           /* the level the last ray hit */
+
+#ifdef PLATFORM_PC
+#define SIDESTEP_TURN pc_sidestep()
+#else
+#define SIDESTEP_TURN -1024
+#endif
 
 #define NO_PIT_FLOOR 0x0FFFFFFF /* D_800CDC78: the player is not in the air on the ride */
 
@@ -3061,7 +3150,7 @@ s32 func_80044194(PlayerEntity *entity)
                         if (D_800CDEE8 < 0)
                         {
                             entity->velocity.vx = entity->velocity.vz = 0;
-                            func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                            func_8005B520(0, (entity->rotation.vy + SIDESTEP_TURN) & 4095, entity->rotation.vz, D_800CDDDC,
                                           (s32)&entity->velocity);
                             D_800CDDDC = -65 - (-D_800CDDDC - 65) * 3850 / 4096;
                             if (D_800CDEE8 < -1)
@@ -3074,7 +3163,7 @@ s32 func_80044194(PlayerEntity *entity)
                         else if (D_800CDEE8 > 0)
                         {
                             entity->velocity.vx = entity->velocity.vz = 0;
-                            func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                            func_8005B520(0, (entity->rotation.vy + SIDESTEP_TURN) & 4095, entity->rotation.vz, D_800CDDDC,
                                           (s32)&entity->velocity);
                             D_800CDDDC = (D_800CDDDC - 65) * 3850 / 4096 + 65;
                             if (D_800CDEE8 > 1)
@@ -3305,6 +3394,12 @@ s32 func_80046828(PlayerEntity *entity)
     s32 last, turn;
 
     func_80040780(&entity->frame_step, -GAME->frame_step_limit, GAME->frame_step_limit);
+#ifdef PLATFORM_PC
+    if (entity->animation != 32)
+    {
+        pc_legs_now = func_80041810(entity->rotation.vy, D_800CCD34, 4096);
+    }
+#endif
     D_800CCCF4 = 0;
     switch (GAME->mode)
     {
@@ -3390,6 +3485,13 @@ s32 func_80046828(PlayerEntity *entity)
                     case 32:
                         D_800CCD40 = 0;
                         D_800CCD44 = 0;
+#ifdef PLATFORM_PC
+                        if (pc_alternate())
+                        {
+                            D_800CCD34 = (entity->rotation.vy - pc_legs_now) & 4095; /* turns with them */
+                            break;
+                        }
+#endif
                         D_800CCD34 = entity->rotation.vy;
                         turn = func_80041810(D_800CCD34, entity->rotation.vy, 4096);
                         entity->rotation.vy = (entity->rotation.vy + turn / 3) & 4095;
@@ -3400,7 +3502,9 @@ s32 func_80046828(PlayerEntity *entity)
                             if (entity->animation_state == ANIMATION_RUNS)
                             {
 #ifdef PLATFORM_PC
-                                if (entity->animation == 0 || (pc_mouse_on && pc_mouse_torso(entity->animation)))
+                                if (entity->animation == 0 ||
+                                    ((pc_mouse_on || pc_alternate()) && pc_mouse_torso(entity->animation)) ||
+                                    (pc_alternate() && pc_legs_torso(entity->animation)))
 #else
                                 if (entity->animation == 0)
 #endif
@@ -3428,6 +3532,9 @@ s32 func_80046828(PlayerEntity *entity)
                         D_800CCD40 = 0;
                         D_800CCD44 = 0;
                         turn = func_80041810(D_800CCD34, entity->rotation.vy, 4096);
+#ifdef PLATFORM_PC
+                        turn += pc_legs; /* from side to side the front way */
+#endif
                         entity->rotation.vy = (entity->rotation.vy + turn / 3) & 4095;
                         break;
                 }
@@ -4672,7 +4779,7 @@ s32 func_80046828(PlayerEntity *entity)
                     entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
                     entity->probe_reach = 0;
                     entity->gravity = 0;
-                    func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                    func_8005B520(0, (entity->rotation.vy + SIDESTEP_TURN) & 4095, entity->rotation.vz, D_800CDDDC,
                                   (s32)&entity->velocity);
                     D_800CDDDC = (D_800CDDDC - 40) * 3800 / 4096 + 40;
                     if (func_8007AB54(entity, 13, 128, 64) == ANIMATION_ENDED ||
@@ -4686,7 +4793,7 @@ s32 func_80046828(PlayerEntity *entity)
                     entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
                     entity->probe_reach = 0;
                     entity->gravity = 0;
-                    func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                    func_8005B520(0, (entity->rotation.vy + SIDESTEP_TURN) & 4095, entity->rotation.vz, D_800CDDDC,
                                   (s32)&entity->velocity);
                     D_800CDDDC = -40 - (-D_800CDDDC - 40) * 3800 / 4096;
                     if (func_8007AB54(entity, 14, 128, 64) == ANIMATION_ENDED ||
@@ -4792,8 +4899,12 @@ s32 func_80046828(PlayerEntity *entity)
         func_80040780(&pitch, -910, 910);
         func_80040780(&heading, -910, 910);
 #ifdef PLATFORM_PC
+        if (pc_alternate() && GAME->camera->as.camera.view != VIEW_EYES && GAME->mode <= MODE_WADE)
+        {
+            heading = func_80041810(FOLLOW_ANGLES.vy, entity->rotation.vy, 4096); /* the legs go to the side */
+        }
         if (GAME->camera->as.camera.view == VIEW_EYES || GAME->mode != MODE_SWIM || entity->animation != 0 ||
-            !(BOTH_PADS & (PADL2 | PADR2)))
+            !(BOTH_PADS & (pc_alternate() ? PADLleft | PADLright : PADL2 | PADR2)))
         {
             pc_mouse_side = entity->animation; /* from one stroke to the next there is a step of 0 */
         }
@@ -4824,6 +4935,13 @@ s32 func_80046828(PlayerEntity *entity)
             func_80041810((entity->rotation.vy - entity->body_turn.vy - D_800CCD34) & 4095, entity->aim_turn_y, 4096) /
             5;
     }
+#ifdef PLATFORM_PC
+    if (pc_alternate() && GAME->camera->as.camera.view != VIEW_EYES && GAME->mode <= MODE_WADE)
+    {
+        entity->body_turn.vy = entity->rotation.vy - D_800CCD34; /* at once, or a shot leaves to the side */
+        entity->aim_turn_y = 0;
+    }
+#endif
     entity->body_turn.vx &= 4095;
     entity->body_turn.vy &= 4095;
     entity->body_turn.vz &= 4095;
