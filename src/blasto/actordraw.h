@@ -15,6 +15,8 @@
 #include <kernel.h>
 #include "scriptapi.h"
 
+struct PlayerEntity;
+
 extern Hdr16 *D_800CDC64;
 
 typedef struct Node
@@ -93,7 +95,7 @@ typedef struct Rect3
     s16 z;
 } Rect3;
 
-s32 func_8008E160(s32 a, s32 b, s32 c, Rect3 *r);
+struct PlayerEntity *func_8008E160(struct PlayerEntity *shooter, s32 weapon, s32 joint, SVECTOR *offset);
 
 extern s16 func_800945B4(u8 a);
 s32 func_80094714(void);
@@ -196,8 +198,8 @@ extern char D_800CD4B8[];
 
 extern u8 D_800C4CE8[];
 extern u8 D_800C429C[];
-extern char D_80035910[];
-extern char D_8003592C[];
+extern const char D_80035910[];
+extern const char D_8003592C[];
 extern s32 D_800C4804[];
 extern char *D_800C4820[];
 extern char D_800CD694[];

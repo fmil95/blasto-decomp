@@ -38,7 +38,8 @@ class Target:
     file_cflags: dict[str, list[str]] = field(default_factory=dict)
     # Sources whose uninitialised globals are real .bss definitions (placed by
     # their position in the link) instead of COMMON symbols that merge with the
-    # asm bss blob (path under src/ without .c; a directory covers its files)
+    # asm bss blob (path under src/ without .c; a directory covers its files).
+    # They are compiled with -G0: small ones would go to .sbss
     bss_files: frozenset[str] = frozenset()
     # Assets embedded in the executable, extracted at build time from the
     # user's copy to build/assets/<name>.inc: name -> (file offset, size)
@@ -51,9 +52,9 @@ def is_bss_file(t: "Target", rel: str) -> bool:
 
 TARGETS = {
     # Boot executable: sets up the system and chain-loads FRONTEND.EXE / BLASTO.EXE.
-    "scus": Target("scus", "SCUS_944.12", 0xC000),
+    "scus": Target("scus", "SCUS_944.12", 0xC000, bss_files=frozenset({"boot/bss"})),
     # Alternate boot executable (same layout as SCUS_944.12).
-    "bootup": Target("bootup", "BOOTUP.EXE", 0xC000),
+    "bootup": Target("bootup", "BOOTUP.EXE", 0xC000, bss_files=frozenset({"boot/bss"})),
     # Loaded before the front end.
     "init2": Target("init2", "INIT2.EXE", 0x35800, bss_files=frozenset({"init2/bss"}),
                     assets={"init2/sprites": (0x800, 0x20014)}),
@@ -239,7 +240,7 @@ def write_ninja(targets: list[Target]) -> None:
                 w(f"build {obj}: cc {src} | tools/cc.sh {MASPSX} {' '.join(inc + assets)}\n"
                   f"  cc1 = tools/gcc-{t.gcc}/cc1\n"
                   f"  aspsx = {t.aspsx}\n"
-                  f"  g = {t.g}\n"
+                  f"  g = {0 if is_bss_file(t, str(rel)) else t.g}\n"
                   f"  version = {t.name.upper()}\n"
                   f"  cflags = {' '.join(t.cflags + t.file_cflags.get(str(rel), []))}\n"
                   + ("  comm =\n" if is_bss_file(t, str(rel)) else ""))

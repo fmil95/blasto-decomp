@@ -6,6 +6,28 @@
 #include "asmpath.h"
 #include "menu.h"
 
+/* Level names and loading screen captions (text.c's table). */
+const char D_800368FC[0x48] = "Bosc's throne room\0(Where little tyrants wear huge robotic bodies!)";
+const char D_80036944[] = "ALIEN RUINS\0The sacred pond of Nnnnggumfigumph\0(pretty spooky too, don't you think+)";
+const char D_8003699C[0x38] = "ALIEN RUINS\0(AN OLD FRIEND GUARDS THE FINAL SWITCH)";
+const char D_800369D4[] = "ALIEN RUINS\0The lost temple of Nnnumgumffigumff\0(find the sewers!)";
+const char D_80036A18[] = "BOSC'S FORTRESS\0The dark citadel of despair\0(home to the one true ruler of the universe!)";
+const char D_80036A74[] = "THE SPIRE MAZE\0The final climb to Bosc's fortress!";
+const char D_80036AA8[] = "THE SEWERS\0Unlock the secret passage to Oruanga Oruangai!";
+const char D_80036AE4[] = "ALIENVILLE!\0How do I get past the snarf+";
+const char D_80036B10[] = "DEPTHS OF URANUS\0Throw the switch for the final step!";
+const char D_80036B48[] = "URANIAN CAVES\0The evil necromancer ant BOB";
+const char D_80036B74[] = "URANIAN DUNES\0Duel with Sheik Raghhkk de Cassbah!";
+const char D_80036BA8[] = "URANIAN SPACEPORT\0In search of the Escape Pod!";
+const char D_80036BD8[] = "URANIAN SPACEPORT\0Where do I find a teleporter off this rock+";
+const char D_80036C18[] = "URANIAN SPACEPORT\0Toast Aliens and Rescue Babes!";
+const char D_80036C4C[] = "REST BOTH STICKS in CENTER";
+const char D_80036C68[] = "MOVE BOTH STICKS TO MAXIMUM UP";
+const char D_80036C88[] = "MOVE BOTH STICKS TO MAXIMUM DOWN";
+const char D_80036CAC[] = "MOVE BOTH STICKS TO MAXIMUM RIGHT";
+const char D_80036CD0[] = "MOVE BOTH STICKS TO MAXIMUM LEFT";
+const char D_80036CF4[] = "CALIBRATE CONTROLLER";
+
 const char D_80036D0C[] = "THEN RELEASE CONTROLS AND PRESS X";
 const char D_80036D30[] = "# TO GO BACK";
 const char D_80036D40[] = "QUIT GAME";
@@ -1576,11 +1598,11 @@ void func_800A65EC(void)
 
 /* Initialised data (.data) of this file. */
 extern char X_8001002C[];
-extern char X_80036C4C[];
-extern char X_80036C68[];
-extern char X_80036C88[];
-extern char X_80036CAC[];
-extern char X_80036CD0[];
+extern const char D_80036C4C[];
+extern const char D_80036C68[];
+extern const char D_80036C88[];
+extern const char D_80036CAC[];
+extern const char D_80036CD0[];
 extern char X_800CD148[];
 extern char X_800CD404[];
 extern char X_800CD9EC[];
@@ -1593,7 +1615,7 @@ extern char X_800CDD4C[];
 extern char X_800CDD50[];
 extern char X_800CDD54[];
 
-char *D_800C4F6C[7] = {0, X_80036CD0, X_80036CAC, X_80036C88, X_80036C68, X_80036C4C, 0};
+char *D_800C4F6C[7] = {0, D_80036CD0, D_80036CAC, D_80036C88, D_80036C68, D_80036C4C, 0};
 char *D_800C4F88[3] = {X_800CD9F4, X_800CD9EC, 0};
 #ifdef PLATFORM_PC
 /* The pause page D_800C4F94 has no terminator of its own: it runs on into

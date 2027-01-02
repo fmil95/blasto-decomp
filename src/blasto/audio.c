@@ -6,6 +6,21 @@
 #include "asmpath.h"
 #include "audio.h"
 
+/* Paths and error messages of the audio loader (the XA headers: D_800CD154). */
+const char D_800354E4[] = "XA\\CANNED.XH";
+const char D_800354F4[] = "XA\\MAINDIAG.XH";
+const char D_80035504[] = "InitSoundLevel: sorry... level not found!\n";
+const char D_80035530[] = "LEVEL1\\AUDIO\\";
+const char D_80035540[] = "Error: couldn't load combined SFX files!\n";
+const char D_8003556C[] = "Error: couldn't load the XA header!\n";
+const char D_80035594[] = "LEVEL1\\AUDIO\\%s.MMD";
+const char D_800355A8[] = "%s%s.VHB";
+const char D_800355B4[] = "%s%s.MMD";
+const char D_800355C0[] = "Audio header too large to load in 1 chunk!\n";
+const char D_800355EC[] = "ERROR:MMD not loaded\n";
+const char D_80035604[] = "%c%c%c%c%s";
+const char D_80035610[] = "LEVEL1\\AUDIO\\%s.VH";
+
 s32 D_800CD148;
 
 s32 D_800CD1B8;
@@ -301,10 +316,10 @@ void func_80076EB8(void)
 /* Music track streaming state machine. */
 
 extern char D_800CD1A0[];
-extern char D_800355A8[];
-extern char D_800355B4[];
-extern char D_800355C0[];
-extern char D_800355EC[];
+extern const char D_800355A8[];
+extern const char D_800355B4[];
+extern const char D_800355C0[];
+extern const char D_800355EC[];
 s32 func_80070FB0(s32 bank, s32 data, s32 size);
 s32 func_80071038(s32 bank, s32 data, s32 size);
 s16 func_800713C0(s32 data);

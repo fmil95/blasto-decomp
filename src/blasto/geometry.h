@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include "scriptapi.h"
 
+struct PlayerEntity;
+
 #define F64(o) (*(s32 *)(D_800CDC64 + (o)))
 
 #define F9C(o) (*(s32 *)(D_800CDC9C + (o)))
@@ -42,7 +44,7 @@ void func_8009B3A0(void);
 
 s32 func_80041810(s32 a0, s32 a1, s32 a2);
 
-extern char D_8003505C[];
+extern const char D_8003505C[];
 
 extern void func_8009BF14(char *msg);
 
@@ -72,7 +74,7 @@ extern ShapeDef D_800C1CE8[];
 
 void func_8005DA28(u8 *a0);
 
-extern VECTOR D_8003504C;
+extern const VECTOR D_8003504C;
 
 u8 *func_8005F288(u8 *a0, void *a1, void *a2);
 
@@ -102,7 +104,8 @@ void func_80055CFC(u8 *a0, s32 a1);
 
 void func_8003FBF8(u8 *a0, s32 a1);
 
-void func_8005B73C(u8 *a0, s32 a1, s32 a2);
+s32 func_8005B73C(struct PlayerEntity *entity, s32 mask,
+                  s32 (*contact)(struct PlayerEntity *mover, struct PlayerEntity *hit, s32 mode));
 
 extern s32 func_80041CCC();
 

@@ -173,7 +173,7 @@ segments:
       - [0x35228, .sdata, init2/dongle]
       - [0x35234, .sdata, init2/ascii]
       - [0x3523C, .sdata, boot/main]    # "BOOTUP"
-      - [0x35244, sdata, sdata]
+      - [0x35244, pad]
       - { start: 0x35248, type: bss, vram: 0x80069248, name: bss_80069248_libs }
       - { start: 0x35268, type: .bss, vram: 0x80069268, name: init2/bss/80069268 }
       - { start: 0x352BC, type: bss, vram: 0x800692BC, name: bss_800692BC_libs }

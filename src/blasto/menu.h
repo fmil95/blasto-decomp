@@ -286,7 +286,7 @@ typedef struct CalBox
 
 extern CalBox D_800CD9D4;
 extern CalBox D_800CD9DC;
-extern char D_80036CF4[];
+extern const char D_80036CF4[];
 extern const char D_80036D0C[];
 extern const char D_80036D30[];
 extern char *D_800C4F6C[];

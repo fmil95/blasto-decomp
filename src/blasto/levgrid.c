@@ -5,6 +5,7 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "levgrid.h"
+#include "world.h"
 #include <inline_c.h>
 
 const char D_80034E14[] = "Too many object typenames and strats %d\n";
@@ -1064,19 +1065,22 @@ s32 func_80055888(char *name)
 }
 
 /* Fatal error stop: reports levgrid.c line 0x703 and resets the level state. */
-#ifdef NON_MATCHING
-/* Matches but for register names ($v0/$v1, $a0/$v1). */
-void func_80055908(void)
+/* Starts a level: the reads under way are finished first, then the level to go to becomes the one played. */
+void func_80055908(void *buffer)
 {
-    *(s32 *)((u8 *)D_800CDC9C + 0x1C8) = 0;
-    *(s32 *)((u8 *)D_800CDC9C + 0x84) = 1;
-    func_80051440(D_80034E70, 0x703, D_80034EC0);
-    *(s32 *)((u8 *)D_800CDC9C + 0x184) = *(s32 *)((u8 *)D_800CDC9C + 0x260);
+    GAME->unused_level_word = 0;
+    GAME->unused_level_started = 1;
+    func_80051440(D_80034E70, 1795, D_80034EC0);
+    if (GAME->next_level == -1) /* none is chosen */
+    {
+        GAME->level_number = -1;
+    }
+    else
+    {
+        GAME->level_number = GAME->next_level;
+    }
     D_800CDC4C = -1;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80055908);
-#endif
 
 void func_80055970(void)
 {
@@ -2024,16 +2028,18 @@ s32 func_800579BC(void)
     return 2;
 }
 
-#ifdef NON_MATCHING
-/* Whether *p ends a name: anything but a letter, a digit or '_'. The original
- * computes the result straight into $v0. */
-s32 func_800579C4(u8 *p)
+/* Does a name end here: is this no letter, digit or underscore? */
+s32 func_800579C4(u8 *text)
 {
-    return !((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') || *p == '_');
+    u8 letter = *text;
+
+    if (!((letter >= 'A' && letter <= 'Z') || (letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9') ||
+          letter == '_'))
+    {
+        return 1;
+    }
+    return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_800579C4);
-#endif
 
 u8 *func_80057A08(u8 *p)
 {
@@ -3067,383 +3073,338 @@ s32 func_8005999C(s32 *a, s32 *b, s16 *m, s16 *out)
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation, stack layout and branch layout of the cell checks. */
-#include <inline_c.h>
-
-s32 D_800CDEF4;
-s32 D_800CDEF8;
-s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri);
-s32 D_800CDD38;
+LevelNode *D_800CCF98;
+LevelFace *D_800CDD38;
+LevelNode *D_800CDE04;
 extern s16 D_800BFE54[];
-extern s32 D_801F43A0[];
-extern s32 D_801F43A4;
-extern s32 D_801F43A8;
-extern s32 D_801F43AC;
-extern s32 D_801F43B0;
-extern s32 D_801F43B4;
-extern s32 D_801F43B8;
-extern s32 D_801F43BC;
-u8 *D_800CCF98;
+extern s32 D_800CCFA0;
 s32 D_800CDC24;
 s32 D_800CDC28;
 s32 D_800CDD64;
 s32 D_800CDD7C;
 s32 D_800CDD84;
-s32 D_800CDE04;
-extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
-extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
+extern s32 D_800CDEF4;
+extern s32 D_800CDEF8;
+extern s32 D_801F43A0[];
 
-#define RCS(t, off)    (*(t *)(SCRATCHPAD_ADDR(0) + (off)))
-#define RCG(g, t, off) (*(t *)((u8 *)(g) + (off)))
-#define RCDIM(g, i)    (RCG(g, s32 *, 0x20)[i])
+#define MOVING_ENTITY ((PlayerEntity *)D_800CCFA0) /* the entity that is being moved */
 
-Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check)
+#define ray_plane ((SVECTOR *)getScratchAddr(0)) /* vx, vy: how far the ray's start and end are from the face's plane */
+#define ray_start ((VECTOR *)getScratchAddr(4))
+#define ray_hit   ((VECTOR *)getScratchAddr(8))
+#define ray_line  ((MATRIX *)getScratchAddr(12)) /* its start and end */
+
+/* Does a ray meet a face of the loaded levels?  Returns where the face is (the cell's x and z in the two upper bytes, below them its
+   place in the cell's data), or 0, and shortens the ray to end there.  The start and the ray are the player's coordinates; each level
+   has its own offset.  The ray is looked for in the cell it starts in and in the one it ends in.
+   As in func_8005AD00 the start and the end are the two rows of the light matrix, and kind and flags mean the same.  The faces of a
+   kind are in the order of their first corner's height: those too far below the ray are skipped eight at a time, and the first one too
+   far above it ends the list.  A face of GROUND_CEILING does not stop the ray but gives D_800CDD7C.
+   D_800CDD84 is 0 when a level had no cell to look in or its cell is there.
+   D_800CDD38: the face to look at first, in the cell D_800CDC24, D_800CDC28 of the level D_800CDE04; set by the callers. */
+s32 func_80059A3C(VECTOR *start, VECTOR *ray, s32 kind, s32 flags)
 {
-    VECTOR base;
-    u8 *bestTri;
-    u8 *bestGrid;
-    u8 *bestCell;
-    s32 key;
-    u8 *mesh;
-    u8 *tri;
-    u8 *cell;
-    u8 *g;
-    s32 cx;
-    s32 cz;
-    s32 cx2;
-    s32 cz2;
-    s32 grids;
-    s32 outside;
-    s32 cells;
-    s32 k;
-    s32 mask;
-    s32 pass;
-    s32 n;
-    s32 i;
-    s32 stride;
-    s32 lo;
-    s32 hi;
-    s32 fl;
-    s32 skip;
-    s32 r;
-    s32 dist;
+    VECTOR unused[3]; // FAKE: unused, but the original frame has them
+    VECTOR corner;
+    LevelNode *level;
+    s32 x, z, far_x, far_z; /* the cells the ray starts and ends in */
+    LevelCell *cell, *tagged_cell = 0;
+    LevelNode *tagged_level = 0;
+    s32 hit = 0;
+    LevelFace *face, *next, *faces, *tagged_face = 0;
+    s32 cells, levels, outside = 0; /* outside: the levels the ray does not start in */
+    s32 pass, first, list, count, size, index, mask, low, high, number, distance;
+    TaggedFaces *tagged;
+    CellFile *file;
+    CellState *state;
 
-    bestCell = NULL;
-    bestGrid = NULL;
-    key = 0;
-    bestTri = NULL;
-    outside = 0;
-    D_801F43B8 = check;
-    D_801F43BC = 0x3FFFFFFF;
-    if (D_800CDD38 != 0 && func_8006CA64(D_800CDC24, D_800CDC28, (Tree *)D_800CDE04) == NULL)
+    D_801F43A0[6] = flags;
+    D_801F43A0[7] = VERY_FAR;
+    if (D_800CDD38 != 0 && (LevelCell *)func_8006CA64(D_800CDC24, D_800CDC28, (Tree *)D_800CDE04) == 0)
     {
         D_800CDD38 = 0;
     }
-    grids = 0;
-    D_800CDD84 = 0x40;
-    for (g = (u8 *)D_800CDC6C; g != NULL; g = RCG(g, u8 *, 0x14))
+    levels = 0;
+    D_800CDD84 = ENTITY_NO_LEVEL;
+    for (level = ((LevelNode *)D_800CDC6C); level != 0; level = level->next)
     {
-        pos->vx += RCG(g, s32, 0x68);
-        pos->vy += RCG(g, s32, 0x6C);
-        pos->vz += RCG(g, s32, 0x70);
-        if (RCG(g, s32, 0x84) != 1 || RCG(g, s32, 0x88) == 0)
+        start->vx += level->offset.vx;
+        start->vy += level->offset.vy;
+        start->vz += level->offset.vz;
+        if (level->loaded == LEVEL_LOADED && level->visible != 0)
         {
-            goto next;
-        }
-        cx = (pos->vx - RCDIM(g, 3)) / RCDIM(g, 6);
-        cz = (pos->vz - RCDIM(g, 5)) / RCDIM(g, 8);
-        cx2 = (pos->vx + dir->vx - RCDIM(g, 3)) / RCDIM(g, 6);
-        cz2 = (pos->vz + dir->vz - RCDIM(g, 5)) / RCDIM(g, 8);
-        grids++;
-        if (RCDIM(g, 3) >= pos->vx || pos->vx >= RCDIM(g, 3) + RCDIM(g, 0) * RCDIM(g, 6) || RCDIM(g, 5) >= pos->vz ||
-            pos->vz >= RCDIM(g, 5) + RCDIM(g, 2) * RCDIM(g, 8))
-        {
-            outside++;
-            goto next;
-        }
-        cells = 1;
-        if (func_8006CA64(cx, cz, (Tree *)g) != func_8006CA64(cx2, cz2, (Tree *)g))
-        {
-            cells = 2;
-        }
-        for (k = 0; k < cells; k++)
-        {
-            if (k == 0)
+            x = (start->vx - level->header->origin_x) / level->header->cell_size_x;
+            z = (start->vz - level->header->origin_z) / level->header->cell_size_z;
+            far_x = (start->vx + ray->vx - level->header->origin_x) / level->header->cell_size_x;
+            far_z = (start->vz + ray->vz - level->header->origin_z) / level->header->cell_size_z;
+            levels++;
+            if (start->vx <= level->header->origin_x ||
+                start->vx >= level->header->origin_x + level->header->cells_x * level->header->cell_size_x ||
+                start->vz <= level->header->origin_z ||
+                start->vz >= level->header->origin_z + level->header->cells_z * level->header->cell_size_z)
             {
-                RCS(s32, 0x10) = (pos->vx - RCDIM(g, 3)) % RCDIM(g, 6);
-                RCS(s32, 0x14) = pos->vy;
-                RCS(s32, 0x18) = (pos->vz - RCDIM(g, 5)) % RCDIM(g, 8);
-                cell = func_8006CA64(cx, cz, (Tree *)g);
+                outside++;
             }
             else
             {
-                RCS(s32, 0x10) = (pos->vx - RCDIM(g, 3)) % RCDIM(g, 6) + (cx - cx2) * RCDIM(g, 6);
-                RCS(s32, 0x14) = pos->vy;
-                RCS(s32, 0x18) = (pos->vz - RCDIM(g, 5)) % RCDIM(g, 8) + (cz - cz2) * RCDIM(g, 8);
-                cx = cx2;
-                cz = cz2;
-                cell = func_8006CA64(cx, cz, (Tree *)g);
-            }
-            if (*(s32 *)(RCG(g, u8 *, 0x34) + (cz * RCDIM(g, 0) + cx) * 12 + 4) < 0x61)
-            {
-                D_800CDD84 = 0;
-                continue;
-            }
-            if (cell == NULL || *(s16 *)(cell + 0x24) != cx || *(s16 *)(cell + 0x28) != cz ||
-                RCG(g, u8 *, 0x24)[(cz * RCDIM(g, 0) + cx) * 4 + 3] != 4 || *(u8 **)cell == NULL)
-            {
-                continue;
-            }
-            D_800CDD84 = 0;
-            mesh = *(u8 **)cell + 0x60;
-            switch (kind)
-            {
-                case 1:
-                case 32:
-                default:
-                    mask = 3;
-                    break;
-                case 4:
-                case 8:
-                    mask = 1;
-                    break;
-                case 3:
-                case 16:
-                    mask = 2;
-                    break;
-            }
-            RCS(s16, 0x30) = RCS(s32, 0x10);
-            RCS(s16, 0x32) = RCS(s32, 0x14);
-            RCS(s16, 0x34) = RCS(s32, 0x18);
-            RCS(s16, 0x36) = RCS(s32, 0x10) + dir->vx;
-            RCS(s16, 0x38) = RCS(s32, 0x14) + dir->vy;
-            RCS(s16, 0x3A) = RCS(s32, 0x18) + dir->vz;
-            gte_SetLightMatrix((MATRIX *)SCRATCHPAD_ADDR(0x30));
-            if (D_800CDD38 == 0)
-            {
-                tri = mesh;
-                D_800CDEF4 = (RCDIM(g, 3) + cx * RCDIM(g, 6) + 0x100000) & 0x3FFF;
-                D_800CDEF8 = (RCDIM(g, 5) + cz * RCDIM(g, 8) + 0x100000) & 0x3FFF;
-                pass = 0;
-            }
-            else
-            {
-                tri = (u8 *)D_800CDD38;
-                pass = -1;
-                D_800CDEF4 = (RCDIM(g, 3) + D_800CDC24 * RCDIM(D_800CDE04, 6) + 0x100000) & 0x3FFF;
-                D_800CDEF8 = (RCDIM(g, 5) + D_800CDC28 * RCDIM(D_800CDE04, 8) + 0x100000) & 0x3FFF;
-            }
-            D_800CDD38 = 0;
-            if (dir->vy < 0)
-            {
-                lo = RCS(s32, 0x14) + dir->vy - 0xA8C;
-                hi = RCS(s32, 0x14) + 0xA8C;
-            }
-            else
-            {
-                lo = RCS(s32, 0x14) - 0xA8C;
-                hi = RCS(s32, 0x14) + dir->vy + 0xA8C;
-            }
-            for (; pass < 8; pass++)
-            {
-                if (pass >= 0)
+                cells = (LevelCell *)func_8006CA64(x, z, (Tree *)level) !=
+                                (LevelCell *)func_8006CA64(far_x, far_z, (Tree *)level)
+                            ? 2
+                            : 1;
+                for (pass = 0; pass < cells; pass++)
                 {
-                    stride = D_800BFE54[pass];
-                    if (pass & 1)
+                    if (pass == 0)
                     {
-                        if ((pass >> 1) == 1)
-                        {
-                            n = *(s16 *)(cell + 0xE);
-                        }
-                        else if ((pass >> 1) == 3)
-                        {
-                            n = *(s16 *)(cell + 0x10);
-                        }
-                        else if ((pass >> 1) == 17)
-                        {
-                            n = *(s16 *)(cell + 0x12);
-                        }
-                        else
-                        {
-                            n = 0;
-                        }
+                        ray_start->vx = (start->vx - level->header->origin_x) % level->header->cell_size_x;
+                        ray_start->vy = start->vy;
+                        ray_start->vz = (start->vz - level->header->origin_z) % level->header->cell_size_z;
+                        cell = (LevelCell *)func_8006CA64(x, z, (Tree *)level);
                     }
                     else
                     {
-                        if ((pass >> 1) == 1)
+                        ray_start->vx = (start->vx - level->header->origin_x) % level->header->cell_size_x +
+                                        (x - far_x) * level->header->cell_size_x;
+                        ray_start->vy = start->vy;
+                        ray_start->vz = (start->vz - level->header->origin_z) % level->header->cell_size_z +
+                                        (z - far_z) * level->header->cell_size_z;
+                        x = far_x;
+                        z = far_z;
+                        cell = (LevelCell *)func_8006CA64(x, z, (Tree *)level);
+                    }
+                    file = level->cell_files + z * level->header->cells_x + x;
+                    if (file->size <= (s32)sizeof(BlfCellHeader))
+                    {
+                        D_800CDD84 = 0;
+                        continue;
+                    }
+                    if (cell == 0 || cell->x != x || cell->z != z)
+                    {
+                        continue;
+                    }
+                    state = level->cell_states + z * level->header->cells_x + x;
+                    if (cell_step(state) == CELL_READY && cell->data != 0)
+                    {
+                        faces = (LevelFace *)(cell->data + 1);
+                        D_800CDD84 = 0;
+                        switch (kind)
                         {
-                            n = *(s16 *)(cell + 0x8);
+                            case RAY_FLOOR:
+                            case RAY_RIDE:
+                                mask = PLANE_LEVEL;
+                                break;
+                            case RAY_WALL:
+                            case RAY_WALL_2:
+                                mask = PLANE_UPRIGHT;
+                                break;
+                            case RAY_SHOT:
+                            case RAY_WAY:
+                                mask = PLANE_LEVEL | PLANE_UPRIGHT;
+                                break;
+                            default:
+                                mask = PLANE_LEVEL | PLANE_UPRIGHT;
+                                break;
                         }
-                        else if ((pass >> 1) == 3)
+                        ray_line->m[0][0] = ray_start->vx;
+                        ray_line->m[0][1] = ray_start->vy;
+                        ray_line->m[0][2] = ray_start->vz;
+                        ray_line->m[1][0] = ray_start->vx + ray->vx;
+                        ray_line->m[1][1] = ray_start->vy + ray->vy;
+                        ray_line->m[1][2] = ray_start->vz + ray->vz;
+                        gte_SetLightMatrix(ray_line);
+                        if (D_800CDD38 == 0)
                         {
-                            n = *(s16 *)(cell + 0xA);
-                        }
-                        else if ((pass >> 1) == 17)
-                        {
-                            n = *(s16 *)(cell + 0xC);
+                            face = faces;
+                            D_800CDEF4 = IN_BLOCK(level->header->origin_x + x * level->header->cell_size_x);
+                            D_800CDEF8 = IN_BLOCK(level->header->origin_z + z * level->header->cell_size_z);
+                            first = 0;
                         }
                         else
                         {
-                            n = 0;
+                            face = D_800CDD38;
+                            D_800CDEF4 =
+                                IN_BLOCK(level->header->origin_x + D_800CDC24 * D_800CDE04->header->cell_size_x);
+                            D_800CDEF8 =
+                                IN_BLOCK(level->header->origin_z + D_800CDC28 * D_800CDE04->header->cell_size_z);
+                            first = -1;
                         }
-                    }
-                }
-                else
-                {
-                    n = 1;
-                    stride = 0;
-                }
-                for (i = 0; i < n - 8; i += 8)
-                {
-                    if (*(s16 *)(tri + stride * 8 + 0xA) >= lo)
-                    {
-                        break;
-                    }
-                    tri += stride * 8;
-                }
-                for (; i < n; i++, tri += stride)
-                {
-                    if (hi < *(s16 *)(tri + 0xA))
-                    {
-                        tri += (n - i) * stride;
-                        break;
-                    }
-                    gte_ldv0(tri);
-                    gte_llv0();
-                    if (!(*(s16 *)(tri + 6) & mask))
-                    {
-                        continue;
-                    }
-                    gte_stsv((SVECTOR *)SCRATCHPAD_ADDR(0));
-                    if ((s16)(RCS(s16, 0x02) -= *(u16 *)(tri + 6)) < 0 ||
-                        (s16)(RCS(s16, 0x00) -= *(u16 *)(tri + 6)) > 0)
-                    {
-                        skip = (*(u16 *)(tri + 0x1E) & 0xF0) >> 4;
-                        i += skip;
-                        tri += skip * stride * 0x2C;
-                        continue;
-                    }
-                    if (func_8005A940((s32 *)dir, (s32 *)SCRATCHPAD_ADDR(0x20), (s16 *)SCRATCHPAD_ADDR(0), (s16 *)tri) == 0)
-                    {
-                        continue;
-                    }
-                    fl = *(u16 *)(tri + 0xE);
-                    if (!(fl & 0x100) && (fl & 0xF) != 0xE && !(kind == 1 && (fl & 0x10)))
-                    {
-                        if ((fl & 0xF) == 5)
+                        D_800CDD38 = 0;
+                        if (ray->vy < 0)
                         {
-                            RCS(s16, 0x38) = RCS(s32, 0x24);
-                            D_800CDD7C = (s16)RCS(s32, 0x24) - RCS(s32, 0x14);
+                            low = ray_start->vy + ray->vy - 2700;
+                            high = ray_start->vy + 2700;
                         }
                         else
                         {
-                            RCS(s16, 0x36) = RCS(s32, 0x20);
-                            dir->vx = (s16)RCS(s32, 0x20) - RCS(s32, 0x10);
-                            RCS(s16, 0x38) = RCS(s32, 0x24);
-                            dir->vy = (s16)RCS(s32, 0x24) - RCS(s32, 0x14);
-                            RCS(s16, 0x3A) = RCS(s32, 0x28);
-                            dir->vz = (s16)RCS(s32, 0x28) - RCS(s32, 0x18);
-                            gte_SetLightMatrix((MATRIX *)SCRATCHPAD_ADDR(0x30));
-                            D_800CDC24 = cx;
-                            D_800CDC28 = cz;
-                            D_800CDE04 = (s32)g;
-                            D_800CCF98 = g;
-                            key = (cx << 16) + (cz << 24) + (s32)tri - *(s32 *)cell;
+                            low = ray_start->vy - 2700;
+                            high = ray_start->vy + ray->vy + 2700;
+                        }
+                        for (list = first; list < 8; list++)
+                        {
+                            if (list >= 0)
+                            {
+                                size = D_800BFE54[list];
+                                if (list & 1)
+                                {
+                                    count = list >> 1 == SHAPE_G3          ? cell->faces.coloured_hidden
+                                            : list >> 1 == SHAPE_GT3       ? cell->faces.textured_hidden
+                                            : list >> 1 == SHAPE_TWO_SIDED ? cell->faces.two_sided_hidden
+                                                                           : 0;
+                                }
+                                else
+                                {
+                                    count = list >> 1 == SHAPE_G3          ? cell->faces.coloured_count
+                                            : list >> 1 == SHAPE_GT3       ? cell->faces.textured_count
+                                            : list >> 1 == SHAPE_TWO_SIDED ? cell->faces.two_sided_count
+                                                                           : 0;
+                                }
+                            }
+                            else
+                            {
+                                count = 1;
+                                size = 0;
+                            }
+                            next = (LevelFace *)((char *)face + size * 8);
+                            for (index = 0; index < count - 8; index += 8)
+                            {
+                                if (next->y0 >= low)
+                                {
+                                    break;
+                                }
+                                face = next;
+                                next = (LevelFace *)((char *)face + size * 8);
+                            }
+                            for (; index < count; index++, face = (LevelFace *)((char *)face + size))
+                            {
+                                if (face->y0 > high)
+                                {
+                                    face = (LevelFace *)((char *)face + (count - index) * size);
+                                    break;
+                                }
+                                gte_ldv0(face);
+                                gte_llv0();
+                                if ((face->plane_distance & mask) == 0)
+                                {
+                                    continue;
+                                }
+                                gte_stsv(ray_plane);
+                                if ((ray_plane->vy -= face->plane_distance) >= 0 &&
+                                    (ray_plane->vx -= face->plane_distance) <= 0)
+                                {
+                                    if (func_8005A940(ray, ray_hit, ray_plane, face))
+                                    {
+                                        if (!(face->ground & FACE_OPEN) &&
+                                            (face->ground & GROUND_KIND) != GROUND_OPEN &&
+                                            !(kind == RAY_SHOT && (face->ground & FACE_LETS_SHOTS_THROUGH)))
+                                        {
+                                            if ((face->ground & GROUND_KIND) == GROUND_CEILING)
+                                            {
+                                                D_800CDD7C = (ray_line->m[1][1] = ray_hit->vy) - ray_start->vy;
+                                            }
+                                            else
+                                            {
+                                                ray->vx = (ray_line->m[1][0] = ray_hit->vx) - ray_start->vx;
+                                                ray->vy = (ray_line->m[1][1] = ray_hit->vy) - ray_start->vy;
+                                                ray->vz = (ray_line->m[1][2] = ray_hit->vz) - ray_start->vz;
+                                                gte_SetLightMatrix(ray_line);
+                                                hit = (x << 16) + (z << 24) + (s32)face - (s32)cell->data;
 #ifdef PLATFORM_PC
-                            /* see func_800589CC */
-                            key |= (s32)0x80000000;
+                                                hit |= (s32)0x80000000; /* see func_800589CC */
 #endif
+                                                D_800CDC24 = x;
+                                                D_800CDC28 = z;
+                                                D_800CDE04 = level;
+                                                D_800CCF98 = level;
+                                            }
+                                        }
+                                        if (D_800CDD64 != 0 && (!(face->ground & FACE_OPEN) || kind != RAY_SHOT))
+                                        {
+                                            number = face->ground >> 10;
+                                            if (number != 0)
+                                            {
+                                                tagged = (TaggedFaces *)func_80080D58(number, face->tag & 0xFF, 0, 0);
+                                                if (tagged != 0)
+                                                {
+                                                    distance = abs(ray_plane->vx);
+                                                    if (distance < D_801F43A0[7])
+                                                    {
+                                                        tagged_face = face;
+                                                        tagged_cell = cell;
+                                                        D_801F43A0[0] = face->tag >> 8;
+                                                        tagged_level = level;
+                                                        D_801F43A0[5] = (s32)tagged;
+                                                        D_801F43A0[7] = distance;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    s32 skipped = (face->farther_back & 0xF0) >> 4;
+
+                                    index += skipped;
+                                    face =
+                                        (LevelFace
+                                             *)((char *)face +
+                                                skipped * size *
+                                                    44); /* too far, by the 44 bytes of a coloured face; no face has a number here */
+                                }
+                            }
+                            if (list == -1)
+                            {
+                                if (hit != 0)
+                                {
+                                    pass = cells;
+                                    list = 40;
+                                }
+                                else
+                                {
+                                    face = faces;
+                                    D_800CDEF4 = IN_BLOCK(level->header->origin_x + x * level->header->cell_size_x);
+                                    D_800CDEF8 = IN_BLOCK(level->header->origin_z + z * level->header->cell_size_z);
+                                }
+                            }
                         }
-                    }
-                    if (D_800CDD64 == 0)
-                    {
-                        continue;
-                    }
-                    fl = *(u16 *)(tri + 0xE);
-                    if ((fl & 0x100) && kind == 1)
-                    {
-                        continue;
-                    }
-                    if (((s16)fl >> 10) == 0)
-                    {
-                        continue;
-                    }
-                    r = func_80080D58((s16)fl >> 10, *(u8 *)(tri + 0x16), NULL, 0);
-                    if (r == 0)
-                    {
-                        continue;
-                    }
-                    dist = RCS(s16, 0x00);
-                    if (dist < 0)
-                    {
-                        dist = -dist;
-                    }
-                    if (dist < D_801F43BC)
-                    {
-                        bestTri = tri;
-                        bestCell = cell;
-                        bestGrid = g;
-                        D_801F43B4 = r;
-                        D_801F43BC = dist;
-                        D_801F43A0[0] = *(u16 *)(tri + 0x16) >> 8;
-                    }
-                }
-                if (pass == -1)
-                {
-                    if (key != 0)
-                    {
-                        k = cells;
-                        pass = 40;
-                    }
-                    else
-                    {
-                        tri = mesh;
-                        D_800CDEF4 = (RCDIM(g, 3) + cx * RCDIM(g, 6) + 0x100000) & 0x3FFF;
-                        D_800CDEF8 = (RCDIM(g, 5) + cz * RCDIM(g, 8) + 0x100000) & 0x3FFF;
                     }
                 }
             }
         }
-next:
-        pos->vx -= RCG(g, s32, 0x68);
-        pos->vy -= RCG(g, s32, 0x6C);
-        pos->vz -= RCG(g, s32, 0x70);
+        start->vx -= level->offset.vx;
+        start->vy -= level->offset.vy;
+        start->vz -= level->offset.vz;
     }
-    if (grids == outside)
+    if (levels == outside)
     {
         D_800CDD84 = 0;
     }
-    if (D_801F43BC < 0x3FFFFFFF)
+    if (D_801F43A0[7] < VERY_FAR)
     {
-        if (key != 0)
+        if (hit != 0)
         {
-            D_801F43A4 = pos->vx + dir->vx;
-            D_801F43A8 = pos->vy + dir->vy;
-            D_801F43AC = pos->vz + dir->vz;
+            D_801F43A0[1] = start->vx + ray->vx;
+            D_801F43A0[2] = start->vy + ray->vy;
+            D_801F43A0[3] = start->vz + ray->vz;
         }
         else
         {
-            base.vx =
-                ((RCDIM(bestGrid, 3) + *(s16 *)(bestCell + 0x24) * RCDIM(bestGrid, 6) + 0x100000) & ~0x3FFF) - 0x100000;
-            base.vy = RCG(bestGrid, s32, 0x6C);
-            base.vz =
-                ((RCDIM(bestGrid, 5) + *(s16 *)(bestCell + 0x28) * RCDIM(bestGrid, 8) + 0x100000) & ~0x3FFF) - 0x100000;
-            D_801F43A4 = base.vx + (*(s16 *)(bestTri + 0x8) + *(s16 *)(bestTri + 0x10) + *(s16 *)(bestTri + 0x18)) / 3;
-            D_801F43A8 = base.vy + (*(s16 *)(bestTri + 0xA) + *(s16 *)(bestTri + 0x12) + *(s16 *)(bestTri + 0x1A)) / 3;
-            D_801F43AC = base.vz + (*(s16 *)(bestTri + 0xC) + *(s16 *)(bestTri + 0x14) + *(s16 *)(bestTri + 0x1C)) / 3;
+            corner.vx =
+                BLOCK_CORNER(tagged_level->header->origin_x + tagged_cell->x * tagged_level->header->cell_size_x);
+            corner.vy = tagged_level->offset.vy;
+            corner.vz =
+                BLOCK_CORNER(tagged_level->header->origin_z + tagged_cell->z * tagged_level->header->cell_size_z);
+            D_801F43A0[1] = corner.vx + (tagged_face->x0 + tagged_face->x1 + tagged_face->x2) / 3;
+            D_801F43A0[2] = corner.vy + (tagged_face->y0 + tagged_face->y1 + tagged_face->y2) / 3;
+            D_801F43A0[3] = corner.vz + (tagged_face->z0 + tagged_face->z1 + tagged_face->z2) / 3;
         }
-        D_801F43B0 = D_800CCFA0;
-        if (check != 0)
+        D_801F43A0[4] = (s32)MOVING_ENTITY;
+        if (flags != 0)
         {
-            func_80062540(D_801F43B4, D_800CCFA0, kind, D_801F43A0, 5);
+            (CallFrame *)func_80062540((ScriptOwner *)D_801F43A0[5], (ScriptOwner *)MOVING_ENTITY, kind, D_801F43A0, 5);
         }
     }
-    return (Face *)key;
+    return hit;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_80059A3C);
-#endif
 
 s32 D_800CDEF4;
 s32 D_800CDEF8;
@@ -3565,66 +3526,52 @@ s32 func_8005A940(s32 *dir, s32 *out, s16 *p, s16 *tri)
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation and branch layout (the switch is compiled as a jump
- * table in both). */
-#include <inline_c.h>
-
+LevelFace *D_800CDD38;
+extern s16 D_800BFE54[];
+extern s32 D_800CCFA0;
+extern s32 D_800CDC38;
 extern s32 D_800CDEF4;
-s32 D_800CDD38;
+extern s32 D_800CDEF8;
 extern MATRIX D_800D2FB8;
 extern MATRIX D_801F42F0;
-extern s16 D_800BFE54[];
 extern s32 D_801F43A0[];
-extern s32 D_801F43A4;
-extern s32 D_801F43A8;
-extern s32 D_801F43AC;
-extern s32 D_801F43B0;
-extern s32 D_801F43B4;
-extern s32 D_801F43BC;
-extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
-extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
 
-#define LGS(t, off) (*(t *)(SCRATCHPAD_ADDR(0) + (off)))
+#define ray_plane ((SVECTOR *)getScratchAddr(0)) /* vx, vy: how far the ray's start and end are from the face's plane */
+#define ray_start ((VECTOR *)getScratchAddr(4))
+#define ray_hit   ((VECTOR *)getScratchAddr(8))
+#define ray_line  ((MATRIX *)getScratchAddr(12)) /* its start and end */
 
-s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e)
+/* Does a ray meet a face of an entity's solid?  Returns the face, or 0, and shortens the ray to end there. The ray is turned into the
+   entity's own directions; its start and its end are then the two rows of the light matrix, so that one multiplication by a face's
+   normal tells on which side of the face's plane each of them is.
+   kind: what the ray looks for (RAY_SHOT ...); for some of them only the faces of an entity that stands straight count that are marked for it (mask).
+   A face that a script knows by name is told of the nearest hit, also when rays pass through it (FACE_OPEN), if flags is not 0.
+   D_800CDD38: the face to look at first. */
+s32 func_8005AD00(PlayerEntity *entity, VECTOR *start, VECTOR *ray, s32 kind, s32 flags)
 {
-    VECTOR dir;
-    SVECTOR v;
-    u8 *hit;
-    u8 *base;
-    u8 *model;
-    s32 mask;
-    u8 *who;
-    s32 *from;
-    VECTOR *out;
-    s32 pass;
-    s32 n;
-    s32 i;
-    s32 stride;
-    s32 r;
-    s32 dist;
-    u8 *tri;
+    VECTOR move = *ray;
+    VECTOR *offset = &move;
+    SVECTOR vector;
+    LevelFace *hit = 0, *faces;
+    BloHeader *solid;
+    s32 mask, list, count, size, index, number, distance;
+    LevelFace *face;
+    TaggedFaces *tagged;
 
-    who = (u8 *)a;
-    from = (s32 *)b;
-    out = (VECTOR *)c;
-    dir = *out;
-    model = *(u8 **)(*(u8 **)(who + 0x64) + 0x58);
-    hit = NULL;
-    base = model + *(s32 *)(model + 0x74);
-    if (base == NULL || *(s32 *)(model + 0x74) == 0)
+    solid = entity->model->solid;
+    faces = (LevelFace *)(solid->faces_offset + (s32)solid);
+    if (faces == 0 || solid->faces_offset == 0)
     {
         return 0;
     }
-    LGS(s32, 0x10) = from[0] - *(s32 *)(who + 0x1F4);
-    LGS(s32, 0x14) = from[1] - *(s32 *)(who + 0x1F8);
-    LGS(s32, 0x18) = from[2] - *(s32 *)(who + 0x1FC);
+    ray_start->vx = start->vx - entity->position.vx;
+    ray_start->vy = start->vy - entity->position.vy;
+    ray_start->vz = start->vz - entity->position.vz;
     PushMatrix();
-    v.vx = *(s16 *)(who + 0x23C);
-    v.vy = *(s16 *)(who + 0x23E);
-    v.vz = *(s16 *)(who + 0x240);
-    RotMatrixYXZ(&v, &D_800D2FB8);
+    vector.vx = entity->rotation.vx;
+    vector.vy = entity->rotation.vy;
+    vector.vz = entity->rotation.vz;
+    RotMatrixYXZ(&vector, &D_800D2FB8);
     D_801F42F0.m[0][0] = D_800D2FB8.m[0][0];
     D_801F42F0.m[0][1] = D_800D2FB8.m[1][0];
     D_801F42F0.m[0][2] = D_800D2FB8.m[2][0];
@@ -3634,149 +3581,139 @@ s32 func_8005AD00(s32 a, s32 b, s32 c, s32 d, s32 e)
     D_801F42F0.m[2][0] = D_800D2FB8.m[0][2];
     D_801F42F0.m[2][1] = D_800D2FB8.m[1][2];
     D_801F42F0.m[2][2] = D_800D2FB8.m[2][2];
-    v.vx = LGS(s32, 0x10);
-    v.vy = LGS(s32, 0x14);
-    v.vz = LGS(s32, 0x18);
-    ApplyMatrix(&D_801F42F0, &v, (VECTOR *)SCRATCHPAD_ADDR(0x10));
-    v.vx = dir.vx;
-    v.vy = dir.vy;
-    v.vz = dir.vz;
-    ApplyMatrix(&D_801F42F0, &v, &dir);
-    LGS(s16, 0x30) = LGS(s32, 0x10);
-    LGS(s16, 0x36) = LGS(s32, 0x10) + dir.vx;
-    LGS(s16, 0x32) = LGS(s32, 0x14);
-    LGS(s16, 0x34) = LGS(s32, 0x18);
-    LGS(s16, 0x38) = LGS(s32, 0x14) + dir.vy;
-    LGS(s16, 0x3A) = LGS(s32, 0x18) + dir.vz;
-    gte_SetLightMatrix((MATRIX *)SCRATCHPAD_ADDR(0x30));
-    mask = 3;
-    D_800CDEF8 = 0;
-    D_800CDEF4 = 0;
-    if ((*(u16 *)(who + 0x240) | *(u16 *)(who + 0x23C) | *(u16 *)(who + 0x23E)) == 0)
+    vector.vx = ray_start->vx;
+    vector.vy = ray_start->vy;
+    vector.vz = ray_start->vz;
+    ApplyMatrix(&D_801F42F0, &vector, ray_start);
+    vector.vx = offset->vx;
+    vector.vy = offset->vy;
+    vector.vz = offset->vz;
+    ApplyMatrix(&D_801F42F0, &vector, offset);
+    ray_line->m[0][0] = ray_start->vx;
+    ray_line->m[0][1] = ray_start->vy;
+    ray_line->m[0][2] = ray_start->vz;
+    ray_line->m[1][0] = ray_start->vx + offset->vx;
+    ray_line->m[1][1] = ray_start->vy + offset->vy;
+    ray_line->m[1][2] = ray_start->vz + offset->vz;
+    gte_SetLightMatrix(ray_line);
+    mask = PLANE_LEVEL | PLANE_UPRIGHT;
+    D_800CDEF4 = D_800CDEF8 = 0;
+    if ((entity->rotation.vx | entity->rotation.vy | entity->rotation.vz) == 0)
     {
-        switch (d)
+        switch (kind)
         {
-            case 1:
-            case 32:
-                mask = 3;
+            case RAY_SHOT:
+            case RAY_WAY:
+                mask = PLANE_LEVEL | PLANE_UPRIGHT;
                 break;
-            case 4:
-            case 8:
-                if (*(s16 *)(who + 0x23C) == 0 && *(s16 *)(who + 0x240) == 0)
+            case RAY_FLOOR:
+            case RAY_RIDE:
+                if (entity->rotation.vx == 0 && entity->rotation.vz == 0)
                 {
-                    mask = 1;
+                    mask = PLANE_LEVEL;
                 }
                 break;
-            case 3:
-            case 16:
-                if (*(s16 *)(who + 0x23E) == 0)
+            case RAY_WALL:
+            case RAY_WALL_2:
+                if (entity->rotation.vy == 0)
                 {
-                    mask = 2;
+                    mask = PLANE_UPRIGHT;
                 }
                 break;
         }
     }
-    tri = (u8 *)D_800CDD38;
-    if (tri == NULL)
+    if (D_800CDD38 == 0)
     {
-        tri = base;
-        pass = 0;
+        face = faces;
+        list = 0;
     }
     else
     {
-        pass = -2;
+        face = D_800CDD38;
+        list = -2;
     }
-    for (; pass < 8; pass += 2)
+    for (; list < 8; list += 2)
     {
-        if (pass >= 0)
+        if (list >= 0)
         {
-            n = ((s32 *)(model + 0x1C))[pass >> 1];
-            stride = D_800BFE54[pass];
+            count = solid->face_counts[list >> 1];
+            size = D_800BFE54[list];
         }
         else
         {
-            n = 1;
-            stride = 0;
+            count = 1;
+            size = 0;
         }
-        for (i = 0; i < n; i++, tri += stride)
+        for (index = 0; index < count; index++, face = (LevelFace *)((char *)face + size))
         {
-            if (!(*(s16 *)(tri + 6) & mask))
+            if ((face->plane_distance & mask) == 0)
             {
                 continue;
             }
-            gte_ldv0(tri);
+            gte_ldv0(face);
             gte_llv0();
-            gte_stsv((SVECTOR *)SCRATCHPAD_ADDR(0));
-            if ((s16)(LGS(s16, 0x02) -= *(u16 *)(tri + 6)) > 0 && (s16)(LGS(s16, 0x00) -= *(u16 *)(tri + 6)) < 0 &&
-                func_8005A940((s32 *)&dir, (s32 *)SCRATCHPAD_ADDR(0x20), (s16 *)SCRATCHPAD_ADDR(0), (s16 *)tri) != 0)
+            gte_stsv(ray_plane);
+            if ((ray_plane->vy -= face->plane_distance) > 0 && (ray_plane->vx -= face->plane_distance) < 0 &&
+                func_8005A940((s32 *)offset, (s32 *)ray_hit, (s16 *)ray_plane, (s16 *)face))
             {
-                if (!(*(u16 *)(tri + 0xE) & 0x100))
+                if (!(face->ground & FACE_OPEN))
                 {
-                    LGS(s16, 0x36) = LGS(s32, 0x20);
-                    dir.vx = (s16)LGS(s32, 0x20) - LGS(s32, 0x10);
-                    LGS(s16, 0x38) = LGS(s32, 0x24);
-                    dir.vy = (s16)LGS(s32, 0x24) - LGS(s32, 0x14);
-                    LGS(s16, 0x3A) = LGS(s32, 0x28);
-                    dir.vz = (s16)LGS(s32, 0x28) - LGS(s32, 0x18);
-                    gte_SetLightMatrix((MATRIX *)SCRATCHPAD_ADDR(0x30));
-                    hit = tri;
-                    D_800CDC38 = (s32)who;
+                    offset->vx = (ray_line->m[1][0] = ray_hit->vx) - ray_start->vx;
+                    offset->vy = (ray_line->m[1][1] = ray_hit->vy) - ray_start->vy;
+                    offset->vz = (ray_line->m[1][2] = ray_hit->vz) - ray_start->vz;
+                    gte_SetLightMatrix(ray_line);
+                    hit = face;
+                    ((PlayerEntity *)D_800CDC38) = entity;
                 }
-                if ((*(s16 *)(tri + 0xE) >> 10) != 0 && D_800CCFA0 != *(s32 *)((u8 *)D_800CDC9C + 0x58))
+                number = face->ground >> 10;
+                if (number != 0 && MOVING_ENTITY != GAME->camera)
                 {
-                    r = func_80080D58(*(s16 *)(tri + 0xE) >> 10, *(u8 *)(tri + 0x16), who, 0);
-                    if (r != 0 && (!(*(u16 *)(tri + 0xE) & 0x100) || d != 1))
+                    tagged = (TaggedFaces *)func_80080D58(number, face->tag & 0xFF, entity, 0);
+                    if (tagged != 0 && (!(face->ground & FACE_OPEN) || kind != RAY_SHOT))
                     {
-                        dist = LGS(s16, 0x00);
-                        if (dist < 0)
+                        distance = abs(ray_plane->vx);
+                        if (distance < D_801F43A0[7])
                         {
-                            dist = -dist;
-                        }
-                        if (dist < D_801F43BC)
-                        {
-                            D_801F43B4 = r;
-                            D_801F43BC = dist;
-                            D_801F43A0[0] = *(u16 *)(tri + 0x16) >> 8;
+                            D_801F43A0[0] = face->tag >> 8;
+                            D_801F43A0[5] = (s32)tagged;
+                            D_801F43A0[7] = distance;
                         }
                     }
                 }
             }
-            if (pass == -2)
+            if (list == -2)
             {
-                if (hit != NULL)
+                if (hit != 0)
                 {
-                    i = n;
-                    pass = 40;
+                    index = count;
+                    list = 40;
                 }
                 else
                 {
-                    tri = base;
+                    face = faces;
                 }
             }
         }
     }
-    if (D_801F43BC < 0x3FFFFFFF && e != 0)
+    if (D_801F43A0[7] < VERY_FAR && flags != 0)
     {
-        D_801F43A4 = from[0] + dir.vx;
-        D_801F43A8 = from[1] + dir.vy;
-        D_801F43B0 = D_800CCFA0;
-        D_801F43AC = from[2] + dir.vz;
-        func_80062540(D_801F43B4, D_800CCFA0, d, D_801F43A0, 5);
+        D_801F43A0[1] = start->vx + offset->vx;
+        D_801F43A0[2] = start->vy + offset->vy;
+        D_801F43A0[3] = start->vz + offset->vz;
+        D_801F43A0[4] = (s32)MOVING_ENTITY;
+        (CallFrame *)func_80062540((ScriptOwner *)D_801F43A0[5], (ScriptOwner *)MOVING_ENTITY, kind, D_801F43A0, 5);
     }
-    if (hit != NULL)
+    if (hit != 0)
     {
-        v.vx = dir.vx;
-        v.vy = dir.vy;
-        v.vz = dir.vz;
-        ApplyMatrix(&D_800D2FB8, &v, &dir);
-        *out = dir;
+        vector.vx = offset->vx;
+        vector.vy = offset->vy;
+        vector.vz = offset->vz;
+        ApplyMatrix(&D_800D2FB8, &vector, offset);
+        *ray = *offset;
     }
     PopMatrix();
     return (s32)hit;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005AD00);
-#endif
 
 s32 func_8005B46C(s32 a, s32 b, s32 c, s32 d)
 {
@@ -3786,7 +3723,7 @@ s32 func_8005B46C(s32 a, s32 b, s32 c, s32 d)
 
     for (i = 0; i < D_800CDD88; i++)
     {
-        r = func_8005AD00(D_801F4310[i], a, b, c, d);
+        r = func_8005AD00((PlayerEntity *)D_801F4310[i], (VECTOR *)a, (VECTOR *)b, c, d);
         if (r != 0)
         {
             ret = r;
@@ -3795,7 +3732,7 @@ s32 func_8005B46C(s32 a, s32 b, s32 c, s32 d)
     return ret;
 }
 
-void func_8005B520(s16 x, s16 y, s16 z, s16 w, VECTOR *pos)
+void func_8005B520(s32 x, s32 y, s32 z, s32 w, VECTOR *pos)
 {
     MATRIX mat;
     SVECTOR rot;
@@ -3860,905 +3797,864 @@ void func_8005B710(s32 a, s32 b, s32 c)
     D_800CDE98 = a;
     D_800CDD48 = b;
     D_800CDC98 = c;
-    func_8005B73C((Body *)a, b, c);
+    func_8005B73C((struct PlayerEntity *)(Body *)a, b,
+                  (s32(*)(struct PlayerEntity * mover, struct PlayerEntity * hit, s32 mode)) c);
 }
 
 /* Moves a body by its velocity and resolves wall, floor and ceiling collisions against the level. */
-#ifdef NON_MATCHING
-/* One step of a body's movement history (player only). */
-typedef struct BodyHist
-{
-    /* 0x00 */ s32 x;
-    /* 0x04 */ s32 y;
-    /* 0x08 */ s32 z;
-    /* 0x0C */ s32 rot;
-} BodyHist;
-
-extern const VECTOR D_80034F24;
-extern VECTOR D_800CE048;
-extern VECTOR D_801F4210;
-extern BodyHist D_801F7260[];
-extern s32 D_800CCD50;
-extern s32 D_800CCD54;
+LevelNode *D_800CCF98;
+LevelFace *D_800CDD38;
+LevelNode *D_800CDE04;
 extern s32 D_800CCCE4;
 extern s32 D_800CCCEC;
-extern s32 D_801F43A0[];
-extern void func_8008649C(Body *b, Body *s, VECTOR *d);
-extern s32 func_80041C48(s32 a, s32 b);
-extern s32 func_80041D04(s32 a, s32 b, s32 t);
+extern s32 D_800CCD50;
+extern s32 D_800CCD54;
+extern s32 D_800CCFA0;
 extern s32 func_80041D28(s32 a, s32 b REG_ARG_NEXT(s32 t));
-extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
-extern Face *func_80059A3C(VECTOR *pos, VECTOR *dir, s32 kind, s32 check);
-
-u8 *D_800CCF98;
 s32 D_800CCFA4;
 s32 D_800CDC24;
 s32 D_800CDC28;
-s32 D_800CDD38;
+extern s32 D_800CDC38;
 s32 D_800CDD64;
 s32 D_800CDD7C;
 s32 D_800CDD84;
-s32 D_800CDE04;
+extern s32 D_800CDD88;
 s32 D_800CDF2C;
+VECTOR D_800CE048;
+extern VECTOR D_801F4210;
+extern s32 D_801F43A0[];
+extern Breadcrumb D_801F7260[];
 
-/* Matches but for register allocation (the original spills floor) and constant reassociation in the wall probes. */
-s32 func_8005B73C(Body *b, s32 flags, s32 cb)
+#define HIT_ENTITY ((PlayerEntity *)D_800CDC38) /* the entity the last ray hit */
+
+#define probe_call_waits  (D_801F43A0[7] < VERY_FAR)
+#define probe_call(event) (CallFrame *)func_80062540((ScriptOwner *)D_801F43A0[5], 0, event, D_801F43A0, 5)
+#define SIGNED_SQUARE(x)  ((x) >= 0 ? (x) * (x) : -((x) * (x)))
+
+/* Moves an entity by its velocity for one frame and finds what it touches; mask (PROBE_WALL ...) chooses the checks.
+ * The faces found are kept for faces_keep_time frames.  Returns 1 for a wall, 2 for a floor, 4 for an entity. */
+s32 func_8005B73C(PlayerEntity *entity, s32 mask, s32 (*contact)(PlayerEntity *mover, PlayerEntity *hit, s32 mode))
 {
-    VECTOR pos;
-    VECTOR dir;
-    VECTOR old;
-    VECTOR off;
-    VECTOR vel;
-    VECTOR push;
-    VECTOR unused; /* allocated but never used: the original frame is 16 bytes larger */
-    VECTOR side;
-    s32 ret;
-    Face *floor;
-    s32 wait;
-    Face *wall;
-    s32 bits;
-    Body *touch;
-    s32 check;
-    s32 mask;
-    s32 dy;
-    s32 grav;
-    Body *src;
-    Body *on;
-    Face *f;
-    s32 wob;
-    s32 r;
-    s32 ang;
-    s16 head;
-    s32 d;
-    s32 n;
-    s32 last;
-    s32 bit;
-    s32 kind;
-    s32 top;
-    s32 t;
-    s32 px;
-    s32 pz;
+    VECTOR start, ray, place; /* place is only written */
+    VECTOR reach = D_80034F24;
+    VECTOR velocity;
+    VECTOR carried;
+    VECTOR unused; // FAKE: unused, but the original frame has it
+    VECTOR ahead;
+    s32 result = 0, below = 0;
+    s32 faces_kept = entity->faces_kept, wall_face = entity->wall_face, contact_flags = entity->contact_flags;
+    PlayerEntity *wall_entity = entity->wall_entity;
+    s32 side = 0, stops = 1, upright, height, turn, length, heading, bound, kind, hit, slope, phase;
+    PlayerEntity *other;
+    LevelFace *face;
 
-    off = D_80034F24;
-    ret = 0;
-    floor = NULL;
-    wait = b->unk16C;
-    wall = b->unk11C;
-    bits = b->unk114;
-    mask = 0;
-    touch = b->unk14C;
-    check = 1;
-    D_800CCFA0 = (s32)b;
-    old.vx = b->unk1F4;
-    old.vy = b->unk1F8;
-    D_800CDD64 = b == D_800CDC9C->unk54;
-    old.vz = b->unk1FC;
+    ((PlayerEntity *)D_800CCFA0) = entity;
+    D_800CDD64 = entity == GAME->player;
+    place.vx = entity->position.vx;
+    place.vy = entity->position.vy;
+    place.vz = entity->position.vz;
+    /* what carries the entity moves it; the player keeps some of that movement after leaving it */
     if (D_800CDD64)
     {
         D_800CE048.vx = D_800CE048.vx * 3950 / 4096;
         D_800CE048.vy = 0;
         D_800CE048.vz = D_800CE048.vz * 3950 / 4096;
-        src = b->unk150;
-        if (src == NULL)
+        other = entity->ridden_entity;
+        if (other == 0)
         {
-            src = b->unk148;
+            other = entity->floor_entity;
         }
-        func_8008649C(b, src, &D_800CE048);
-        if (src == NULL && (b->unk118 != NULL || b->unk120 != NULL))
+        func_8008649C(entity, other, &D_800CE048);
+        if (other == 0 && (entity->floor_face != 0 || entity->ridden_face != 0))
         {
-            D_800CE048.vz = 0;
-            D_800CE048.vx = 0;
+            D_800CE048.vx = D_800CE048.vz = 0;
         }
-        b->unk1F4 += D_800CE048.vx;
-        b->unk1F8 += D_800CE048.vy;
-        b->unk1FC += D_800CE048.vz;
+        entity->position.vx += D_800CE048.vx;
+        entity->position.vy += D_800CE048.vy;
+        entity->position.vz += D_800CE048.vz;
     }
     else
     {
-        push = D_80034F24;
-        on = b->unk150;
-        if (on == NULL)
-        {
-            on = b->unk148;
-        }
-        func_8008649C(b, on, &push);
-        b->unk1F4 += push.vx;
-        b->unk1FC += push.vz;
+        carried = D_80034F24;
+        func_8008649C(entity, entity->ridden_entity ? entity->ridden_entity : entity->floor_entity, &carried);
+        entity->position.vx += carried.vx;
+        entity->position.vz += carried.vz;
     }
-    vel.vx = b->unk224;
-    vel.vy = b->unk228;
-    vel.vz = b->unk22C;
-    if (b->unk234.vx | b->unk234.vy | b->unk234.vz)
+    velocity.vx = entity->velocity.vx;
+    velocity.vy = entity->velocity.vy;
+    velocity.vz = entity->velocity.vz;
+    if (entity->thrust.vx | entity->thrust.vy | entity->thrust.vz)
     {
-        func_8005B63C(&vel, &b->unk234, &b->unk23C);
+        func_8005B63C(&velocity, &entity->thrust, &entity->rotation);
     }
-    if (b == (Body *)D_800CDC9C->unk58 || (D_800CDD64 && D_800CCD08))
+    if (entity == GAME->camera || (D_800CDD64 && D_800CCD08))
     {
-        check = 0;
+        stops = 0;
     }
+
+    /* the other entities push it back */
     D_800CDD88 = 0;
     D_801F4390.vx = D_801F4390.vy = D_801F4390.vz = 0;
-    if (flags & 4)
+    if (mask & PROBE_ENTITIES)
     {
-        func_80058C2C(b, (s32 *)&D_801F86B0, (s32 *)&D_801F86C0);
-        if (func_80059524(b, (s32)D_800CDC9C->unk48, cb) != 0)
+        func_80058C2C((Body *)entity, (s32 *)&D_801F86B0, (s32 *)&D_801F86C0);
+        if ((PlayerEntity *)func_80059524((Body *)entity, (s32)GAME->active_entities, (s32)contact))
         {
-            vel.vx = b->unk224;
-            vel.vy = b->unk228;
-            vel.vz = b->unk22C;
-            ret |= 4;
-            b->unk114 |= 1;
+            velocity.vx = entity->velocity.vx;
+            velocity.vy = entity->velocity.vy;
+            velocity.vz = entity->velocity.vz;
+            result |= 4;
+            entity->contact_flags |= TOUCH_ENTITY;
         }
     }
-    grav = 1;
-    if (D_800CDC9C->unk90 == 5)
+    if (GAME->mode != MODE_CLING || !D_800CDD64)
     {
-        grav = 0;
-        if (D_800CDD64 != 0)
-        {
-            goto nograv;
-        }
-        grav = 1;
+        upright = 1;
+        velocity.vx += D_801F4390.vx;
+        velocity.vy += D_801F4390.vy;
+        velocity.vz += D_801F4390.vz;
     }
-    vel.vx += D_801F4390.vx;
-    vel.vy += D_801F4390.vy;
-    vel.vz += D_801F4390.vz;
-nograv:
-    if (flags & 0x80)
+    else
     {
-        if (!(flags & 4))
+        upright = 0;
+    }
+    if (mask & PROBE_NEAR)
+    {
+        if (!(mask & PROBE_ENTITIES))
         {
-            func_80058C2C(b, (s32 *)&D_801F86B0, (s32 *)&D_801F86C0);
+            func_80058C2C((Body *)entity, (s32 *)&D_801F86B0, (s32 *)&D_801F86C0);
         }
-        func_80059824(b, D_800CDC9C->unk48);
+        func_80059824((Body *)entity, (Body *)GAME->active_entities);
     }
 
-    if (b->unk16C <= 0)
+    if (entity->faces_kept <= 0)
     {
-        b->unk184 = b->unk174;
-        b->unk188 = b->unk178;
-        b->unk18C = b->unk17C;
-        b->unk16C = b->unk170;
-        dir.vx = vel.vx;
-        dir.vy = vel.vy;
-        dir.vz = vel.vz;
-        t = 0;
-        if (b->unk14C == NULL)
-        {
-            t = (s32)func_800589CC(b, 2);
-        }
-        b->unk194 = 50000000;
-        D_800CDD38 = t;
-        D_800CDC38 = 0;
+        entity->before_last_position.vx = entity->last_position.vx;
+        entity->before_last_position.vy = entity->last_position.vy;
+        entity->before_last_position.vz = entity->last_position.vz;
+        entity->faces_kept = entity->faces_keep_time;
+        ray.vx = velocity.vx;
+        ray.vy = velocity.vy;
+        ray.vz = velocity.vz;
+        D_800CDD38 = entity->wall_entity ? 0 : (LevelFace *)func_800589CC(entity, TOUCHED_WALL);
+        entity->nearest_distance = 50000000;
+        HIT_ENTITY = 0;
         D_800CDD84 = 0;
-        b->unk11C = NULL;
-        b->unk14C = NULL;
-        D_800CDC24 = b->unk128;
-        D_800CDC28 = b->unk130;
-        D_800CDE04 = b->unk13C;
-
-        /* Walls. */
-        if (flags & 1)
+        entity->wall_face = 0;
+        entity->wall_entity = 0;
+        D_800CDC24 = entity->wall_cell_x;
+        D_800CDC28 = entity->wall_cell_z;
+        D_800CDE04 = entity->wall_level;
+        if (mask & PROBE_WALL)
         {
-            if (grav)
+            if (upright)
             {
-                dy = -b->unk206 >> 1;
+                height = -entity->height >> 1;
             }
             else
             {
-                dy = -b->unk206 + 150;
+                height = -entity->height + 150;
             }
-            if (flags & 0x200)
+            if (mask & PROBE_SIDES)
             {
+                /* one side each second frame, the direction of the movement in between, each a little to the left or right */
                 D_800CDD38 = 0;
-                wob = ((D_800CDC9C->unk60 / 6) & 1) * 22 - 11;
+                turn = (GAME->frames / 6 & 1) * 22 - 11;
                 if (D_800CDD64)
                 {
-                    r = 0x118;
+                    length = 280;
                 }
                 else
                 {
-                    r = b->unk208 >> 1;
+                    length = entity->ray_radius >> 1;
                 }
-                switch (D_800CDC9C->unk60 % 6)
+                phase = GAME->frames % 6;
+                switch (phase)
                 {
                     case 1:
-                        ang = (wob + 0x400 + b->unk23C.vy) & 0xFFF;
-                        func_8005B520(0, ang, 0, r, &off);
-                        mask = 0x2000;
-                        dy = -b->unk206 >> 1;
+                    {
+                        s32 angle;
+
+                        angle = turn + 1024;
+                        func_8005B520(0, (entity->rotation.vy + angle) & 4095, 0, length, &reach);
+                        height = -entity->height >> 1;
+                        side = TOUCH_WALL_RIGHT;
                         break;
+                    }
                     case 3:
-                        ang = (wob - 0x400 + b->unk23C.vy) & 0xFFF;
-                        func_8005B520(0, ang, 0, r, &off);
-                        mask = 0x1000;
-                        dy = -b->unk206 >> 1;
+                    {
+                        s32 angle;
+
+                        angle = turn - 1024;
+                        func_8005B520(0, (entity->rotation.vy + angle) & 4095, 0, length, &reach);
+                        height = -entity->height >> 1;
+                        side = TOUCH_WALL_LEFT;
                         break;
+                    }
                     case 5:
-                        ang = (wob + 0x800 + b->unk23C.vy) & 0xFFF;
-                        func_8005B520(0, ang, 0, r, &off);
-                        mask = 0x4000;
-                        dy = -b->unk206 >> 1;
+                    {
+                        s32 angle;
+
+                        angle = turn + 2048;
+                        func_8005B520(0, (entity->rotation.vy + angle) & 4095, 0, length, &reach);
+                        height = -entity->height >> 1;
+                        side = TOUCH_WALL_BEHIND;
                         break;
+                    }
                     default:
-                        if (!(D_800CDC9C->unk60 & 0xF))
+                    {
+                        s32 angle;
+
+                        if ((GAME->frames & 15) == 0)
                         {
-                            ang = (b->unk23C.vy + 0x800) & 0xFFF;
-                            vel.vx /= 2;
-                            vel.vz /= 2;
+                            heading = (entity->rotation.vy + 2048) & 4095;
+                            velocity.vx /= 2;
+                            velocity.vz /= 2;
                         }
-                        else if (vel.vx | vel.vz)
+                        else if (velocity.vx | velocity.vz)
                         {
-                            ang = func_80041C48(vel.vx, vel.vz) & 0xFFF;
+                            heading = func_80041C48(velocity.vx, velocity.vz) & 4095;
                         }
                         else
                         {
-                            ang = (b->unk23C.vy + 0x800) & 0xFFF;
+                            heading = (entity->rotation.vy + 2048) & 4095;
                         }
-                        d = (ang - b->unk23C.vy - 0x200) & 0xFFF;
-                        mask = 0x1000;
-                        if (d >= 0x400)
+                        bound = (heading - entity->rotation.vy - 512) & 4095;
+                        if (bound < 1024)
                         {
-                            if (d < 0x800)
-                            {
-                                mask = 0x800;
-                                r = b->unk208 >> 1;
-                            }
-                            else
-                            {
-                                mask = 0x4000;
-                                if (d < 0xC00)
-                                {
-                                    mask = 0x2000;
-                                }
-                            }
+                            side = TOUCH_WALL_LEFT;
                         }
-                        func_8005B520(0, (wob + 0x800 + ang) & 0xFFF, 0, r, &off);
+                        else if (bound < 2048)
+                        {
+                            side = TOUCH_WALL_AHEAD;
+                            length = entity->ray_radius >> 1;
+                        }
+                        else if (bound < 3072)
+                        {
+                            side = TOUCH_WALL_RIGHT;
+                        }
+                        else
+                        {
+                            side = TOUCH_WALL_BEHIND;
+                        }
+                        angle = turn + 2048;
+                        func_8005B520(0, (heading + angle) & 4095, 0, length, &reach);
                         break;
+                    }
                 }
             }
             else
             {
-                if (b->unk224 | b->unk22C)
+                if (entity->velocity.vx | entity->velocity.vz)
                 {
-                    head = func_80041C48(b->unk224, b->unk22C) & 0xFFF;
+                    heading = func_80041C48(entity->velocity.vx, entity->velocity.vz) & 4095;
                 }
                 else
                 {
-                    head = b->unk23C.vy & 0xFFF;
+                    heading = entity->rotation.vy & 4095;
                 }
-                func_8005B520(0, head, 0, b->unk208 >> 1, &off);
-                b->unk114 &= ~0x7800;
-                if (vel.vx > 0)
+                func_8005B520(0, heading, 0, entity->ray_radius >> 1, &reach);
+                entity->contact_flags &= ~TOUCH_WALLS;
+                if (velocity.vx > 0)
                 {
-                    off.vx = abs(off.vx);
+                    reach.vx = MAGNITUDE(reach.vx);
                 }
-                else if (vel.vx < 0)
+                else if (velocity.vx < 0)
                 {
-                    off.vx = -abs(off.vx);
+                    reach.vx = -MAGNITUDE(reach.vx);
                 }
-                if (vel.vz > 0)
+                if (velocity.vz > 0)
                 {
-                    off.vz = abs(off.vz);
+                    reach.vz = MAGNITUDE(reach.vz);
                 }
-                else if (vel.vz < 0)
+                else if (velocity.vz < 0)
                 {
-                    off.vz = -abs(off.vz);
+                    reach.vz = -MAGNITUDE(reach.vz);
                 }
             }
-            dir.vx = vel.vx + off.vx;
-            px = b->unk1F4 - 10;
-            if (dir.vx < 0)
+            ray.vx = velocity.vx + reach.vx;
+            start.vx = entity->position.vx + (ray.vx < 0 ? 10 : -10);
+            start.vy = entity->position.vy + height;
+            ray.vy = 0;
+            ray.vz = velocity.vz + reach.vz;
+            start.vz = entity->position.vz + (ray.vz >= 0 ? -10 : 10);
+            entity->wall_face = func_80059A3C(&start, &ray, RAY_WALL, stops);
+            if (mask & PROBE_NEAR)
             {
-                px = b->unk1F4 + 10;
-            }
-            pos.vx = px;
-            dir.vy = 0;
-            dir.vz = vel.vz + off.vz;
-            pos.vy = b->unk1F8 + dy;
-            pz = b->unk1FC;
-            if (dir.vz >= 0)
-            {
-                pz -= 10;
-            }
-            else
-            {
-                pz += 10;
-            }
-            pos.vz = pz;
-            b->unk11C = func_80059A3C(&pos, &dir, 3, check);
-            if (flags & 0x80)
-            {
-                f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 3, check);
-                if (f != NULL)
+                hit = func_8005B46C((s32)&start, (s32)&ray, RAY_WALL, stops);
+                if (hit)
                 {
-                    b->unk11C = f;
+                    entity->wall_face = hit;
                 }
             }
-            b->unk114 &= ~mask;
-            if (b->unk11C != NULL)
+            entity->contact_flags &= ~side;
+            if (entity->wall_face)
             {
-                b->unk114 |= mask;
+                entity->contact_flags |= side;
             }
-            dir.vx -= off.vx;
-            dir.vy = 0;
-            dir.vz -= off.vz;
+            ray.vx -= reach.vx;
+            ray.vy = 0;
+            ray.vz -= reach.vz;
             if (D_800CDD64)
             {
-                n = 0;
-                t = b->unk114;
-                last = 0;
-                bit = t & 0x2000;
-                if (bit)
+                s32 count = 0, last = 0, met;
+
+                /* a player held on two sides or more goes back to where fewer touched */
+                met = entity->contact_flags & TOUCH_WALL_RIGHT;
+                if (met)
                 {
-                    n = 1;
-                    last = bit;
+                    count++;
+                    last = met;
                 }
-                bit = t & 0x1000;
-                if (bit)
+                met = entity->contact_flags & TOUCH_WALL_LEFT;
+                if (met)
                 {
-                    n++;
-                    last = bit;
+                    count++;
+                    last = met;
                 }
-                bit = t & 0x4000;
-                if (bit)
+                met = entity->contact_flags & TOUCH_WALL_BEHIND;
+                if (met)
                 {
-                    n++;
-                    last = bit;
+                    count++;
+                    last = met;
                 }
-                bit = t & 0x800;
-                if (bit)
+                met = entity->contact_flags & TOUCH_WALL_AHEAD;
+                if (met)
                 {
-                    n++;
-                    last = bit;
+                    count++;
+                    last = met;
                 }
-                if (n == 1 && mask != last && (b->unk384 <= 0 || bit))
+                if (count == 1 && side != last &&
+                    (entity->probe_reach <= 0 || entity->contact_flags & TOUCH_WALL_AHEAD))
                 {
-                    dir.vx = dir.vz = 0;
+                    ray.vx = ray.vz = 0;
                 }
-                if (n < 2)
+                if (count < 2)
                 {
-                    D_801F7260[D_800CCD50].x = b->unk1F4;
-                    D_801F7260[D_800CCD50].y = b->unk1F8;
-                    D_801F7260[D_800CCD50].z = b->unk1FC;
+                    D_801F7260[D_800CCD50].x = entity->position.vx;
+                    D_801F7260[D_800CCD50].y = entity->position.vy;
+                    D_801F7260[D_800CCD50].z = entity->position.vz;
+                    D_801F7260[D_800CCD50].heading = entity->rotation.vy;
                     D_800CCD54 = 0;
-                    D_801F7260[D_800CCD50].rot = b->unk23C.vy;
                     D_800CCD50 = (D_800CCD50 + 1) % 7;
                 }
                 else
                 {
-                    b->unk1F4 = func_80041D04(b->unk1F4, D_801F7260[D_800CCD50].x, 2000);
-                    b->unk1FC = func_80041D04(b->unk1FC, D_801F7260[D_800CCD50].z, 2000);
-                    if (D_800CDC9C->unk90 != 0)
+                    entity->position.vx = func_80041D04(entity->position.vx, D_801F7260[D_800CCD50].x, 2000);
+                    entity->position.vz = func_80041D04(entity->position.vz, D_801F7260[D_800CCD50].z, 2000);
+                    if (GAME->mode != MODE_FOOT)
                     {
-                        b->unk1F8 = func_80041D04(b->unk1F8, D_801F7260[D_800CCD50].y, 2000);
+                        entity->position.vy = func_80041D04(entity->position.vy, D_801F7260[D_800CCD50].y, 2000);
                     }
-                    D_800CCD34 = b->unk23C.vy = func_80041D28(b->unk23C.vy, D_801F7260[D_800CCD50].rot REG_ARG_NEXT(2000));
-                    if (mask != 0x800)
+                    entity->rotation.vy =
+                        func_80041D28(entity->rotation.vy, D_801F7260[D_800CCD50].heading REG_ARG_NEXT(2000)); /* without the rate */
+                    D_800CCD34 = entity->rotation.vy;
+                    if (side != TOUCH_WALL_AHEAD)
                     {
-                        dir.vx = dir.vz = 0;
+                        ray.vx = ray.vz = 0;
                     }
-                    if (D_800CCD54++ >= 11 && (mask & 0x7000))
+                    if (D_800CCD54++ > 10 && side & (TOUCH_WALL_LEFT | TOUCH_WALL_RIGHT | TOUCH_WALL_BEHIND) &&
+                        entity->wall_face)
                     {
-                        f = b->unk11C;
-                        if (f != NULL)
+                        if (HIT_ENTITY != 0)
                         {
-                            if (D_800CDC38 == 0)
-                            {
-                                f = (Face *)func_80058A8C((Tree *)D_800CDE04, D_800CDC24, D_800CDC28, (s32)f);
-                            }
-                            b->unk1F4 -= (s16)(f->x / 30);
-                            b->unk114 &= ~mask;
-                            b->unk1FC -= (s16)(f->z / 30);
+                            face = (LevelFace *)entity->wall_face;
                         }
+                        else
+                        {
+                            face = (LevelFace *)func_80058A8C((Tree *)D_800CDE04, D_800CDC24, D_800CDC28,
+                                                              entity->wall_face);
+                        }
+                        entity->position.vx -= face->normal_x / 30;
+                        entity->position.vz -= face->normal_z / 30;
+                        entity->contact_flags &= ~side;
                     }
-                    b->unk2B4 = 0;
-                    b->unk384 = 0;
+                    entity->frame_step = 0;
+                    entity->probe_reach = 0;
                 }
             }
-            if (b->unk11C != NULL && D_800CDD64)
+            if (entity->wall_face && D_800CDD64)
             {
-                f = b->unk11C;
-                if (D_800CDC38 == 0)
+                LevelFace *touched = HIT_ENTITY ? (LevelFace *)entity->wall_face
+                                                : (LevelFace *)func_80058A8C((Tree *)D_800CDE04, D_800CDC24, D_800CDC28,
+                                                                             entity->wall_face);
+
+                switch (touched->ground & GROUND_KIND)
                 {
-                    f = (Face *)func_80058A8C((Tree *)D_800CDE04, D_800CDC24, D_800CDC28, (s32)f);
-                }
-                switch (f->flags & 0xF)
-                {
-                    case 7:
-                        D_800CCCEC = 2;
+                    case GROUND_DEADLY:
+                        D_800CCCEC = HAZARD_DEADLY_WALL;
                         break;
-                    case 0xF:
-                        D_800CCCEC = 3;
+                    case GROUND_HURTS:
+                        D_800CCCEC = HAZARD_HURTING_GROUND;
                         break;
                 }
             }
-            if (mask & 0x7000)
+            /* only the wall ahead is remembered */
+            if (side & (TOUCH_WALL_LEFT | TOUCH_WALL_RIGHT | TOUCH_WALL_BEHIND))
             {
-                if (b->unk11C != NULL && b != (Body *)D_800CDC9C->unk58)
+                if (entity->wall_face && entity != GAME->camera)
                 {
-                    func_8005B5C4(5, 7);
+                    func_8005B5C4(EVENT_HIT, EVENT_WALL);
                 }
-                b->unk11C = wall;
-                b->unk14C = touch;
-                b->unk114 = (b->unk114 & ~0x800) | (bits & 0x800);
+                entity->wall_face = wall_face;
+                entity->wall_entity = wall_entity;
+                entity->contact_flags =
+                    (entity->contact_flags & ~TOUCH_WALL_AHEAD) | (contact_flags & TOUCH_WALL_AHEAD);
             }
         }
-        if (flags & 0x1000)
+        if (mask & PROBE_RAY)
         {
-            if (vel.vx | vel.vz)
+            if (velocity.vx | velocity.vz)
             {
-                head = func_80041C48(vel.vx, vel.vz) & 0xFFF;
+                heading = func_80041C48(velocity.vx, velocity.vz) & 4095;
             }
             else
             {
-                head = b->unk23C.vy & 0xFFF;
+                heading = entity->rotation.vy & 4095;
             }
-            func_8005B520(b->unk23C.vx, head, 0, b->unk208 >> 1, &off);
-            b->unk114 &= ~0x7800;
-            if (vel.vx > 0)
+            func_8005B520(entity->rotation.vx, heading, 0, entity->ray_radius >> 1, &reach);
+            entity->contact_flags &= ~TOUCH_WALLS;
+            if (velocity.vx > 0)
             {
-                off.vx = abs(off.vx);
+                reach.vx = MAGNITUDE(reach.vx);
             }
-            else if (vel.vx < 0)
+            else if (velocity.vx < 0)
             {
-                off.vx = -abs(off.vx);
+                reach.vx = -MAGNITUDE(reach.vx);
             }
-            if (vel.vy > 0)
+            if (velocity.vy > 0)
             {
-                off.vy = abs(off.vy);
+                reach.vy = MAGNITUDE(reach.vy);
             }
-            else if (vel.vy < 0)
+            else if (velocity.vy < 0)
             {
-                off.vy = -abs(off.vy);
+                reach.vy = -MAGNITUDE(reach.vy);
             }
-            if (vel.vz > 0)
+            if (velocity.vz > 0)
             {
-                off.vz = abs(off.vz);
+                reach.vz = MAGNITUDE(reach.vz);
             }
-            else if (vel.vz < 0)
+            else if (velocity.vz < 0)
             {
-                off.vz = -abs(off.vz);
+                reach.vz = -MAGNITUDE(reach.vz);
             }
-            dir.vx = vel.vx + off.vx;
-            pos.vx = b->unk1F4;
-            dir.vy = vel.vy + off.vy;
-            pos.vy = b->unk1F8;
-            dir.vz = vel.vz + off.vz;
-            pos.vz = b->unk1FC;
-            kind = 0x20;
-            if (b->unk110 & 0x120C)
+            start.vx = entity->position.vx;
+            ray.vx = velocity.vx + reach.vx;
+            start.vy = entity->position.vy;
+            ray.vy = velocity.vy + reach.vy;
+            start.vz = entity->position.vz;
+            ray.vz = velocity.vz + reach.vz;
+            kind = entity->contact_kind & KIND_ANY_SHOT ? RAY_SHOT : RAY_WAY;
+            entity->wall_face = func_80059A3C(&start, &ray, kind, stops);
+            if (mask & PROBE_NEAR)
             {
-                kind = 1;
-            }
-            b->unk11C = func_80059A3C(&pos, &dir, kind, check);
-            if (flags & 0x80)
-            {
-                f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, kind, check);
-                if (f != NULL)
+                hit = func_8005B46C((s32)&start, (s32)&ray, kind, stops);
+                if (hit)
                 {
-                    b->unk11C = f;
+                    entity->wall_face = hit;
                 }
             }
-            dir.vy = 0;
-            dir.vx -= off.vx;
-            dir.vz -= off.vz;
+            ray.vx -= reach.vx;
+            ray.vy = 0;
+            ray.vz -= reach.vz;
         }
-        if (!(flags & 0x1011))
+        if (!(mask & (PROBE_RAY | PROBE_KEEP_WALL | PROBE_WALL)))
         {
-            b->unk13C = 0;
-            b->unk130 = 0;
-            b->unk128 = 0;
-            b->unk14C = NULL;
-            b->unk11C = NULL;
+            entity->wall_level = 0;
+            entity->wall_cell_z = 0;
+            entity->wall_cell_x = 0;
+            entity->wall_entity = 0;
+            entity->wall_face = 0;
         }
-        if (b->unk11C != NULL)
+        if (entity->wall_face)
         {
-            if (b != (Body *)D_800CDC9C->unk58)
+            if (entity != GAME->camera)
             {
-                func_8005B5C4(5, 7);
+                func_8005B5C4(EVENT_HIT, EVENT_WALL);
             }
-            ret |= 1;
-            b->unk14C = (Body *)D_800CDC38;
-            b->unk128 = D_800CDC24;
-            b->unk130 = D_800CDC28;
-            b->unk13C = D_800CDE04;
+            entity->wall_entity = HIT_ENTITY;
+            entity->wall_cell_x = D_800CDC24;
+            entity->wall_cell_z = D_800CDC28;
+            entity->wall_level = D_800CDE04;
+            result |= 1;
         }
-        if (vel.vx == dir.vx && vel.vz == dir.vz)
+        if (MAGNITUDE(ray.vx - velocity.vx) != 0 || MAGNITUDE(ray.vz - velocity.vz) != 0)
         {
-            b->unk1F4 += dir.vx;
-            t = dir.vz;
+            entity->position.vx += ray.vx * 2500 / 4096;
+            entity->position.vz += ray.vz * 2500 / 4096;
         }
         else
         {
-            b->unk1F4 += dir.vx * 2500 / 4096;
-            t = dir.vz * 2500 / 4096;
+            entity->position.vx += ray.vx;
+            entity->position.vz += ray.vz;
         }
-        b->unk1FC += t;
 
-        /* Floor. */
-        if (vel.vy > 0 && b->unk218 < 0)
+        /* the floor */
+        if (velocity.vy > 0 && entity->push.vy < 0)
         {
             D_800CDD38 = 0;
         }
         else
         {
-            t = 0;
-            if (b->unk148 == NULL)
-            {
-                if (b->unkCC != 0)
-                {
-                    t = (s32)func_800589CC(b, 4);
-                }
-                else
-                {
-                    t = (s32)func_800589CC(b, 1);
-                }
-            }
-            D_800CDD38 = t;
+            D_800CDD38 = entity->floor_entity
+                             ? 0
+                             : (entity->shadow_effect ? (LevelFace *)func_800589CC(entity, TOUCHED_OTHER_FLOOR)
+                                                      : (LevelFace *)func_800589CC(entity, TOUCHED_FLOOR));
         }
-        D_800CDD7C = 0xFFFFFF;
-        D_800CDC38 = 0;
-        b->unk118 = NULL;
-        b->unk148 = NULL;
-        D_800CDC24 = b->unk126;
-        D_800CDC28 = b->unk12E;
-        D_800CDE04 = b->unk138;
-        if (flags & 2)
+        D_800CDD7C = 16777215;
+        HIT_ENTITY = 0;
+        entity->floor_face = 0;
+        entity->floor_entity = 0;
+        D_800CDC24 = entity->floor_cell_x;
+        D_800CDC28 = entity->floor_cell_z;
+        D_800CDE04 = entity->floor_level;
+        if (mask & PROBE_FLOOR)
         {
-            if (vel.vy >= 0)
+            if (velocity.vy >= 0)
             {
-                pos.vy = b->unk1F8 - b->unk206 + b->unk20E;
-                dir.vy = b->unk206 + 0x800;
-                dir.vx = 0;
-                pos.vx = b->unk1F4;
-                dir.vz = 0;
-                pos.vz = b->unk1FC;
-                floor = func_80059A3C(&pos, &dir, 4, 0);
-                if (flags & 0x80)
+                start.vy = entity->position.vy - entity->height + entity->middle.vy;
+                ray.vy = entity->height + 2048;
+                start.vx = entity->position.vx;
+                ray.vx = 0;
+                start.vz = entity->position.vz;
+                ray.vz = 0;
+                below = func_80059A3C(&start, &ray, RAY_FLOOR, 0);
+                if (mask & PROBE_NEAR)
                 {
-                    f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 4, 0);
-                    if (f != NULL)
+                    hit = func_8005B46C((s32)&start, (s32)&ray, RAY_FLOOR, 0);
+                    if (hit)
                     {
-                        floor = f;
+                        below = hit;
                     }
                 }
-                if (D_800CDD64 && floor != NULL && D_800CCF98 != NULL)
+                if (D_800CDD64 && below && D_800CCF98 && GAME->frames - D_800CCF98->start_time >= 3 &&
+                    GAME->frames > 20)
                 {
-                    t = D_800CDC9C->unk60;
-                    if (t - *(s32 *)(D_800CCF98 + 0x80) >= 3 && t >= 21)
+                    if (D_800CCFA4 != D_800CCF98->number)
                     {
-                        if (D_800CCFA4 != *(s32 *)(D_800CCF98 + 0x78))
+                        if (GAME->level)
                         {
-                            if (D_800CDC9C->unk488 != 0)
+                            func_8006371C((s32)GAME->level, EVENT_LEVEL_LEFT, 0);
+                        }
+                        if (D_800CCF98)
+                        {
+                            func_8006371C((s32)D_800CCF98, EVENT_LEVEL_ENTERED, 0);
+                        }
+                    }
+                    GAME->level = D_800CCF98;
+                    D_800CCFA4 = D_800CCF98->number;
+                }
+                entity->floor_cell_x = D_800CDC24;
+                entity->floor_cell_z = D_800CDC28;
+                entity->floor_level = D_800CDE04;
+                bound = start.vy + ray.vy;
+                if (ray.vy - 1 > entity->height)
+                {
+                    if (entity != GAME->player || !D_800CCD08)
+                    {
+                        if (probe_call_waits)
+                        {
+                            if (D_801F43A0[7] < entity->height)
                             {
-                                func_8006371C(D_800CDC9C->unk488, 3, 0);
+                                probe_call(4);
                             }
-                            if (D_800CCF98 != NULL)
-                            {
-                                func_8006371C((s32)D_800CCF98, 2, 0);
-                            }
-                        }
-                        D_800CDC9C->unk488 = (s32)D_800CCF98;
-                        D_800CCFA4 = *(s32 *)(D_800CCF98 + 0x78);
-                    }
-                }
-                b->unk126 = D_800CDC24;
-                b->unk12E = D_800CDC28;
-                b->unk138 = D_800CDE04;
-                top = pos.vy + dir.vy;
-                if (b->unk206 < dir.vy - 1)
-                {
-                    if ((b != D_800CDC9C->unk54 || !D_800CCD08) && D_801F43A0[7] < 0x3FFFFFFF)
-                    {
-                        if (D_801F43A0[7] < b->unk206)
-                        {
-                            func_80062540(D_801F43A0[5], 0, 4, D_801F43A0, 5);
-                        }
-                        if (D_800CDD64)
-                        {
-                            func_80062540(D_801F43A0[5], 0, 0x40, D_801F43A0, 5);
-                        }
-                    }
-                    dir.vy = vel.vy;
-                    b->unk148 = NULL;
-                }
-                else
-                {
-                    if (b != D_800CDC9C->unk54 || !D_800CCD08)
-                    {
-                        if (D_801F43A0[7] < 0x3FFFFFFF)
-                        {
-                            func_80062540(D_801F43A0[5], 0, 4, D_801F43A0, 5);
                             if (D_800CDD64)
                             {
-                                func_80062540(D_801F43A0[5], 0, 0x40, D_801F43A0, 5);
+                                probe_call(64);
                             }
                         }
-                        func_8005B5C4(5, 6);
                     }
-                    ret |= 2;
-                    dir.vy -= b->unk206;
-                    b->unk118 = floor;
-                    b->unk148 = (Body *)D_800CDC38;
+                    ray.vy = velocity.vy;
+                    entity->floor_entity = 0;
+                }
+                else
+                {
+                    if (entity != GAME->player || !D_800CCD08)
+                    {
+                        if (probe_call_waits)
+                        {
+                            probe_call(4);
+                            if (D_800CDD64)
+                            {
+                                probe_call(64);
+                            }
+                        }
+                        func_8005B5C4(EVENT_HIT, EVENT_FLOOR);
+                    }
+                    result |= 2;
+                    ray.vy -= entity->height;
+                    entity->floor_face = below;
+                    entity->floor_entity = HIT_ENTITY;
                 }
             }
             else
             {
-                if (b->unkCC != 0)
+                s32 middle;
+
+                /* rising: how far down the ground may be, then the ceiling */
+                if (entity->shadow_effect)
                 {
-                    pos.vy = b->unk1F8 - b->unk206 + b->unk20E;
-                    dir.vy = b->unk206 + 0x800;
-                    dir.vx = 0;
-                    pos.vx = b->unk1F4;
-                    dir.vz = 0;
-                    pos.vz = b->unk1FC;
-                    floor = func_80059A3C(&pos, &dir, 4, 0);
-                    if (flags & 0x80)
+                    start.vy = entity->position.vy - entity->height + entity->middle.vy;
+                    ray.vy = entity->height + 2048;
+                    start.vx = entity->position.vx;
+                    ray.vx = 0;
+                    start.vz = entity->position.vz;
+                    ray.vz = 0;
+                    below = func_80059A3C(&start, &ray, RAY_FLOOR, 0);
+                    if (mask & PROBE_NEAR)
                     {
-                        f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 4, 0);
-                        if (f != NULL)
+                        hit = func_8005B46C((s32)&start, (s32)&ray, RAY_FLOOR, 0);
+                        if (hit)
                         {
-                            floor = f;
+                            below = hit;
                         }
                     }
-                    if (D_800CDD64 && floor != NULL)
+                    if (D_800CDD64 && below)
                     {
-                        D_800CDC9C->unk488 = (s32)D_800CCF98;
-                        if (D_801F43A0[7] < 0x3FFFFFFF)
+                        GAME->level = D_800CCF98;
+                        if (probe_call_waits)
                         {
-                            func_80062540(D_801F43A0[5], 0, 0x40, D_801F43A0, 5);
+                            probe_call(64);
                         }
                     }
-                    top = pos.vy + dir.vy;
+                    bound = start.vy + ray.vy;
                 }
                 else
                 {
-                    top = b->unkD0;
+                    bound = entity->bound_y;
                 }
-                pos.vy = b->unk1F8 + (b->unk20E - 25);
-                dir.vy = vel.vy - b->unk206;
-                dir.vx = 0;
-                pos.vx = b->unk1F4;
-                D_800CDC38 = 0;
-                dir.vz = 0;
-                pos.vz = b->unk1FC;
-                b->unk118 = func_80059A3C(&pos, &dir, 4, check);
-                if (flags & 0x80)
+                middle = entity->middle.vy - 25;
+                start.vy = entity->position.vy + middle;
+                ray.vy = velocity.vy - entity->height;
+                start.vx = entity->position.vx;
+                ray.vx = 0;
+                start.vz = entity->position.vz;
+                ray.vz = 0;
+                HIT_ENTITY = 0;
+                entity->floor_face = func_80059A3C(&start, &ray, RAY_FLOOR, stops);
+                if (mask & PROBE_NEAR)
                 {
-                    f = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 4, check);
-                    if (f != NULL)
+                    hit = func_8005B46C((s32)&start, (s32)&ray, RAY_FLOOR, stops);
+                    if (hit)
                     {
-                        b->unk118 = f;
+                        entity->floor_face = hit;
                     }
                 }
-                f = b->unk118;
-                b->unk148 = (Body *)D_800CDC38;
-                b->unk126 = D_800CDC24;
-                b->unk12E = D_800CDC28;
-                b->unk138 = D_800CDE04;
-                if (f != NULL)
+                entity->floor_entity = HIT_ENTITY;
+                entity->floor_cell_x = D_800CDC24;
+                entity->floor_cell_z = D_800CDC28;
+                entity->floor_level = D_800CDE04;
+                if (entity->floor_face)
                 {
-                    func_8005B5C4(5, 6);
-                    ret |= 2;
+                    func_8005B5C4(EVENT_HIT, EVENT_FLOOR);
+                    result |= 2;
                 }
-                dir.vy += b->unk206;
-                if (top < b->unk1F8 + dir.vy)
+                ray.vy += entity->height;
+                if (entity->position.vy + ray.vy > bound)
                 {
-                    dir.vy = top - b->unk1F8;
+                    ray.vy = bound - entity->position.vy;
                 }
             }
-            if (D_800CDD64 && D_800CDD7C < b->unk206)
+            if (D_800CDD64 && D_800CDD7C < entity->height)
             {
                 D_800CCCE4 = D_800CDD7C;
             }
         }
         else
         {
-            dir.vy = vel.vy;
-            top = b->unkD0;
+            ray.vy = velocity.vy;
+            bound = entity->bound_y;
         }
-        if (b->unk118 != NULL)
+        if (entity->floor_face)
         {
-            if (D_800CDD64)
+            /* down a steep floor */
+            slope = D_800CDD64 ? D_801F4210.vy : ((LevelFace *)func_800589CC(entity, TOUCHED_FLOOR))->normal_y;
+            if (MAGNITUDE(slope) < 2900)
             {
-                t = D_801F4210.vy;
-            }
-            else
-            {
-                t = ((Face *)func_800589CC(b, 1))->y;
-            }
-            if (abs(t) < 0xB54)
-            {
-                t = D_801F4210.vx >> 3;
-                b->unk1F4 -= (t < 0 ? -(t * t) : t * t) / 3000;
-                t = D_801F4210.vz >> 3;
-                b->unk1FC -= (t < 0 ? -(t * t) : t * t) / 3000;
+                slope = D_801F4210.vx >> 3;
+                slope = SIGNED_SQUARE(slope);
+                entity->position.vx -= slope / 3000;
+                slope = D_801F4210.vz >> 3;
+                slope = SIGNED_SQUARE(slope);
+                entity->position.vz -= slope / 3000;
             }
         }
-        b->unkD0 = top;
-        b->unkD8 = floor;
-        if (b->unkD0 < b->unk1F8 - (b->unk206 >> 1) ||
-            (b->unkD4 = ((0x800 - (b->unkD0 - b->unk1F8)) * (s16)b->unk204) >> 13) < 0)
+        entity->bound_y = bound;
+        entity->other_floor_face = below;
+        if (entity->bound_y >= entity->position.vy - (entity->height >> 1))
         {
-            b->unkD4 = 0;
-        }
-        t = dir.vy;
-        if (t < vel.vy)
-        {
-            if (D_800CDD64)
+            entity->shadow_size = (2048 - (entity->bound_y - entity->position.vy)) * entity->width >> 13;
+            if (entity->shadow_size < 0)
             {
-                t = t * 1500 / 4096;
+                entity->shadow_size = 0;
             }
-            b->unk1F8 += t;
-            b->unk114 |= 0x400;
         }
         else
         {
-            b->unk1F8 += t;
+            entity->shadow_size = 0;
         }
-
-        /* Ledge in front. */
-        D_800CDD38 = (s32)func_800589CC(b, 3);
-        D_800CDC38 = 0;
-        b->unk120 = NULL;
-        b->unk150 = NULL;
-        D_800CDC24 = b->unk12A;
-        D_800CDC28 = b->unk132;
-        D_800CDE04 = b->unk140;
-        if (flags & 8)
+        if (ray.vy < velocity.vy)
         {
-            side = D_80034F24;
-            func_8005B520(b->unk23C.vx, b->unk23C.vy, b->unk23C.vz, b->unk208 - 0x50, &side);
-            side.vy = 200;
-            dir.vx = 0;
-            pos.vx = b->unk1F4 + side.vx;
-            dir.vy = 200;
-            pos.vy = b->unk1F8 - b->unk206;
-            dir.vz = 0;
-            pos.vz = b->unk1FC + side.vz;
-            b->unk120 = func_80059A3C(&pos, &dir, 8, 0);
-            if (b->unk120 == NULL && (flags & 0x80))
+            if (D_800CDD64)
             {
-                b->unk120 = (Face *)func_8005B46C((s32)&pos, (s32)&dir, 8, 0);
-            }
-            b->unk12A = D_800CDC24;
-            b->unk132 = D_800CDC28;
-            b->unk140 = D_800CDE04;
-            if (D_800CDC38 != 0 || (b->unk120 != NULL && ((Face *)func_800589CC(b, 3))->y >= 0xDAD))
-            {
-                b->unk150 = (Body *)D_800CDC38;
-                func_8005B5C4(5, 6);
-                b->unk1F8 += dir.vy - 100;
+                entity->position.vy += ray.vy * 1500 / 4096;
             }
             else
             {
-                b->unk120 = NULL;
+                entity->position.vy += ray.vy;
+            }
+            entity->contact_flags |= TOUCH_GROUND;
+        }
+        else
+        {
+            entity->position.vy += ray.vy;
+        }
+
+        /* what it can ride on */
+        D_800CDD38 = (LevelFace *)func_800589CC(entity, TOUCHED_RIDDEN);
+        HIT_ENTITY = 0;
+        entity->ridden_face = 0;
+        entity->ridden_entity = 0;
+        D_800CDC24 = entity->ridden_cell_x;
+        D_800CDC28 = entity->ridden_cell_z;
+        D_800CDE04 = entity->ridden_level;
+        if (mask & PROBE_RIDE)
+        {
+            ahead = D_80034F24;
+            func_8005B520(entity->rotation.vx, entity->rotation.vy, entity->rotation.vz, entity->ray_radius - 80,
+                          &ahead);
+            ahead.vy = 200;
+            start.vx = entity->position.vx + ahead.vx;
+            ray.vx = 0;
+            start.vy = entity->position.vy - entity->height;
+            ray.vy = 200;
+            start.vz = entity->position.vz + ahead.vz;
+            ray.vz = 0;
+            entity->ridden_face = func_80059A3C(&start, &ray, RAY_RIDE, 0);
+            if (!entity->ridden_face && mask & PROBE_NEAR)
+            {
+                entity->ridden_face = func_8005B46C((s32)&start, (s32)&ray, RAY_RIDE, 0);
+            }
+            entity->ridden_cell_x = D_800CDC24;
+            entity->ridden_cell_z = D_800CDC28;
+            entity->ridden_level = D_800CDE04;
+            if (HIT_ENTITY ||
+                (entity->ridden_face && ((LevelFace *)func_800589CC(entity, TOUCHED_RIDDEN))->normal_y > 3500))
+            {
+                entity->ridden_entity = HIT_ENTITY;
+                func_8005B5C4(EVENT_HIT, EVENT_FLOOR);
+                bound = ray.vy - 100;
+                entity->position.vy += bound;
+            }
+            else
+            {
+                entity->ridden_face = 0;
             }
         }
-        b->unk174 = b->unk1F4;
-        b->unk178 = b->unk1F8;
-        b->unk17C = b->unk1FC;
-        b->unkC8 = (b->unkC8 & ~0x40) | D_800CDD84;
+        entity->flags = (entity->flags & ~ENTITY_NO_LEVEL) | D_800CDD84;
+        entity->last_position.vx = entity->position.vx;
+        entity->last_position.vy = entity->position.vy;
+        entity->last_position.vz = entity->position.vz;
     }
     else
     {
-        b->unk16C--;
-        if (b->unk118 == NULL)
+        entity->faces_kept--;
+        if (!entity->floor_face)
         {
-            b->unk1F8 += vel.vy;
+            entity->position.vy += velocity.vy;
         }
-        if (b->unk11C == NULL)
+        if (!entity->wall_face)
         {
-            b->unk1F4 += vel.vx;
-            b->unk1FC += vel.vz;
+            entity->position.vx += velocity.vx;
+            entity->position.vz += velocity.vz;
         }
     }
 
-    if (b->unk158 != 0 || b->unk160 != 0)
+    /* drag and gravity */
+    if (entity->damping.vx != 0 || entity->damping.vz != 0)
     {
-        b->unk224 = b->unk224 * b->unk158 / 4096;
-        b->unk228 = (b->unk228 - b->unk324) * b->unk15C / 4096;
-        b->unk22C = b->unk22C * b->unk160 / 4096;
-        if (b->unk114 & 0x400)
+        entity->velocity.vx = entity->velocity.vx * entity->damping.vx / 4096;
+        entity->velocity.vy = (entity->velocity.vy - entity->root_move.vy) * entity->damping.vy / 4096;
+        entity->velocity.vz = entity->velocity.vz * entity->damping.vz / 4096;
+        if (entity->contact_flags & TOUCH_GROUND)
         {
-            b->unk228 = (b->unk228 - b->unk324) * b->unk156 / 4096;
+            entity->velocity.vy = (entity->velocity.vy - entity->root_move.vy) * entity->ground_damping / 4096;
         }
-        if (b->unk228 < 200)
+        if (entity->velocity.vy < 200)
         {
-            b->unk228 += b->unk154;
+            entity->velocity.vy += entity->gravity;
         }
-        if (b->unk228 > 200)
+        if (entity->velocity.vy > 200)
         {
-            b->unk228 = 200;
+            entity->velocity.vy = 200;
         }
     }
-    if (b->unk148 != NULL || b->unk14C != NULL)
+    if (entity->floor_entity || entity->wall_entity)
     {
-        src = b->unk14C;
-        if (src != NULL)
+        PlayerEntity *touched;
+        s32 flags;
+
+        /* who stands on which side of what they touch */
+        touched = entity->wall_entity;
+        if (touched)
         {
-            if (src->unk1E4 < b->unk1E4)
+            if (touched->safe_position.vx < entity->safe_position.vx)
             {
-                b->unk114 |= 0x40;
+                entity->contact_flags |= TOUCH_PAST_X;
             }
             else
             {
-                src->unk114 |= 0x40;
+                touched->contact_flags |= TOUCH_PAST_X;
             }
-            if (src->unk1EC < b->unk1EC)
+            if (touched->safe_position.vz < entity->safe_position.vz)
             {
-                b->unk114 |= 0x100;
+                entity->contact_flags |= TOUCH_PAST_Z;
             }
             else
             {
-                src->unk114 |= 0x100;
+                touched->contact_flags |= TOUCH_PAST_Z;
             }
         }
-        src = b->unk148;
-        if (src != NULL)
+        touched = entity->floor_entity;
+        if (touched)
         {
-            if (src->unk1E8 < b->unk1E8)
+            if (entity->safe_position.vy > touched->safe_position.vy)
             {
-                t = b->unk114;
-                b->unk114 = t | 0x80;
-                if (src->unk3E6 != 0 && (src->unk110 & 0xC00))
+                flags = entity->contact_flags;
+                entity->contact_flags = flags | TOUCH_BELOW;
+                if (touched->contact_damage != 0 && touched->contact_kind & KIND_SOLID)
                 {
-                    b->unk114 = t | 0x10000A0;
+                    entity->contact_flags = flags | TOUCH_HURT_NEXT | TOUCH_BELOW | TOUCH_CRUSHED;
                 }
             }
             else
             {
-                t = src->unk114;
-                src->unk114 = t | 0x80;
-                if (b->unk3E6 != 0 && (b->unk110 & 0xC00))
+                flags = touched->contact_flags;
+                touched->contact_flags = flags | TOUCH_BELOW;
+                if (entity->contact_damage != 0 && entity->contact_kind & KIND_SOLID)
                 {
-                    src->unk114 = t | 0x10000A0;
+                    touched->contact_flags = flags | TOUCH_HURT_NEXT | TOUCH_BELOW | TOUCH_CRUSHED;
                 }
             }
         }
     }
-    t = b->unkC8;
-    if (!(t & 0x1000) && b != (Body *)D_800CDC9C->unk58 && D_800CDC9C->unk31C == 0 && (t & 0x40) &&
-        D_800CDC9C->unk60 >= 21)
+    if (!(entity->flags & ENTITY_NOT_PUT_BACK) && entity != GAME->camera && !GAME->safe_return_off &&
+        entity->flags & ENTITY_NO_LEVEL && GAME->frames > 20)
     {
-        b->unk1F4 = b->unk1E4;
-        b->unk1F8 = b->unk1E8;
-        b->unk1FC = b->unk1EC;
+        entity->position.vx = entity->safe_position.vx;
+        entity->position.vy = entity->safe_position.vy;
+        entity->position.vz = entity->safe_position.vz;
     }
-    if (wait <= 0)
+    if (faces_kept <= 0)
     {
-        D_800CDF2C += 0x101;
+        D_800CDF2C += 257;
     }
     else
     {
-        D_800CDF2C += 1;
+        D_800CDF2C++;
     }
-    return ret;
+    return result;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/levgrid", func_8005B73C);
-#endif
 
 s32 func_8005D530(void)
 {

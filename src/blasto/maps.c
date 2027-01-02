@@ -5,6 +5,34 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "maps.h"
+#include "world.h"
+
+/* Sprite names (effects2.c, effects.c, actordraw.c). */
+const char D_80035764[] = "BLSTPLAS";
+const char D_80035770[] = "EXP_16BW";
+const char D_8003577C[] = "FIREGLOW";
+const char D_80035788[] = "BLSTPLAS";
+const char D_80035794[] = "CHARGING";
+const char D_800357A0[] = "FIREBALL";
+const char D_800357AC[] = "FIREBALL";
+const char D_800357B8[] = "FIREGLOW";
+const char D_800357C4[] = "EXP_16BW";
+/* Map files and captions. */
+const char D_800357D0[] = "level1\\maps\\mapinfo";
+const char D_800357E4[] = "Press X to exit the map.";
+const char D_80035800[] = "level1\\maps\\MAP%d%s.TIM";
+const char D_80035818[] = "level1\\maps\\NOMAP%d%s.TIM";
+const char D_80035834[] = "Map Bonus";
+/* Weapon names (actordraw.c). */
+const char D_80035840[] = "FISSION& One Shot Mega-blast";
+const char D_80035860[] = "NUKE-O-MATIK& Atomscatter 9000";
+const char D_80035880[] = "CHILCO 350& Ice-Blaster";
+const char D_80035898[] = "XENOMATIK& Instant alien generator";
+const char D_800358BC[] = "LOKENBURN& Heatseek 360";
+const char D_800358D4[] = "KRISPI 500& Flamespitter";
+const char D_800358F0[] = "ATOMDICER& Rapid-fire plasmatik";
+const char D_80035910[] = "%d00 tetrawatt charge-up";
+const char D_8003592C[0x30] = "BLASTOMATIK& Death Merchant 220 (Deluxe)";
 
 s16 D_800CD544;
 
@@ -177,391 +205,269 @@ void func_80092D94(POLY_FT4 *p, s32 x, s32 y, s32 u, s32 v, s32 h)
     p->v3 = v + h;
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation, stack layout and the order some primitive fields are
- * initialised. */
-typedef struct MapEnt
-{
-    /* 0x00 */ s32 unk0;
-    /* 0x04 */ s32 id;
-    /* 0x08 */ s32 sx;
-    /* 0x0C */ s32 ox;
-    /* 0x10 */ s32 sy;
-    /* 0x14 */ s32 oy;
-    /* 0x18 */ s32 rot;
-    /* 0x1C */ u8 pad1C[0x28 - 0x1C];
-} MapEnt;
-
-typedef struct MapCam
-{
-    /* 0x00 */ u8 pad0[0x14];
-    /* 0x14 */ struct MapCam *next;
-    /* 0x18 */ u8 pad18[0x68 - 0x18];
-    /* 0x68 */ s32 unk68;
-    /* 0x6C */ u8 pad6C[0x70 - 0x6C];
-    /* 0x70 */ s32 unk70;
-    /* 0x74 */ u8 pad74[0x78 - 0x74];
-    /* 0x78 */ s32 key;
-} MapCam;
-
-#define MAPG(t, off) (*(t *)(D_800CDC9C + (off)))
-
-extern DISPENV D_801FB4C4;
+extern LevelNode *D_800CDC6C;
+extern s16 D_800CD544;
+extern char D_800CD614[]; /* "B" */
+extern char D_800CD618[]; /* "A" */
+extern u8 D_800C4CE4[];
 extern s32 D_800CDF0C;
-extern MapCam *D_800CDC6C;
-extern u8 D_800C4CE8;
-extern char D_800357D0[];
-extern char D_800357E4[];
-extern char D_80035800[];
-extern char D_80035818[];
-extern char D_80035834[];
-extern char D_800CD614[];
-extern char D_800CD618[];
-extern MapEnt *func_80050E50(char *name);
-extern u32 func_80052C10(char *name);
-extern s32 func_80050DCC(char *name, s32 dst);
-extern void func_8003E838(s32 dst);
-extern s32 func_80061190(s32 a, s32 b);
-extern void func_80074698(s32 on);
-extern void func_8009191C(void);
-extern void func_800A1528(s16 a0, s16 a1, s32 a2, s16 a3, u16 a4, s32 a5);
-extern void func_800A1858(s32 on);
-extern void func_800A23B0(s32 x, s32 y, char *s, s32 d);
+extern DISPENV D_801FB4B0[];
 
+/* Opens the map: the picture of the level's map with the cells the player has not seen covered, the player's place and direction on
+   it, and, when a script asked for it (D_800CD544), the part of the map it is about unfolds and is called a bonus. Waits until
+   the player leaves it. */
 void func_80092DF0(void)
 {
-    POLY_F4 bg;
+    POLY_F4 cover; /* the whole screen */
     POLY_FT4 tiles[6];
-    LINE_F3 arrow;
-    LINE_F3 shadow;
-    LINE_F2 cross[2];
-    char name[0x68];
-    LINE_F2 grid;
-    POLY_F4 box;
-    POLY_FT4 *cur1;
-    POLY_FT4 *cur2;
-    s16 cx;
-    s16 cy;
-    s32 hasPlayer;
-    MapEnt *table;
-    s32 redraw;
-    s32 idx;
-    s32 frame;
-    s32 found;
-    s32 i;
-    s32 n;
-    s32 px;
-    s32 pz;
-    s32 mx;
-    s32 my;
-    s32 s;
-    s32 a;
-    s32 c;
-    s32 u;
-    s32 v;
-    s32 h;
-    s32 anim;
-    MapCam *cam;
-    MapEnt *e;
-    POLY_FT4 *cur;
+    LINE_F3 arrow[2]; /* where the player looks, and its shadow */
+    LINE_F2 cross[2]; /* where the player is */
+    char name[104];
+    LINE_F2 line;
+    POLY_FT4 *unfolding[2]; /* one after the other */
+    POLY_F4 text_background;
+    DVECTOR place, step;
+    s32 index = -1, frames = 0, seen = 1, known = 0; /* seen: the level has a picture; known: its scale as well */
+    MapPicture *file, *pictures;
+    s32 grid = 1; /* the lines over the picture are to be drawn */
+    POLY_FT4 *tile;
+    s32 number, count, x, z, map_x, map_y, busy, column, y, colour;
 
-    idx = -1;
-    frame = 0;
-    found = 1;
-    hasPlayer = 0;
-    redraw = 1;
     if (D_800CDC18 == 1)
     {
         return;
     }
     DrawSync(0);
     VSync(0);
-    PutDispEnv(&D_801FB4C4);
+    PutDispEnv(&D_801FB4B0[1]);
     D_800CDF0C = 0;
     SetPolyFT4(&tiles[0]);
-    tiles[0].x0 = -10;
-    tiles[0].y0 = -10;
-    tiles[0].x1 = -10;
-    tiles[0].y1 = -10;
-    tiles[0].x2 = -10;
-    tiles[0].y2 = -10;
-    tiles[0].x3 = -10;
-    tiles[0].y3 = -10;
+    setXY4(&tiles[0], -10, -10, -10, -10, -10, -10, -10, -10);
     tiles[0].tpage = GetTPage(0, 2, 0, 0);
     DrawPrim(&tiles[0]);
-    SetPolyF4(&bg);
-    setRGB0(&bg, 0, 0, 0);
-    bg.x0 = SCREEN_LEFT;
-    bg.y0 = 0;
-    bg.x1 = SCREEN_RIGHT;
-    bg.y1 = 0;
-    bg.x2 = SCREEN_LEFT;
-    bg.y2 = 0xF0;
-    bg.x3 = SCREEN_RIGHT;
-    bg.y3 = 0xF0;
-    table = func_80050E50(D_800357D0);
-    if (table != NULL)
+    SetPolyF4(&cover);
+    setRGB0(&cover, 0, 0, 0);
+    setXY4(&cover, SCREEN_LEFT, 0, SCREEN_RIGHT, 0, SCREEN_LEFT, 240, SCREEN_RIGHT, 240);
+    file = (void *)func_80050E50((char *)D_800357D0);
+    if (file != 0)
     {
-        n = func_80052C10(D_800357D0) / sizeof(MapEnt);
-        for (i = 0; i < n; i++)
+        count = func_80052C10((char *)D_800357D0) / sizeof(MapPicture);
+        for (number = 0, pictures = file; number < count; number++, pictures++)
         {
-            if (table[i].id == MAPG(s16, 0x6E) - 1)
+            if (pictures->level == GAME->map_shown - 1)
             {
-                idx = i;
+                index = number;
             }
         }
     }
-    if (idx != -1)
+    if (index != -1)
     {
-        hasPlayer = 1;
+        known = 1;
     }
-    if (hasPlayer)
+    pictures = file;
+    if (known)
     {
-        setLineF3(&arrow);
-        setLineF3(&shadow);
+        LevelNode *level;
+        MapPicture *picture;
+
+        setLineF3(&arrow[0]);
+        setLineF3(&arrow[1]);
         setLineF2(&cross[0]);
         setLineF2(&cross[1]);
-        setRGB0(&shadow, 0, 0, 0);
-        px = *(s32 *)(MAPG(u8 *, 0x54) + 0x1F4);
-        pz = *(s32 *)(MAPG(u8 *, 0x54) + 0x1FC);
-        e = &table[idx];
-        for (cam = D_800CDC6C; cam != NULL; cam = cam->next)
+        setRGB0(&arrow[1], 0, 0, 0);
+        x = GAME->player->position.vx;
+        z = GAME->player->position.vz;
+        picture = &pictures[index];
+        for (level = D_800CDC6C; level != 0; level = level->next)
         {
-            if (cam->key == *(s32 *)(MAPG(u8 *, 0x488) + 0x78))
+            if (level->number == GAME->level->number)
             {
-                px += cam->unk68;
-                pz += cam->unk70;
+                x += level->offset.vx;
+                z += level->offset.vz;
                 break;
             }
         }
-        s = e->sx >> 12;
-        if (s != 0)
+        if (picture->scale_x >> 12 != 0)
         {
-            mx = ((e->rot & 1) ? pz - e->ox : px - e->ox) / s + 0x40;
+            map_x = ((picture->flags & 1 ? z : x) - picture->offset_x) / (picture->scale_x >> 12) + 64;
         }
         else
         {
-            mx = 0x40;
+            map_x = 64;
         }
-        s = e->sy >> 12;
-        my = 0x18;
-        if (s != 0)
+        if (picture->scale_z >> 12 != 0)
         {
-            my = (!(e->rot & 1) ? pz - e->oy : px - e->oy) / s + 0x18;
+            map_y = ((picture->flags & 1 ? x : z) - picture->offset_z) / (picture->scale_z >> 12) + 24;
         }
-        a = MAPG(s16, 0x3E) + (e->rot << 10);
-        cy = my - (rcos(a) >> 9);
-        arrow.x0 = -1;
-        arrow.y0 = -1;
-        arrow.x1 = -1;
-        arrow.y1 = -1;
-        arrow.x2 = -1;
-        arrow.y2 = -1;
-        shadow.x0 = -1;
-        shadow.y0 = -1;
-        shadow.x1 = -1;
-        shadow.y1 = -1;
-        shadow.x2 = -1;
-        shadow.y2 = -1;
-        cross[0].x0 = mx - 4;
-        cross[0].x1 = mx + 4;
-        cross[1].y0 = my - 2;
-        cross[0].y0 = my;
-        cross[0].y1 = my;
-        cross[1].x0 = mx;
-        cross[1].x1 = mx;
-        cross[1].y1 = my + 2;
-        cx = mx + (rsin(a) >> 8);
+        else
+        {
+            map_y = 24;
+        }
+        step.vx = -(rsin(GAME->view_rotation.vy + picture->flags * 1024) >> 8);
+        step.vy = rcos(GAME->view_rotation.vy + picture->flags * 1024) >> 9;
+        place.vx = map_x - step.vx;
+        place.vy = map_y - step.vy;
+        setXY3(&arrow[0], -1, -1, -1, -1, -1, -1);
+        setXY3(&arrow[1], -1, -1, -1, -1, -1, -1);
+        setXY2(&cross[0], map_x - 4, map_y, map_x + 4, map_y);
+        setXY2(&cross[1], map_x, map_y - 2, map_x, map_y + 2);
     }
-    cur2 = NULL;
-    cur1 = NULL;
+    unfolding[0] = unfolding[1] = 0;
     if (D_800CD544 != 0)
     {
-        if ((u16)(D_800CD544 - 1) < 6)
+        if (D_800CD544 >= 1 && D_800CD544 <= 6)
         {
-            cur1 = &tiles[D_800CD544 - 1];
+            unfolding[0] = &tiles[D_800CD544 - 1];
         }
-        else if ((u16)(D_800CD544 - 7) < 3)
+        else if (D_800CD544 >= 7 && D_800CD544 <= 9)
         {
-            cur1 = &tiles[D_800CD544 - 7];
-            cur2 = &tiles[D_800CD544 - 4];
+            unfolding[0] = &tiles[D_800CD544 - 7];
+            unfolding[1] = &tiles[D_800CD544 - 4];
         }
-        func_80092B98(D_800CD544 - 1, (s32 *)&table[idx]);
+        func_80092B98(D_800CD544 - 1, (s32 *)&pictures[index]);
         D_800CD544 = 0;
     }
-    DrawPrim(&bg);
+    DrawPrim(&cover);
     func_800A1858(1);
-    func_800A1528(D_800C4CE8, 1, 0x1000, 1, 1, 1);
-    func_800A23B0(0x100, 0xD7, D_800357E4, 0);
+    func_800A1528(D_800C4CE4[4], 1, 4096, 1, 1, 1);
+    func_800A23B0(256, 215, (char *)D_800357E4, 0);
     func_800A1858(0);
-    SetSemiTrans(&bg, 0);
-    for (i = 0; i < 2; i++)
+    SetSemiTrans(&cover, 0);
+    for (number = 0; number < 2; number++)
     {
-        sprintf(name, D_80035800, MAPG(s16, 0x6E), i ? D_800CD614 : D_800CD618);
-        if (func_80050DCC(name, LOWRAM(0x80010100)) == 0)
+        sprintf(name, (char *)D_80035800, GAME->map_shown, number ? D_800CD614 : D_800CD618);
+        if (func_80050DCC(name, (void *)PRIMITIVE_AREA) == 0)
         {
-            rand();
-            sprintf(name, D_80035818, 0, i ? D_800CD614 : D_800CD618);
-            found = 0;
-            if (func_80050DCC(name, LOWRAM(0x80010100)) == 0)
+            sprintf(name, (char *)D_80035818, rand() % 1, number ? D_800CD614 : D_800CD618);
+            seen = 0;
+            if (func_80050DCC(name, (void *)PRIMITIVE_AREA) == 0)
             {
-                MAPG(s16, 0x6E) = 0;
-                func_80050E50(NULL);
+                GAME->map_shown = 0;
+                func_80050E50(0);
                 return;
             }
         }
-        func_8003E838(LOWRAM(0x80010100));
+        (TextureImage *)func_8003E838((u_long *)PRIMITIVE_AREA);
         DrawSync(0);
     }
     func_80092AD0(1, GetTPage(0, 2, 0, 0));
-    if (idx != -1 && found)
+    if (index != -1 && seen)
     {
-        func_80092920((s32 *)&table[idx], (u8 *)D_800CDC6C);
+        func_80092920((s32 *)&pictures[index], (u8 *)D_800CDC6C);
     }
     func_80092AD0(0, GetTPage(0, 1, 0, 0));
     DrawSync(0);
-    for (i = 0; i < 6; i++)
+    for (number = 0; number < 6; number++)
     {
-        SetPolyFT4(&tiles[i]);
-        u = (i % 3) << 7;
-        v = (i / 3) * 0x60;
-        setRGB0(&tiles[i], 0x80, 0x80, 0x80);
-        func_80092D94(&tiles[i], u | 0x40, v | 0x18, 0, v, 0x60);
-        tiles[i].tpage = GetTPage(2, 1, u, 0x100);
+        column = number % 3;
+        y = number / 3;
+        SetPolyFT4(&tiles[number]);
+        setRGB0(&tiles[number], 128, 128, 128);
+        func_80092D94(&tiles[number], column * 128 + 64, y * 96 + 24, 0, y * 96, 96);
+        tiles[number].tpage = GetTPage(2, 1, column * 128, 256);
     }
-    setPolyF4(&box);
-    box.x0 = -1;
-    box.y0 = -1;
-    box.x1 = -1;
-    box.y1 = -1;
-    box.x2 = -1;
-    box.y2 = -1;
-    box.x3 = -1;
-    box.y3 = -1;
-    setRGB0(&box, 0, 0, 0);
-    MAPG(s16, 0x164) = 1;
+    setPolyF4(&text_background);
+    setRGB0(&text_background, 0, 0, 0);
+    setXY4(&text_background, -1, -1, -1, -1, -1, -1, -1, -1);
+    GAME->menu_active = 1;
     func_800618E0();
     func_80074698(1);
-    while (func_80061190(0, 0x140) == 0)
+    while (func_80061190(0, PADRdown | PADselect) == 0)
     {
         DrawSync(0);
         VSync(0);
-        frame++;
         func_800618E0();
-        if (redraw)
+        frames++;
+        if (grid)
         {
-            setLineF2(&grid);
-            redraw = 0;
-            setRGB0(&grid, 0, 0x14, 0);
-            for (i = 0, s = 0x4C; i < 16; i++, s += 0x18)
+            grid = 0;
+            setLineF2(&line);
+            setRGB0(&line, 0, 20, 0);
+            for (number = 0; number < 16; number++)
             {
-                grid.x0 = s;
-                grid.y0 = 0x18;
-                grid.x1 = s;
-                grid.y1 = 0xD8;
-                DrawPrim(&grid);
+                setXY2(&line, number * 24 + 76, 24, number * 24 + 76, 216);
+                DrawPrim(&line);
             }
-            setRGB0(&grid, 0, 0xD, 0);
-            for (i = 0, s = 0x20; i < 12; i++, s += 0x10)
+            setRGB0(&line, 0, 13, 0);
+            for (number = 0; number < 12; number++)
             {
-                grid.x0 = 0x40;
-                grid.y0 = s;
-                grid.x1 = 0x1C0;
-                grid.y1 = s;
-                DrawPrim(&grid);
+                setXY2(&line, 64, number * 16 + 32, 448, number * 16 + 32);
+                DrawPrim(&line);
             }
         }
-        if (hasPlayer)
+        if (known)
         {
-            setRGB0(&arrow, 0, 0, 0);
-            DrawPrim(&arrow);
-            DrawPrim(&shadow);
+            setRGB0(&arrow[0], 0, 0, 0);
+            DrawPrim(&arrow[0]);
+            DrawPrim(&arrow[1]);
         }
-        anim = 0;
-        DrawPrim(&box);
-        box.x0 = -1;
-        box.y0 = -1;
-        box.x1 = -1;
-        box.y1 = -1;
-        box.x2 = -1;
-        box.y2 = -1;
-        box.x3 = -1;
-        box.y3 = -1;
-        if ((cur = cur1) != NULL && (h = frame * 2) <= 0x60 || (cur = cur2) != NULL && (h = frame * 2 - 0x60) <= 0x60)
+        busy = 0;
+        DrawPrim(&text_background);
+        setXY4(&text_background, -1, -1, -1, -1, -1, -1, -1, -1);
+        if (((tile = unfolding[0]) != 0 && (y = frames * 2) <= 96) ||
+            ((tile = unfolding[1]) != 0 && (y = frames * 2 - 96) <= 96))
         {
-            anim = 1;
-            func_80092D94(cur, cur->x0, cur->y0, cur->u0, cur->v0, h);
+            busy = 1;
+            func_80092D94(tile, tile->x0, tile->y0, tile->u0, tile->v0, y);
         }
-        else if (cur1 != NULL || cur2 != NULL)
+        else if (unfolding[0] != 0 || unfolding[1] != 0)
         {
-            cur = NULL;
-            redraw = 1;
-            cur2 = NULL;
-            cur1 = NULL;
+            grid = 1;
+            tile = 0;
+            unfolding[0] = unfolding[1] = 0;
         }
-        for (i = 0; i < 6; i++)
+        for (number = 0; number < 6; number++)
         {
-            DrawPrim(&tiles[i]);
+            DrawPrim(&tiles[number]);
         }
-        if (cur != NULL && ((frame >> 2) & 1))
+        if (tile != 0 && frames >> 2 & 1)
         {
             func_800A1858(1);
-            func_800A23B0((cur->x0 + cur->x1) >> 1, cur->y0 + 0x2A, D_80035834, 0);
+            func_800A23B0((tile->x0 + tile->x1) >> 1, tile->y0 + 42, (char *)D_80035834, 0);
             func_800A1858(0);
-            box.x0 = cur->x0;
-            box.y0 = cur->y0 + 0x2A;
-            box.x1 = cur->x0 + 0x80;
-            box.y1 = cur->y0 + 0x2A;
-            box.x2 = cur->x0;
-            box.y2 = cur->y0 + 0x36;
-            box.x3 = cur->x0 + 0x80;
-            box.y3 = cur->y0 + 0x36;
+            setXY4(&text_background, tile->x0, tile->y0 + 42, tile->x0 + 128, tile->y0 + 42, tile->x0, tile->y0 + 54,
+                   tile->x0 + 128, tile->y0 + 54);
         }
-        if (anim == 0 && hasPlayer)
+        if (!busy && known)
         {
-            e = &table[idx];
-            a = MAPG(s16, 0x3E) + (e->rot << 10);
-            arrow.x1 = cx + (rsin(a) >> 8);
-            arrow.y1 = cy - (rcos(a) >> 9);
-            arrow.x2 = cx + (rsin(a + 0x600) >> 9);
-            arrow.y2 = cy - (rcos(a + 0x600) >> 10);
-            arrow.x0 = cx + (rsin(a - 0x600) >> 9);
-            arrow.y0 = cy - (rcos(a - 0x600) >> 10);
-            shadow.y0 = arrow.y0 + 1;
-            shadow.x0 = arrow.x0 - 1;
-            shadow.x1 = arrow.x1 - 1;
-            shadow.x2 = arrow.x2 - 1;
-            shadow.y1 = arrow.y1 + 1;
-            shadow.y2 = arrow.y2 + 1;
-            if ((frame >> 3) & 1)
+            MapPicture *picture;
+            map_x = place.vx;
+            map_y = place.vy;
+            picture = &pictures[index];
+            arrow[0].x1 = map_x + (rsin(GAME->view_rotation.vy + picture->flags * 1024) >> 8);
+            arrow[0].y1 = map_y - (rcos(GAME->view_rotation.vy + picture->flags * 1024) >> 9);
+            arrow[0].x2 = map_x + (rsin(GAME->view_rotation.vy + picture->flags * 1024 + 1536) >> 9);
+            arrow[0].y2 = map_y - (rcos(GAME->view_rotation.vy + picture->flags * 1024 + 1536) >> 10);
+            arrow[0].x0 = map_x + (rsin(GAME->view_rotation.vy + picture->flags * 1024 - 1536) >> 9);
+            arrow[0].y0 = map_y - (rcos(GAME->view_rotation.vy + picture->flags * 1024 - 1536) >> 10);
+            setXY3(&arrow[1], arrow[0].x0 - 1, arrow[0].y0 + 1, arrow[0].x1 - 1, arrow[0].y1 + 1, arrow[0].x2 - 1,
+                   arrow[0].y2 + 1);
+            if (frames >> 3 & 1)
             {
-                setRGB0(&arrow, 0xFF, 0xFF, 0xFF);
-                DrawPrim(&shadow);
-                DrawPrim(&arrow);
+                setRGB0(&arrow[0], 255, 255, 255);
+                DrawPrim(&arrow[1]);
+                DrawPrim(&arrow[0]);
             }
-            c = -((frame >> 2) & 1) & 0xFF;
-            for (i = 0; i < 2; i++)
+            for (number = 0; number < 2; number++)
             {
-                setRGB0(&cross[i], c, c, c);
-                DrawPrim(&cross[i]);
+                colour = frames >> 2 & 1 ? 255 : 0;
+                setRGB0(&cross[number], colour, colour, colour);
+                DrawPrim(&cross[number]);
             }
         }
-        for (i = 0; i < 2; i++)
+        for (number = 0; number < 2; number++)
         {
             DrawSync(0);
             VSync(0);
         }
     }
-    func_80050E50(NULL);
-    MAPG(s16, 0x6E) = 0;
+    func_80050E50(0);
+    GAME->map_shown = 0;
     func_80074698(0);
     func_800618E0();
     func_8009191C();
-    MAPG(s16, 0x164) = 0;
+    GAME->menu_active = 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/maps", func_80092DF0);
-#endif
 
 s16 D_800CD432;
 s16 D_800CD434;
@@ -587,7 +493,7 @@ void func_80093A8C(void)
 
 s32 func_80093AD0(void)
 {
-    script->result = func_8008E160(D_800CDC64 - 0x10, ARG(1), ARG(0), 0);
+    script->result = (s32)func_8008E160((struct PlayerEntity *)(D_800CDC64 - 0x10), ARG(1), ARG(0), 0);
     return 2;
 }
 
@@ -615,7 +521,7 @@ s32 func_80093B28(void)
         v[1] = 0;
         v[0] = 0;
     }
-    script->result = func_8008E160(D_800CDC64 - 0x10, ARG(1), ARG(0), v);
+    script->result = (s32)func_8008E160((struct PlayerEntity *)(D_800CDC64 - 0x10), ARG(1), ARG(0), (SVECTOR *)v);
     return 2;
 }
 
@@ -628,13 +534,13 @@ s32 func_80093BAC(void)
     o = D_800CDC64;
     v[1] = ARG(2);
     v[2] = ARG(3);
-    script->result = func_8008E160(o - 0x10, ARG(0), ARG(4), v);
+    script->result = (s32)func_8008E160((struct PlayerEntity *)(o - 0x10), ARG(0), ARG(4), (SVECTOR *)v);
     return 2;
 }
 
 s32 func_80093C10(void)
 {
-    func_80092290(D_800CDC64 - 0x10);
+    func_80092290((struct PlayerEntity *)(D_800CDC64 - 0x10));
     return 2;
 }
 

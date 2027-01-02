@@ -5,6 +5,7 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "effects.h"
+#include "world.h"
 #include "spadstack.h"
 #include <inline_c.h>
 
@@ -264,12 +265,12 @@ void func_8009197C(s32 a, u8 *o, s32 c, u8 *vec, s32 *e, s32 f)
 }
 
 /* Initialised data (.data) of this file. */
-extern char X_80035764[];
-extern char X_80035770[];
-extern char X_8003577C[];
-extern char X_80035788[];
-extern char X_80035794[];
-extern char X_800357A0[];
+extern const char D_80035764[];
+extern const char D_80035770[];
+extern const char D_8003577C[];
+extern const char D_80035788[];
+extern const char D_80035794[];
+extern const char D_800357A0[];
 extern char X_800CD288[];
 extern char X_800CD290[];
 extern char X_800CD298[];
@@ -319,11 +320,11 @@ typedef struct
 
 EmitDef D_800C3C50[29] = {
     {0x78, 0, 0xA, 3, 0xA, 0x32, 0, 1, 0, 0x80, 0x80, 0x80, 0x32, 3, -10, 0, {0, 0, 2, 0}, 425, X_800CD2D8},
-    {0xA, 0xF, 0x14, 0x14, 0x1E, 0x1E, 0, 0, 0, 0x96, 0x96, 0x96, 0x50, 3, 1, 0, {2, 2, 0x19, 0}, 513, X_80035764},
+    {0xA, 0xF, 0x14, 0x14, 0x1E, 0x1E, 0, 0, 0, 0x96, 0x96, 0x96, 0x50, 3, 1, 0, {2, 2, 0x19, 0}, 513, D_80035764},
     {0x14, 0, 0x3C, 0x46, 0x96, 0x1E, 0, 2, 2, 0x96, 0x1E, 0x32, 0x32, 4, 10, 0, {2, 2, 0xA, 0}, 1, X_800CD2D0},
     {0x14, 0, 0x50, 0x50, 0x96, 0x1E, 0, 0xA, 0xA, 0x28, 0x96, 0x5A, 0x32, 4, 10, 0, {2, 2, 0xA, 0}, 1, X_800CD2D0},
     {0x28, 0, 0x32, 0x96, 0xC8, 0x1E, 0, 0x64, 0x64, 0x28, 0x96, 0x5A, 0x32, 4, 10, 0, {2, 2, 0xD, 0}, 33, X_800CD2D0},
-    {0x14, 0xC, 0xA, 0x14, 0x1E, 0x50, 0, 0, 0, 0x80, 0x80, 0x80, 0x50, 0, -6, 0, {2, 2, 9, 0}, 97, X_80035764},
+    {0x14, 0xC, 0xA, 0x14, 0x1E, 0x50, 0, 0, 0, 0x80, 0x80, 0x80, 0x50, 0, -6, 0, {2, 2, 9, 0}, 97, D_80035764},
     {0x23, 0, 0x3C, 0x78, 0x96, 0xC8, 0xC8, 0xF, 0xF, 0x64, 0x64, 0x64, 0x32, 0, 10, 0, {0, 0, 0xA, 0}, 7, X_800CD2C8},
     {0x23, 0, 0x3C, 0x78, 0x96, 0x64, 0x64, 0xA, 0xA, 0x64, 0x64, 0x64, 0x32, 0, 10, 0, {0, 0, 0xA, 0}, 7, X_800CD2C8},
     {0x23, 0, 0x3C, 0x78, 0x96, 0x32, 0x32, 5, 5, 0x1E, 0x14, 0xA, 0x4B, 0, 10, 0, {0, 0, 0xA, 0}, 6, X_800CD2C8},
@@ -332,18 +333,18 @@ EmitDef D_800C3C50[29] = {
     {0x14, 0, 1, 1, 4, 0x37, 0, 0x32, 0x1E, 0x82, 0x69, 0x45, 0x19, 4, -1, 0, {2, 2, 0xA, 0}, 169, X_800CD2D0},
     {0x23, 0, 0x3C, 0x8C, 0x96, 0x50, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2C0},
     {0x23, 0, 0x3C, 0x8C, 0x96, 0x50, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2B8},
-    {0x14, 0, 5, 5, 0x96, 0x3C, 0, 0x32, 0x32, 0xC8, 0xC8, 0xC8, 0x1E, 0, 10, 0, {2, 2, 0x19, 0}, 33, X_80035764},
+    {0x14, 0, 5, 5, 0x96, 0x3C, 0, 0x32, 0x32, 0xC8, 0xC8, 0xC8, 0x1E, 0, 10, 0, {2, 2, 0x19, 0}, 33, D_80035764},
     {0x14, 0, 0xA, 0x32, 0x46, 0xF, 0, 2, 2, 0x14, 0x78, 0x14, 0x32, 4, 5, 0, {2, 2, 0xA, 0}, 1025, X_800CD2D0},
-    {0xD, 0, 0x19, 0x2D, 0x32, 0x78, 0, 0x32, 0x32, 0, 0x3C, 0xB4, 0x1E, 0, 8, 0, {2, 2, 0xA, 0}, 33, X_80035764},
+    {0xD, 0, 0x19, 0x2D, 0x32, 0x78, 0, 0x32, 0x32, 0, 0x3C, 0xB4, 0x1E, 0, 8, 0, {2, 2, 0xA, 0}, 33, D_80035764},
     {0x23, 0, 0x3C, 0x8C, 0x96, 0x5A, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2B0},
     {0x23, 0, 0x3C, 0x8C, 0x96, 0x5A, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2A8},
     {0x23, 0, 0x3C, 0x8C, 0x96, 0x6E, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD2A0},
     {0xA, 0, 0x14, 0x14, 0x96, 0x28, 0, 0xA, 0xA, 0x14, 0x64, 0x50, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 33, X_800CD2D0},
     {0x23, 0, 0x3C, 0x8C, 0x96, 0x5A, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD298},
     {0x23, 0, 0x3C, 0x8C, 0x96, 0x6E, 0, 0, 0, 0x78, 0x78, 0x78, 0x32, 0, 10, 0, {2, 2, 0xA, 0}, 5, X_800CD290},
-    {0x14, 0, 0x19, 0x3C, 0x96, 0x3C, 0, 0x32, 0, 0x20, 0x40, 0x58, 0xF, 4, 10, 0, {2, 2, 3, 0}, 2593, X_80035764},
-    {0x14, 0, 0xA, 0x1E, 0x96, 0x1E, 0, 8, 8, 0x20, 0x40, 0x58, 0xF, 4, 5, 0, {2, 2, 5, 0}, 1569, X_80035764},
-    {0xE, 0, 3, 0xF, 0x82, 0x3C, 0, 0x3C, 0, 0x20, 0x40, 0x58, 0xF, 4, 3, 0, {2, 2, 6, 0}, 2593, X_80035764},
+    {0x14, 0, 0x19, 0x3C, 0x96, 0x3C, 0, 0x32, 0, 0x20, 0x40, 0x58, 0xF, 4, 10, 0, {2, 2, 3, 0}, 2593, D_80035764},
+    {0x14, 0, 0xA, 0x1E, 0x96, 0x1E, 0, 8, 8, 0x20, 0x40, 0x58, 0xF, 4, 5, 0, {2, 2, 5, 0}, 1569, D_80035764},
+    {0xE, 0, 3, 0xF, 0x82, 0x3C, 0, 0x3C, 0, 0x20, 0x40, 0x58, 0xF, 4, 3, 0, {2, 2, 6, 0}, 2593, D_80035764},
     {0x28, 0, 0x14, 0, 4, 0x32, 0, 0x8C, 0xA, 0x14, 0x80, 0x4E, 0x32, 3, -2, 0, {0, 0, 4, 0}, 169, X_800CD2D8},
     {0x1E, 0, 6, 0, 0x19, 0x5A, 0, 0x8C, 0xA, 0x78, 0x78, 0x78, 0x19, 4, -2, 0, {2, 2, 5, 0}, 681, X_800CD2D0},
     {0x78,
@@ -370,16 +371,16 @@ EmitDef D_800C3C50[29] = {
 FxDef D_800C3F7C[40] = {
     {2, 2, 5, 5, {12, 0}, (s32)X_800CD3D4, 537},
     {4, 4, 5, 5, {0, 1}, (s32)X_800CD3CC, 537},
-    {2, 2, 5, 5, {0, 262145}, (s32)X_800357A0, 1},
+    {2, 2, 5, 5, {0, 262145}, (s32)D_800357A0, 1},
     {0, 0, 5, 5, {43646978, 131072}, (s32)X_800CD3C4, 1281},
     {0, 0, 5, 5, {0, 131072}, (s32)X_800CD3C4, 1025},
     {0, 0, 5, 5, {393235, 131072}, (s32)X_800CD3C4, 3089},
     {4, 2, 5, 5, {327695, -131072}, (s32)X_800CD3BC, 97},
-    {0, 0, 5, 5, {655367, 262145}, (s32)X_80035794, 97},
+    {0, 0, 5, 5, {655367, 262145}, (s32)D_80035794, 97},
     {4, 2, 5, 5, {983048, -131070}, (s32)X_800CD3BC, 2129},
-    {0, 0, 5, 5, {983048, 262144}, (s32)X_80035794, 2129},
+    {0, 0, 5, 5, {983048, 262144}, (s32)D_80035794, 2129},
     {4, 2, 5, 5, {983048, 2}, (s32)X_800CD3B4, 2073},
-    {2, 2, 5, 5, {43646982, 327681}, (s32)X_80035788, 3073},
+    {2, 2, 5, 5, {43646982, 327681}, (s32)D_80035788, 3073},
     {4, 2, 5, 5, {0, 2}, (s32)X_800CD3AC, 531},
     {4, 2, 5, 5, {1310726, 1}, (s32)X_800CD3A4, 2073},
     {0, 0, 5, 5, {0, 524289}, (s32)X_800CD39C, 65},
@@ -390,14 +391,14 @@ FxDef D_800C3F7C[40] = {
     {4, 2, 5, 5, {0, 0}, (s32)X_800CD37C, 533},
     {4, 2, 5, 0x19, {0, 0}, (s32)X_800CD374, 5},
     {2, 2, 5, 5, {0, 0}, (s32)X_800CD36C, 5},
-    {0, 0, 5, 5, {0, 262145}, (s32)X_8003577C, 65},
+    {0, 0, 5, 5, {0, 262145}, (s32)D_8003577C, 65},
     {4, 2, 5, 8, {0, 2}, (s32)X_800CD364, 531},
     {4, 2, 5, 5, {0, 0}, (s32)X_800CD35C, 3},
     {4, 2, 5, 5, {0, 0}, (s32)X_800CD354, 537},
     {4, 2, 5, 5, {0, 2}, (s32)X_800CD34C, 531},
     {0, 0, 0xA, 5, {327705, 131072}, (s32)X_800CD3C4, 2065},
-    {4, 4, 5, 5, {0, 1}, (s32)X_80035770, 537},
-    {2, 2, 5, 5, {0, 524289}, (s32)X_80035788, 1025},
+    {4, 4, 5, 5, {0, 1}, (s32)D_80035770, 537},
+    {2, 2, 5, 5, {0, 524289}, (s32)D_80035788, 1025},
     {0, 0, 5, 5, {43646977, -1179648}, (s32)X_800CD344, 65},
     {0, 0, 5, 5, {43646977, 917504}, (s32)X_800CD344, 65},
     {0, 0, 5, 5, {0, 0}, (s32)X_800CD33C, 1},
@@ -702,147 +703,129 @@ void func_80092018(s32 arg)
     }
 }
 
-#ifdef NON_MATCHING
-extern s32 D_800CD5FC[];
-extern s32 D_800CD604[];
-extern s32 func_80080D58(s32 kind, s32 id, u8 *who, s32 d);
-extern void func_80062540(s32 a, s32 b, s32 c, s32 *d, s32 e);
+extern char D_800CD5FC[];
+extern char D_800CD604[];
 
-/* Explosion and impact effects when an object is destroyed. Close: only the registers
- * of the masked type ($v0) and of the switch index ($v1) differ. */
-void func_80092290(u8 *o)
+/* A shot hits something: its sound, the scripts of the faces it hit, and what its weapon shows there (the higher bytes of a shot
+   are its colour). */
+void func_80092290(PlayerEntity *entity)
 {
-    s32 rep[5];
-    s32 pad[2]; // FAKE
-    u32 w;
-    s32 type;
-    s32 snd;
-    s32 shift;
-    s32 kind;
-    s32 h;
-    s16 a2;
-    s32 e;
-    s32 a;
-    s32 b;
-    u8 *f;
+    s32 shot = entity->weapon;
+    s16 kind = shot & 0xFF;
+    s32 sound = ((Weapon *)D_800C42AC)[kind].hit_sound;
+    s32 half = 0;
+    s32 level, charge, count;
+    s16 handle;
+    LevelFace *face;
+    TaggedFaces *faces;
+    s32 arguments[8];
 
-    w = *(u32 *)(o + 0x3AC);
-    e = w & 0xFF;
-    type = e;
-    do // FAKE
+    if (sound != NO_SOUND && D_800CCD08 == 0)
     {
-        snd = *(s16 *)(D_800C42BA + e * 40);
-    } while (0);
-    shift = 0;
-    if (snd != 0x100 && D_800CCD08 == 0)
-    {
-        func_80078204(o, func_8007798C(), snd);
+        func_80078204((u8 *)entity, func_8007798C(), sound);
     }
-    if (*(s32 *)(o + 0x11C) != 0)
+    if (entity->wall_face != 0)
     {
-        f = func_800589CC(o, 2);
-        kind = *(s16 *)(f + 0xE) >> 10;
-        if (kind != 0 && !(*(u16 *)(f + 0xE) & 0x100))
+        face = (LevelFace *)func_800589CC((u8 *)entity, TOUCHED_WALL);
+        if (face->ground >> 10 != 0 && !(face->ground & FACE_OPEN))
         {
-            h = func_80080D58(kind, *(u8 *)(f + 0x16), *(u8 **)(o + 0x14C), 0);
-            if (h != 0)
+            faces = (TaggedFaces *)func_80080D58(face->ground >> 10, face->tag & 0xFF, entity->wall_entity, 0);
+            if (faces != 0)
             {
-                rep[0] = *(u16 *)(f + 0x16) >> 8;
-                rep[1] = *(s32 *)(o + 0x1F4);
-                rep[2] = *(s32 *)(o + 0x1F8);
-                rep[3] = *(s32 *)(o + 0x1FC);
-                rep[4] = (s32)o;
-                func_80062540(h, (s32)o, 1, rep, 5);
+                arguments[0] = face->tag >> 8;
+                arguments[1] = entity->position.vx;
+                arguments[2] = entity->position.vy;
+                arguments[3] = entity->position.vz;
+                arguments[4] = (s32)entity;
+                (CallFrame *)func_80062540(&faces->scripts, &entity->scripts, 1, arguments, 5);
             }
         }
     }
-    switch (type)
+    switch (kind)
     {
-        case 9:
-            if (*(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x27C) > *(s32 *)(*(u8 **)(D_800CDC9C + 0x58) + 0x1F8))
+        case WEAPON_SPEAR:
+            if (GAME->camera->surface_height > GAME->camera->position.vy)
             {
-                func_80083C44(1, (s32 *)(o + 0x1F4), 0x10, 0);
+                func_80083C44(1, (s32 *)&entity->position, 16, 0);
             }
             else
             {
-                func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD574, D_800CD554, 0);
-                func_80083C44(0, (s32 *)(o + 0x1F4), 0x10, 0);
+                (GpThread *)func_80062D60((s32)GAME->player, D_800CD574, D_800CD554, 0);
+                func_80083C44(0, (s32 *)&entity->position, 16, 0);
             }
             break;
-        case 10:
-        case 15:
-        case 18:
-        case 19:
-            e = (s16)func_8008810C(0xA, (s32 *)(o + 0x1F4), 0);
-            if (e != 0)
+        case WEAPON_PHLEGM:
+        case WEAPON_GLOW:
+        case WEAPON_LIGHTNING:
+        case WEAPON_BOLT:
+            handle = func_8008810C(10, (s32 *)&entity->position, 0);
+            if (handle != 0)
             {
-                func_80087CB0(e, w >> 25, (w >> 17) & 0x7F, (w >> 9) & 0x7F);
-                func_80087A90(e, 0x50);
+                func_80087CB0(handle, (shot >> 24 & 0xFF) / 2, (shot >> 16 & 0xFF) / 2, (shot >> 8 & 0xFF) / 2);
+                func_80087A90(handle, 80);
             }
-        case 11:
-        case 20:
-        case 21:
-            func_80083C44((rand() & 1) ? 0xB : 1, (s32 *)(o + 0x1F4), 0x10, 0);
-            e = (s16)func_8008810C(5, (s32 *)(o + 0x1F4), 0);
-            if (e != 0)
+        case WEAPON_PISTOL:
+        case WEAPON_PLASMA:
+        case WEAPON_PUFF_PISTOL:
+            func_80083C44(rand() & 1 ? 11 : 1, (s32 *)&entity->position, 16, 0);
+            handle = func_8008810C(5, (s32 *)&entity->position, 0);
+            if (handle != 0)
             {
-                func_80087A90(e, 0x5A);
-                func_80087CB0(e, w >> 25, (w >> 17) & 0x7F, (w >> 9) & 0x7F);
+                func_80087A90(handle, 90);
+                func_80087CB0(handle, (shot >> 24 & 0xFF) / 2, (shot >> 16 & 0xFF) / 2, (shot >> 8 & 0xFF) / 2);
             }
             break;
-        case 1:
-            type = ((s32)w >> 16) & 0xFF;
-            shift = ((s32)w >> 8) & 0xFF;
-            e = type + shift + 1;
-            func_80083C44((rand() & 1) ? 0xB : 1, (s32 *)(o + 0x1F4), e * 8, 0);
-            a2 = func_8008810C(5, (s32 *)(o + 0x1F4), 0);
-            func_80087CB0(a2, w >> 24, type, shift);
-            func_80087A90(a2, 0x11);
-            func_8008B8EC(5, (s32 *)(o + 0x1F4), 1, 0x5A, shift, type);
+        case WEAPON_LASER:
+            level = shot >> 16 & 0xFF;
+            charge = shot >> 8 & 0xFF;
+            count = level + charge + 1;
+            func_80083C44(rand() & 1 ? 11 : 1, (s32 *)&entity->position, count * 8, 0);
+            handle = func_8008810C(5, (s32 *)&entity->position, 0);
+            func_80087CB0(handle, shot >> 24 & 0xFF, level, charge); /* as if they were a colour */
+            func_80087A90(handle, 17);
+            func_8008B8EC(5, (s32 *)&entity->position, 1, 90, charge, level);
             break;
-        case 14:
-            shift = 1;
-        case 4:
-        case 13:
-        case 27:
-            func_80087A90((s16)func_8008810C(1, (s32 *)(o + 0x1F4), 0), 0x50 >> shift);
+        case WEAPON_SMALL_SEEKER:
+            half = 1;
+        case WEAPON_HEAT:
+        case WEAPON_MEAT_SEEKER:
+        case WEAPON_ENEMY_HEAT:
+            handle = func_8008810C(1, (s32 *)&entity->position, 0);
+            func_80087A90(handle, 80 >> half);
             break;
-        case 7:
-            func_80092018((s32)o);
-            e = (s16)func_8008810C(0x11, (s32 *)(o + 0x1F4), 0);
-            func_80087A90(e, 0x64);
-            func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD5FC, D_800CD5AC, 0), 1, 0x1E);
-            if (e != 0)
+        case WEAPON_NUKE:
+            func_80092018((s32)entity);
+            handle = func_8008810C(17, (s32 *)&entity->position, 0);
+            func_80087A90(handle, 100);
+            func_80062E50((GpThread *)func_80062D60((s32)GAME, D_800CD5FC, D_800CD5AC, 0), 1, 30);
+            if (handle != 0)
             {
-                func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD604, D_800CD5AC, 0), 1, e);
+                func_80062E50((GpThread *)func_80062D60((s32)GAME, D_800CD604, D_800CD5AC, 0), 1, handle);
             }
-            func_80062E50(func_80062D60(*(s32 *)(D_800CDC9C + 0x54), D_800CD5D0, D_800CD554, 0), 3, 0xC8, 0xC8, 0xC8);
+            func_80062E50((GpThread *)func_80062D60((s32)GAME->player, D_800CD5D0, D_800CD554, 0), 3, 200, 200, 200);
             break;
-        case 3:
-            func_80083C44(5, (s32 *)(o + 0x1F4), 8, 0);
+        case WEAPON_FLAME:
+            func_80083C44(5, (s32 *)&entity->position, 8, 0);
             break;
-        case 6:
-        case 28:
-            func_80083C44(0x10, (s32 *)(o + 0x1F4), 8, 0);
+        case WEAPON_FREEZE:
+        case WEAPON_ENEMY_FREEZE:
+            func_80083C44(16, (s32 *)&entity->position, 8, 0);
             break;
-        case 8:
-            func_80062E50(func_80062D60((s32)D_800CDC9C, D_800CD5A4, D_800CD5AC, 0), 3, *(s32 *)(o + 0x1F4),
-                          *(s32 *)(o + 0x1F8), *(s32 *)(o + 0x1FC));
+        case WEAPON_MEGA:
+            func_80062E50((GpThread *)func_80062D60((s32)GAME, D_800CD5A4, D_800CD5AC, 0), 3, entity->position.vx,
+                          entity->position.vy, entity->position.vz);
             break;
-        case 16:
-        case 17:
-            func_80083C44(5, (s32 *)(o + 0x1F4), 0x10, 0);
-            func_80083C44(9, (s32 *)(o + 0x1F4), 8, 0);
+        case WEAPON_FIREBALL:
+        case WEAPON_QUIET_FIREBALL:
+            func_80083C44(5, (s32 *)&entity->position, 16, 0);
+            func_80083C44(9, (s32 *)&entity->position, 8, 0);
             break;
-        case 2:
-            func_8008B8EC(5, (s32 *)(o + 0x1F4), 1, 0x5A, ((s32)w >> 8) & 0xFF, ((s32)w >> 16) & 0xFF);
-            func_80083C44((rand() & 1) ? 0xB : 1, (s32 *)(o + 0x1F4), 4, 0);
+        case WEAPON_RAPID:
+            func_8008B8EC(5, (s32 *)&entity->position, 1, 90, shot >> 8 & 0xFF, shot >> 16 & 0xFF);
+            func_80083C44(rand() & 1 ? 11 : 1, (s32 *)&entity->position, 4, 0);
             break;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects2", func_80092290);
-#endif
 
 void func_800927A0(void)
 {

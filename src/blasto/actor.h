@@ -9,6 +9,8 @@
 #include "psyq.h"
 #include "scriptapi.h"
 
+struct PlayerEntity;
+
 typedef struct Owner
 {
     /* 0x00 */ u8 pad0[0x48];
@@ -96,7 +98,7 @@ extern void func_8007A98C(s32 a, s32 b);
 
 extern u8 *func_800589CC(void *p, s32 n);
 
-extern void func_8004BE8C(u8 *p);
+extern void func_8004BE8C(struct PlayerEntity *entity);
 
 extern void func_80062D60(s32 a, u8 *b, u8 *c, s32 d);
 
@@ -110,7 +112,7 @@ extern s32 func_8007A5EC(s32 a, s32 b, s32 c);
 
 extern void func_8007A814(s32 a, s32 b);
 
-extern void func_80092290(u8 *p);
+extern void func_80092290(struct PlayerEntity *entity);
 
 extern void func_80091244(u8 *p);
 
@@ -290,8 +292,8 @@ extern void func_8009B3A0();
 extern Act *D_800CCFA0;
 extern s32 func_8005EE74();
 s32 func_8004B634(u8 *a, u8 *b, s32 mode);
-extern s32 D_800BFDA4[3];
-extern void func_80042288(Act *p);
+extern VECTOR D_800BFDA4;
+extern void func_80042288(struct PlayerEntity *camera);
 extern s32 D_800CDC40;
 extern s32 D_800CDC44;
 extern void func_8005DA28();
@@ -306,9 +308,9 @@ extern s16 D_800CDD5A;
 extern s16 D_800CDD5C;
 extern u16 D_800CDD42;
 extern s16 D_800CDD44;
-extern s32 D_801F72F0;
-extern s32 D_801F8600;
-extern s32 D_800D4168;
+extern s32 D_801F72F0[];
+extern s32 D_801F8600[];
+extern VECTOR D_800D4168;
 extern s32 D_800D416C;
 extern s32 D_800D4170;
 extern s32 D_801F20A4;

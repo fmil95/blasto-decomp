@@ -289,7 +289,7 @@ typedef struct BlfCmd
 
 void func_800685F8(void *a, BlfCmd *b);
 void func_80068F54(void *a, BlfCmd *b);
-extern char D_800352D8[];
+extern const char D_800352D8[];
 
 extern s16 func_800675D0(u8 *item);
 extern void func_800676A4(u8 *item);
@@ -297,7 +297,7 @@ extern void *func_8009BD2C(s32 size, s32 a, s32 b);
 extern u8 *func_8003B5A0(s32 id);
 extern u8 *func_8006CA64(s32 x, s32 y, u8 *obj);
 extern u32 func_8009B56C(void);
-extern char D_8003526C[];
+extern const char D_8003526C[];
 extern void func_800A67A4(void *dst, s32 c, s32 n);
 extern void func_8009B3A0();
 /* A placed item tracked on a grid cell. */
@@ -332,7 +332,7 @@ void func_800816AC(void *a);
 void func_800811A8(u8 *a);
 s32 func_80069F2C(BlfItem *o, s32 a, Grid *g, s32 unused);
 void func_8006ADDC(Grid *g);
-extern char D_800352C0[];
+extern const char D_800352C0[];
 void func_8009BF14(char *msg);
 extern void func_80069954(s32 a, s32 *b);
 extern s32 func_800699A0(s32 unused, s32 *args);
@@ -356,12 +356,12 @@ void func_8006A0E4(BgColor c);
 extern char D_800CD07C[];
 extern char D_800CD080[];
 extern char D_800CD088[];
-extern char D_80035278[];
-extern char D_80035284[];
-extern char D_80035290[];
-extern char D_8003529C[];
-extern char D_800352A8[];
-extern char D_800352B4[];
+extern const char D_80035278[];
+extern const char D_80035284[];
+extern const char D_80035290[];
+extern const char D_8003529C[];
+extern const char D_800352A8[];
+extern const char D_800352B4[];
 extern char *func_80052990(char *a, char *b);
 extern s32 func_80050BAC(char *name, s32 a, s32 b, s32 c);
 extern void func_80076698(char *name);

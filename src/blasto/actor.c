@@ -5,13 +5,14 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "actor.h"
+#include "world.h"
 #ifdef PLATFORM_PC
 #include "psxpc.h"
 #include "aim.h"
 /* "Remove fall damage" (no_fall_damage=1 in blasto.ini). The game also kills whoever falls
  * for long before they land: that stays where there is nothing to land on. */
 #define LANDING_HURTS(far)    ((far) && !pc_no_fall_damage())
-#define FALLING_KILLS(b, far) ((far) && !(pc_no_fall_damage() && pc_floor_below((b)->unk1F4, (b)->unk1F8, (b)->unk1FC)))
+#define FALLING_KILLS(b, far) ((far) && !(pc_no_fall_damage() && pc_floor_below((b)->position.vx, (b)->position.vy, (b)->position.vz)))
 #else
 #define LANDING_HURTS(far)    (far)
 #define FALLING_KILLS(b, far) (far)
@@ -833,8 +834,8 @@ void func_80041F44(u8 *p)
     s32 t;
     u16 v;
 
-    D_801F72F0 = *(s32 *)((u8 *)D_800CDC9C + 0x4B4);
-    D_801F8600 = *(s32 *)((u8 *)D_800CDC9C + 0x4B8);
+    D_801F72F0[0] = *(s32 *)((u8 *)D_800CDC9C + 0x4B4);
+    D_801F8600[0] = *(s32 *)((u8 *)D_800CDC9C + 0x4B8);
     D_800CDD58 = 0;
     D_800CDD5C = 0;
     if (*(s32 *)(*(u8 **)((u8 *)D_800CDC9C + 0x54) + 0x298) != 0x20)
@@ -849,7 +850,7 @@ void func_80041F44(u8 *p)
         }
         D_800CDD42 = D_800CDD5A = v;
         D_800CDD44 = D_800CDD5C = *(u16 *)(*(u8 **)(p + 0x2C) + 0x240);
-        dx = *(s32 *)(p + 0x1F4) - D_800D4168;
+        dx = *(s32 *)(p + 0x1F4) - D_800D4168.vx;
         dz = *(s32 *)(p + 0x1FC) - D_800D4170;
         d = csqrt((dx * dx + dz * dz) >> 12);
         D_800CDD40 = (0x1800 - func_80041C48(D_800D416C - *(s32 *)(p + 0x1F8), d + 0x4B0)) & 0xFFF;
@@ -883,10 +884,10 @@ void func_80042174(Act *p)
     p->f394 = 1;
     p->f396 = 0xD;
     p->target = *(u8 **)((u8 *)D_800CDC9C + 0x54);
-    p->update = func_80042288;
-    D_800BFDA4[2] = 0;
-    D_800BFDA4[1] = 0;
-    D_800BFDA4[0] = 0;
+    p->update = (void (*)(struct Act *))func_80042288;
+    D_800BFDA4.vz = 0;
+    D_800BFDA4.vy = 0;
+    D_800BFDA4.vx = 0;
     func_80060BD4(0x50, 0, -0x3E8, -0x64A);
     func_80060B98();
     func_80060D08();
@@ -904,385 +905,297 @@ void func_80042174(Act *p)
     p->update(p);
 }
 
-#ifdef NON_MATCHING
-/* Same logic; the shared camera tail sits after case 0 in the original and the register allocation
- * differs. */
-typedef struct Foe
-{
-    /* 0x000 */ u8 pad0[0x1F4];
-    /* 0x1F4 */ s32 unk1F4;
-    /* 0x1F8 */ s32 unk1F8;
-    /* 0x1FC */ s32 unk1FC;
-    /* 0x200 */ u8 pad200[0x206 - 0x200];
-    /* 0x206 */ s16 unk206;
-    /* 0x208 */ u8 pad208[0x228 - 0x208];
-    /* 0x228 */ s32 unk228;
-    /* 0x22C */ u8 pad22C[0x23C - 0x22C];
-    /* 0x23C */ s16 unk23C;
-    /* 0x23E */ s16 unk23E;
-    /* 0x240 */ s16 unk240;
-    /* 0x242 */ u8 pad242[0x2F2 - 0x242];
-    /* 0x2F2 */ s16 unk2F2;
-    /* 0x2F4 */ u8 pad2F4[0x30A - 0x2F4];
-    /* 0x30A */ s16 unk30A;
-    /* 0x30C */ u8 pad30C[0x394 - 0x30C];
-    /* 0x394 */ s16 unk394;
-    /* 0x396 */ u8 pad396[0x39C - 0x396];
-    /* 0x39C */ s32 unk39C;
-    /* 0x3A0 */ s32 unk3A0;
-    /* 0x3A4 */ u8 pad3A4[0x470 - 0x3A4];
-    /* 0x470 */ s16 unk470;
-} Foe;
-
-typedef struct Cam
-{
-    /* 0x000 */ u8 pad0[0x2C];
-    /* 0x02C */ Foe *target;
-    /* 0x030 */ u8 pad30[0x54 - 0x30];
-    /* 0x054 */ Foe *unk54;
-    /* 0x058 */ u8 pad58[0x11C - 0x58];
-    /* 0x11C */ s32 unk11C;
-    /* 0x120 */ u8 pad120[0x168 - 0x120];
-    /* 0x168 */ s32 unk168;
-    /* 0x16C */ u8 pad16C[0x1E4 - 0x16C];
-    /* 0x1E4 */ VECTOR unk1E4;
-    /* 0x1F4 */ VECTOR unk1F4;
-    /* 0x204 */ u8 pad204[0x224 - 0x204];
-    /* 0x224 */ VECTOR unk224;
-    /* 0x234 */ u8 pad234[0x23C - 0x234];
-    /* 0x23C */ SVECTOR unk23C;
-    /* 0x244 */ u8 pad244[0x27C - 0x244];
-    /* 0x27C */ s32 unk27C;
-    /* 0x280 */ u8 pad280[0x380 - 0x280];
-    /* 0x380 */ s32 unk380;
-    /* 0x384 */ u8 pad384[0x388 - 0x384];
-    /* 0x388 */ s32 unk388;
-    /* 0x38C */ u8 pad38C[0x394 - 0x38C];
-    /* 0x394 */ s16 unk394;
-} Cam;
-
-typedef struct CamPad
-{
-    /* 0x000 */ u8 pad0[0x14];
-    /* 0x014 */ VECTOR unk14;
-    /* 0x024 */ u8 pad24[0x28 - 0x24];
-    /* 0x028 */ s32 unk28;
-    /* 0x02C */ u8 pad2C[0x34 - 0x2C];
-    /* 0x034 */ SVECTOR unk34;
-    /* 0x03C */ SVECTOR unk3C;
-    /* 0x044 */ u8 pad44[0x54 - 0x44];
-    /* 0x054 */ Foe *unk54;
-    /* 0x058 */ Foe *unk58;
-    /* 0x05C */ u8 pad5C[0x60 - 0x5C];
-    /* 0x060 */ s32 unk60;
-    /* 0x064 */ u8 pad64[0x78 - 0x64];
-    /* 0x078 */ s32 unk78;
-    /* 0x07C */ s32 unk7C;
-    /* 0x080 */ u8 pad80[0x90 - 0x80];
-    /* 0x090 */ s32 unk90;
-    /* 0x094 */ u8 pad94[0x484 - 0x94];
-    /* 0x484 */ s32 unk484;
-    /* 0x488 */ u8 pad488[0x4A4 - 0x488];
-    /* 0x4A4 */ s32 unk4A4;
-    /* 0x4A8 */ u8 pad4A8[0x4AC - 0x4A8];
-    /* 0x4AC */ s32 unk4AC;
-    /* 0x4B0 */ s32 unk4B0;
-    /* 0x4B4 */ s32 unk4B4;
-    /* 0x4B8 */ s32 unk4B8;
-    /* 0x4BC */ s32 unk4BC;
-    /* 0x4C0 */ s32 unk4C0;
-    /* 0x4C4 */ u8 pad4C4[0x4D8 - 0x4C4];
-    /* 0x4D8 */ s32 unk4D8;
-} CamPad;
-
-#define CAMPAD ((CamPad *)D_800CDC9C)
-
-extern VECTOR D_80034B6C;
-extern SVECTOR D_800CCD78;
 s32 D_800CCCC8;
-s32 D_800CCD80;
-s32 D_800CCD84;
+s32 D_800CCD80; /* the wall the camera touched in the frame before the last */
+s32 D_800CCD84; /* and in the last */
+extern s16 D_800CDD40;
+extern s16 D_800CDD58;
 s16 D_800CDA76;
+extern SVECTOR D_800CCD78; /* all 0 */
 extern VECTOR D_800CDFF8;
-extern s32 D_801F20A0;
-extern s32 D_801F44A0;
-extern s32 D_801F44A4;
-extern s32 D_801F4660;
+extern VECTOR D_801F20A0;
+extern s32 D_801F44A0[];
+extern s32 D_801F4660[];
 extern s32 D_801FB4F8;
-extern s32 D_801FB4FC;
-extern s32 D_801FB500;
-extern s32 D_801FB504;
-extern void func_80096514(CamPad *p);
+extern void func_80060E0C(void);
+extern s32 func_8006F2F4(s32 x, s32 z);
 
-void func_80042288(Act *arg)
+#define FOLLOW_ANGLES (*(SVECTOR *)&D_800CDD40) /* the direction the camera follows in */
+#define TARGET_ANGLES (*(SVECTOR *)&D_800CDD58) /* the direction the camera turns to */
+
+/* What the camera does each frame (its think function).  Its view (VIEW_SIDE ...) says how it looks at the entity it watches.  It
+   keeps at least 300 below or 1250 above the level face at surface_height.  While it stands still against the same wall it goes
+   back to the last safe place.  view_position follows it, with a shake (D_800CCCC8) that halves every second frame. */
+void func_80042288(PlayerEntity *camera)
 {
-    Cam *c = (Cam *)arg;
-    MATRIX m;
-    VECTOR pos;
-    SVECTOR rot2;
-    SVECTOR rot;
-    s32 h;
-    s32 moved;
-    s32 v;
-    s32 sv;
-    s32 d;
+    MATRIX turn;
+    VECTOR offset = {0, 0, 0, 0};
+    SVECTOR unused_place = {0, -2867200 / GAME->view_scale.vy, -100}; // FAKE: unused, but the original frame has it
+    SVECTOR unused_turn = D_800CCD78;                                 // FAKE: likewise
+    s32 floor, pitch, moved, rate;
 
-    pos = D_80034B6C;
-    memset((u8 *)&rot, 0, sizeof(SVECTOR));
-    rot.vx = 0;
-    rot.vz = -100;
-    rot.vy = -0x2BC000 / CAMPAD->unk28;
-    rot2 = rot;
-    rot = D_800CCD78;
-    h = func_8006F2F4(c->unk1F4.vx, c->unk1F4.vz);
-    if (h > 0xFFFFFE)
+    floor = func_8006F2F4(camera->position.vx, camera->position.vz);
+    if (floor >= FAR_BELOW)
     {
-        if (CAMPAD->unk90 == 4)
+        if (GAME->mode == MODE_SWIM)
         {
-            h = -0xFFFFFF;
+            camera->surface_height = -FAR_BELOW;
         }
         else
         {
-            h = 0xFFFFFF;
+            camera->surface_height = FAR_BELOW;
         }
-    }
-    c->unk27C = h;
-    if (c->unk27C < c->unk1F4.vy)
-    {
-        if (!(c->unk380 & 0x80))
-        {
-            func_8006371C(c, 0x12, 0);
-        }
-        c->unk380 = (c->unk380 | 0x80) & ~0x8000;
     }
     else
     {
-        if (!(c->unk380 & 0x8000))
-        {
-            func_8006371C(c, 0x1B, 0);
-        }
-        c->unk380 = (c->unk380 | 0x8000) & ~0x80;
+        camera->surface_height = floor;
     }
-    if (c->unk394 != 0xB)
+    if (camera->surface_height < camera->position.vy)
     {
-        if (D_800BFDA4[0] > 0)
+        if (!(camera->contacts & SENSE_IN_WATER))
         {
-            D_800BFDA4[0]--;
+            func_8006371C(camera, EVENT_IN_WATER, 0);
         }
-        else
-        {
-            D_800D4168 = c->target->unk1F4;
-            D_800D4170 = c->target->unk1FC;
-        }
-        if (D_800BFDA4[1] > 0)
-        {
-            D_800BFDA4[1]--;
-        }
-        else
-        {
-            D_800D416C = c->target->unk1F8 - c->target->unk206;
-        }
-    }
-    D_801F44A0 = CAMPAD->unk4BC;
-    D_801F44A4 = CAMPAD->unk4BC / 2;
-    D_801F20A0 = 0;
-    D_801F4660 = CAMPAD->unk4C0;
-    D_801F20A4 = CAMPAD->unk4AC;
-    D_801F20A8 = CAMPAD->unk4B0;
-    if (c->unk394 == 9)
-    {
-        c->target = c->unk54;
+        camera->contacts = (camera->contacts | SENSE_IN_WATER) & ~SENSE_OUT_OF_WATER;
     }
     else
     {
-        c->target = CAMPAD->unk54;
+        if (!(camera->contacts & SENSE_OUT_OF_WATER))
+        {
+            func_8006371C(camera, EVENT_OUT_OF_WATER, 0);
+        }
+        camera->contacts = (camera->contacts | SENSE_OUT_OF_WATER) & ~SENSE_IN_WATER;
     }
-    switch (c->unk394)
+    if (camera->as.camera.view != VIEW_STAYS)
     {
-        case 0:
-            D_800CDD42 = D_800CDD5A = (D_800CCD34 + 0x400) & 0xFFF;
-            func_80041F44((u8 *)c);
+        if (D_800BFDA4.vx > 0)
+        {
+            D_800BFDA4.vx--;
+        }
+        else
+        {
+            D_800D4168.vx = camera->watched->position.vx;
+            D_800D4168.vz = camera->watched->position.vz;
+        }
+        if (D_800BFDA4.vy > 0)
+        {
+            D_800BFDA4.vy--;
+        }
+        else
+        {
+            D_800D4168.vy = camera->watched->position.vy - camera->watched->height;
+        }
+    }
+    D_801F44A0[0] = GAME->camera_speeds[2];
+    D_801F44A0[1] = GAME->camera_speeds[2] / 2;
+    D_801F4660[0] = GAME->camera_speeds[3];
+    D_801F20A0.vx = 0;
+    D_801F20A0.vy = GAME->camera_mode.height;
+    D_801F20A0.vz = GAME->camera_mode.distance;
+    if (camera->as.camera.view == VIEW_OTHER)
+    {
+        camera->watched = camera->other;
+    }
+    else
+    {
+        camera->watched = GAME->player;
+    }
+    switch (camera->as.camera.view)
+    {
+        case VIEW_SIDE:
+            TARGET_ANGLES.vy = FOLLOW_ANGLES.vy = (D_800CCD34 + 1024) & 4095;
+            func_80041F44((u8 *)camera);
             break;
-        case 1:
+        case VIEW_BEHIND:
 #ifdef PLATFORM_PC
             if (pc_mouse_on)
             {
-                /* the aiming camera (case 4), behind the player */
-                D_801F72F0 = CAMPAD->unk4B4;
-                D_801F8600 = CAMPAD->unk4B8;
-                D_800CDD42 = D_800CDD5A = D_800CCD34 & 0xFFF;
-                D_800CDD58 = (D_800CDD40 + 0x136) & 0xFFF;
-                D_800CDD44 = D_800CDD5C = 0;
-                D_801F20A4 = -0x3E8;
+                /* the aiming camera (VIEW_EYES), behind the player */
+                D_801F72F0[0] = GAME->camera_speeds[0];
+                D_801F8600[0] = GAME->camera_speeds[1];
+                FOLLOW_ANGLES.vy = TARGET_ANGLES.vy = D_800CCD34 & 4095;
+                TARGET_ANGLES.vx = (FOLLOW_ANGLES.vx + 310) & 4095;
+                FOLLOW_ANGLES.vz = TARGET_ANGLES.vz = 0;
+                D_801F20A0.vy = -1000;
                 break;
             }
 #endif
-            sv = CAMPAD->unk4A4;
-            if (D_800BFDA4[1] == 0)
+            pitch = GAME->camera_mode.pitch;
+            if (D_800BFDA4.vy == 0 && GAME->player->velocity.vy > 50)
             {
-                d = CAMPAD->unk54->unk228;
-                if (d > 0x32)
-                {
-                    CAMPAD->unk4A4 = sv - (d - 0x32) * 0x1B58 / 4096;
-                }
+                GAME->camera_mode.pitch = pitch - (GAME->player->velocity.vy - 50) * 7000 / 4096;
             }
-            func_80041F44((u8 *)c);
-            D_800CDD44 = D_800CDD5C = 0;
-            CAMPAD->unk4A4 = sv;
+            func_80041F44((u8 *)camera);
+            FOLLOW_ANGLES.vz = TARGET_ANGLES.vz = 0;
+            GAME->camera_mode.pitch = pitch;
             break;
-        case 2:
-            D_800CDD42 = D_800CDD5A = (D_800CCD34 - 0x155) & 0xFFF;
-            func_80041F44((u8 *)c);
+        case VIEW_LEFT:
+            TARGET_ANGLES.vy = FOLLOW_ANGLES.vy = (D_800CCD34 - 341) & 4095;
+            func_80041F44((u8 *)camera);
             break;
-        case 3:
-            D_800CDD5A = D_800CDD42 = (D_800CDD42 + 0x22) & 0xFFF;
-            func_80041F44((u8 *)c);
+        case VIEW_AROUND:
+            FOLLOW_ANGLES.vy = TARGET_ANGLES.vy = (FOLLOW_ANGLES.vy + 34) & 4095;
+            func_80041F44((u8 *)camera);
             break;
-        case 7:
-            D_800CDD42 = D_800CDD5A = (D_800CCD34 + D_801FB4FC) & 0xFFF;
-            D_800CDD44 = D_800CDD5C = D_801FB500 & 0xFFF;
-            D_801F20A8 = D_801FB504;
-            D_800CDD40 = D_801FB4F8 & 0xFFF;
-            D_800CDD58 = (D_800CDD40 + 0x136) & 0xFFF;
+        case VIEW_TURNED:
+            TARGET_ANGLES.vy = FOLLOW_ANGLES.vy = (D_800CCD34 + ((s32 *)&D_801FB4F8)[1]) & 4095;
+            TARGET_ANGLES.vz = FOLLOW_ANGLES.vz = ((s32 *)&D_801FB4F8)[2] & 4095;
+            D_801F20A0.vz = ((s32 *)&D_801FB4F8)[3];
+            FOLLOW_ANGLES.vx = ((s32 *)&D_801FB4F8)[0] & 4095;
+            TARGET_ANGLES.vx = (FOLLOW_ANGLES.vx + 310) & 4095;
             break;
-        case 4:
-            if (CAMPAD->unk90 != 5 && CAMPAD->unk78 == 0 && CAMPAD->unk7C == 0)
+        case VIEW_EYES:
+            if (GAME->mode != MODE_CLING && GAME->right_x == 0 && GAME->right_y == 0)
             {
-                func_80096514(CAMPAD);
+                func_80096514();
             }
-            D_800CDD44 = D_800CDD5C = 0;
-            D_801F20A4 = -0x3E8;
+            FOLLOW_ANGLES.vz = TARGET_ANGLES.vz = 0;
+            D_801F20A0.vy = -1000;
             break;
-        case 5:
+        case VIEW_SWIM:
 #ifdef PLATFORM_PC
             if (pc_mouse_on)
             {
-                /* the aiming camera (case 4) here too */
-                D_801F72F0 = CAMPAD->unk4B4;
-                D_801F8600 = CAMPAD->unk4B8;
-                D_800CDD42 = D_800CDD5A = D_800CCD34 & 0xFFF;
-                D_800CDD58 = (D_800CDD40 + 0x136) & 0xFFF;
-                D_800CDD44 = D_800CDD5C = 0;
-                D_801F20A4 = -0x3E8;
+                /* the aiming camera (VIEW_EYES) here too */
+                D_801F72F0[0] = GAME->camera_speeds[0];
+                D_801F8600[0] = GAME->camera_speeds[1];
+                FOLLOW_ANGLES.vy = TARGET_ANGLES.vy = D_800CCD34 & 4095;
+                TARGET_ANGLES.vx = (FOLLOW_ANGLES.vx + 310) & 4095;
+                FOLLOW_ANGLES.vz = TARGET_ANGLES.vz = 0;
+                D_801F20A0.vy = -1000;
                 break;
             }
 #endif
-            D_800D416C = c->target->unk1F8 - (c->target->unk206 >> 1);
-            D_801F72F0 = CAMPAD->unk4B4;
-            D_801F8600 = CAMPAD->unk4B8;
-            D_800CDD5C = 0;
-            D_800CDD42 = D_800CDD5A = D_800CCD34;
-            D_800CDD40 = D_800CDD58 = (c->target->unk23C + CAMPAD->unk4A4) & 0xFFF;
-            D_800CDD44 = D_800CDD5C = c->target->unk240;
+            D_800D4168.vy = camera->watched->position.vy - (camera->watched->height >> 1);
+            D_801F72F0[0] = GAME->camera_speeds[0];
+            D_801F8600[0] = GAME->camera_speeds[1];
+            FOLLOW_ANGLES.vx = TARGET_ANGLES.vx = (camera->watched->rotation.vx + GAME->camera_mode.pitch) & 4095;
+            TARGET_ANGLES.vz = 0;
+            FOLLOW_ANGLES.vy = TARGET_ANGLES.vy = D_800CCD34;
+            FOLLOW_ANGLES.vz = TARGET_ANGLES.vz = camera->watched->rotation.vz;
             break;
-        case 6:
-            D_800CDD5A = D_800CDD42 = (D_800CDD42 + 0x22) & 0xFFF;
-            c->target->unk23E = c->unk388;
-            c->target->unk2F2 = 0;
-            c->target->unk30A = 0;
-            func_80041F44((u8 *)c);
+        case VIEW_HELD:
+            FOLLOW_ANGLES.vy = TARGET_ANGLES.vy = (FOLLOW_ANGLES.vy + 34) & 4095;
+            camera->watched->rotation.vy = camera->as.camera.held_heading;
+            camera->watched->aim_turn_y = 0;
+            camera->watched->body_turn.vy = 0;
+            func_80041F44((u8 *)camera);
             break;
-        case 9:
-            if (c->unk54 == NULL)
+        case VIEW_OTHER:
+            if (camera->other != 0)
             {
-                c->target = CAMPAD->unk54;
-                CAMPAD->unk58->unk394 = 1;
-                return;
-            }
-            if (c->unk54->unk470 != 0)
-            {
-                if (c->target != CAMPAD->unk54)
+                if (camera->other->dead != 0)
                 {
-                    func_80060E0C();
+                    if (camera->watched != GAME->player)
+                    {
+                        func_80060E0C();
+                    }
+                    return;
                 }
+                if (camera->other->as.watched.turn_part == 0)
+                {
+                    rate = 4096;
+                }
+                else
+                {
+                    rate = 4096 / camera->other->as.watched.turn_part;
+                }
+                func_80041EC0((s16 *)&GAME->view_rotation, (s16 *)&GAME->view_rotation, (s16 *)&camera->other->rotation,
+                              rate);
+                if (camera->other->as.watched.move_part == 0)
+                {
+                    rate = 4096;
+                }
+                else
+                {
+                    rate = 4096 / camera->other->as.watched.move_part;
+                }
+                func_80041DA0((s32 *)&GAME->view_position, (s32 *)&GAME->view_position, (s32 *)&camera->other->position,
+                              rate, rate);
+                camera->position.vx = camera->other->position.vx;
+                camera->position.vy = camera->other->position.vy;
+                camera->position.vz = camera->other->position.vz;
+                D_801F20A0.vz = GAME->camera_mode.distance;
                 return;
             }
-            func_80041EC0(&CAMPAD->unk3C.vx, &CAMPAD->unk3C.vx, &c->unk54->unk23C,
-                          c->unk54->unk39C == 0 ? 0x1000 : 0x1000 / c->unk54->unk39C);
-            v = c->unk54->unk3A0 == 0 ? 0x1000 : 0x1000 / c->unk54->unk3A0;
-            func_80041DA0((s32 *)&CAMPAD->unk14, (s32 *)&CAMPAD->unk14, (s32 *)&c->unk54->unk1F4, v, v);
-            c->unk1F4.vx = c->unk54->unk1F4;
-            c->unk1F4.vy = c->unk54->unk1F8;
-            c->unk1F4.vz = c->unk54->unk1FC;
-            D_801F20A8 = CAMPAD->unk4B0;
+            camera->watched = GAME->player;
+            GAME->camera->as.camera.view = VIEW_BEHIND;
             return;
-        case 10:
-            D_801F20A4 = 0x6E;
-            D_800D416C -= 0x6E;
-            CAMPAD->unk54->unk23C = 0;
-            func_80041F44((u8 *)c);
+        case VIEW_HEAD:
+            D_801F20A0.vy = 110;
+            D_800D4168.vy -= 110;
+            GAME->player->rotation.vx = 0;
+            func_80041F44((u8 *)camera);
             break;
-        case 8:
-        case 11:
-            func_80041F44((u8 *)c);
+        case VIEW_STAYS_2:
+        case VIEW_STAYS:
+            func_80041F44((u8 *)camera);
             break;
     }
-    func_80041E30(&CAMPAD->unk34.vx, &CAMPAD->unk34.vx, &D_801F20A0, D_801F4660, D_801F4660);
-    func_80041EC0(&CAMPAD->unk3C.vx, &CAMPAD->unk3C.vx, &D_800CDD40, D_801F72F0);
-    func_80041EC0(&c->unk23C.vx, &c->unk23C.vx, &D_800CDD58, D_801F8600);
-    RotMatrixYXZ(&c->unk23C, &m);
-    TransMatrix(&m, &pos);
-    ApplyMatrix(&m, &CAMPAD->unk34, &c->unk224);
-    c->unk1F4.vx = D_800D4168;
-    c->unk1F4.vy = D_800D416C;
-    c->unk1F4.vz = D_800D4170;
-    func_8005B710(c, c->unk168, 0);
-    if (CAMPAD->unk4D8 != 0)
+    func_80041E30((s16 *)&GAME->camera_distance, (s16 *)&GAME->camera_distance, (s32 *)&D_801F20A0, D_801F4660[0],
+                  D_801F4660[0]);
+    func_80041EC0((s16 *)&GAME->view_rotation, (s16 *)&GAME->view_rotation, (s16 *)&FOLLOW_ANGLES, D_801F72F0[0]);
+    func_80041EC0((s16 *)&camera->rotation, (s16 *)&camera->rotation, (s16 *)&TARGET_ANGLES, D_801F8600[0]);
+    RotMatrixYXZ(&camera->rotation, &turn);
+    TransMatrix(&turn, &offset);
+    ApplyMatrix(&turn, &GAME->camera_distance, &camera->velocity);
+    camera->position.vx = D_800D4168.vx;
+    camera->position.vy = D_800D4168.vy;
+    camera->position.vz = D_800D4168.vz;
+    func_8005B710(camera, camera->probe_mask, 0);
+    if (GAME->camera_return_on != 0)
     {
         moved = 0;
         if (D_800CCD08 != 0)
         {
             D_800CCD80 = 0;
         }
-        if (D_800CDFF8.vx != D_800D4168 || D_800CDFF8.vy != D_800D416C || D_800CDFF8.vz != D_800D4170 ||
-            D_800CDA76 != (s16)D_800CDD42)
+        if (D_800CDFF8.vx != D_800D4168.vx || D_800CDFF8.vy != D_800D4168.vy || D_800CDFF8.vz != D_800D4168.vz ||
+            D_800CDA76 != FOLLOW_ANGLES.vy)
         {
             moved = 1;
         }
-        if (D_800CCD80 != 0 && D_800CCD84 == 0 && c->unk11C == D_800CCD80 && moved == 0)
+        if (D_800CCD80 != 0 && D_800CCD84 == 0 && camera->wall_face == D_800CCD80 && !moved)
         {
-            c->unk1F4 = c->unk1E4;
+            camera->position = camera->safe_position;
         }
         else
         {
             D_800CCD80 = D_800CCD84;
-            D_800CCD84 = c->unk11C;
+            D_800CCD84 = camera->wall_face;
         }
-        D_800CDFF8 = *(VECTOR *)&D_800D4168;
-        D_800CDA76 = D_800CDD42;
+        D_800CDFF8 = D_800D4168;
+        D_800CDA76 = FOLLOW_ANGLES.vy;
     }
-    if (c->unk1F4.vy <= c->unk27C + 0x12C && c->unk1F4.vy >= c->unk27C - 0x3E8)
+    if (camera->position.vy <= camera->surface_height + 300 && camera->position.vy >= camera->surface_height - 1000)
     {
-        D_801F44A0 = 0x800;
-        if (c->unk27C >= c->unk1F4.vy)
+        D_801F44A0[0] = 2048;
+        if (camera->position.vy > camera->surface_height)
         {
-            c->unk1F4.vy = c->unk27C - 0x4E2;
+            camera->position.vy = camera->surface_height + 300;
         }
         else
         {
-            c->unk1F4.vy = c->unk27C + 0x12C;
+            camera->position.vy = camera->surface_height - 1250;
         }
     }
-    func_80041DA0((s32 *)&CAMPAD->unk14, (s32 *)&CAMPAD->unk14, (s32 *)&c->unk1F4, D_801F44A0, D_801F44A4);
-    CAMPAD->unk484 = 1;
-    if (c->unk27C < c->unk1F4.vy)
+    func_80041DA0((s32 *)&GAME->view_position, (s32 *)&GAME->view_position, (s32 *)&camera->position, D_801F44A0[0],
+                  D_801F44A0[1]);
+    GAME->camera_above_water = 1;
+    if (camera->position.vy > camera->surface_height)
     {
-        CAMPAD->unk484 = 0;
+        GAME->camera_above_water = 0;
     }
-    if (CAMPAD->unk60 & 1)
+    if (GAME->frames & 1)
     {
-        CAMPAD->unk14.vy += D_800CCCC8 * D_801F44A4 / 4096;
+        GAME->view_position.vy += D_800CCCC8 * D_801F44A0[1] / 4096;
     }
     else
     {
-        v = D_800CCCC8 * D_801F44A4 / 4096;
+        GAME->view_position.vy -= D_800CCCC8 * D_801F44A0[1] / 4096;
         D_800CCCC8 /= 2;
-        CAMPAD->unk14.vy -= v;
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80042288);
-#endif
 
 s32 func_80042D9C(s16 *p)
 {
@@ -1492,9 +1405,6 @@ typedef struct Pad
 #define PAD    ((Pad *)D_800CDC9C)
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
-extern VECTOR D_80034B6C;
-extern VECTOR D_80034B7C;
-
 extern u8 *D_800CCF98;
 extern s32 D_800CDC08;
 extern s32 D_800CDC24;
@@ -1502,7 +1412,7 @@ extern s32 D_800CDC28;
 extern s32 D_800CDE04;
 extern VECTOR D_801FC408;
 extern s32 D_800CDE80;
-extern Tri *func_80059A3C(VECTOR *a, VECTOR *b, s32 c, s32 d);
+extern s32 func_80059A3C(VECTOR *start, VECTOR *ray, s32 kind, s32 flags);
 extern Tri *func_80058A8C(s32 a, s32 b, s32 c, Tri *d);
 extern s32 func_8005EFD4(Pl *a, s32 b, s32 c, s32 d);
 extern void func_80078204(Pl *a, s32 b, s32 c);
@@ -1552,6 +1462,7 @@ typedef struct Buttons
 {
     s32 held;
 } Buttons;
+
 #define HELD (((Buttons *)&D_800CDE80)->held)
 
 #ifdef PLATFORM_PC
@@ -2199,329 +2110,334 @@ skip:
     func_80044194(b);
 }
 
-#ifdef NON_MATCHING
-/* Close: a few scheduling differences, one shared address and one cross-jumped tail. */
-s32 D_800CCCD8;
+LevelNode *D_800CCD1C;
+extern u8 *D_800CCF98;
+extern s32 D_800CCCD8;
 s32 D_800CCCDC;
-s32 D_800CCCF4;
+extern s32 D_800CCCE4;
+extern s32 D_800CCCF4;
 s32 D_800CCCFC;
+extern s32 D_800CCD00;
 s32 D_800CCD04;
 s32 D_800CCD10;
-s32 D_800CCD14;
-Tri *D_800CCD18;
-s32 D_800CCD1C;
+extern s32 D_800CCD14;
+s32 D_800CCD18;
 s32 D_800CCD20;
 s32 D_800CCD24;
 s32 D_800CCD38;
 s32 D_800CCD44;
-s32 D_800CCD4C;
+extern s32 D_800CCD4C;
 s32 D_800CDA80;
+extern s32 D_800CDC08;
+extern s32 D_800CDC24;
+extern s32 D_800CDC28;
+extern s32 D_800CDC78;
 s32 D_800CDC8C;
-s16 D_800CDDDC;
-s16 D_800CDEE8;
+extern s16 D_800CDDDC;
+extern s32 D_800CDE04;
+extern s32 D_800CDE78;
+extern s32 D_800CDE80;
+extern s16 D_800CDEE8;
+extern u8 D_801F4210[];
+extern VECTOR D_801FC408;
 
-s32 func_80044194(Pl *b)
+#define BOTH_PADS  ((PadWord *)&D_800CDE80)[0].buttons /* the buttons held on either pad */
+#define LAST_PADS  ((PadWord *)&D_800CDC08)[0].buttons /* those held in the frame before */
+#define LAST_LEVEL ((LevelNode *)D_800CDE04)           /* the level the last ray hit */
+
+#define NO_PIT_FLOOR 0x0FFFFFFF /* D_800CDC78: the player is not in the air on the ride */
+
+/* What the pad does to the player each frame, by the way to move (mode).  Left and right turn D_800CCD34, up and down give
+   frame_step, the speed of the animation, from which func_80046828 makes the speed over the ground.  The view from the eyes
+   (VIEW_EYES) takes the pad away from it.  Always gives 0. */
+s32 func_80044194(PlayerEntity *entity)
 {
-    VECTOR pos;
-    VECTOR dir;
-    VECTOR from;
-    VECTOR to;
-    VECTOR down;
-    s32 ret;
-    s32 f;
-    Tri *t;
-    Tri *hit;
-    Tri *tri;
-    s32 kind;
-    Tri *hit2;
-    Tri *tri2;
-    s32 kind2;
-    s32 spin;
-    s32 slow;
-    s32 fast;
-    s32 turn;
-    s32 step;
-    s32 speed;
-    s32 v;
-    s32 a;
-    s32 d;
-    s32 tilt;
-    s32 cur;
-    s32 sway;
-    s32 lean;
-    s32 mag;
-    s32 roll;
-    s32 hold;
-    s32 h;
-    s32 avg;
-    s32 r;
+    s32 result = 0;
+    s32 turn, step;
 
-    ret = 0;
-    if (PAD->unk90 != 3 && PAD->unk90 != 4)
+    if (GAME->mode != MODE_RIDE && GAME->mode != MODE_SWIM)
     {
-        func_8005B520(b->unk23C, b->unk23E, b->unk240, b->unk384, (s32)&b->unk224);
+        func_8005B520(entity->rotation.vx, entity->rotation.vy, entity->rotation.vz, entity->probe_reach,
+                      (s32)&entity->velocity);
     }
-    if (PAD->unk328 == 0)
+    if (!GAME->player_locked)
     {
-        if (PAD->unk90 != 5)
+        if (GAME->mode != MODE_CLING)
         {
-            dir = D_80034B6C;
-            if (PAD->unk90 != 4 && !(D_800CDC08 & 0x10) && (D_800CDE80 & 0x10))
+            VECTOR start, ray = {0, 0, 0, 0};
+
+            /* triangle: uses the face in front */
+            if (GAME->mode != MODE_SWIM && !(LAST_PADS & PADRup) && BOTH_PADS & PADRup)
             {
-                func_8005B520(b->unk23C, D_800CCD38, b->unk240, b->unk208 + 0x1E, (s32)&dir);
-                pos.vx = b->unk1F4;
-                pos.vy = b->unk1F8 - 0x1CC;
-                pos.vz = b->unk1FC;
-                D_800CCD18 = hit = func_80059A3C(&pos, &dir, 3, 0);
-                if (hit != NULL)
+                func_8005B520(entity->rotation.vx, D_800CCD38, entity->rotation.vz, entity->ray_radius + 30, (s32)&ray);
+                start.vx = entity->position.vx;
+                start.vy = entity->position.vy - 460;
+                start.vz = entity->position.vz;
+                D_800CCD18 = func_80059A3C(&start, &ray, RAY_WALL, 0);
+                if (D_800CCD18)
                 {
-                    tri = func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, hit);
-                    D_800CCD1C = D_800CDE04;
+                    LevelFace *face =
+                        (LevelFace *)func_80058A8C((s32)LAST_LEVEL, D_800CDC24, D_800CDC28, (Tri *)D_800CCD18);
+
+                    D_800CCD1C = LAST_LEVEL;
                     D_800CCD20 = D_800CDC24;
                     D_800CCD24 = D_800CDC28;
-                    kind = (s16)tri->flags >> 10;
-                    if (kind != 0 && func_80080D58(kind, tri->unk16, 0, 0) != 0)
+                    if (face->ground >> 10 && (TaggedFaces *)func_80080D58(face->ground >> 10, face->tag & 0xFF, 0, 0))
                     {
                         func_80040750(7);
                     }
                 }
-                if (b->unk60 != 0 && b->unk298 != 7)
+                if (entity->companion && entity->animation != 7)
                 {
                     func_8008FAAC();
                 }
             }
-            if ((D_800CCCD8 != 0 || PAD->unk90 == 4) && (D_800CDE80 & 0x80))
+            /* square: hits who is near */
+            if ((D_800CCCD8 || GAME->mode == MODE_SWIM) && BOTH_PADS & PADRleft)
             {
-                if (((PAD->unk90 == 0 && b->unk298 != 8) || (b->unk298 == 8 && b->unk294 == 3)) &&
-                    func_8005EFD4(b, PAD->unk48, 2, 0x77A10) != 0)
+                if (((GAME->mode == MODE_FOOT && entity->animation != 8) ||
+                     (entity->animation == 8 && entity->animation_state == ANIMATION_ENDED)) &&
+                    (PlayerEntity *)func_8005EFD4((Pl *)entity, (s32)GAME->active_entities, KIND_ENEMY, 490000))
                 {
-                    b->unk3E6 = 0xC8;
+                    entity->contact_damage = 200;
                     func_80040720(8);
-                    D_800CDE80 &= ~0x80;
+                    BOTH_PADS &= ~PADRleft;
                 }
-                if (((PAD->unk90 == 4 && b->unk298 != 0xC) || (b->unk298 == 0xC && b->unk294 == 3)) &&
-                    func_8005EFD4(b, PAD->unk48, 2, 0x9C400) != 0)
+                if (((GAME->mode == MODE_SWIM && entity->animation != 12) ||
+                     (entity->animation == 12 && entity->animation_state == ANIMATION_ENDED)) &&
+                    (PlayerEntity *)func_8005EFD4((Pl *)entity, (s32)GAME->active_entities, KIND_ENEMY, 640000))
                 {
-                    b->unk3E6 = 0xC8;
-                    func_80040720(0xC);
-                    D_800CDE80 &= ~0x80;
+                    entity->contact_damage = 200;
+                    func_80040720(12);
+                    BOTH_PADS &= ~PADRleft;
                 }
             }
         }
-        b->unk154 = 0;
-        b->unk28C = 0;
-        switch (PAD->unk90)
+
+        entity->gravity = 0;
+        entity->root_height_fixed = 0;
+        switch (GAME->mode)
         {
-            case 0:
-            case 1:
-            case 2:
-                b->unk15C = 0x1000;
-                b->unk160 = b->unk158 = 0x200;
-                spin = 0;
-                if (D_800CDE78 < PAD->unk60 || b->unk118 != 0)
+            case MODE_FOOT:
+            case MODE_FOOT_2:
+            case MODE_WADE:
+                turn = 0;
+                entity->damping.vx = 512;
+                entity->damping.vy = 4096;
+                entity->damping.vz = 512;
+                if (GAME->frames > D_800CDE78 || entity->floor_face)
                 {
-                    D_800CDE78 = PAD->unk60;
-                    b->unk154 = 0xC;
+                    D_800CDE78 = GAME->frames;
+                    entity->gravity = 12;
                 }
                 D_800CCCDC = 0;
-                if (PAD->unk58->unk394 != 4)
+                if (GAME->camera->as.camera.view != VIEW_EYES)
                 {
-                    if (b->unk60 != 0)
+                    s32 fast, slow;
+
+                    if (entity->companion)
                     {
-                        fast = 0x5A;
-                        slow = 0x2D;
+                        fast = 90;
+                        slow = 45;
                     }
                     else
                     {
-                        fast = 0x46;
-                        slow = 0x2D;
+                        fast = 70;
+                        slow = 45;
                     }
-                    turn = PAD->unk70;
 #ifdef PLATFORM_PC
-                    if (turn != 0 || pc_mouse_turn != 0)
+                    step = GAME->left_x;
+                    if (step || pc_mouse_turn)
+                    {
+                        step = (step * 1806 >> 12) + pc_mouse_turn;
+                        if (entity->probe_reach)
+                        {
+                            turn = -step;
+                            func_80040780(&turn, -80, 80); /* no further than the keys lean */
 #else
-                    if (turn != 0)
-#endif
+                    step = GAME->left_x;
+                    if (step)
                     {
-                        turn = (turn * 0x70E) >> 12;
-#ifdef PLATFORM_PC
-                        turn += pc_mouse_turn;
-#endif
-                        if (b->unk384 != 0)
+                        step = step * 1806 >> 12;
+                        if (entity->probe_reach)
                         {
-                            spin = -turn;
-#ifdef PLATFORM_PC
-                            func_80040780(&spin, -0x50, 0x50); /* no further than the keys lean */
+                            turn = -step;
 #endif
                         }
-                        if (b->unk298 != 0x16)
+                        if (entity->animation != 22)
                         {
-                            D_800CCD34 = (D_800CCD34 + turn) & 0xFFF;
+                            D_800CCD34 = (D_800CCD34 + step) & 4095;
                         }
-                        if (D_800CCCD8 != 0 && D_800CCD44 == 0 && b->unk2B4 == 0)
+                        if (D_800CCCD8 && !D_800CCD44 && !entity->frame_step)
                         {
-                            func_80040750(turn > 0 ? 0x18 : 0x17);
+                            s32 animation = 23;
+
+                            if (step > 0)
+                            {
+                                animation = 24;
+                            }
+                            func_80040750(animation);
                         }
                     }
-                    if (D_800CDE80 & 0x8000)
+                    if (BOTH_PADS & PADLleft)
                     {
-                        step = (b->unk384 == 0 ? fast : slow) / 10;
-                        if (D_800CDC08 & 0x8000)
+                        step = entity->probe_reach ? slow / 10 : fast / 10;
+                        if (LAST_PADS & PADLleft)
                         {
-                            if (++b->unk396 > 10)
+                            if (++entity->as.player.turn_frames > 10)
                             {
-                                b->unk396 = 10;
+                                entity->as.player.turn_frames = 10;
                             }
                         }
                         else
                         {
-                            b->unk396 = 1;
+                            entity->as.player.turn_frames = 1;
                         }
-                        step *= b->unk396;
-                        if (b->unk298 != 0x16)
+                        step *= entity->as.player.turn_frames;
+                        if (entity->animation != 22)
                         {
-                            D_800CCD34 = (D_800CCD34 - step) & 0xFFF;
+                            D_800CCD34 = (D_800CCD34 - step) & 4095;
                         }
-                        if (D_800CCCD8 != 0 && D_800CCD44 == 0 && b->unk2B4 == 0)
+                        if (D_800CCCD8 && !D_800CCD44 && !entity->frame_step)
                         {
-                            func_80040750(0x17);
+                            func_80040750(23);
                         }
-                        if (b->unk384 != 0)
+                        if (entity->probe_reach)
                         {
-                            if (D_800CCCDC != 0)
+                            if (D_800CCCDC)
                             {
-                                spin = b->unk396 * 4;
+                                turn = entity->as.player.turn_frames * 4;
                             }
                             else
                             {
-                                spin = b->unk396 * 8;
+                                turn = entity->as.player.turn_frames * 8;
                             }
                         }
                     }
-                    else if (D_800CDE80 & 0x2000)
+                    else if (BOTH_PADS & PADLright)
                     {
-                        step = (b->unk384 == 0 ? fast : slow) / 10;
-                        if (D_800CDC08 & 0x2000)
+                        step = entity->probe_reach ? slow / 10 : fast / 10;
+                        if (LAST_PADS & PADLright)
                         {
-                            if (++b->unk396 > 10)
+                            if (++entity->as.player.turn_frames > 10)
                             {
-                                b->unk396 = 10;
+                                entity->as.player.turn_frames = 10;
                             }
                         }
                         else
                         {
-                            b->unk396 = 1;
+                            entity->as.player.turn_frames = 1;
                         }
-                        step *= b->unk396;
-                        if (b->unk298 != 0x16)
+                        step *= entity->as.player.turn_frames;
+                        if (entity->animation != 22)
                         {
-                            D_800CCD34 = (D_800CCD34 + step) & 0xFFF;
+                            D_800CCD34 = (D_800CCD34 + step) & 4095;
                         }
-                        if (D_800CCCD8 != 0 && D_800CCD44 == 0 && b->unk2B4 == 0)
+                        if (D_800CCCD8 && !D_800CCD44 && !entity->frame_step)
                         {
-                            func_80040750(0x18);
+                            func_80040750(24);
                         }
-                        if (b->unk384 != 0)
+                        if (entity->probe_reach)
                         {
-                            if (D_800CCCDC != 0)
+                            if (D_800CCCDC)
                             {
-                                spin = -(b->unk396 * 4);
+                                turn = -(entity->as.player.turn_frames * 4);
                             }
                             else
                             {
-                                spin = -(b->unk396 * 8);
+                                turn = -(entity->as.player.turn_frames * 8);
                             }
                         }
                     }
-                    if (D_800CDE80 & 8)
+                    if (BOTH_PADS & PADR1)
                     {
                         D_800CCCDC = 1;
                     }
-                    if (PAD->unk74 > 0x28 && PAD->unk74 < 0x78)
+                    if (GAME->left_y > 40 && GAME->left_y < 120)
                     {
                         D_800CCCDC = 1;
                     }
-                    if (!(D_800CDE80 & 4) && (b->unk114 & 0x400) && D_800CCD08 == 0 && D_800CCCF4 == 0)
+                    if (!(BOTH_PADS & PADL1) && entity->contact_flags & TOUCH_GROUND && !D_800CCD08 && !D_800CCCF4)
                     {
-                        if (D_800CDE80 & 1)
+                        if (BOTH_PADS & PADL2)
                         {
-                            func_80040720(D_800CCCDC != 0 ? 0x1A : 0x1C);
+                            func_80040720(D_800CCCDC ? 26 : 28);
                         }
-                        else if (D_800CDE80 & 2)
+                        else if (BOTH_PADS & PADR2)
                         {
-                            func_80040720(D_800CCCDC != 0 ? 0x1B : 0x1D);
+                            func_80040720(D_800CCCDC ? 27 : 29);
                         }
                     }
                 }
-                b->unk240 = func_80041810(b->unk240, spin, 0x1000) * 0x7D0 / 4096;
-                b->unk23C = 0;
-                b->unk20E = 0;
-                if (b->unk398 > 0)
+                entity->rotation.vz = func_80041810(entity->rotation.vz, turn, 4096) * 2000 / 4096;
+                entity->rotation.vx = 0;
+                entity->middle.vy = 0;
+                if (entity->as.player.jump_frames > 0)
                 {
-                    b->unk398--;
+                    entity->as.player.jump_frames--;
                 }
-                if (b->unk114 & 0x400)
+                if (entity->contact_flags & TOUCH_GROUND && MAGNITUDE((*(VECTOR *)D_801F4210).vy) > 2048 &&
+                    (!entity->companion ||
+                     (NULLSAFE(LevelFace *, (LevelFace *)func_800589CC(entity, TOUCHED_FLOOR))->ground & GROUND_KIND) != 4))
                 {
-                    if (abs(D_801F4214) > 0x800 && (b->unk60 == 0 || (*(u16 *)(NULLSAFE(u8 *, func_800589CC(b, 1)) + 0xE) & 0xF) != 4))
-                    {
-                        b->unk398 = 4;
-                    }
+                    entity->as.player.jump_frames = 4;
                 }
-                if (!(b->unk114 & 0x400))
+                if (!(entity->contact_flags & TOUCH_GROUND))
                 {
                     D_800CCD14 = 1;
                 }
                 else
                 {
-                    D_800BFDA4[1] = 0;
+                    D_800BFDA4.vy = 0;
                 }
-                if (D_800CDE80 & 0x40)
+                /* cross: jumps, higher with a running start; pressed again in the air it opens the ride */
+                if (BOTH_PADS & PADRdown)
                 {
-                    if (b->unk398 > 0 && b->unk390 == 0)
+                    if (entity->as.player.jump_frames > 0 && entity->as.player.jump_speed == 0)
                     {
-                        if (!(D_800CDC08 & 0x40))
+                        if (!(LAST_PADS & PADRdown))
                         {
-                            if (b->unk60 != 0)
+                            if (entity->companion)
                             {
-                                if (D_800BFDA4[1] == 0 && b->unk364 == NULL)
+                                if (D_800BFDA4.vy == 0 && entity->vehicle == 0)
                                 {
-                                    D_800BFDA4[1] = 0x24;
+                                    D_800BFDA4.vy = 36;
                                 }
-                                b->unk390 = -0x4B;
+                                entity->as.player.jump_speed = -75;
                             }
                             else
                             {
-                                if (D_800BFDA4[1] == 0 && b->unk364 == NULL)
+                                if (D_800BFDA4.vy == 0 && entity->vehicle == 0)
                                 {
-                                    D_800BFDA4[1] = 0x19;
+                                    D_800BFDA4.vy = 25;
                                 }
-                                b->unk390 = -0x3C;
+                                entity->as.player.jump_speed = -60;
                             }
-                            b->unk394 = 0;
-                            if (D_800CCCF4 == 0 && b->unk2B4 > 0)
+                            entity->as.player.animation_frames = 0;
+                            if (!D_800CCCF4 && entity->frame_step > 0)
                             {
-                                func_80040720(0x11);
+                                func_80040720(17);
                             }
                             else
                             {
-                                func_80040720(0x14);
+                                func_80040720(20);
                             }
                         }
                     }
                     else
                     {
-                        if (b->unk394 == 3)
+                        if (entity->as.player.animation_frames == 3)
                         {
-                            if (b->unk60 != 0)
+                            if (entity->companion)
                             {
-                                b->unk390 -= 0x2D;
+                                entity->as.player.jump_speed -= 45;
                             }
                             else
                             {
-                                b->unk390 -= 0x1E;
+                                entity->as.player.jump_speed -= 30;
                             }
                         }
-                        if (!(D_800CDC08 & 0x40))
+                        if (!(LAST_PADS & PADRdown))
                         {
                             D_800CCD04 = 1;
                         }
@@ -2531,86 +2447,87 @@ s32 func_80044194(Pl *b)
                 {
                     D_800CCD04 = 0;
                 }
-                if (PAD->unk58->unk394 != 4)
+                if (GAME->camera->as.camera.view != VIEW_EYES)
                 {
-                    if (D_800CCCF4 != 0)
+                    if (D_800CCCF4)
                     {
-                        if (ABS(D_800CCCFC - b->unk2B4) < 0x1000 || PAD->unk2D0 != 0)
+                        if (MAGNITUDE(D_800CCCFC - entity->frame_step) < 4096 || GAME->flying_allowed)
                         {
-                            if ((D_800CDE80 & 0x1000) || PAD->unk74 > 0x28)
+                            if (BOTH_PADS & PADLup || GAME->left_y > 40)
                             {
-                                b->unk2B4 += 0x55;
+                                entity->frame_step += 85;
                             }
-                            else if ((D_800CDE80 & 0x4000) || PAD->unk74 < -0x28)
+                            else if (BOTH_PADS & PADLdown || GAME->left_y < -40)
                             {
-                                b->unk2B4 -= 0x55;
+                                entity->frame_step -= 85;
                             }
                             else
                             {
-                                b->unk2B4 = 0;
+                                entity->frame_step = 0;
                             }
                         }
                     }
                     else
                     {
-                        if (D_800CDE80 & 0x1000)
+                        if (BOTH_PADS & PADLup)
                         {
-                            b->unk2B4 += 0x55;
+                            entity->frame_step += 85;
                         }
-                        else if (D_800CDE80 & 0x4000)
+                        else if (BOTH_PADS & PADLdown)
                         {
-                            b->unk2B4 -= 0x55;
+                            entity->frame_step -= 85;
                         }
                         else
                         {
-                            b->unk2B4 = 0;
+                            entity->frame_step = 0;
                         }
-                        lean = PAD->unk74;
-                        if (abs(lean) > 0x28)
+                        if (MAGNITUDE(GAME->left_y) > 40)
                         {
-                            b->unk2B4 = (lean * 0x119400 / 0x80000) << D_800CCCDC;
+                            entity->frame_step = GAME->left_y * 1152000 / 524288 << D_800CCCDC;
                         }
                     }
                 }
-                switch (PAD->unk490)
+                switch (GAME->edge_stopping)
                 {
-                    case 0:
+                    case EDGES_NEVER_STOP:
                         D_800CDC8C = 0;
                         break;
-                    case 1:
-                        if (b->unk298 != 3)
+                    case EDGES_STOP_WALKING:
+                        if (entity->animation != 3)
                         {
                             D_800CDC8C = 0;
                         }
                         break;
-                    case 2:
+                    case EDGES_STOP:
                         break;
                 }
-                if (D_800CDC8C != 0 && D_800CCCF4 == 0 && b->unk298 == 0x11 && PAD->unk478 == 0 && PAD->unk1EC == 0)
+                if (D_800CDC8C && !D_800CCCF4 && entity->animation == 17 && !GAME->fall_forgiven &&
+                    !GAME->edge_return_off)
                 {
-                    if (b->unk2B4 > 0)
+                    if (entity->frame_step > 0)
                     {
-                        if (func_800409AC((u8 *)b) != 0)
+                        if (func_800409AC((u8 *)entity))
                         {
                             func_80040720(2);
                         }
-                        if (b->unk298 == 2 && b->unk2C0 == 0 && (b->unk2A4 >> 8) < func_8007B40C(b, 2) - 5)
+                        if (entity->animation == 2 && entity->last_animation_set == 0 &&
+                            entity->frame >> 8 < func_8007B40C((Pl *)entity, 2) - 5)
                         {
-                            b->unk2B4 = 0;
+                            entity->frame_step = 0;
                         }
                     }
                     else
                     {
-                        if (b->unk2B4 == 0)
+                        if (entity->frame_step == 0)
                         {
-                            func_800409AC((u8 *)b);
+                            func_800409AC((u8 *)entity);
                         }
-                        if (b->unk298 == 2 && b->unk2C0 == 0)
+                        if (entity->animation == 2 && entity->last_animation_set == 0)
                         {
                             func_800406F4();
                         }
                     }
-                    if (b->unk148 != 0)
+                    if (entity->floor_entity)
                     {
                         D_800CDC8C = 0;
                     }
@@ -2618,819 +2535,843 @@ s32 func_80044194(Pl *b)
                 else
                 {
                     D_800CDC8C = 0;
-                    if (b->unk118 != 0 && b->unk148 == 0)
+                    if (entity->floor_face && !entity->floor_entity)
                     {
                         D_800CDC8C = 1;
                     }
                 }
-                if (PAD->unk58->unk394 != 4 && ((D_800CDE80 & 0x4000) || PAD->unk74 < -0x28) && (D_800CDE80 & 0x40) &&
-                    !(D_800CDC08 & 0x40) && b->unk298 != 0x20 && D_800CCCF4 == 0)
+                if (GAME->camera->as.camera.view != VIEW_EYES && (BOTH_PADS & PADLdown || GAME->left_y < -40) &&
+                    BOTH_PADS & PADRdown && !(LAST_PADS & PADRdown) && entity->animation != 32 && !D_800CCCF4)
                 {
-                    if (b->unk60 != 0)
+                    if (entity->companion)
                     {
-                        if (func_80040678(0x20) != 0)
+                        if (func_80040678(32))
                         {
-                            b->unk206 = 0x320;
-                            func_8006371C((void *)b->unk60, 0xA, (u32)b);
-                            b->unk60 = 0;
+                            entity->height = 800;
+                            func_8006371C(entity->companion, EVENT_TOUCHED, (s32)entity);
+                            entity->companion = 0;
                         }
                     }
                     else
                     {
-                        func_80040720(0x20);
+                        func_80040720(32);
                     }
                 }
-                if (b->unk1F8 - b->unkD0 < -0xFA && D_800CCD08 == 0 && D_800CCCF4 == 0 && b->unk298 != 0x20 &&
-                    D_800CCCE4 == 0)
+                if (entity->position.vy - entity->bound_y < -250 && !D_800CCD08 && !D_800CCCF4 &&
+                    entity->animation != 32 && !D_800CCCE4 && ++D_800CCD10 > 4)
                 {
-                    if (++D_800CCD10 >= 5)
-                    {
-                        func_80040720(0x15);
-                        D_800CCCF4 = 1;
-                        D_800CCD10 = 0;
-                    }
+                    func_80040720(21);
+                    D_800CCCF4 = 1;
+                    D_800CCD10 = 0;
                 }
-                return ret;
-            case 4:
-                b->unk160 = 0xA00;
-                b->unk15C = 0xA00;
-                b->unk158 = 0xA00;
-                b->unk240 = 0;
-                D_800CCD00 = b->unk1F8;
-                if (PAD->unk58->unk394 != 4)
+                break;
+
+            case MODE_SWIM:
+                entity->damping.vx = entity->damping.vy = entity->damping.vz = 2560;
+                entity->rotation.vz = 0;
+                D_800CCD00 = entity->position.vy;
+                if (GAME->camera->as.camera.view != VIEW_EYES)
                 {
-                    if (!(D_800CDC08 & 0x10) && (D_800CDE80 & 0x10))
+                    if (!(LAST_PADS & PADRup) && BOTH_PADS & PADRup)
                     {
-                        to = D_80034B6C;
-                        if (b->unk298 == 0 || b->unk298 == 9)
+                        VECTOR start, ray = {0, 0, 0, 0};
+
+                        if (entity->animation == 0 || entity->animation == 9)
                         {
-                            func_8005B520(b->unk23C, b->unk23E, b->unk240, b->unk208 + 0x64, (s32)&to);
+                            func_8005B520(entity->rotation.vx, entity->rotation.vy, entity->rotation.vz,
+                                          entity->ray_radius + 100, (s32)&ray);
                         }
                         else
                         {
-                            func_8005B520(b->unk23C + 0x400, b->unk23E, b->unk240, b->unk208 + 0x64, (s32)&to);
+                            func_8005B520(entity->rotation.vx + 1024, entity->rotation.vy, entity->rotation.vz,
+                                          entity->ray_radius + 100, (s32)&ray);
                         }
-                        from.vx = b->unk1F4;
-                        from.vy = b->unk1F8;
-                        from.vz = b->unk1FC;
-                        D_800CCD18 = hit2 = func_80059A3C(&from, &to, 3, 0);
-                        if (hit2 != NULL)
+                        start.vx = entity->position.vx;
+                        start.vy = entity->position.vy;
+                        start.vz = entity->position.vz;
+                        D_800CCD18 = func_80059A3C(&start, &ray, RAY_WALL, 0);
+                        if (D_800CCD18)
                         {
-                            tri2 = func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, hit2);
-                            D_800CCD1C = D_800CDE04;
+                            LevelFace *face =
+                                (LevelFace *)func_80058A8C((s32)LAST_LEVEL, D_800CDC24, D_800CDC28, (Tri *)D_800CCD18);
+
+                            D_800CCD1C = LAST_LEVEL;
                             D_800CCD20 = D_800CDC24;
                             D_800CCD24 = D_800CDC28;
-                            kind2 = (s16)tri2->flags >> 10;
-                            if (kind2 != 0 && func_80080D58(kind2, tri2->unk16, 0, 0) != 0)
+                            if (face->ground >> 10 &&
+                                (TaggedFaces *)func_80080D58(face->ground >> 10, face->tag & 0xFF, 0, 0))
                             {
-                                func_80040750(0xA);
+                                func_80040750(10);
                             }
                         }
                     }
-                    turn = PAD->unk70 / 3;
+                    step = GAME->left_x / 3;
 #ifdef PLATFORM_PC
-                    turn += pc_mouse_turn;
+                    step += pc_mouse_turn;
 #endif
-                    if (turn != 0)
+                    if (step)
                     {
-                        D_800CCD34 = (D_800CCD34 + turn) & 0xFFF;
+                        D_800CCD34 = (D_800CCD34 + step) & 4095;
                     }
-                    if (PAD->unk58->unk394 != 4)
+                    if (GAME->camera->as.camera.view != VIEW_EYES)
                     {
-                        if (D_800CDE80 & 0x8000)
+                        if (BOTH_PADS & PADLleft)
                         {
-                            D_800CCD34 = (D_800CCD34 - 0x28) & 0xFFF;
+                            D_800CCD34 = (D_800CCD34 - 40) & 4095;
                         }
-                        if (D_800CDE80 & 0x2000)
+                        if (BOTH_PADS & PADLright)
                         {
-                            D_800CCD34 = (D_800CCD34 + 0x28) & 0xFFF;
+                            D_800CCD34 = (D_800CCD34 + 40) & 4095;
                         }
                     }
                 }
-                b->unk20E = b->unk206 / 2;
-                if (b->unk298 == 9 || b->unk298 == 0 || b->unk298 == 0xD || b->unk298 == 0xE)
+                entity->middle.vy = entity->height / 2;
+                if (entity->animation == 9 || entity->animation == 0 || entity->animation == 13 ||
+                    entity->animation == 14)
                 {
-                    func_8006371C(b, 0x1C, 0);
-                    b->unk20E = 0;
-                    b->unk154 = 0;
-                    if (PAD->unk58->unk394 != 4)
+                    func_8006371C(entity, EVENT_AT_SURFACE, 0);
+                    entity->middle.vy = 0;
+                    entity->gravity = 0;
+                    if (GAME->camera->as.camera.view != VIEW_EYES)
                     {
-                        if (D_800CDE80 & 0x10)
+                        if (BOTH_PADS & PADRup)
                         {
-                            b->unk294 = 2;
+                            entity->animation_state = ANIMATION_RUNS;
                         }
-                        if (b->unk27C + 0x190 < b->unk1F8)
+                        if (entity->surface_height + 400 < entity->position.vy)
                         {
-                            if (D_800CDE80 & 1)
+                            if (BOTH_PADS & PADL2)
                             {
-                                if (b->unk298 != 0xD)
+                                if (entity->animation != 13)
                                 {
-                                    if (!(D_800CDC08 & 1))
+                                    if (!(LAST_PADS & PADL2))
                                     {
-                                        func_80078204(b, 0x78666D61, 0x29);
-                                        D_800CDDDC = 0x64;
+                                        func_80078204((Pl *)entity, AMFX, 41);
+                                        D_800CDDDC = 100;
                                     }
                                     else
                                     {
-                                        D_800CDDDC = 0x28;
+                                        D_800CDDDC = 40;
                                     }
-                                    func_80040720(0xD);
+                                    func_80040720(13);
                                 }
                             }
-                            else if ((D_800CDE80 & 2) && b->unk298 != 0xE)
+                            else if (BOTH_PADS & PADR2)
                             {
-                                if (!(D_800CDC08 & 2))
+                                if (entity->animation != 14)
                                 {
-                                    func_80078204(b, 0x78666D61, 0x29);
-                                    D_800CDDDC = -0x64;
+                                    if (!(LAST_PADS & PADR2))
+                                    {
+                                        func_80078204((Pl *)entity, AMFX, 41);
+                                        D_800CDDDC = -100;
+                                    }
+                                    else
+                                    {
+                                        D_800CDDDC = -40;
+                                    }
+                                    func_80040720(14);
+                                }
+                            }
+                        }
+                        if ((BOTH_PADS & (PADLup | PADRdown) && GAME->camera->as.camera.view != VIEW_EYES) ||
+                            GAME->left_y > 80)
+                        {
+                            LevelFace *face;
+
+                            if (entity->contact_flags & (TOUCH_WALL_LEFT | TOUCH_WALL_RIGHT | TOUCH_WALL_BEHIND) ||
+                                entity->wall_face)
+                            {
+                                VECTOR start = {0, 0, 0, 0}, ray = {0, 400, 0, 0};
+
+                                /* both branches are the same */
+                                if (entity->animation == 0)
+                                {
+                                    func_8005B520(0, entity->rotation.vy, 0, entity->ray_radius + 100, (s32)&start);
                                 }
                                 else
                                 {
-                                    D_800CDDDC = -0x28;
+                                    func_8005B520(0, entity->rotation.vy, 0, entity->ray_radius + 100, (s32)&start);
                                 }
-                                func_80040720(0xE);
-                            }
-                        }
-                        if (((D_800CDE80 & 0x1040) && PAD->unk58->unk394 != 4) || PAD->unk74 > 0x50)
-                        {
-                            if ((b->unk114 & 0x7000) || (t = NULL, b->unk11C != 0))
-                            {
-                                from = D_80034B6C;
-                                down = D_80034B7C;
-                                func_8005B520(0, b->unk23E, 0, b->unk208 + 0x64, (s32)&from);
-                                from.vx = b->unk1F4 + from.vx;
-                                from.vy = b->unk27C - 0x12C;
-                                from.vz = b->unk1FC + from.vz;
-                                t = func_80059A3C(&from, &down, 4, 0);
-                                if (t != NULL)
+                                start.vx = entity->position.vx + start.vx;
+                                start.vy = entity->surface_height - 300;
+                                start.vz = entity->position.vz + start.vz;
+                                face = (LevelFace *)func_80059A3C(&start, &ray, RAY_FLOOR, 0); /* still its number */
+                                if (face)
                                 {
-                                    t = func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, t);
-                                    if (t->unk2 < 0xB54)
+                                    face = (LevelFace *)func_80058A8C((s32)LAST_LEVEL, D_800CDC24, D_800CDC28,
+                                                                      (Tri *)(s32)face);
+                                    if (face->normal_y < 2900)
                                     {
-                                        t = NULL;
+                                        face = 0;
                                     }
                                 }
                             }
-                            if (t != NULL)
+                            else
                             {
-                                b->unk23C = 0;
-                                avg = (t->unkA + t->unk12 + t->unk1A) / 3;
-                                h = *(s32 *)(D_800CCF98 + 0x6C) - 0x2EE;
-                                b->unk2B4 = 0x100;
-                                b->unk384 = 0x100;
-                                b->unk1F8 = avg - h;
-                                b->unk390 = 0;
-                                b->unk22C = 0;
-                                b->unk228 = 0;
-                                b->unk224 = 0;
-                                PAD->unk90 = 5;
-                                func_80078204(b, 0x78666D61, 0x28);
-                                func_80099DF8();
-                                return ret;
+                                face = 0;
                             }
-                            b->unk2B4 += 8;
-                        }
-                        else if ((D_800CDE80 & 0x4000) && PAD->unk58->unk394 != 4)
-                        {
-                            b->unk2B4 -= 8;
-                        }
-                        else
-                        {
-                            b->unk2B4 /= 2;
-                        }
-                        if (PAD->unk74 != 0)
-                        {
-                            b->unk2B4 = PAD->unk74;
-                        }
-                        func_80040780(&b->unk2B4, -0xBC, 0xBC);
-                        if ((D_800CDE80 & 0x43) == 0x40 && (b->unk298 != 0 || b->unk294 == 2))
-                        {
-                            b->unk23C -= 0xCC;
-                            b->unk2B4 += 0x80;
-                        }
-                        else
-                        {
-                            cur = b->unk23C;
-                            v = abs(cur);
-                            if (v > 0x2D)
+                            if (face)
                             {
-                                b->unk23C = func_80041810(cur, 0, 0x1000) >= 0 ? cur - 0x2D : cur + 0x2D;
+                                s32 top, above;
+
+                                entity->rotation.vx = 0;
+                                top = (face->y0 + face->y1 + face->y2) / 3;
+                                above = ((LevelNode *)D_800CCF98)->offset.vy - 750;
+                                entity->position.vy = top - above;
+                                entity->frame_step = 256;
+                                entity->probe_reach = 256;
+                                entity->as.player.jump_speed = 0;
+                                entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
+                                GAME->mode = MODE_CLING;
+                                func_80078204((Pl *)entity, AMFX, 40);
+                                func_80099DF8();
+                                return result;
+                            }
+                            entity->frame_step += 8;
+                        }
+                        else if (BOTH_PADS & PADLdown && GAME->camera->as.camera.view != VIEW_EYES)
+                        {
+                            entity->frame_step -= 8;
+                        }
+                        else
+                        {
+                            entity->frame_step /= 2;
+                        }
+                        if (GAME->left_y)
+                        {
+                            entity->frame_step = GAME->left_y;
+                        }
+                        func_80040780(&entity->frame_step, -188, 188);
+                        if ((BOTH_PADS & (PADRdown | PADL2 | PADR2)) == PADRdown &&
+                            (entity->animation != 0 || entity->animation_state == ANIMATION_RUNS))
+                        {
+                            entity->rotation.vx -= 204;
+                            entity->frame_step += 128;
+                        }
+                        else
+                        {
+                            s32 pitch = entity->rotation.vx;
+
+                            if (MAGNITUDE(pitch) > 45)
+                            {
+                                entity->rotation.vx = func_80041810(pitch, 0, 4096) >= 0 ? pitch - 45 : pitch + 45;
                             }
                             else
                             {
-                                b->unk23C = 0;
+                                entity->rotation.vx = 0;
                             }
                         }
                     }
                     else
                     {
-                        b->unk2B4 /= 2;
+                        entity->frame_step /= 2;
                     }
-                    b->unk23C &= 0xFFF;
-                    func_8005B520(0, b->unk23E, b->unk240, b->unk384, (s32)&b->unk224);
-                    return ret;
+                    entity->rotation.vx &= 4095;
+                    func_8005B520(0, entity->rotation.vy, entity->rotation.vz, entity->probe_reach,
+                                  (s32)&entity->velocity);
                 }
                 else
                 {
-                    func_8006371C(b, 0x13, 0);
-                    if (b->unk23C == 0)
+                    func_8006371C(entity, EVENT_UNDER_WATER, 0);
+                    if (entity->rotation.vx == 0)
                     {
-                        b->unk23C = 0xFF4;
+                        entity->rotation.vx = 4084;
                     }
-                    if (PAD->unk58->unk394 != 4)
+                    if (GAME->camera->as.camera.view != VIEW_EYES)
                     {
-                        if (b->unk27C + 0x190 < b->unk1F8)
+                        if (entity->surface_height + 400 < entity->position.vy)
                         {
-                            if (D_800CDE80 & 1)
+                            if (BOTH_PADS & PADL2)
                             {
-                                if (b->unk298 != 0x10)
+                                if (entity->animation != 16)
                                 {
-                                    if (!(D_800CDC08 & 1))
+                                    if (!(LAST_PADS & PADL2))
                                     {
-                                        func_80078204(b, 0x78666D61, 0x29);
-                                        D_800CDDDC = 0x6E;
+                                        func_80078204((Pl *)entity, AMFX, 41);
+                                        D_800CDDDC = 110;
                                     }
                                     else
                                     {
-                                        D_800CDDDC = 0x28;
+                                        D_800CDDDC = 40;
                                     }
-                                    func_80040720(0x10);
+                                    func_80040720(16);
                                 }
                             }
-                            else if ((D_800CDE80 & 2) && b->unk298 != 0x11)
+                            else if (BOTH_PADS & PADR2)
                             {
-                                if (!(D_800CDC08 & 2))
+                                if (entity->animation != 17)
                                 {
-                                    func_80078204(b, 0x78666D61, 0x29);
-                                    D_800CDDDC = -0x6E;
+                                    if (!(LAST_PADS & PADR2))
+                                    {
+                                        func_80078204((Pl *)entity, AMFX, 41);
+                                        D_800CDDDC = -110;
+                                    }
+                                    else
+                                    {
+                                        D_800CDDDC = -40;
+                                    }
+                                    func_80040720(17);
                                 }
-                                else
-                                {
-                                    D_800CDDDC = -0x28;
-                                }
-                                func_80040720(0x11);
                             }
                         }
-                        if ((D_800CDE80 & 0x4000) && PAD->unk74 >= -0x28)
-                        {
-                            if (D_800CDA80 != 0)
-                            {
-                                D_800CDA80--;
-                            }
-                        }
-                        else
+                        if (!(BOTH_PADS & PADLdown) || GAME->left_y < -40)
                         {
                             D_800CDA80 = 3;
                         }
-                        if (((D_800CDA80 != 0 && (D_800CDE80 & 0x4000)) || PAD->unk74 < -0x28) && (D_800CDE80 & 0x40) &&
-                            !(D_800CDC08 & 0x40))
+                        else if (D_800CDA80)
                         {
-                            if (b->unk298 != 5)
-                            {
-                                func_80040720(5);
-                            }
+                            D_800CDA80--;
                         }
-                        if (b->unk298 != 5)
+                        if (((D_800CDA80 && BOTH_PADS & PADLdown) || GAME->left_y < -40) && BOTH_PADS & PADRdown &&
+                            !(LAST_PADS & PADRdown) && entity->animation != 5)
                         {
-                            if (D_800CDE80 & 0x1000)
+                            func_80040720(5);
+                        }
+                        if (entity->animation != 5)
+                        {
+                            if (BOTH_PADS & PADLup)
                             {
-                                b->unk23C -= 0x38;
-                                if (b->unk23C < 0x871)
+                                entity->rotation.vx -= 56;
+                                if (entity->rotation.vx < 2161)
                                 {
-                                    b->unk23C = 0x871;
+                                    entity->rotation.vx = 2161;
                                 }
                             }
-                            else if (D_800CDE80 & 0x4000)
+                            else if (BOTH_PADS & PADLdown)
                             {
-                                b->unk23C += 0x22;
-                                if (b->unk23C > 0xFF4)
+                                entity->rotation.vx += 34;
+                                if (entity->rotation.vx > 4084)
                                 {
-                                    b->unk23C = 0xFF4;
+                                    entity->rotation.vx = 4084;
                                 }
                             }
                         }
-                        if (D_800CDE80 & 0x40)
+                        if (BOTH_PADS & PADRdown)
                         {
-                            if (D_800CDE80 & 8)
+                            if (BOTH_PADS & PADR1)
                             {
-                                b->unk2B4 = b->unk2B4 * 0x7E9 / 4096;
+                                entity->frame_step = entity->frame_step * 2025 / 4096;
                             }
                             else
                             {
-                                b->unk2B4 += 8;
+                                entity->frame_step += 8;
                             }
                             D_800CCCDC = 0;
                         }
                         else
                         {
-                            if (D_800CDE80 & 8)
+                            if (BOTH_PADS & PADR1)
                             {
-                                b->unk2B4 = b->unk2B4 * 0x7E9 / 4096;
+                                entity->frame_step = entity->frame_step * 2025 / 4096;
                             }
                             else
                             {
-                                b->unk2B4 = b->unk2B4 * 0xFD2 / 4096;
+                                entity->frame_step = entity->frame_step * 4050 / 4096;
                             }
                             D_800CCCDC = 1;
-                            if (b->unk1F8 < b->unk27C + 0x320)
+                            if (entity->surface_height + 800 > entity->position.vy)
                             {
-                                if (b->unk23C > 0xAAA)
+                                if (entity->rotation.vx > 2730)
                                 {
-                                    b->unk23C += 0xB;
+                                    entity->rotation.vx += 11;
                                 }
-                                b->unk154 = -2;
+                                entity->gravity = -2;
                             }
                         }
-                        if (PAD->unk74 > 0)
+                        if (GAME->left_y > 0)
                         {
-                            b->unk23C -= PAD->unk74 * 0x30 / 128;
-                            if (b->unk23C < 0x871)
+                            entity->rotation.vx -= GAME->left_y * 48 / 128;
+                            if (entity->rotation.vx < 2161)
                             {
-                                b->unk23C = 0x871;
+                                entity->rotation.vx = 2161;
                             }
                         }
                         else
                         {
-                            b->unk23C -= PAD->unk74 * 0x30 / 128;
-                            if (b->unk23C > 0xFF4)
+                            entity->rotation.vx -= GAME->left_y * 48 / 128;
+                            if (entity->rotation.vx > 4084)
                             {
-                                b->unk23C = 0xFF4;
+                                entity->rotation.vx = 4084;
                             }
                         }
                     }
                     else
                     {
-                        b->unk2B4 /= 2;
+                        entity->frame_step /= 2;
                     }
-                    b->unk154 = 0;
-                    b->unk23C &= 0xFFF;
-                    func_8005B520((b->unk23C + 0x400) & 0xFFF, b->unk23E, b->unk240, b->unk384, (s32)&b->unk224);
-                    return ret;
+                    entity->gravity = 0;
+                    entity->rotation.vx &= 4095;
+                    func_8005B520((entity->rotation.vx + 1024) & 4095, entity->rotation.vy, entity->rotation.vz,
+                                  entity->probe_reach, (s32)&entity->velocity);
                 }
-            case 5:
-                b->unk158 = 0x200;
-                b->unk160 = 0x200;
-                b->unk15C = 0x1000;
-                b->unk240 = 0;
-                b->unk23C = 0;
-                b->unk20E = 0;
-                b->unk28C = 1;
-                if (PAD->unk58->unk394 != 4)
+                break;
+
+            case MODE_CLING:
+                entity->damping.vx = 512;
+                entity->damping.vy = 4096;
+                entity->damping.vz = 512;
+                entity->rotation.vz = 0;
+                entity->rotation.vx = 0;
+                entity->middle.vy = 0;
+                entity->root_height_fixed = 1;
+                if (GAME->camera->as.camera.view != VIEW_EYES)
                 {
-                    if (PAD->unk74 > 0x64 || (D_800CDE80 & 0xB000) == 0x1000 ||
-                        ((D_800CDE80 & 0x40) && !(D_800CDC08 & 0x40)))
+                    if (GAME->left_y > 100 || (BOTH_PADS & (PADLup | PADLright | PADLleft)) == PADLup ||
+                        (BOTH_PADS & PADRdown && !(LAST_PADS & PADRdown)))
                     {
                         func_80099DF8();
-                        func_80040720(0x22);
-                        b->unk384 = 0;
-                        b->unk2B4 = 0;
-                        b->unk390 = 0;
-                        b->unk22C = 0;
-                        b->unk228 = 0;
-                        b->unk224 = 0;
+                        func_80040720(34);
+                        entity->probe_reach = 0;
+                        entity->frame_step = 0;
+                        entity->as.player.jump_speed = 0;
+                        entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
                     }
-                    if (b->unk298 == 0x21 && b->unk294 == 2)
+                    if (entity->animation == 33 && entity->animation_state == ANIMATION_RUNS)
                     {
-                        if ((PAD->unk70 < 0 || (D_800CDE80 & 0x8001)) && D_800CCD4C != 0x23)
+                        if ((GAME->left_x < 0 || BOTH_PADS & (PADLleft | PADL2)) && D_800CCD4C != 35)
                         {
                             D_800CCD4C = -1;
-                            func_80040750(0x23);
+                            func_80040750(35);
                         }
-                        if ((PAD->unk70 > 0 || (D_800CDE80 & 0x2002)) && D_800CCD4C != 0x24)
+                        if ((GAME->left_x > 0 || BOTH_PADS & (PADLright | PADR2)) && D_800CCD4C != 36)
                         {
                             D_800CCD4C = -1;
-                            func_80040750(0x24);
+                            func_80040750(36);
                         }
                     }
-                    if (PAD->unk74 < -0x64 || (D_800CDE80 & 0xE000) == 0x4000 ||
-                        (b->unkD0 - b->unk1F8 < 0x64 && b->unk298 != 0x22))
+                    if (GAME->left_y < -100 || (BOTH_PADS & (PADLleft | PADLdown | PADLright)) == PADLdown ||
+                        (entity->bound_y - entity->position.vy < 100 && entity->animation != 34))
                     {
-                        PAD->unk90 = 0;
-                        b->unk394 = 0;
-                        func_80040750(0x14);
-                        b->unk2B4 = 0;
-                        b->unk390 = 0;
-                        b->unk22C = 0;
-                        b->unk228 = 0;
-                        b->unk224 = 0;
-                        func_8005B520(0, b->unk23E, 0, -0xC8, (s32)&b->unk224);
+                        GAME->mode = MODE_FOOT;
+                        entity->as.player.animation_frames = 0;
+                        func_80040750(20);
+                        entity->frame_step = 0;
+                        entity->as.player.jump_speed = 0;
+                        entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
+                        func_8005B520(0, entity->rotation.vy, 0, -200, (s32)&entity->velocity);
                     }
                 }
-                return ret;
-            case 3:
-                speed = b->unk224 * b->unk224 + b->unk22C * b->unk22C;
-                hold = 0;
-                b->unk160 = 0xED8;
-                b->unk15C = 0xED8;
-                b->unk158 = 0xED8;
-                if (D_800CCD08 == 0)
+                break;
+
+            case MODE_RIDE:
+            {
+                s32 speed = entity->velocity.vx * entity->velocity.vx + entity->velocity.vz * entity->velocity.vz;
+                s32 slowed = 0, left, right, pitch, direction;
+
+                entity->damping.vx = entity->damping.vy = entity->damping.vz = 3800;
+                if (!D_800CCD08)
                 {
-                    D_800CDC78 = b->unk1F8;
+                    D_800CDC78 = entity->position.vy;
                 }
-                roll = 0;
-                turn = PAD->unk70 / 3;
+                left = right = 0;
+                step = GAME->left_x / 3;
 #ifdef PLATFORM_PC
-                turn += pc_mouse_turn;
+                step += pc_mouse_turn;
 #endif
-                tilt = 0;
-                if (turn != 0)
+                if (step)
                 {
-                    D_800CCD34 = (D_800CCD34 + turn) & 0xFFF;
+                    D_800CCD34 = (D_800CCD34 + step) & 4095;
                 }
-                if (PAD->unk58->unk394 != 4)
+                if (GAME->camera->as.camera.view != VIEW_EYES)
                 {
-                    if (D_800CDE80 & 0x8000)
+                    if (BOTH_PADS & PADLleft)
                     {
-                        D_800CCD34 = (D_800CCD34 - 0x28) & 0xFFF;
+                        D_800CCD34 = (D_800CCD34 - 40) & 4095;
                     }
-                    if (D_800CDE80 & 0x2000)
+                    if (BOTH_PADS & PADLright)
                     {
-                        D_800CCD34 = (D_800CCD34 + 0x28) & 0xFFF;
+                        D_800CCD34 = (D_800CCD34 + 40) & 4095;
                     }
-                    if (D_800CDE80 & 0x1000)
+                    if (BOTH_PADS & PADLup)
                     {
-                        D_801FC408.vx -= 0x5B;
-                        if (D_801FC408.vx < 0x1B0)
+                        D_801FC408.vx -= 91;
+                        if (D_801FC408.vx < 432)
                         {
-                            D_801FC408.vx = 0x1B0;
+                            D_801FC408.vx = 432;
                         }
-                        if (speed < 0xE10)
+                        if (speed < 3600)
                         {
-                            func_8005B520(0, b->unk23E, 0, 8, (s32)&b->unk224);
+                            func_8005B520(0, entity->rotation.vy, 0, 8, (s32)&entity->velocity);
                         }
-                        tilt = 7;
-                        roll = 7;
+                        right = left = 7;
                     }
-                    else if (D_800CDE80 & 0x4000)
+                    else if (BOTH_PADS & PADLdown)
                     {
-                        D_801FC408.vx += 0x5B;
-                        if (D_801FC408.vx > 0xC00)
+                        D_801FC408.vx += 91;
+                        if (D_801FC408.vx > 3072)
                         {
-                            D_801FC408.vx = 0xC00;
+                            D_801FC408.vx = 3072;
                         }
-                        if (speed < 0xE10)
+                        if (speed < 3600)
                         {
-                            func_8005B520(0x800, b->unk23E, 0, 8, (s32)&b->unk224);
+                            func_8005B520(2048, entity->rotation.vy, 0, 8, (s32)&entity->velocity);
                         }
-                        tilt = 7;
-                        roll = 7;
+                        right = left = 7;
                     }
-                    else if ((D_800CDE80 & 8) || D_801FC408.vx < 0x400)
+                    else if (BOTH_PADS & PADR1 || D_801FC408.vx < 1024)
                     {
-                        D_801FC408.vx -= func_80041810(D_801FC408.vx, 0x400, 0x1000) / 6;
+                        D_801FC408.vx -= func_80041810(D_801FC408.vx, 1024, 4096) / 6;
                     }
-                    else if (!(D_800CDE80 & 0x40))
+                    else if (!(BOTH_PADS & PADRdown))
                     {
-                        D_801FC408.vx -= func_80041810(D_801FC408.vx, 0x800, 0x1000) / 8;
+                        D_801FC408.vx -= func_80041810(D_801FC408.vx, 2048, 4096) / 8;
                     }
-                    if (PAD->unk74 != 0)
+                    if (GAME->left_y)
                     {
-                        D_801FC408.vx = (0x800 - PAD->unk74 * 8) & 0xFFF;
+                        D_801FC408.vx = (2048 - GAME->left_y * 8) & 4095;
                     }
                     if (D_800CDEE8 == 0)
                     {
-                        if (D_800CDE80 & 1)
+                        if (BOTH_PADS & PADL2)
                         {
-                            D_800CDDDC = 0x82;
-                            D_800CDEE8 = 0x17;
-                            hold = 0xB;
+                            D_800CDDDC = 130;
+                            D_800CDEE8 = 23;
+                            slowed = 11;
                         }
-                        else if (D_800CDE80 & 2)
+                        else if (BOTH_PADS & PADR2)
                         {
-                            D_800CDDDC = -0x82;
-                            D_800CDEE8 = -0x17;
-                            hold = 0xB;
+                            D_800CDDDC = -130;
+                            D_800CDEE8 = -23;
+                            slowed = 11;
                         }
                     }
                     else
                     {
-                        if (D_800CDEE8 == 1 && !(D_800CDE80 & 1))
+                        if (D_800CDEE8 == 1 && !(BOTH_PADS & PADL2))
                         {
                             D_800CDDDC = 0;
                             D_800CDEE8 = 0;
                         }
-                        if (D_800CDEE8 == -1 && !(D_800CDE80 & 2))
+                        if (D_800CDEE8 == -1 && !(BOTH_PADS & PADR2))
                         {
                             D_800CDDDC = 0;
                             D_800CDEE8 = 0;
                         }
-                        if (D_800CDEE8 < 0 && (D_800CDE80 & 3) == 1)
+                        if (D_800CDEE8 < 0 && (BOTH_PADS & (PADL2 | PADR2)) == PADL2)
                         {
                             D_800CDDDC = 0;
                             D_800CDEE8 = 0;
                         }
-                        if (D_800CDEE8 > 0 && (D_800CDE80 & 3) == 2)
+                        if (D_800CDEE8 > 0 && (BOTH_PADS & (PADL2 | PADR2)) == PADR2)
                         {
                             D_800CDDDC = 0;
                             D_800CDEE8 = 0;
                         }
-                        hold = 0xB;
+                        slowed = 11;
                         if (D_800CDEE8 < 0)
                         {
-                            b->unk22C = 0;
-                            b->unk224 = 0;
-                            func_8005B520(0, (b->unk23E - 0x400) & 0xFFF, b->unk240, D_800CDDDC, (s32)&b->unk224);
-                            D_800CDDDC = -0x41 - (-D_800CDDDC - 0x41) * 0xF0A / 4096;
+                            entity->velocity.vx = entity->velocity.vz = 0;
+                            func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                                          (s32)&entity->velocity);
+                            D_800CDDDC = -65 - (-D_800CDDDC - 65) * 3850 / 4096;
                             if (D_800CDEE8 < -1)
                             {
                                 D_800CDEE8++;
                             }
-                            tilt = 9;
-                            roll = 6;
+                            left = 9;
+                            right = 6;
                         }
                         else if (D_800CDEE8 > 0)
                         {
-                            b->unk22C = 0;
-                            b->unk224 = 0;
-                            func_8005B520(0, (b->unk23E - 0x400) & 0xFFF, b->unk240, D_800CDDDC, (s32)&b->unk224);
-                            D_800CDDDC = (D_800CDDDC - 0x41) * 0xF0A / 4096 + 0x41;
-                            tilt = 6;
+                            entity->velocity.vx = entity->velocity.vz = 0;
+                            func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                                          (s32)&entity->velocity);
+                            D_800CDDDC = (D_800CDDDC - 65) * 3850 / 4096 + 65;
                             if (D_800CDEE8 > 1)
                             {
                                 D_800CDEE8--;
                             }
-                            roll = 9;
+                            left = 6;
+                            right = 9;
                         }
                     }
-                    if (D_800CDE80 & 0xC)
+                    if (BOTH_PADS & (PADL1 | PADR1))
                     {
-                        b->unk396--;
-                        if (b->unk154 > 0)
+                        entity->as.player.turn_frames--;
+                        if (entity->gravity > 0)
                         {
-                            b->unk154--;
+                            entity->gravity--;
                         }
-                        if (D_800CDDDC == 0 && !(D_800CDE80 & 0x40))
+                        if (D_800CDDDC == 0 && !(BOTH_PADS & PADRdown))
                         {
-                            b->unk22C = 0;
-                            b->unk224 = 0;
+                            entity->velocity.vx = entity->velocity.vz = 0;
                         }
-                        if ((D_800CDE80 & 0x40) && speed < 0x1324 && b->unk228 > -0x46)
+                        if (BOTH_PADS & PADRdown && speed < 4900 && entity->velocity.vy >= -69)
                         {
-                            if (tilt + roll == 0)
+                            if (left + right == 0)
                             {
-                                roll = 0xF;
-                                tilt = 0xF;
+                                left = right = 15;
                             }
-                            if (D_800CDE80 & 0x4000)
+                            if (BOTH_PADS & PADLdown)
                             {
-                                func_8005B520(0x800, b->unk23E, b->unk240, 0xF, (s32)&b->unk224);
+                                func_8005B520(2048, entity->rotation.vy, entity->rotation.vz, 15,
+                                              (s32)&entity->velocity);
                             }
                             else
                             {
-                                func_8005B520(0x800, b->unk23E, b->unk240, -0xF, (s32)&b->unk224);
+                                func_8005B520(2048, entity->rotation.vy, entity->rotation.vz, -15,
+                                              (s32)&entity->velocity);
                             }
                         }
                         else
                         {
-                            b->unk228 = b->unk228 * 0xE10 / 4096;
-                            if (tilt + roll == 0)
+                            entity->velocity.vy = entity->velocity.vy * 3600 / 4096;
+                            if (left + right == 0)
                             {
-                                roll = 7;
-                                tilt = 7;
+                                left = right = 7;
                             }
                         }
-                        a = 0;
-                        if (!(D_800CDE80 & 0x40))
+                        if (BOTH_PADS & PADRdown)
                         {
-                            a = (D_801FC408.vx - 0x600) * 0x7D0 / 4096 & 0xFFF;
+                            pitch = 0;
+                        }
+                        else
+                        {
+                            pitch = (D_801FC408.vx - 1536) * 2000 / 4096 & 4095;
                         }
                     }
                     else
                     {
-                        if (D_800CDE80 & 0x40)
+                        if (BOTH_PADS & PADRdown)
                         {
-                            b->unk154 = 0;
-                            if (D_801FC408.vx < 0x400 && b->unk228 > 0)
+                            entity->gravity = 0;
+                            if (D_801FC408.vx < 1024 && entity->velocity.vy > 0)
                             {
-                                b->unk228 /= 2;
+                                entity->velocity.vy /= 2;
                             }
-                            if (b->unk228 > -0x47 && speed < 0xE10)
+                            if (entity->velocity.vy >= -70 && speed < 3600)
                             {
-                                func_8005B520((D_801FC408.vx + 0x400) & 0xFFF, b->unk23E, b->unk240, -0x14,
-                                              (s32)&b->unk224);
-                                if (b->unk228 < -0x46)
+                                func_8005B520((D_801FC408.vx + 1024) & 4095, entity->rotation.vy, entity->rotation.vz,
+                                              -20, (s32)&entity->velocity);
+                                if (entity->velocity.vy < -70)
                                 {
-                                    b->unk228 = -0x46;
+                                    entity->velocity.vy = -70;
                                 }
                             }
-                            if (tilt + roll == 0)
+                            if (left + right == 0)
                             {
-                                roll = 0xA;
-                                tilt = 0xA;
+                                left = right = 10;
                             }
                         }
                         else
                         {
-                            b->unk154 = 0xB - hold;
+                            entity->gravity = 11 - slowed;
                         }
-                        a = (D_801FC408.vx - 0x800) * 0x3E8 / 4096 & 0xFFF;
+                        pitch = (D_801FC408.vx - 2048) * 1000 / 4096 & 4095;
                     }
-                    r = func_80041810(b->unk23C, a, 0x1000);
-                    b->unk240 = 0;
-                    b->unk23C = (b->unk23C - r / 3) & 0xFFF;
-                    d = (func_80041C48(b->unk224, b->unk22C) - b->unk23E) & 0xFFF;
-                    if (speed > 0x640 || abs(b->unk228) > 0x1E)
+                    entity->rotation.vx =
+                        (entity->rotation.vx - func_80041810(entity->rotation.vx, pitch, 4096) / 3) & 4095;
+                    entity->rotation.vz = 0;
+                    direction = (func_80041C48(entity->velocity.vx, entity->velocity.vz) - entity->rotation.vy) & 4095;
+                    if (speed > 1600 || MAGNITUDE(entity->velocity.vy) > 30)
                     {
-                        if (b->unk228 * b->unk228 < speed)
+                        if (entity->velocity.vy * entity->velocity.vy < speed)
                         {
-                            if (d > 0x200 && d < 0x600)
+                            if (direction > 512 && direction < 1536)
                             {
-                                func_80040720(0xC);
+                                func_80040720(12);
                             }
-                            else if (d > 0x600 && d < 0xA00)
+                            else if (direction > 1536 && direction < 2560)
                             {
-                                if (b->unk294 == 2)
+                                if (entity->animation_state == ANIMATION_RUNS)
                                 {
                                     func_80040720(5);
                                 }
                             }
-                            else if (d > 0xA00 && d < 0xE00)
+                            else if (direction > 2560 && direction < 3584)
                             {
-                                func_80040720(0xB);
+                                func_80040720(11);
                             }
-                            else if (b->unk294 == 2)
+                            else if (entity->animation_state == ANIMATION_RUNS)
                             {
                                 func_80040720(6);
                             }
                         }
-                        else if (b->unk228 > 0)
+                        else if (entity->velocity.vy > 0)
                         {
-                            if (b->unk294 == 2)
+                            if (entity->animation_state == ANIMATION_RUNS)
                             {
                                 func_80040720(4);
                             }
-                            if (tilt + roll == 0)
+                            if (left + right == 0)
                             {
-                                roll = 3;
-                                tilt = 3;
+                                left = right = 3;
                             }
                         }
-                        else if (b->unk294 == 2)
+                        else if (entity->animation_state == ANIMATION_RUNS)
                         {
                             func_80040720(3);
                         }
                     }
-                    else if (b->unk294 == 2)
+                    else if (entity->animation_state == ANIMATION_RUNS)
                     {
                         func_80040720(0);
                     }
-                    if (b->unk364 != NULL)
+                    if (entity->vehicle)
                     {
-                        if (tilt > 0)
+                        if (left > 0)
                         {
-                            b->unk364->unk394 = func_80041D04(b->unk364->unk394, tilt, 0x7D0);
+                            entity->vehicle->as.vehicle.left_thrust =
+                                func_80041D04(entity->vehicle->as.vehicle.left_thrust, left, 2000);
                         }
-                        if (roll > 0)
+                        if (right > 0)
                         {
-                            b->unk364->unk398 = func_80041D04(b->unk364->unk398, roll, 0x7D0);
+                            entity->vehicle->as.vehicle.right_thrust =
+                                func_80041D04(entity->vehicle->as.vehicle.right_thrust, right, 2000);
                         }
                     }
-                    if (b->unk364 == NULL || (b->unk114 & 0x400))
+                    if (entity->vehicle == 0 || entity->contact_flags & TOUCH_GROUND)
                     {
-                        D_800CDC78 = 0x0FFFFFFF;
-                        b->unk396 = 0;
+                        D_800CDC78 = NO_PIT_FLOOR;
+                        entity->as.player.turn_frames = 0;
                         func_800406F4();
-                        PAD->unk90 = 0;
+                        GAME->mode = MODE_FOOT;
                     }
                 }
                 else
                 {
-                    b->unk396--;
-                    if (b->unk154 > 0)
+                    entity->as.player.turn_frames--;
+                    if (entity->gravity > 0)
                     {
-                        b->unk154--;
+                        entity->gravity--;
                     }
-                    b->unk228 = b->unk228 * 0xE10 / 4096;
-                    b->unk364->unk394 = func_80041D04(b->unk364->unk394, 5, 0x7D0);
-                    b->unk364->unk398 = func_80041D04(b->unk364->unk398, 5, 0x7D0);
+                    entity->velocity.vy = entity->velocity.vy * 3600 / 4096;
+                    entity->vehicle->as.vehicle.left_thrust =
+                        func_80041D04(entity->vehicle->as.vehicle.left_thrust, 5, 2000);
+                    entity->vehicle->as.vehicle.right_thrust =
+                        func_80041D04(entity->vehicle->as.vehicle.right_thrust, 5, 2000);
                 }
-                return ret;
+                break;
+            }
         }
     }
-    return ret;
+    return result;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80044194);
-#endif
 
-#ifdef NON_MATCHING
-/* Close: a few register choices (the -1 constant kept in $s0, case 9's counter), one
- * not cross-jumped call and some scheduling differences. */
-s32 D_800CCCD4;
-s32 D_800CCCE0;
+LevelNode *D_800CCD1C;
+extern u8 *D_800CCF98;
+extern s32 D_800CCCD0;
+extern s32 D_800CCCD4;
+extern s32 D_800CCCD8;
+s32 D_800CCCDC;
+extern s32 D_800CCCE0;
+extern s32 D_800CCCE4;
+extern s32 D_800CCCF4;
 s32 D_800CCCF8;
+s32 D_800CCCFC;
+extern s32 D_800CCD00;
+s32 D_800CCD04;
+s32 D_800CCD10;
+extern s32 D_800CCD14;
+s32 D_800CCD18;
+s32 D_800CCD20;
+s32 D_800CCD24;
 s32 D_800CCD28;
 s32 D_800CCD2C;
-s32 D_800CCD30;
+extern s32 D_800CCD30;
+s32 D_800CCD38;
 s32 D_800CCD3C;
 s32 D_800CCD40;
-s32 D_800CCD98;
+s32 D_800CCD44;
+extern s32 D_800CCD48;
+s32 D_800CCD98; /* frames the wall climbed on may be missing */
 s32 D_800CDA84;
-extern u8 D_800CCD88[];
-extern s32 D_800CD150;
-extern s32 func_80049EF4();
-extern s32 func_8007AB54();
-extern s32 func_8007AC6C();
-extern s32 func_8007AEEC(Pl *a, s32 b, s32 c, s32 d);
-extern s32 func_8007AE04(Pl *a, s32 b);
-extern void func_80097F9C(void);
-extern void func_800991F8(Pl *b);
-extern s32 func_8007B3E8(u8 *a0, s32 a1);
-extern s32 func_8004D3C4(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5);
+extern s32 D_800CDC08;
+extern s32 D_800CDC24;
+extern s32 D_800CDC28;
+s32 D_800CDC8C;
+extern s16 D_800CDD40;
+extern s16 D_800CDDDC;
+extern s32 D_800CDE04;
+extern s32 D_800CDE80;
+extern u8 D_801F4210[];
+extern s32 func_800513F0();
+extern void func_80060B78(s32 pitch, s32 heading, s32 height, s32 unused, s32 distance);
+extern void func_80060CE8(s32 view, s32 rotation, s32 place, s32 look_at);
+extern s32 func_80087A90(s32 index, s32 scale);
 
-s32 func_80046828(Pl *b)
+#define FOOTSTEP(kind)                                                                                                 \
+    {                                                                                                                  \
+        s32 bank = func_8007798C();                                                                                    \
+                                                                                                                       \
+        func_80078260(0, bank, func_8004D378((u8 *)entity) | (kind));                                                  \
+    }
+
+/* The player's animation each frame: where the body turns, the second animation (hit, shooting), then what the current one does:
+   its speed over the ground, its sounds, and which one comes after it.  The numbers of the animations are those of the set of the
+   way to move (mode).  At the end the head and body turn towards where the player looks. */
+s32 func_80046828(PlayerEntity *entity)
 {
-    VECTOR from;
-    VECTOR to;
-    s32 rx;
-    s32 ry;
-    s32 lim;
-    s32 snd;
-    s32 d;
-    s32 dy;
-    s32 k;
-    s32 s;
-    s32 avg;
-    s32 ok;
-    s32 n;
-    s32 spd;
-    s32 diff;
-    s32 r;
-    s32 a;
-    s32 q;
-    s16 h;
-    Tri *t;
-    Tri *tri;
-    Pl *p;
+    s32 last, turn;
 
-    func_80040780(&b->unk2B4, -PAD->unk94, PAD->unk94);
+    func_80040780(&entity->frame_step, -GAME->frame_step_limit, GAME->frame_step_limit);
     D_800CCCF4 = 0;
-    switch (PAD->unk90)
+    switch (GAME->mode)
     {
-        case 4:
-            if (b->unk2C4 == 1 || PAD->unk328 != 0)
+        case MODE_SWIM:
+            if (entity->extra_set_played == 1 || GAME->player_locked)
             {
-                b->unk2E8 = 0;
-                b->unk300 = 0;
+                entity->aim_joint = 0;
+                entity->body_joint = 0;
                 D_800CCD38 = D_800CCD34;
             }
             else
             {
-                if (PAD->unk58->unk394 != 4)
+                if (GAME->camera->as.camera.view != VIEW_EYES)
                 {
-                    b->unk300 = 0;
-                    b->unk2E8 = 0;
+                    entity->body_joint = 0;
+                    entity->aim_joint = 0;
 #ifdef PLATFORM_PC
-                    if (pc_mouse_on && pc_afloat(b->unk298))
+                    if (pc_mouse_on && pc_afloat(entity->animation))
                     {
-                        b->unk2E8 = 0x13;
+                        entity->aim_joint = 19;
                     }
 #endif
                 }
                 else
                 {
-                    b->unk2E8 = 0x13;
-                    b->unk2B4 = 0;
-                    if (b->unk294 == 2)
+                    entity->aim_joint = 19;
+                    entity->frame_step = 0;
+                    if (entity->animation_state == ANIMATION_RUNS)
                     {
-                        b->unk300 = 0xF;
+                        entity->body_joint = 15;
                     }
                 }
                 D_800CCD40 = 0;
                 D_800CCD44 = 0;
-                b->unk23E = (b->unk23E + func_80041810(D_800CCD34, b->unk23E, 0x1000) / 3) & 0xFFF;
+                turn = func_80041810(D_800CCD34, entity->rotation.vy, 4096);
+                entity->rotation.vy = (entity->rotation.vy + turn / 3) & 4095;
             }
-            d = func_80041810(D_800CCD34, D_800CCD38, 0x1000);
-            if (d != 0)
+            turn = func_80041810(D_800CCD34, D_800CCD38, 4096);
+            if (turn)
             {
-                D_800CCD38 = (D_800CCD38 + d) & 0xFFF;
+                D_800CCD38 = (D_800CCD38 + turn) & 4095;
             }
             else
             {
                 D_800CCD38 = D_800CCD34;
             }
             break;
-        case 0:
-        case 1:
-        case 2:
-        case 5:
-            if (b->unk2C4 == 1 || PAD->unk328 != 0)
+
+        case MODE_FOOT:
+        case MODE_FOOT_2:
+        case MODE_WADE:
+        case MODE_CLING:
+            if (entity->extra_set_played == 1 || GAME->player_locked)
             {
                 D_800CCD38 = D_800CCD34;
             }
             else
             {
-                switch (b->unk298)
+                switch (entity->animation)
                 {
-                    case 0x17:
-                    case 0x18:
-                        b->unk2E8 = 0x13;
-                        b->unk300 = 0xF;
-                        if (D_800CCD40 > 0x1E || (func_80041810(D_800CCD34, b->unk23E, 0x1000) >= 0
-                                                      ? func_80041810(D_800CCD34, b->unk23E, 0x1000)
-                                                      : -func_80041810(D_800CCD34, b->unk23E, 0x1000)) > 0x155)
+                    case 23:
+                    case 24:
+                        entity->aim_joint = 19;
+                        entity->body_joint = 15;
+                        if (D_800CCD40 > 30 || MAGNITUDE(func_80041810(D_800CCD34, entity->rotation.vy, 4096)) > 341)
                         {
-                            if (D_800CCD44 == 0)
+                            if (!D_800CCD44)
                             {
                                 D_800CCD40 = 0;
                                 D_800CCD44 = 1;
@@ -3446,82 +3387,83 @@ s32 func_80046828(Pl *b)
                         }
                         D_800CCD3C = D_800CCD38;
                         break;
-                    case 0x20:
+                    case 32:
                         D_800CCD40 = 0;
                         D_800CCD44 = 0;
-                        D_800CCD34 = b->unk23E;
-                        b->unk23E = (b->unk23E + func_80041810(D_800CCD34, b->unk23E, 0x1000) / 3) & 0xFFF;
-                        break;
-                    case 0x1F:
-                        D_800CCD40 = 0;
-                        D_800CCD44 = 0;
-                        b->unk23E = (b->unk23E + func_80041810(D_800CCD34, b->unk23E, 0x1000) / 3) & 0xFFF;
+                        D_800CCD34 = entity->rotation.vy;
+                        turn = func_80041810(D_800CCD34, entity->rotation.vy, 4096);
+                        entity->rotation.vy = (entity->rotation.vy + turn / 3) & 4095;
                         break;
                     default:
-                        if (PAD->unk58->unk394 != 4)
+                        if (GAME->camera->as.camera.view != VIEW_EYES)
                         {
-                            if (b->unk294 == 2)
+                            if (entity->animation_state == ANIMATION_RUNS)
                             {
 #ifdef PLATFORM_PC
-                                if (b->unk298 == 0 || (pc_mouse_on && pc_mouse_torso(b->unk298)))
+                                if (entity->animation == 0 || (pc_mouse_on && pc_mouse_torso(entity->animation)))
 #else
-                                if (b->unk298 == 0)
+                                if (entity->animation == 0)
 #endif
                                 {
-                                    b->unk300 = 0xF;
+                                    entity->body_joint = 15;
                                 }
                                 else
                                 {
-                                    b->unk300 = 0;
+                                    entity->body_joint = 0;
                                 }
                             }
-                            b->unk2E8 = 0x13;
+                            entity->aim_joint = 19;
                         }
                         else
                         {
-                            b->unk2E8 = 0x13;
-                            b->unk2B4 = 0;
-                            if (b->unk294 == 2)
+                            entity->aim_joint = 19;
+                            entity->frame_step = 0;
+                            if (entity->animation_state == ANIMATION_RUNS)
                             {
-                                b->unk300 = 0xF;
+                                entity->body_joint = 15;
                             }
                         }
+                        /* falls through */
+                    case 31:
                         D_800CCD40 = 0;
                         D_800CCD44 = 0;
-                        b->unk23E = (b->unk23E + func_80041810(D_800CCD34, b->unk23E, 0x1000) / 3) & 0xFFF;
+                        turn = func_80041810(D_800CCD34, entity->rotation.vy, 4096);
+                        entity->rotation.vy = (entity->rotation.vy + turn / 3) & 4095;
                         break;
                 }
             }
-            d = func_80041810(D_800CCD34, D_800CCD38, 0x1000);
-            if (d != 0)
+            turn = func_80041810(D_800CCD34, D_800CCD38, 4096);
+            if (turn)
             {
-                D_800CCD38 = (D_800CCD38 + d) & 0xFFF;
+                D_800CCD38 = (D_800CCD38 + turn) & 4095;
             }
             else
             {
                 D_800CCD38 = D_800CCD34;
             }
             break;
-        case 3:
-            b->unk300 = 0xF;
+
+        case MODE_RIDE:
+            entity->body_joint = 15;
 #ifdef PLATFORM_PC
-            if (PAD->unk58->unk394 != 4 && !pc_mouse_on)
+            if (GAME->camera->as.camera.view != VIEW_EYES && !pc_mouse_on)
 #else
-            if (PAD->unk58->unk394 != 4)
+            if (GAME->camera->as.camera.view != VIEW_EYES)
 #endif
             {
-                b->unk300 = 0;
+                entity->body_joint = 0;
             }
             else
             {
-                b->unk2E8 = 0x13;
+                entity->aim_joint = 19;
             }
             D_800CCD40 = 0;
-            b->unk23E = (b->unk23E + func_80041810(D_800CCD34, b->unk23E, 0x1000) / 4) & 0xFFF;
-            d = func_80041810(D_800CCD34, D_800CCD38, 0x1000);
-            if (d != 0)
+            entity->rotation.vy =
+                (entity->rotation.vy + func_80041810(D_800CCD34, entity->rotation.vy, 4096) / 4) & 4095;
+            turn = func_80041810(D_800CCD34, D_800CCD38, 4096);
+            if (turn)
             {
-                D_800CCD38 = (D_800CCD38 + d) & 0xFFF;
+                D_800CCD38 = (D_800CCD38 + turn) & 4095;
             }
             else
             {
@@ -3530,1129 +3472,1192 @@ s32 func_80046828(Pl *b)
             break;
     }
 
-    if (D_800CCCD8 == 0)
+    /* the second animation, from split_joint on */
+    if (!D_800CCCD8)
     {
         D_800CCD28 = 0;
         D_800CCD30 = 0;
     }
-    switch (b->unk2A0)
+    switch (entity->second_animation)
     {
         case 0:
-            b->unk288 = 0;
-            b->unk2AC = b->unk2A4;
-            b->unk2B0 = b->unk2A8;
+            entity->split_joint = 0;
+            entity->second_frame = entity->frame;
+            entity->second_next_frame = entity->next_frame;
             break;
-        case 0xE:
+        case 14:
             D_800CCD30 = 0;
             D_800CCD48 = 0;
-            b->unk288 = 0xE;
-            if (func_8007AEEC(b, 0xE, 0x100, 0x100) == 3)
+            entity->split_joint = 14;
+            if (func_8007AEEC(entity, 14, 256, 256) == ANIMATION_ENDED)
             {
-                b->unk288 = 0;
-                func_8007AE04(b, 0);
+                entity->split_joint = 0;
+                func_8007AE04(entity, 0);
             }
             break;
-        case 0xC:
+        case 12:
             D_800CCD30 = 0;
-            if (func_8007AEEC(b, 0xC, 0x119, 0x100) == 3)
+            if (func_8007AEEC(entity, 12, 281, 256) == ANIMATION_ENDED)
             {
-                b->unk288 = 0;
-                func_8007AE04(b, 0);
+                entity->split_joint = 0;
+                func_8007AE04(entity, 0);
             }
             break;
-        case 0xD:
+        case 13:
             D_800CCD30 = 0;
-            if (D_800CCCD8 != 0 && b->unk60 == 0)
+            if (D_800CCCD8 && !entity->companion)
             {
-                b->unk288 = 0xE;
+                entity->split_joint = 14;
             }
             else
             {
-                b->unk288 = 0x1C;
+                entity->split_joint = 28;
             }
-            if (func_8007AEEC(b, 0xD, 0x119, 0x100) == 3)
+            if (func_8007AEEC(entity, 13, 281, 256) == ANIMATION_ENDED)
             {
-                b->unk288 = 0;
-                func_8007AE04(b, 0);
+                entity->split_joint = 0;
+                func_8007AE04(entity, 0);
             }
             break;
+    }
+    D_800CCCD8 = 0;
+    if (!D_800CCD08)
+    {
+        entity->scale.vy = 4096;
     }
 
-    D_800CCCD8 = 0;
-    if (D_800CCD08 == 0)
+    switch (GAME->mode)
     {
-        b->unk256 = 0x1000;
-    }
-    switch (PAD->unk90)
-    {
-        case 0:
-        case 1:
-        case 2:
-        case 5:
-            if (b->unk2C4 == 1 || (u16)b->unk2C0 == 4)
+        case MODE_FOOT:
+        case MODE_FOOT_2:
+        case MODE_WADE:
+        case MODE_CLING:
+            if (entity->extra_set_played == 1 || (entity->last_animation_set & 0xFFFF) == 4)
             {
-                func_80049EF4(b);
+                func_80049EF4(entity);
             }
             else
             {
-                switch (b->unk298)
+                switch (entity->animation)
                 {
-                    case 0:
-                    case 0x17:
-                    case 0x18:
-                        snd = b->unk2A4;
-                        b->unk384 = 0;
+                    case 0: /* stands, or turns on the spot */
+                    case 23:
+                    case 24:
+                        last = entity->frame;
+                        entity->probe_reach = 0;
                         D_800CCCD8 = 1;
-                        if (D_800CCD44 != 0)
+                        if (D_800CCD44)
                         {
-                            if (b->unk298 == 0x17)
+                            s32 angle;
+
+                            if (entity->animation == 23)
                             {
-                                func_8007AB54(b, 0x17, 0x80, 0x40);
-                                if (b->unk60 != 0)
+                                func_8007AB54(entity, 23, 128, 64);
+                                if (entity->companion)
                                 {
-                                    func_8004D3C4(0, snd, b->unk2A4, 0x253, (s32)b, 0x100);
-                                    func_8004D3C4(0, snd, b->unk2A4, 0x257, (s32)b, 0x200);
+                                    func_8004D3C4(0, last, entity->frame, 595, entity, STEP_LEFT);
+                                    func_8004D3C4(0, last, entity->frame, 599, entity, STEP_RIGHT);
                                 }
                                 else
                                 {
-                                    func_8004D3C4(0, snd, b->unk2A4, 0x5B, (s32)b, 0x200);
-                                    func_8004D3C4(1, snd, b->unk2A4, 0x5E, (s32)b, 0x100);
-                                    func_8004D3C4(0, snd, b->unk2A4, 0x62, (s32)b, 0x200);
-                                    func_8004D3C4(1, snd, b->unk2A4, 0x65, (s32)b, 0x100);
+                                    func_8004D3C4(0, last, entity->frame, 91, entity, STEP_RIGHT);
+                                    func_8004D3C4(1, last, entity->frame, 94, entity, STEP_LEFT);
+                                    func_8004D3C4(0, last, entity->frame, 98, entity, STEP_RIGHT);
+                                    func_8004D3C4(1, last, entity->frame, 101, entity, STEP_LEFT);
                                 }
                             }
-                            if (b->unk298 == 0x18)
+                            if (entity->animation == 24)
                             {
-                                func_8007AB54(b, 0x18, 0x80, 0x40);
-                                if (b->unk60 != 0)
+                                func_8007AB54(entity, 24, 128, 64);
+                                if (entity->companion)
                                 {
-                                    func_8004D3C4(0, snd, b->unk2A4, 0x264, (s32)b, 0x100);
-                                    func_8004D3C4(0, snd, b->unk2A4, 0x268, (s32)b, 0x200);
+                                    func_8004D3C4(0, last, entity->frame, 612, entity, STEP_LEFT);
+                                    func_8004D3C4(0, last, entity->frame, 616, entity, STEP_RIGHT);
                                 }
                                 else
                                 {
-                                    func_8004D3C4(0, snd, b->unk2A4, 0xBB, (s32)b, 0x200);
-                                    func_8004D3C4(1, snd, b->unk2A4, 0xBE, (s32)b, 0x100);
-                                    func_8004D3C4(0, snd, b->unk2A4, 0xC3, (s32)b, 0x200);
-                                    func_8004D3C4(1, snd, b->unk2A4, 0xC6, (s32)b, 0x100);
+                                    func_8004D3C4(0, last, entity->frame, 187, entity, STEP_RIGHT);
+                                    func_8004D3C4(1, last, entity->frame, 190, entity, STEP_LEFT);
+                                    func_8004D3C4(0, last, entity->frame, 195, entity, STEP_RIGHT);
+                                    func_8004D3C4(1, last, entity->frame, 198, entity, STEP_LEFT);
                                 }
                             }
-                            diff = func_80041810(D_800CCD34, b->unk23E, 0x1000);
-                            if (b->unk294 == 3 || ABS(diff) < 0x71)
+                            angle = func_80041810(D_800CCD34, entity->rotation.vy, 4096);
+                            if (entity->animation_state == ANIMATION_ENDED || MAGNITUDE(angle) < 113)
                             {
-                                s = func_8007798C();
-                                func_80078260(0, s, func_8004D378((u8 *)b) | 0x100);
+                                FOOTSTEP(STEP_LEFT)
                                 func_800406F4();
                                 D_800CCD44 = 0;
                             }
-                            if (diff < -0x200)
+                            if (angle < -512)
                             {
-                                b->unk23E = (D_800CCD34 + 0x200) & 0xFFF;
+                                entity->rotation.vy = (D_800CCD34 + 512) & 4095;
                             }
-                            if (diff > 0x200)
+                            if (angle > 512)
                             {
-                                b->unk23E = (D_800CCD34 - 0x200) & 0xFFF;
+                                entity->rotation.vy = (D_800CCD34 - 512) & 4095;
                             }
                         }
                         else
                         {
-                            func_8007AB54(b, 0, 0x80, 0x2A);
-                            if (b->unk294 == 3 && b->unk60 == 0 && PAD->unk58->unk394 != 4 && D_800CCD30++ > 0x3C &&
-                                PAD->unk328 == 0 && func_800513F0(0, 0, 0) != 0)
+                            func_8007AB54(entity, 0, 128, 42);
+                            if (entity->animation_state == ANIMATION_ENDED && !entity->companion &&
+                                GAME->camera->as.camera.view != VIEW_EYES && D_800CCD30++ > 60 &&
+                                !GAME->player_locked && func_800513F0(0, 0, 0))
                             {
-                                func_8007A3B4(0xB, D_800CCD2C);
-                                r = func_8007A5EC((s32)b, 0xB, D_800CCD2C);
-                                if (r != 0)
+                                s32 loaded;
+
+                                func_8007A3B4(11, D_800CCD2C);
+                                loaded = func_8007A5EC((s32)entity, 11, D_800CCD2C);
+                                if (loaded)
                                 {
-                                    if (r == 1)
+                                    if (loaded == 1)
                                     {
-                                        func_8007A814((s32)b, D_800CCD2C);
+                                        func_8007A814((s32)entity, D_800CCD2C);
                                     }
                                     D_800CCD30 = 0;
                                     D_800CCD2C = rand() % 9;
                                 }
                             }
                         }
-                        if (b->unk294 == 2)
+                        if (entity->animation_state == ANIMATION_RUNS)
                         {
-                            b->unk390 = 0;
+                            entity->as.player.jump_speed = 0;
                         }
-                        if ((b->unk114 & 0x7800) == 0x800 && b->unk2B4 > 0 && D_800CCCE4 == 0)
+                        if ((entity->contact_flags & TOUCH_WALLS) == TOUCH_WALL_AHEAD && entity->frame_step > 0 &&
+                            !D_800CCCE4)
                         {
-                            tri = NULLSAFE(Tri *, func_800589CC(b, 2));
-                            func_800589CC(b, 1);
-                            if (tri->unk2 > 0xAF0 || D_801F4214 < 0xAF0)
+                            LevelFace *wall = NULLSAFE(LevelFace *, (LevelFace *)func_800589CC(entity, TOUCHED_WALL));
+
+                            (LevelFace *)func_800589CC(entity, TOUCHED_FLOOR);
+                            if (wall->normal_y > 2800 || (*(VECTOR *)D_801F4210).vy < 2800)
                             {
-                                tri = NULL;
+                                wall = 0;
                             }
-                            if (PAD->unk90 == 2)
+                            if (GAME->mode == MODE_WADE)
                             {
-                                from = D_80034B6C;
-                                to = D_80034B7C;
-                                func_8005B520(b->unk23C, b->unk23E, b->unk240, b->unk208 - 0x78, (s32)&from);
-                                from.vx = b->unk1F4 + from.vx;
-                                from.vy = b->unk27C - 0x12C;
-                                from.vz = b->unk1FC + from.vz;
-                                t = func_80059A3C(&from, &to, 4, 0);
-                                if (t != NULL)
+                                VECTOR start = {0, 0, 0, 0}, ray = {0, 400, 0, 0};
+                                LevelFace *face;
+
+                                func_8005B520(entity->rotation.vx, entity->rotation.vy, entity->rotation.vz,
+                                              entity->ray_radius - 120, (s32)&start);
+                                start.vx = entity->position.vx + start.vx;
+                                start.vy = entity->surface_height - 300;
+                                start.vz = entity->position.vz + start.vz;
+                                face = (LevelFace *)func_80059A3C(&start, &ray, RAY_FLOOR, 0); /* still its number */
+                                if (face)
                                 {
-                                    t = func_80058A8C(D_800CDE04, D_800CDC24, D_800CDC28, t);
-                                    if (t->unk2 < 0xB54)
+                                    face = (LevelFace *)func_80058A8C((s32)((LevelNode *)D_800CDE04), D_800CDC24,
+                                                                      D_800CDC28, (Tri *)(s32)face);
+                                    if (face->normal_y < 2900)
                                     {
-                                        t = NULL;
+                                        face = 0;
                                     }
                                 }
-                                if (t != NULL)
+                                if (face)
                                 {
-                                    b->unk23C = 0;
-                                    avg = (t->unkA + t->unk12 + t->unk1A) / 3;
-                                    dy = *(s32 *)(D_800CCF98 + 0x6C) - 0x2EE;
-                                    b->unk2B4 = 0x100;
-                                    b->unk384 = 0x100;
-                                    b->unk1F8 = avg - dy;
-                                    b->unk390 = 0;
-                                    b->unk22C = 0;
-                                    b->unk228 = 0;
-                                    b->unk224 = 0;
-                                    PAD->unk90 = 5;
+                                    s32 top, above;
+
+                                    entity->rotation.vx = 0;
+                                    top = (face->y0 + face->y1 + face->y2) / 3;
+                                    above = ((LevelNode *)D_800CCF98)->offset.vy - 750;
+                                    entity->position.vy = top - above;
+                                    entity->frame_step = 256;
+                                    entity->probe_reach = 256;
+                                    entity->as.player.jump_speed = 0;
+                                    entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
+                                    GAME->mode = MODE_CLING;
                                     func_80099DF8();
                                 }
-                                else if (tri != NULL)
+                                else if (wall)
                                 {
                                     func_80040720(9);
                                 }
                             }
-                            else if (tri != NULL)
+                            else if (wall)
                             {
                                 func_80040720(9);
                             }
                         }
-                        else if (b->unk2B4 > 0)
+                        else if (entity->frame_step > 0)
                         {
-                            if (PAD->unk90 == 2)
+                            if (GAME->mode == MODE_WADE)
                             {
-                                func_80040720(0x1E);
+                                func_80040720(30);
+                            }
+                            else if (D_800CCCDC)
+                            {
+                                func_80040720(3);
                             }
                             else
                             {
-                                func_80040720(D_800CCCDC != 0 ? 3 : 4);
+                                func_80040720(4);
                             }
                         }
-                        if (b->unk2B4 < 0)
+                        if (entity->frame_step < 0)
                         {
-                            func_80040720(PAD->unk74 < -0x73 ? 6 : 0x1F);
+                            func_80040720(GAME->left_y < -115 ? 6 : 31);
                         }
                         break;
-                    case 7:
-                        b->unk384 = 0;
-                        func_8007AB54(b, 7, 0x80, 0x40);
-                        if (D_800CCD18 != NULL)
+
+                    case 7: /* uses a face */
+                        entity->probe_reach = 0;
+                        func_8007AB54(entity, 7, 128, 64);
+                        if (D_800CCD18)
                         {
-                            t = func_80058A8C(D_800CCD1C, D_800CCD20, D_800CCD24, D_800CCD18);
-                            d = func_80041810(D_800CCD34 & 0xFFF, (func_80042D9C((s16 *)t) + 0x800) & 0xFFF, 0x1000);
-                            D_800CCD34 = (D_800CCD34 - d / 4) & 0xFFF;
-                            if (b->unk60 != 0)
+                            LevelFace *face =
+                                (LevelFace *)func_80058A8C((s32)D_800CCD1C, D_800CCD20, D_800CCD24, (Tri *)D_800CCD18);
+                            s32 reached;
+
+                            turn = func_80041810(D_800CCD34 & 4095, (func_80042D9C((s16 *)face) + 2048) & 4095, 4096);
+                            D_800CCD34 = (D_800CCD34 - turn / 4) & 4095;
+                            if (entity->companion)
                             {
-                                ok = b->unk294 == 3;
+                                reached = entity->animation_state == ANIMATION_ENDED;
                             }
                             else
                             {
-                                ok = b->unk2A4 == (func_8007B3E8((u8 *)b, 7) + 5) << 8;
+                                reached = entity->frame == (func_8007B3E8(entity, 7) + 5) << 8;
                             }
-                            if (ok)
+                            if (reached)
                             {
-                                func_800408F4((u8 *)b, (u8 *)t);
+                                (TaggedFaces *)func_800408F4((u8 *)entity, (u8 *)face);
                             }
                         }
-                        if (b->unk294 == 3)
+                        if (entity->animation_state == ANIMATION_ENDED)
                         {
                             func_800406F4();
                         }
                         break;
-                    case 9:
-                        snd = b->unk2A4;
-                        if (b->unk294 == -1)
+
+                    case 9: /* climbs a wall */
+                        last = entity->frame;
+                        if (entity->animation_state == ANIMATION_NEW)
                         {
-                            D_800CDA84 = (func_80042D9C((s16 *)func_800589CC(b, 2)) + 0x800) & 0xFFF;
+                            D_800CDA84 =
+                                (func_80042D9C((s16 *)(LevelFace *)func_800589CC(entity, TOUCHED_WALL)) + 2048) & 4095;
                         }
-                        n = 6;
-                        if (b->unk11C == 0 && b->unk294 != -1)
+                        if (entity->wall_face || entity->animation_state == ANIMATION_NEW)
                         {
-                            n = D_800CCD98 - 1;
-                        }
-                        D_800CCD98 = n;
-                        if (b->unk11C != 0)
-                        {
-                            b->unk384 = b->unk2B4 / 5;
-                            d = func_80041810(D_800CCD34 & 0xFFF, D_800CDA84, 0x1000);
-                            D_800CCD34 -= d / 4;
-                            if (b->unk294 == 3)
-                            {
-                                func_800408F4((u8 *)b, func_800589CC(b, 2));
-                            }
-                        }
-                        else if (D_800CCD98 >= 4)
-                        {
-                            b->unk384 = b->unk2B4 / 5;
+                            D_800CCD98 = 6;
                         }
                         else
                         {
-                            b->unk384 = b->unk384 / 2;
+                            D_800CCD98--;
                         }
-                        func_8007AB54(b, 9, 0x80, 0x40);
-                        if ((PAD->unk60 & 1) && b->unk11C != 0 && b->unk14C == 0)
+                        if (entity->wall_face)
                         {
-                            b->unk1F4 = b->unk1E4;
-                            b->unk1F8 = b->unk1E8;
-                            b->unk1FC = b->unk1EC;
+                            entity->probe_reach = entity->frame_step / 5;
+                            D_800CCD34 -= func_80041810(D_800CCD34 & 4095, D_800CDA84, 4096) / 4;
+                            if (entity->animation_state == ANIMATION_ENDED)
+                            {
+                                (TaggedFaces *)func_800408F4((u8 *)entity,
+                                                             (u8 *)(LevelFace *)func_800589CC(entity, TOUCHED_WALL));
+                            }
                         }
-                        if (b->unk294 == 2 && (b->unk2B4 <= 0 || D_800CCD98 == 0))
+                        else if (D_800CCD98 > 3)
                         {
-                            func_800406F4();
+                            entity->probe_reach = entity->frame_step / 5;
                         }
-                        func_8004D3C4(1, snd, b->unk2A4, 0x17F, (s32)b, 0x100);
-                        func_8004D3C4(0, snd, b->unk2A4, 0x189, (s32)b, 0x200);
-                        break;
-                    case 8:
-                        snd = b->unk2A4;
-                        b->unk288 = 0;
-                        func_8007AB54(b, 8, 0x100, 0x40);
-                        func_8004D3C4(1, snd, b->unk2A4, 0xD7, 0x78666D61, 0x35);
-                        func_8004D3C4(0, snd, b->unk2A4, 0xDE, 0x78666D61, 0x35);
-                        if (b->unk294 == 3)
+                        else
                         {
-                            func_800406F4();
+                            entity->probe_reach /= 2;
                         }
-                        break;
-                    case 3:
-                        snd = b->unk2A4;
-                        b->unk384 = b->unk2B4 / 10;
-                        func_8007AB54(b, 3, 0x80, 0x80);
-                        if (b->unk2B4 <= 0 || b->unk11C != 0)
+                        func_8007AB54(entity, 9, 128, 64);
+                        if (GAME->frames & 1 && entity->wall_face && !entity->wall_entity)
+                        {
+                            entity->position.vx = entity->safe_position.vx;
+                            entity->position.vy = entity->safe_position.vy;
+                            entity->position.vz = entity->safe_position.vz;
+                        }
+                        if (entity->animation_state == ANIMATION_RUNS && (entity->frame_step <= 0 || D_800CCD98 == 0))
                         {
                             func_800406F4();
                         }
-                        func_8004D3C4(1, snd, b->unk2A4, 0x391, (s32)b, 0x100);
-                        if (b->unk294 == 3)
-                        {
-                            func_80040750(0xB);
-                        }
+                        func_8004D3C4(1, last, entity->frame, 383, entity, STEP_LEFT);
+                        func_8004D3C4(0, last, entity->frame, 393, entity, STEP_RIGHT);
                         break;
-                    case 4:
-                        snd = b->unk2A4;
-                        b->unk384 = b->unk2B4 / 5;
-                        func_8007AB54(b, 4, 0x80, 0x80);
-                        if (b->unk2B4 <= 0 || b->unk11C != 0)
+
+                    case 8: /* hits */
+                        last = entity->frame;
+                        entity->split_joint = 0;
+                        func_8007AB54(entity, 8, 256, 64);
+                        func_8004D3C4(1, last, entity->frame, 215, (PlayerEntity *)AMFX, 53);
+                        func_8004D3C4(0, last, entity->frame, 222, (PlayerEntity *)AMFX, 53);
+                        if (entity->animation_state == ANIMATION_ENDED)
                         {
                             func_800406F4();
                         }
-                        func_8004D3C4(1, snd, b->unk2A4, 0x398, (s32)b, 0x100);
-                        if (b->unk294 == 3)
+                        break;
+
+                    case 3: /* starts to walk */
+                        entity->probe_reach = entity->frame_step / 10;
+                        last = entity->frame;
+                        func_8007AB54(entity, 3, 128, 128);
+                        if (entity->frame_step <= 0 || entity->wall_face)
                         {
-                            func_80040750(0x10);
+                            func_800406F4();
+                        }
+                        func_8004D3C4(1, last, entity->frame, 913, entity, STEP_LEFT);
+                        if (entity->animation_state == ANIMATION_ENDED)
+                        {
+                            func_80040750(11);
                         }
                         break;
-                    case 5:
-                        b->unk256 /= 2;
-                        *(VECTOR *)&b->unk1F4 = *(VECTOR *)&b->unk1E4;
-                        b->unk384 = 0;
-                        b->unk2B4 = 0;
-                        func_8007AC6C(b, 5, 0x80, 0x2A);
-                        if (b->unk394++ > 0x1E)
+
+                    case 4: /* starts to run */
+                        entity->probe_reach = entity->frame_step / 5;
+                        last = entity->frame;
+                        func_8007AB54(entity, 4, 128, 128);
+                        if (entity->frame_step <= 0 || entity->wall_face)
                         {
-                            func_80066900(2);
+                            func_800406F4();
+                        }
+                        func_8004D3C4(1, last, entity->frame, 920, entity, STEP_LEFT);
+                        if (entity->animation_state == ANIMATION_ENDED)
+                        {
+                            func_80040750(16);
                         }
                         break;
-                    case 0x1F:
-                        if ((D_800CDE80 & 0x4000) && !(D_800CDC08 & 0x4000))
+
+                    case 5: /* is squashed */
+                        entity->scale.vy /= 2;
+                        entity->position = entity->safe_position;
+                        entity->probe_reach = 0;
+                        entity->frame_step = 0;
+                        func_8007AC6C(entity, 5, 128, 42);
+                        if (entity->as.player.animation_frames++ > 30)
+                        {
+                            func_80066900(DEATH_SQUASHED);
+                        }
+                        break;
+
+                    case 31: /* steps back */
+                        if (((PadWord *)&D_800CDE80)[0].buttons & PADLdown &&
+                            !(((PadWord *)&D_800CDC08)[0].buttons & PADLdown))
                         {
                             func_80040720(6);
                         }
-                        if (b->unk2A4 >> 8 >= func_8007B3E8((u8 *)b, 0x1F) + 6 && b->unk2B4 >= 0)
+                        if (entity->frame >> 8 >= func_8007B3E8(entity, 31) + 6 && entity->frame_step >= 0)
                         {
                             func_800406F4();
-                            b->unk384 = 0;
+                            entity->probe_reach = 0;
                         }
-                        snd = b->unk2A4;
-                        b->unk384 = -0x12;
-                        if (func_8007AB54(b, 0x1F, 0x100, 0x100) == 3)
+                        last = entity->frame;
+                        entity->probe_reach = -18;
+                        if (func_8007AB54(entity, 31, 256, 256) == ANIMATION_ENDED)
                         {
                             func_800406F4();
-                            b->unk384 = 0;
+                            entity->probe_reach = 0;
                         }
                         func_80040810();
-                        if (b->unkD0 - b->unk1F8 > 0xC8)
+                        if (entity->bound_y - entity->position.vy > 200)
                         {
-                            func_80040720(0x15);
-                            D_800CCCFC = 0x2000;
-                            b->unk22C = 0;
-                            b->unk224 = 0;
-                            b->unk384 = 0;
-                            b->unk2B4 = 0;
+                            func_80040720(21);
+                            D_800CCCFC = 8192;
+                            entity->velocity.vx = entity->velocity.vz = 0;
+                            entity->probe_reach = 0;
+                            entity->frame_step = 0;
                         }
-                        func_8004D3C4(1, snd, b->unk2A4, func_8007B3E8((u8 *)b, 0x1F) + 0xA, (s32)b, 0x100);
-                        func_8004D3C4(1, snd, b->unk2A4, func_8007B3E8((u8 *)b, 0x1F) + 0xD, (s32)b, 0x200);
+                        func_8004D3C4(1, last, entity->frame, func_8007B3E8(entity, 31) + 10, entity, STEP_LEFT);
+                        func_8004D3C4(1, last, entity->frame, func_8007B3E8(entity, 31) + 13, entity, STEP_RIGHT);
                         break;
-                    case 6:
-                        snd = b->unk2A4;
+
+                    case 6: /* jumps back */
+                        last = entity->frame;
                         D_800CCCF4 = 1;
-                        if (b->unk60 != 0)
+                        if (entity->companion)
                         {
-                            if (func_8007AB54(b, 0x1F, 0x100, 0x100) == 3)
+                            if (func_8007AB54(entity, 31, 256, 256) == ANIMATION_ENDED)
                             {
                                 func_800406F4();
-                                b->unk384 = 0;
+                                entity->probe_reach = 0;
                             }
                             else
                             {
-                                b->unk384 = -0x33;
+                                entity->probe_reach = -51;
                             }
                         }
-                        else if (func_8007AB54(b, 6, 0x100, 0x100) == 3 && b->unk2B4 >= 0)
+                        else if (func_8007AB54(entity, 6, 256, 256) == ANIMATION_ENDED && entity->frame_step >= 0)
                         {
                             func_800406F4();
                         }
-                        func_8004D3C4(1, snd, b->unk2A4, func_8007B3E8((u8 *)b, 6) + 9, (s32)b, 0x100);
+                        func_8004D3C4(1, last, entity->frame, func_8007B3E8(entity, 6) + 9, entity, STEP_LEFT);
                         func_80040810();
-                        if (b->unkD0 - b->unk1F8 > 0xC8)
+                        if (entity->bound_y - entity->position.vy > 200)
                         {
-                            func_80040720(0x15);
-                            D_800CCCFC = 0x2000;
-                            b->unk22C = 0;
-                            b->unk224 = 0;
-                            b->unk384 = 0;
-                            b->unk2B4 = 0;
+                            func_80040720(21);
+                            D_800CCCFC = 8192;
+                            entity->velocity.vx = entity->velocity.vz = 0;
+                            entity->probe_reach = 0;
+                            entity->frame_step = 0;
                         }
                         break;
-                    case 0x20:
-                        if (func_8007AB54(b, 0x20, 0x100, 0x100) == 3)
+
+                    case 32: /* gets off */
+                        if (func_8007AB54(entity, 32, 256, 256) == ANIMATION_ENDED)
                         {
-                            if (b->unk114 & 0x400)
+                            if (entity->contact_flags & TOUCH_GROUND)
                             {
-                                s = func_8007798C();
-                                func_80078260(0, s, func_8004D378((u8 *)b) | 0x400);
+                                FOOTSTEP(STEP_LANDING)
                             }
                             func_800406F4();
-                            if (b->unk60 != 0)
+                            if (entity->companion)
                             {
-                                b->unk60 = 0;
-                                b->unk2C0 = 0;
+                                entity->companion = 0;
+                                entity->last_animation_set = 0;
                             }
                         }
                         func_80040810();
-                        if (b->unk2A4 >> 8 >= func_8007B3E8((u8 *)b, 0x20) + 0x18 && !(b->unk114 & 0x400))
+                        if (entity->frame >> 8 >= func_8007B3E8(entity, 32) + 24 &&
+                            !(entity->contact_flags & TOUCH_GROUND))
                         {
-                            func_80040720(0x15);
-                            if (b->unk60 != 0)
+                            func_80040720(21);
+                            if (entity->companion)
                             {
-                                b->unk60 = 0;
-                                b->unk2C0 = 0;
+                                entity->companion = 0;
+                                entity->last_animation_set = 0;
                             }
                         }
                         break;
-                    case 0x14:
-                        if (b->unk394 >= 5)
+
+                    case 20: /* jumps */
+                        if (entity->as.player.animation_frames < 5)
                         {
-                            p = b->unk364;
-                            if (p != NULL && D_800CCD04 != 0 && b->unk60 == 0 && p->unk396 > 0)
-                            {
-                                PAD->unk90 = 3;
-                                break;
-                            }
+                            entity->velocity.vy = entity->as.player.jump_speed;
                         }
-                        else
+                        else if (entity->vehicle && D_800CCD04 && !entity->companion &&
+                                 entity->vehicle->as.vehicle.fuel > 0)
                         {
-                            b->unk228 = b->unk390;
+                            GAME->mode = MODE_RIDE;
+                            break;
                         }
+                        entity->as.player.animation_frames++;
                         D_800CCCF4 = 1;
-                        b->unk394++;
-                        b->unk384 = b->unk2B4 / 4;
-                        if (func_8007AC6C(b, 0x14, 0x100, 0x100) == 3 || (b->unk394 >= 6 && (b->unk114 & 0x400)))
+                        entity->probe_reach = entity->frame_step / 4;
+                        if (func_8007AC6C(entity, 20, 256, 256) == ANIMATION_ENDED ||
+                            (entity->as.player.animation_frames > 5 && entity->contact_flags & TOUCH_GROUND))
                         {
-                            func_80040750(0x15);
-                            b->unk394 = 0;
+                            func_80040750(21);
+                            entity->as.player.animation_frames = 0;
                         }
                         break;
-                    case 0x15:
-                        p = b->unk364;
-                        if (p != NULL && b->unk60 == 0 && p->unk396 > 0)
+
+                    case 21: /* falls */
+                        if (entity->vehicle && !entity->companion && entity->vehicle->as.vehicle.fuel > 0)
                         {
-                            dy = b->unk1F8 - D_800CCD00;
-                            if ((PAD->unk474 != 0 ? dy > 10000000 : dy > 6000) || D_800CCD04 != 0)
+                            s32 fallen = entity->position.vy - D_800CCD00;
+
+                            if ((GAME->level_over ? fallen > 10000000 : fallen > 6000) || D_800CCD04)
                             {
-                                PAD->unk90 = 3;
+                                GAME->mode = MODE_RIDE;
                                 break;
                             }
                         }
                         D_800CCCF4 = 1;
-                        b->unk384 = b->unk2B4 / 4;
-                        snd = b->unk2A4;
-                        func_8007AB54(b, 0x15, 0x100, 0x80);
-                        if (++b->unk394 != 1 && (b->unk114 & 0x400))
+                        entity->probe_reach = entity->frame_step / 4;
+                        last = entity->frame;
+                        func_8007AB54(entity, 21, 256, 128);
+                        if (++entity->as.player.animation_frames != 1 && entity->contact_flags & TOUCH_GROUND)
                         {
-                            if (b->unk228 > 0)
+                            if (entity->velocity.vy > 0)
                             {
-                                if (D_800CCCE4 == 0)
+                                if (!D_800CCCE4)
                                 {
-                                    s = func_8007798C();
-                                    func_80078260(0, s, func_8004D378((u8 *)b) | 0x400);
-                                    if (b->unk2B4 > 0)
+                                    FOOTSTEP(STEP_LANDING)
+                                    if (entity->frame_step > 0)
                                     {
-                                        func_80040720(D_800CCCDC != 0 ? 0xB : 0x10);
-                                        b->unk390 = 0;
-                                        b->unk394 = 0;
+                                        func_80040720(D_800CCCDC ? 11 : 16);
+                                        entity->as.player.jump_speed = 0;
+                                        entity->as.player.animation_frames = 0;
                                     }
                                     else
                                     {
-                                        func_80040750(0x16);
+                                        func_80040750(22);
                                     }
                                 }
                             }
                             else
                             {
-                                b->unk228 = -b->unk228;
+                                entity->velocity.vy = -entity->velocity.vy;
                             }
-                            if (D_800CCD08 == 0 && PAD->unk478 == 0)
+                            if (!D_800CCD08 && !GAME->fall_forgiven)
                             {
-                                dy = b->unk1F8 - D_800CCD00;
-                                if (LANDING_HURTS(PAD->unk474 != 0 ? dy > 10000000 : dy > 6000))
+                                s32 fallen = entity->position.vy - D_800CCD00;
+
+                                if (LANDING_HURTS(GAME->level_over ? fallen > 10000000 : fallen > 6000))
                                 {
-                                    func_80073464(0x31306C62, 0x27, -2, -2);
-                                    func_8004127C(0, 0xA);
+                                    func_80073464(BL01, 39, -2, -2);
+                                    func_8004127C(0, 10);
                                 }
                             }
                         }
-                        if (D_800CCD08 == 0 && PAD->unk478 == 0)
+                        if (!D_800CCD08 && !GAME->fall_forgiven)
                         {
-                            dy = b->unk1F8 - D_800CCD00;
-                            if (FALLING_KILLS(b, PAD->unk474 != 0 ? dy > 100011000 : dy > 7000))
+                            s32 fallen = entity->position.vy - D_800CCD00;
+
+                            if (FALLING_KILLS(entity, GAME->level_over ? fallen > 100011000 : fallen > 7000))
                             {
-                                func_8004127C(0, 0x19);
+                                func_8004127C(0, 25);
                             }
                         }
                         else
                         {
-                            D_800CCD00 = b->unk1F8;
+                            D_800CCD00 = entity->position.vy;
                         }
-                        PAD->unk478 = 0;
-                        func_8004D3C4(1, snd, b->unk2A4, 0x8D, (s32)b, 0x400);
+                        GAME->fall_forgiven = 0;
+                        func_8004D3C4(1, last, entity->frame, 141, entity, STEP_LANDING);
                         break;
-                    case 0x16:
-                        b->unk384 = 0;
-                        D_800CCCFC = b->unk2B4;
-                        if (func_8007AC6C(b, 0x16, 0x100, 0x100) == 3 || b->unk2B4 > 0)
+
+                    case 22: /* lands */
+                        entity->probe_reach = 0;
+                        D_800CCCFC = entity->frame_step;
+                        if (func_8007AC6C(entity, 22, 256, 256) == ANIMATION_ENDED || entity->frame_step > 0)
                         {
-                            if (b->unk2B4 > 0)
+                            if (entity->frame_step > 0)
                             {
-                                if (D_800CCCDC != 0)
+                                if (D_800CCCDC)
                                 {
-                                    func_80040720(0xB);
+                                    func_80040720(11);
                                 }
                                 else
                                 {
-                                    func_80040720(0x10);
+                                    func_80040720(16);
                                 }
                             }
                             else
                             {
                                 func_800406F4();
                             }
-                            b->unk228 = 1;
-                            b->unk390 = 0;
-                            b->unk394 = 0;
+                            entity->velocity.vy = 1;
+                            entity->as.player.jump_speed = 0;
+                            entity->as.player.animation_frames = 0;
                         }
-                        if (func_8007B3E8((u8 *)b, 0x16) + 5 < b->unk2A4)
+                        if (entity->frame > func_8007B3E8(entity, 22) + 5)
                         {
-                            b->unk390 = 0;
+                            entity->as.player.jump_speed = 0;
                         }
                         break;
-                    case 0x11:
-                        if (b->unk394 >= 5)
+
+                    case 17: /* jumps while moving */
+                        if (entity->as.player.animation_frames < 5)
                         {
-                            p = b->unk364;
-                            if (p != NULL && D_800CCD04 != 0 && b->unk60 == 0 && p->unk396 > 0)
+                            entity->velocity.vy = entity->as.player.jump_speed;
+                        }
+                        else if (entity->vehicle && D_800CCD04 && !entity->companion &&
+                                 entity->vehicle->as.vehicle.fuel > 0)
+                        {
+                            GAME->mode = MODE_RIDE;
+                            break;
+                        }
+                        D_800CCCF4 = 1;
+                        entity->probe_reach = entity->frame_step / 4;
+                        entity->as.player.animation_frames++;
+                        if (func_8007AC6C(entity, 17, 256, 128) == ANIMATION_ENDED)
+                        {
+                            func_80040720(18);
+                            entity->as.player.animation_frames = 0;
+                        }
+                        break;
+
+                    case 18: /* falls while moving */
+                        if (entity->vehicle && !entity->companion && entity->vehicle->as.vehicle.fuel > 0)
+                        {
+                            s32 fallen = entity->position.vy - D_800CCD00;
+
+                            if ((GAME->level_over ? fallen > 10000000 : fallen > 6000) || D_800CCD04)
                             {
-                                PAD->unk90 = 3;
+                                GAME->mode = MODE_RIDE;
                                 break;
                             }
                         }
-                        else
-                        {
-                            b->unk228 = b->unk390;
-                        }
                         D_800CCCF4 = 1;
-                        b->unk384 = b->unk2B4 / 4;
-                        b->unk394++;
-                        if (func_8007AC6C(b, 0x11, 0x100, 0x80) == 3)
+                        entity->probe_reach = entity->frame_step / 4;
+                        func_8007AC6C(entity, 18, 256, 128);
+                        if (entity->as.player.animation_frames++ >= 0 && entity->contact_flags & TOUCH_GROUND)
                         {
-                            func_80040720(0x12);
-                            b->unk394 = 0;
-                        }
-                        break;
-                    case 0x12:
-                        p = b->unk364;
-                        if (p != NULL && b->unk60 == 0 && p->unk396 > 0)
-                        {
-                            dy = b->unk1F8 - D_800CCD00;
-                            if ((PAD->unk474 != 0 ? dy > 10000000 : dy > 6000) || D_800CCD04 != 0)
+                            if (entity->velocity.vy > 0)
                             {
-                                PAD->unk90 = 3;
-                                break;
-                            }
-                        }
-                        D_800CCCF4 = 1;
-                        b->unk384 = b->unk2B4 / 4;
-                        func_8007AC6C(b, 0x12, 0x100, 0x80);
-                        if (b->unk394++ >= 0 && (b->unk114 & 0x400))
-                        {
-                            if (b->unk228 > 0)
-                            {
-                                s = func_8007798C();
-                                func_80078260(0, s, func_8004D378((u8 *)b) | 0x400);
-                                if (b->unk2B4 > 0)
+                                FOOTSTEP(STEP_LANDING)
+                                if (entity->frame_step > 0)
                                 {
-                                    func_80040750(D_800CCCDC != 0 ? 0xB : 0x10);
-                                    b->unk390 = 0;
-                                    b->unk394 = 0;
+                                    func_80040750(D_800CCCDC ? 11 : 16);
+                                    entity->as.player.jump_speed = 0;
+                                    entity->as.player.animation_frames = 0;
                                 }
                                 else
                                 {
-                                    func_80040720(0x13);
+                                    func_80040720(19);
                                 }
                             }
                             else
                             {
-                                b->unk228 = -b->unk228;
+                                entity->velocity.vy = -entity->velocity.vy;
                             }
-                            if (D_800CCD08 == 0 && PAD->unk478 == 0)
+                            if (!D_800CCD08 && !GAME->fall_forgiven)
                             {
-                                dy = b->unk1F8 - D_800CCD00;
-                                if (LANDING_HURTS(PAD->unk474 != 0 ? dy > 10000000 : dy > 6000))
+                                s32 fallen = entity->position.vy - D_800CCD00;
+
+                                if (LANDING_HURTS(GAME->level_over ? fallen > 10000000 : fallen > 6000))
                                 {
-                                    func_80073464(0x31306C62, 0x27, -2, -2);
-                                    func_8004127C(0, 0xA);
+                                    func_80073464(BL01, 39, -2, -2);
+                                    func_8004127C(0, 10);
                                 }
                             }
                             else
                             {
-                                D_800CCD00 = b->unk1F8;
+                                D_800CCD00 = entity->position.vy;
                             }
-                            PAD->unk478 = 0;
+                            GAME->fall_forgiven = 0;
                         }
-                        if (D_800CCD08 == 0 && PAD->unk478 == 0)
+                        if (!D_800CCD08 && !GAME->fall_forgiven)
                         {
-                            dy = b->unk1F8 - D_800CCD00;
-                            if (FALLING_KILLS(b, PAD->unk474 != 0 ? dy > 100011000 : dy > 7000))
+                            s32 fallen = entity->position.vy - D_800CCD00;
+
+                            if (FALLING_KILLS(entity, GAME->level_over ? fallen > 100011000 : fallen > 7000))
                             {
-                                func_8004127C(0, 0x19);
+                                func_8004127C(0, 25);
                             }
                         }
                         else
                         {
-                            D_800CCD00 = b->unk1F8;
+                            D_800CCD00 = entity->position.vy;
                         }
-                        PAD->unk478 = 0;
+                        GAME->fall_forgiven = 0;
                         break;
-                    case 0x13:
-                        b->unk384 = 0;
-                        D_800CCCFC = b->unk2B4;
-                        if (func_8007AC6C(b, 0x13, 0x100, 0x80) == 3 || b->unk2B4 > 0)
+
+                    case 19: /* lands while moving */
+                        entity->probe_reach = 0;
+                        D_800CCCFC = entity->frame_step;
+                        if (func_8007AC6C(entity, 19, 256, 128) == ANIMATION_ENDED || entity->frame_step > 0)
                         {
-                            if (b->unk2B4 > 0)
+                            if (entity->frame_step > 0)
                             {
-                                if (D_800CCCDC != 0)
+                                if (D_800CCCDC)
                                 {
-                                    func_80040720(0xB);
+                                    func_80040720(11);
                                 }
                                 else
                                 {
-                                    func_80040720(0x10);
+                                    func_80040720(16);
                                 }
                             }
                             else
                             {
                                 func_800406F4();
                             }
-                            b->unk228 = 1;
-                            b->unk390 = 0;
-                            b->unk394 = 0;
+                            entity->velocity.vy = 1;
+                            entity->as.player.jump_speed = 0;
+                            entity->as.player.animation_frames = 0;
                         }
-                        if (func_8007B3E8((u8 *)b, 0x13) + 5 < b->unk2A4)
+                        if (entity->frame > func_8007B3E8(entity, 19) + 5)
                         {
-                            b->unk390 = 0;
+                            entity->as.player.jump_speed = 0;
                         }
                         break;
-                    case 0xE:
-                        b->unk384 = b->unk2B4 / 10;
-                        if (func_8007AC6C(b, 0xE, 0x80, 0x100) == 3)
+
+                    case 14: /* on the companion: stops at an edge */
+                        entity->probe_reach = entity->frame_step / 10;
+                        if (func_8007AC6C(entity, 14, 128, 256) == ANIMATION_ENDED)
                         {
                             func_800406F4();
                         }
                         D_800CCD44 = 0;
                         break;
-                    case 0xF:
-                        spd = 0x100;
-                        if (b->unk60 != 0)
+
+                    case 15:
+                    { /* dies */
+                        s32 rate = entity->companion ? 25 : 256;
+
+                        entity->probe_reach = entity->frame_step / 10;
+                        GAME->player_locked = 1;
+                        last = entity->frame;
+                        if (func_8007AC6C(entity, 15, 128, rate) == ANIMATION_ENDED)
                         {
-                            spd = 0x19;
-                        }
-                        b->unk384 = b->unk2B4 / 10;
-                        PAD->unk328 = 1;
-                        snd = b->unk2A4;
-                        if (func_8007AC6C(b, 0xF, 0x80, spd) == 3)
-                        {
-                            if (b->unk114 & 0x400)
+                            if (entity->contact_flags & TOUCH_GROUND)
                             {
                                 D_800CCD08 = 0;
-                                func_8004127C(0, 0xA);
+                                func_8004127C(0, 10);
                             }
                             else
                             {
-                                PAD->unk58->unk394 = 0xB;
-                                func_80060B78(-0x96, 0, -0x5DC, 0, -0x5DC);
+                                GAME->camera->as.camera.view = VIEW_STAYS;
+                                func_80060B78(-150, 0, -1500, 0, -1500);
                             }
                         }
-                        if (b->unk394++ >= 0x1E)
+                        if (entity->as.player.animation_frames++ >= 30)
                         {
-                            func_80066900(4);
+                            func_80066900(DEATH_PLAIN);
                         }
-                        func_8004D3C4(1, snd, b->unk2A4, 0x115, (s32)b, 0x100);
+                        func_8004D3C4(1, last, entity->frame, 277, entity, STEP_LEFT);
                         D_800CCD44 = 0;
                         break;
-                    case 0xA:
-                        spd = 0x100;
-                        if (b->unk60 != 0)
+                    }
+
+                    case 10:
+                    { /* lies dead */
+                        s32 rate = entity->companion ? 25 : 256;
+
+                        entity->as.player.animation_frames++;
+                        if (entity->animation_state == ANIMATION_NEW)
                         {
-                            spd = 0x19;
+                            FOOTSTEP(STEP_FALL)
                         }
-                        b->unk394++;
-                        if (b->unk294 == -1)
+                        GAME->player_locked = 1;
+                        entity->frame_step = 0;
+                        entity->probe_reach = 0;
+                        entity->velocity.vy = 0;
+                        GAME->camera->as.camera.view = VIEW_STAYS;
+                        func_80060B78(-150, 0, -1500, 0, -1500);
+                        if (func_8007AC6C(entity, 10, 128, rate) == ANIMATION_ENDED &&
+                            entity->as.player.animation_frames < 30)
                         {
-                            s = func_8007798C();
-                            func_80078260(0, s, func_8004D378((u8 *)b) | 0x500);
+                            func_80066900(DEATH_FALL);
                         }
-                        PAD->unk328 = 1;
-                        b->unk2B4 = 0;
-                        b->unk384 = 0;
-                        b->unk228 = 0;
-                        PAD->unk58->unk394 = 0xB;
-                        func_80060B78(-0x96, 0, -0x5DC, 0, -0x5DC);
-                        if (func_8007AC6C(b, 0xA, 0x80, spd) == 3 && b->unk394 < 0x1E)
+                        if (entity->as.player.animation_frames >= 30)
                         {
-                            func_80066900(8);
-                        }
-                        if (b->unk394 >= 0x1E)
-                        {
-                            func_80066900(4);
+                            func_80066900(DEATH_PLAIN);
                         }
                         D_800CCD44 = 0;
                         break;
-                    case 0x19:
-                        b->unk228 = 0xC8;
+                    }
+
+                    case 25: /* falls to death */
+                        entity->velocity.vy = 200;
                         D_800CCD14 = 1;
-                        PAD->unk58->unk394 = 0xB;
-                        func_80060B78(-0x96, 0, -0x5DC, 0, -0x5DC);
-                        if (b->unk294 == -1)
+                        GAME->camera->as.camera.view = VIEW_STAYS;
+                        func_80060B78(-150, 0, -1500, 0, -1500);
+                        if (entity->animation_state == ANIMATION_NEW)
                         {
-                            func_800991F8(b);
+                            func_800991F8();
                         }
-                        if (func_8007AB54(b, 0x19, 0x100, 0x40) == 3)
+                        if (func_8007AB54(entity, 25, 256, 64) == ANIMATION_ENDED)
                         {
-                            func_80066900(8);
+                            func_80066900(DEATH_FALL);
                         }
-                        if ((b->unk114 & 0x400) && D_800CCCE4 == 0)
+                        if (entity->contact_flags & TOUCH_GROUND && !D_800CCCE4)
                         {
-                            if (D_800CD150 != 0)
+                            if (D_800CD150)
                             {
                                 func_80097F9C();
                             }
-                            func_80073464(0x31306C62, 0x27, -2, -2);
+                            func_80073464(BL01, 39, -2, -2);
                             D_800CCD08 = 0;
-                            func_8004127C(0, 0xA);
+                            func_8004127C(0, 10);
                         }
-                        if (b->unk394++ >= 0x1E)
+                        if (entity->as.player.animation_frames++ >= 30)
                         {
-                            func_80066900(4);
+                            func_80066900(DEATH_PLAIN);
                         }
                         break;
-                    case 0x1E:
-                        b->unk384 = b->unk2B4 / 10;
-                        func_8007AB54(b, 0x1E, b->unk2B4, 0x55);
-                        if (b->unk294 == 2)
+
+                    case 30:
+                    { /* wades */
+                        s16 waist;
+
+                        entity->probe_reach = entity->frame_step / 10;
+                        func_8007AB54(entity, 30, entity->frame_step, 85);
+                        if (entity->animation_state == ANIMATION_RUNS)
                         {
-                            b->unk390 = 0;
+                            entity->as.player.jump_speed = 0;
                         }
-                        if (b->unk2B4 <= 0 || b->unk11C != 0)
+                        if (entity->frame_step <= 0 || entity->wall_face)
                         {
                             func_800406F4();
                         }
-                        h = b->unk206 / 3;
-                        if (b->unk27C >= b->unk1F8 - h)
+                        waist = entity->height / 3;
+                        if (entity->position.vy - waist <= entity->surface_height)
                         {
-                            PAD->unk90 = 0;
+                            GAME->mode = MODE_FOOT;
                         }
                         break;
-                    case 0x1A:
-                        b->unk384 = 0;
-                        if (func_8007AB54(b, 0x1A, 0x100, 0x80) == 3)
+                    }
+
+                    case 26: /* a step to the left */
+                        entity->probe_reach = 0;
+                        if (func_8007AB54(entity, 26, 256, 128) == ANIMATION_ENDED)
                         {
-                            s = func_8007798C();
-                            func_80078260(0, s, func_8004D378((u8 *)b) | 0x100);
-                            func_800406F4();
-                        }
-                        func_80040810();
-                        func_800409AC((u8 *)b);
-                        break;
-                    case 0x1B:
-                        b->unk384 = 0;
-                        if (func_8007AB54(b, 0x1B, 0x100, 0x80) == 3)
-                        {
-                            s = func_8007798C();
-                            func_80078260(0, s, func_8004D378((u8 *)b) | 0x200);
+                            FOOTSTEP(STEP_LEFT)
                             func_800406F4();
                         }
                         func_80040810();
-                        func_800409AC((u8 *)b);
+                        func_800409AC((u8 *)entity);
                         break;
-                    case 0x1C:
-                        b->unk384 = 0;
-                        if (func_8007AB54(b, 0x1C, 0x100, 0x80) == 3)
+
+                    case 27: /* to the right */
+                        entity->probe_reach = 0;
+                        if (func_8007AB54(entity, 27, 256, 128) == ANIMATION_ENDED)
                         {
-                            s = func_8007798C();
-                            func_80078260(0, s, func_8004D378((u8 *)b) | 0x100);
+                            FOOTSTEP(STEP_RIGHT)
                             func_800406F4();
                         }
                         func_80040810();
-                        func_800409AC((u8 *)b);
+                        func_800409AC((u8 *)entity);
                         break;
-                    case 0x1D:
-                        b->unk384 = 0;
-                        if (func_8007AB54(b, 0x1D, 0x100, 0x80) == 3)
+
+                    case 28: /* faster to the left */
+                        entity->probe_reach = 0;
+                        if (func_8007AB54(entity, 28, 256, 128) == ANIMATION_ENDED)
                         {
-                            s = func_8007798C();
-                            func_80078260(0, s, func_8004D378((u8 *)b) | 0x200);
+                            FOOTSTEP(STEP_LEFT)
                             func_800406F4();
                         }
                         func_80040810();
-                        func_800409AC((u8 *)b);
+                        func_800409AC((u8 *)entity);
                         break;
-                    case 2:
-                        b->unk384 = b->unk2B4;
-                        if (func_8007AB54(b, 2, 0x100, 0x40) == 3)
+
+                    case 29: /* and to the right */
+                        entity->probe_reach = 0;
+                        if (func_8007AB54(entity, 29, 256, 128) == ANIMATION_ENDED)
+                        {
+                            FOOTSTEP(STEP_RIGHT)
+                            func_800406F4();
+                        }
+                        func_80040810();
+                        func_800409AC((u8 *)entity);
+                        break;
+
+                    case 2: /* stops at an edge */
+                        entity->probe_reach = entity->frame_step;
+                        if (func_8007AB54(entity, 2, 256, 64) == ANIMATION_ENDED)
                         {
                             func_800406F4();
                             D_800CDC8C = 0;
                         }
-                        if (b->unk2B4 < 0 || b->unk11C != 0)
+                        if (entity->frame_step < 0 || entity->wall_face)
                         {
                             func_800406F4();
                         }
                         break;
-                    case 0x10:
-                        snd = b->unk2A4;
-                        b->unk384 = b->unk2B4 / 5;
-                        func_8007AB54(b, 0x10, b->unk2B4, 0x55);
-                        if (b->unk294 == 2)
+
+                    case 16: /* runs */
+                        entity->probe_reach = entity->frame_step / 5;
+                        last = entity->frame;
+                        func_8007AB54(entity, 16, entity->frame_step, 85);
+                        if (entity->animation_state == ANIMATION_RUNS)
                         {
-                            b->unk390 = 0;
+                            entity->as.player.jump_speed = 0;
                         }
-                        if (b->unk60 != 0)
+                        if (entity->companion)
                         {
-                            func_8004D3C4(1, snd, b->unk2A4, 0x1FB, (s32)b, 0x100);
-                            func_8004D3C4(0, snd, b->unk2A4, 0x1ED, (s32)b, 0x200);
+                            func_8004D3C4(1, last, entity->frame, 507, entity, STEP_LEFT);
+                            func_8004D3C4(0, last, entity->frame, 493, entity, STEP_RIGHT);
                         }
                         else
                         {
-                            func_8004D3C4(1, snd, b->unk2A4, 0x12, (s32)b, 0x100);
-                            func_8004D3C4(0, snd, b->unk2A4, 0x1E, (s32)b, 0x200);
+                            func_8004D3C4(1, last, entity->frame, 18, entity, STEP_LEFT);
+                            func_8004D3C4(0, last, entity->frame, 30, entity, STEP_RIGHT);
                         }
-                        if (b->unk2B4 <= 0 || b->unk11C != 0)
+                        if (entity->frame_step <= 0 || entity->wall_face)
                         {
                             func_800406F4();
                         }
-                        if (D_800CCCDC != 0)
+                        if (D_800CCCDC)
                         {
-                            func_80040720(0xB);
+                            func_80040720(11);
                         }
-                        if (b->unk27C < b->unk1F8 - 0x10A)
+                        if (entity->surface_height < entity->position.vy - 266)
                         {
-                            PAD->unk90 = 2;
-                            func_80040720(0x1E);
+                            GAME->mode = MODE_WADE;
+                            func_80040720(30);
                         }
                         break;
-                    case 0xB:
-                        snd = b->unk2A4;
-                        b->unk384 = b->unk2B4 / 10;
-                        func_8007AB54(b, 0xB, b->unk2B4 / 2, 0x55);
-                        if (b->unk294 == 2)
+
+                    case 11: /* walks */
+                        entity->probe_reach = entity->frame_step / 10;
+                        last = entity->frame;
+                        func_8007AB54(entity, 11, entity->frame_step / 2, 85);
+                        if (entity->animation_state == ANIMATION_RUNS)
                         {
-                            b->unk390 = 0;
+                            entity->as.player.jump_speed = 0;
                         }
-                        if (b->unk60 != 0)
+                        if (entity->companion)
                         {
-                            func_8004D3C4(0, snd, b->unk2A4, 0x1D8, (s32)b, 0x200);
-                            func_8004D3C4(1, snd, b->unk2A4, 0x1DE, (s32)b, 0x100);
+                            func_8004D3C4(0, last, entity->frame, 472, entity, STEP_RIGHT);
+                            func_8004D3C4(1, last, entity->frame, 478, entity, STEP_LEFT);
                         }
                         else
                         {
-                            func_8004D3C4(1, snd, b->unk2A4, 1, (s32)b, 0x100);
-                            func_8004D3C4(0, snd, b->unk2A4, 9, (s32)b, 0x200);
+                            func_8004D3C4(1, last, entity->frame, 1, entity, STEP_LEFT);
+                            func_8004D3C4(0, last, entity->frame, 9, entity, STEP_RIGHT);
                         }
-                        if (b->unk2B4 <= 0 || b->unk11C != 0)
+                        if (entity->frame_step <= 0 || entity->wall_face)
                         {
                             func_800406F4();
                         }
-                        if (D_800CCCDC == 0)
+                        if (!D_800CCCDC)
                         {
-                            func_80040720(0x10);
+                            func_80040720(16);
                         }
                         break;
-                    case 0x22:
-                        snd = b->unk2A4;
-                        b->unk228 = 0;
-                        b->unk384 = 5;
-                        if (func_8007AC6C(b, 0x22, 0x80, 0x55) == 3)
+
+                    case 34: /* climbs up */
+                        last = entity->frame;
+                        entity->velocity.vy = 0;
+                        entity->probe_reach = 5;
+                        if (func_8007AC6C(entity, 34, 128, 85) == ANIMATION_ENDED)
                         {
-                            D_800CCCD0 = 0;
-                            PAD->unk90 = 0;
+                            D_800CCCD0 = MODE_FOOT;
+                            GAME->mode = MODE_FOOT;
                             func_80040750(0);
                         }
-                        func_8004D3C4(0, snd, b->unk2A4, 0xEA, (s32)b, 0x100);
-                        func_8004D3C4(1, snd, b->unk2A4, 0xF0, (s32)b, 0x200);
+                        func_8004D3C4(0, last, entity->frame, 234, entity, STEP_LEFT);
+                        func_8004D3C4(1, last, entity->frame, 240, entity, STEP_RIGHT);
                         break;
-                    case 0x21:
+
+                    case 33:
+                    { /* hangs on an edge */
+                        s32 fallen;
+
                         D_800CCCF4 = 1;
-                        b->unk228 = 0;
-                        func_8007AB54(b, 0x21, 0x80, 0x40);
-                        dy = b->unk1F8 - D_800CCD00;
-                        if (LANDING_HURTS(PAD->unk474 != 0 ? dy > 10000000 : dy > 6000))
+                        entity->velocity.vy = 0;
+                        func_8007AB54(entity, 33, 128, 64);
+                        fallen = entity->position.vy - D_800CCD00;
+                        if (LANDING_HURTS(GAME->level_over ? fallen > 10000000 : fallen > 6000))
                         {
-                            func_8004127C(0, 0x19);
+                            func_8004127C(0, 25);
                         }
-                        D_800CCD10 = 0x64;
+                        D_800CCD10 = 100;
                         D_800CCCF8 = D_800CCD34;
-                        D_800CCCFC = b->unk2B4;
-                        D_800CCD00 = b->unk1F8;
+                        D_800CCCFC = entity->frame_step;
+                        D_800CCD00 = entity->position.vy;
                         break;
-                    case 0x23:
+                    }
+
+                    case 35: /* to the left along it */
                         D_800CCCF4 = 1;
-                        b->unk228 = 0;
-                        if (func_8007AC6C(b, 0x23, 0x80, 0x80) == 3)
+                        entity->velocity.vy = 0;
+                        if (func_8007AC6C(entity, 35, 128, 128) == ANIMATION_ENDED)
                         {
-                            func_80040720(0x21);
+                            func_80040720(33);
                         }
                         break;
-                    case 0x24:
+
+                    case 36: /* and to the right */
                         D_800CCCF4 = 1;
-                        b->unk228 = 0;
-                        if (func_8007AC6C(b, 0x24, 0x80, 0x80) == 3)
+                        entity->velocity.vy = 0;
+                        if (func_8007AC6C(entity, 36, 128, 128) == ANIMATION_ENDED)
                         {
-                            func_80040720(0x21);
+                            func_80040720(33);
                         }
                         break;
                 }
             }
-            if (PAD->unk90 == 5)
+            if (GAME->mode == MODE_CLING)
             {
-                func_800414A4((u8 *)b, 0, 0x19);
+                func_800414A4((u8 *)entity, 0, 25);
             }
             else
             {
-                func_800414A4((u8 *)b, 0, 0xF);
+                func_800414A4((u8 *)entity, 0, 15);
             }
             break;
-        case 4:
-            if (b->unk298 == 0xD || b->unk298 == 0xE)
+
+        case MODE_SWIM:
+            if (entity->animation == 13 || entity->animation == 14)
             {
                 D_800CCCD4 = 0;
             }
 #ifdef PLATFORM_PC
-            if (PAD->unk58->unk394 == 4 || pc_mouse_on)
+            if (GAME->camera->as.camera.view == VIEW_EYES || pc_mouse_on)
 #else
-            if (PAD->unk58->unk394 == 4)
+            if (GAME->camera->as.camera.view == VIEW_EYES)
 #endif
             {
-                D_800CCCD4 = 0x3D;
+                D_800CCCD4 = 61;
             }
-            if ((b->unk23C >= 0x72 && b->unk23C <= 0xB8D) ||
-                (b->unk298 != 9 && b->unk298 != 0 && b->unk298 != 0xD && b->unk298 != 0xE && D_800CCCD4 >= 0x3D))
+            if ((entity->rotation.vx > 113 && entity->rotation.vx < 2958) ||
+                (entity->animation != 9 && entity->animation != 0 && entity->animation != 13 &&
+                 entity->animation != 14 && D_800CCCD4 > 60))
             {
-                func_80060B78(0x400, 0, -0xC8, 0x64, -0x5DC);
+                func_80060B78(1024, 0, -200, 100, -1500);
             }
             else
             {
-                func_80060B78((-0x12C - b->unk23C) & 0xFFF, 0, -0x12C, 0x64, -0x7D0);
+                func_80060B78((-300 - entity->rotation.vx) & 4095, 0, -300, 100, -2000);
             }
-            func_80060CE8(0x400, 0x400, 0x400, 0x100);
-            b->unk300 = 0;
-            switch (b->unk298)
+            func_80060CE8(1024, 1024, 1024, 256);
+            entity->body_joint = 0;
+            switch (entity->animation)
             {
                 case 0:
-                    h = b->unk206 / 3;
-                    lim = b->unk27C + h * 2;
-                    memset((u8 *)&to, 0, sizeof(VECTOR));
-                    to.vx = b->unk1F4;
-                    to.vy = b->unk27C;
-                    to.vz = b->unk1FC;
-                    from = to;
-                    if (D_800CCCE0 != 0 && b->unk228 < 0x4C)
+                { /* floats at the surface */
+                    s32 level = entity->surface_height + (s16)(entity->height / 3) * 2;
+                    VECTOR place = {entity->position.vx, entity->surface_height,
+                                    entity->position.vz}; // FAKE: unused, but the original fills it in
+
+                    if (D_800CCCE0 && entity->velocity.vy < 76)
                     {
-                        b->unk228 = 0;
-                        b->unk1F8 = lim;
+                        entity->velocity.vy = 0;
+                        entity->position.vy = level;
                     }
-                    b->unk300 = 0xF;
-                    b->unk384 = b->unk2B4 / 10;
-                    if (D_800CCCE0 != b->unk298)
+                    entity->probe_reach = entity->frame_step / 10;
+                    entity->body_joint = 15;
+                    if (D_800CCCE0 != entity->animation)
                     {
-                        func_80062D60((s32)b, D_800CCD88, D_800CCD70, 0);
+                        func_80062D60((s32)entity, D_800CCD88, D_800CCD70, 0);
                     }
-                    func_8007AB54(b, 0, 0x80, 0x20);
-                    if (b->unk23C >= 0x71D && b->unk23C < 0x9C7)
+                    func_8007AB54(entity, 0, 128, 32);
+                    if (entity->rotation.vx > 1820 && entity->rotation.vx < 2503)
                     {
-                        b->unk228 += 8;
+                        entity->velocity.vy += 8;
                         func_80040720(2);
                     }
-                    if (b->unk27C + b->unk206 < b->unk1F8)
+                    if (entity->surface_height + entity->height < entity->position.vy)
                     {
                         func_80040720(8);
-                        b->unk2B4 += 0x100;
+                        entity->frame_step += 256;
                     }
-                    if (b->unk1F8 + 0xF < lim)
+                    if (entity->position.vy + 15 < level)
                     {
-                        PAD->unk90 = 0;
+                        GAME->mode = MODE_FOOT;
                     }
                     break;
-                case 7:
-                    b->unk384 = b->unk2B4 / 10;
-                    func_8007AB54(b, 7, 0x80, 0x20);
-                    if (b->unk2B4 > 0)
+                }
+
+                case 7: /* stays where it is under water */
+                    entity->probe_reach = entity->frame_step / 10;
+                    func_8007AB54(entity, 7, 128, 32);
+                    if (entity->frame_step > 0)
                     {
                         func_80040720(1);
                     }
-                    if (b->unk27C >= b->unk1F8 - b->unk206 / 2)
+                    if (entity->surface_height >= entity->position.vy - entity->height / 2)
                     {
-                        b->unk2B4 = 0;
+                        entity->frame_step = 0;
                         func_80040720(0);
                     }
                     break;
-                case 0xB:
-                    b->unk2B4 = 0;
-                    b->unk384 = 0;
-                    func_8007AB54(b, 0xB, 0x80, 0x20);
+
+                case 11:
+                    entity->frame_step = 0;
+                    entity->probe_reach = 0;
+                    func_8007AB54(entity, 11, 128, 32);
                     break;
+
                 case 9:
-                    b->unk384 = b->unk2B4 / 10;
-                    func_8007AB54(b, 9, 0x80, 0x20);
+                    entity->probe_reach = entity->frame_step / 10;
+                    func_8007AB54(entity, 9, 128, 32);
                     break;
-                case 1:
-                    snd = b->unk2A4;
-                    b->unk384 = b->unk2B4 / 10;
-                    if (func_8007AB54(b, 1, 0x80, 0x2A) == 3 && D_800CCCDC != 0)
+
+                case 1: /* swims */
+                    entity->probe_reach = entity->frame_step / 10;
+                    last = entity->frame;
+                    if (func_8007AB54(entity, 1, 128, 42) == ANIMATION_ENDED && D_800CCCDC)
                     {
                         func_80040720(8);
                     }
-                    if (b->unk2B4 <= 0)
+                    if (entity->frame_step <= 0)
                     {
                         func_80040720(7);
                     }
-                    if (b->unk23C >= 0x31D && b->unk23C < 0xA38)
+                    if (entity->rotation.vx > 796 && entity->rotation.vx < 2616)
                     {
                         func_80040720(2);
                     }
-                    if (b->unk27C >= b->unk1F8 - b->unk206 / 2)
+                    if (entity->surface_height >= entity->position.vy - entity->height / 2)
                     {
-                        b->unk2B4 = 0;
+                        entity->frame_step = 0;
                         func_80040720(0);
                     }
-                    func_8004D3C4(1, snd, b->unk2A4, 0x203, 0x78666D61, 0x28);
-                    func_8004D3C4(1, snd, b->unk2A4, 0x1FD, 0x78666D61, 0x28);
-                    func_8004D3C4(1, snd, b->unk2A4, 0x208, 0x78666D61, 0x28);
+                    func_8004D3C4(1, last, entity->frame, 515, (PlayerEntity *)AMFX, 40);
+                    func_8004D3C4(1, last, entity->frame, 509, (PlayerEntity *)AMFX, 40);
+                    func_8004D3C4(1, last, entity->frame, 520, (PlayerEntity *)AMFX, 40);
                     break;
-                case 2:
-                    snd = b->unk2A4;
-                    b->unk384 = b->unk2B4 / 10;
-                    func_8007AB54(b, 2, 0x80, 0x2A);
-                    if (b->unk2B4 <= 0)
+
+                case 2: /* straight down */
+                    entity->probe_reach = entity->frame_step / 10;
+                    last = entity->frame;
+                    func_8007AB54(entity, 2, 128, 42);
+                    if (entity->frame_step <= 0)
                     {
                         func_80040720(7);
                     }
-                    if (b->unk23C < 0x31C || b->unk23C >= 0xA39)
+                    if (entity->rotation.vx < 796 || entity->rotation.vx > 2616)
                     {
                         func_80040720(1);
                     }
-                    if (b->unk27C >= b->unk1F8 - b->unk206 / 2)
+                    if (entity->surface_height >= entity->position.vy - entity->height / 2)
                     {
-                        b->unk2B4 = 0;
+                        entity->frame_step = 0;
                         func_80040720(0);
                     }
-                    func_8004D3C4(1, snd, b->unk2A4, 0x1EB, 0x78666D61, 0x29);
+                    func_8004D3C4(1, last, entity->frame, 491, (PlayerEntity *)AMFX, 41);
                     break;
-                case 8:
-                    b->unk384 = b->unk2B4 / 10;
-                    func_8007AB54(b, 8, b->unk2B4 + 0x14, 0x20);
-                    if (b->unk2B4 <= 0)
+
+                case 8: /* slowly */
+                    entity->probe_reach = entity->frame_step / 10;
+                    func_8007AB54(entity, 8, entity->frame_step + 20, 32);
+                    if (entity->frame_step <= 0)
                     {
                         func_80040720(7);
                     }
-                    if (b->unk23C >= 0x31D && b->unk23C < 0xA38)
+                    if (entity->rotation.vx > 796 && entity->rotation.vx < 2616)
                     {
                         func_80040720(2);
                     }
-                    else if (D_800CCCDC == 0)
+                    else if (!D_800CCCDC)
                     {
                         func_80040720(1);
                     }
-                    if (b->unk27C >= b->unk1F8 - b->unk206 / 2)
+                    if (entity->surface_height >= entity->position.vy - entity->height / 2)
                     {
-                        b->unk2B4 = 0;
+                        entity->frame_step = 0;
                         func_80040720(0);
                     }
                     break;
-                case 5:
-                    snd = b->unk2A4;
-                    D_800CCD34 = (D_800CCD34 - 0x5D) & 0xFFF;
-                    b->unk384 = b->unk2B4 / 5;
-                    if (func_8007AB54(b, 5, 0x80, 0x80) == 3)
+
+                case 5: /* turns round */
+                    D_800CCD34 = (D_800CCD34 - 93) & 4095;
+                    entity->probe_reach = entity->frame_step / 5;
+                    last = entity->frame;
+                    if (func_8007AB54(entity, 5, 128, 128) == ANIMATION_ENDED)
                     {
                         func_80040720(7);
                     }
-                    func_8004D3C4(1, snd, b->unk2A4, 0x213, 0x78666D61, 0x29);
+                    func_8004D3C4(1, last, entity->frame, 531, (PlayerEntity *)AMFX, 41);
                     break;
+
                 case 3:
-                    b->unk384 = b->unk2B4 / 10;
-                    if (func_8007AC6C(b, 3, 0x80, 0x100) == 3)
+                    entity->probe_reach = entity->frame_step / 10;
+                    if (func_8007AC6C(entity, 3, 128, 256) == ANIMATION_ENDED)
                     {
                         func_80040720(7);
                     }
                     D_800CCD44 = 0;
                     break;
-                case 4:
-                    if (func_8007AC6C(b, 4, 0x80, 0x100) == 3)
+
+                case 4: /* dies */
+                    if (func_8007AC6C(entity, 4, 128, 256) == ANIMATION_ENDED)
                     {
-                        func_80066900(0x10);
+                        func_80066900(DEATH_IN_WATER);
                     }
                     D_800CCD44 = 0;
                     break;
-                case 0xA:
-                    b->unk384 = 0;
-                    func_8007AB54(b, 0xA, 0x80, 0x40);
-                    if (b->unk2A4 == (func_8007B3E8((u8 *)b, 0xA) + 9) << 8 && D_800CCD18 != NULL)
+
+                case 10: /* uses a face */
+                    entity->probe_reach = 0;
+                    func_8007AB54(entity, 10, 128, 64);
+                    if (entity->frame == (func_8007B3E8(entity, 10) + 9) << 8 && D_800CCD18)
                     {
-                        func_800408F4((u8 *)b, (u8 *)func_80058A8C(D_800CCD1C, D_800CCD20, D_800CCD24, D_800CCD18));
+                        (TaggedFaces *)func_800408F4((u8 *)entity,
+                                                     (u8 *)(LevelFace *)func_80058A8C((s32)D_800CCD1C, D_800CCD20,
+                                                                                      D_800CCD24, (Tri *)D_800CCD18));
                     }
-                    if (b->unk294 == 3)
+                    if (entity->animation_state == ANIMATION_ENDED)
                     {
                         func_80040720(7);
                     }
                     break;
-                case 0xC:
-                    snd = b->unk2A4;
-                    func_8007AB54(b, 0xC, 0x100, 0x40);
-                    func_8004D3C4(1, snd, b->unk2A4, 0xE9, 0x78666D61, 0x35);
-                    func_8004D3C4(0, snd, b->unk2A4, 0xEE, 0x78666D61, 0x35);
-                    if (b->unk294 == 3)
+
+                case 12: /* hits */
+                    last = entity->frame;
+                    func_8007AB54(entity, 12, 256, 64);
+                    func_8004D3C4(1, last, entity->frame, 233, (PlayerEntity *)AMFX, 53);
+                    func_8004D3C4(0, last, entity->frame, 238, (PlayerEntity *)AMFX, 53);
+                    if (entity->animation_state == ANIMATION_ENDED)
                     {
-                        if (b->unk1F8 < b->unk27C + 0x320)
+                        if (entity->surface_height + 800 > entity->position.vy)
                         {
                             func_80040720(0);
                         }
@@ -4662,157 +4667,169 @@ s32 func_80046828(Pl *b)
                         }
                     }
                     break;
-                case 0xD:
-                    b->unk22C = 0;
-                    b->unk228 = 0;
-                    b->unk224 = 0;
-                    b->unk384 = 0;
-                    b->unk154 = 0;
-                    func_8005B520(0, (b->unk23E - 0x400) & 0xFFF, b->unk240, D_800CDDDC, (s32)&b->unk224);
-                    D_800CDDDC = (D_800CDDDC - 0x28) * 0xED8 / 4096 + 0x28;
-                    if (func_8007AB54(b, 0xD, 0x80, 0x40) == 3 || b->unk1F8 < b->unk27C + 0x190)
+
+                case 13: /* a stroke to the left at the surface */
+                    entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
+                    entity->probe_reach = 0;
+                    entity->gravity = 0;
+                    func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                                  (s32)&entity->velocity);
+                    D_800CDDDC = (D_800CDDDC - 40) * 3800 / 4096 + 40;
+                    if (func_8007AB54(entity, 13, 128, 64) == ANIMATION_ENDED ||
+                        entity->surface_height + 400 > entity->position.vy)
                     {
                         func_80040720(0);
                     }
                     break;
-                case 0xE:
-                    b->unk22C = 0;
-                    b->unk228 = 0;
-                    b->unk224 = 0;
-                    b->unk384 = 0;
-                    b->unk154 = 0;
-                    func_8005B520(0, (b->unk23E - 0x400) & 0xFFF, b->unk240, D_800CDDDC, (s32)&b->unk224);
-                    D_800CDDDC = -0x28 - (-D_800CDDDC - 0x28) * 0xED8 / 4096;
-                    if (func_8007AB54(b, 0xE, 0x80, 0x40) == 3 || b->unk1F8 < b->unk27C + 0x190)
+
+                case 14: /* to the right */
+                    entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
+                    entity->probe_reach = 0;
+                    entity->gravity = 0;
+                    func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                                  (s32)&entity->velocity);
+                    D_800CDDDC = -40 - (-D_800CDDDC - 40) * 3800 / 4096;
+                    if (func_8007AB54(entity, 14, 128, 64) == ANIMATION_ENDED ||
+                        entity->surface_height + 400 > entity->position.vy)
                     {
                         func_80040720(0);
                     }
                     break;
-                case 0x10:
-                    b->unk22C = 0;
-                    b->unk228 = 0;
-                    b->unk224 = 0;
-                    b->unk384 = 0;
-                    b->unk154 = 0;
-                    func_8005B520(0, (b->unk23E - 0x400) & 0xFFF, b->unk240, D_800CDDDC, (s32)&b->unk224);
-                    D_800CDDDC = (D_800CDDDC - 0x28) * 0xED8 / 4096 + 0x28;
-                    if (func_8007AB54(b, 0x10, 0x80, 0x40) == 3 || b->unk1F8 < b->unk27C + 0x190)
+
+                case 16: /* the same under water: to the left */
+                    entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
+                    entity->probe_reach = 0;
+                    entity->gravity = 0;
+                    func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                                  (s32)&entity->velocity);
+                    D_800CDDDC = (D_800CDDDC - 40) * 3800 / 4096 + 40;
+                    if (func_8007AB54(entity, 16, 128, 64) == ANIMATION_ENDED ||
+                        entity->surface_height + 400 > entity->position.vy)
                     {
                         func_80040720(7);
                     }
                     break;
-                case 0x11:
-                    b->unk22C = 0;
-                    b->unk228 = 0;
-                    b->unk224 = 0;
-                    b->unk384 = 0;
-                    b->unk154 = 0;
-                    func_8005B520(0, (b->unk23E - 0x400) & 0xFFF, b->unk240, D_800CDDDC, (s32)&b->unk224);
-                    D_800CDDDC = -0x28 - (-D_800CDDDC - 0x28) * 0xED8 / 4096;
-                    if (func_8007AB54(b, 0x11, 0x80, 0x40) == 3 || b->unk1F8 < b->unk27C + 0x190)
+
+                case 17: /* to the right */
+                    entity->velocity.vx = entity->velocity.vy = entity->velocity.vz = 0;
+                    entity->probe_reach = 0;
+                    entity->gravity = 0;
+                    func_8005B520(0, (entity->rotation.vy - 1024) & 4095, entity->rotation.vz, D_800CDDDC,
+                                  (s32)&entity->velocity);
+                    D_800CDDDC = -40 - (-D_800CDDDC - 40) * 3800 / 4096;
+                    if (func_8007AB54(entity, 17, 128, 64) == ANIMATION_ENDED ||
+                        entity->surface_height + 400 > entity->position.vy)
                     {
                         func_80040720(7);
                     }
                     break;
             }
 #ifdef PLATFORM_PC
-            if (pc_mouse_on && pc_afloat(b->unk298))
+            if (pc_mouse_on && pc_afloat(entity->animation))
             {
-                b->unk300 = 0xF; /* the gun goes on pointing there in every stroke */
+                entity->body_joint = 15; /* the gun goes on pointing there in every stroke */
             }
 #endif
-            func_800414A4((u8 *)b, 3, 4);
+            func_800414A4((u8 *)entity, 3, 4);
             break;
-        case 3:
-            if (b->unk2C4 == 1 || (u16)b->unk2C0 == 4)
+
+        case MODE_RIDE:
+            if (entity->extra_set_played == 1 || (entity->last_animation_set & 0xFFFF) == 4)
             {
-                func_80049EF4(b);
+                func_80049EF4(entity);
             }
-            else if (b->unk298 == 0xF)
+            else if (entity->animation == 15)
             {
-                if (b->unk294 == -1)
+                if (entity->animation_state == ANIMATION_NEW)
                 {
-                    from = *(VECTOR *)&b->unk1F4;
-                    b->unk484 = 1;
-                    from.vy -= 0xC8;
-                    func_800844E4((s16)func_80083C44(8, &from, 0xC, 0), 0x32, 0x32, 0x96);
-                    from.vy -= 0xC8;
-                    func_800844E4((s16)func_80083C44(8, &from, 0xC, 0), 0x96, 0x32, 0x32);
-                    func_80083C44(2, &from, 0x10, 0);
-                    func_80087A90(func_8008810C(0x1C, (s32 *)&from, NULL), 0x5A);
+                    VECTOR place = entity->position;
+
+                    entity->hidden = 1;
+                    place.vy -= 200;
+                    func_800844E4((s16)func_80083C44(8, &place, 12, 0), 50, 50, 150);
+                    place.vy -= 200;
+                    func_800844E4((s16)func_80083C44(8, &place, 12, 0), 150, 50, 50);
+                    func_80083C44(2, &place, 16, 0);
+                    func_80087A90(func_8008810C(28, (s32 *)&place, 0), 90);
                 }
-                if (func_8007AC6C(b, 0xF, 0x80, 0x20) == 3)
+                if (func_8007AC6C(entity, 15, 128, 32) == ANIMATION_ENDED)
                 {
-                    func_80066900(4);
+                    func_80066900(DEATH_PLAIN);
                 }
                 D_800CCD44 = 0;
             }
             else
             {
-                func_8007AB54(b, b->unk298, 0x80, 0x20);
+                func_8007AB54(entity, entity->animation, 128, 32);
             }
-            func_800414A4((u8 *)b, 2, 0xF);
+            func_800414A4((u8 *)entity, 2, 15);
             break;
     }
 
-    if (b->unk114 & 0x400)
+    if (entity->contact_flags & TOUCH_GROUND)
     {
         D_800CCD10 = 0;
         D_800CCCF8 = D_800CCD34;
-        D_800CCCFC = b->unk2B4;
-        D_800CCD00 = b->unk1F8;
+        D_800CCCFC = entity->frame_step;
+        D_800CCD00 = entity->position.vy;
     }
-    if (PAD->unk90 == 5)
+    if (GAME->mode == MODE_CLING)
     {
-        b->unk300 = 0;
-        b->unk2E8 = 0;
+        entity->body_joint = 0;
+        entity->aim_joint = 0;
     }
+    /* from the eyes the head follows the view, otherwise the way the player aims */
 #ifdef PLATFORM_PC
-    if (PAD->unk58->unk394 == 4 || pc_mouse_on)
+    if (GAME->camera->as.camera.view == VIEW_EYES || pc_mouse_on)
 #else
-    if (PAD->unk58->unk394 == 4)
+    if (GAME->camera->as.camera.view == VIEW_EYES)
 #endif
     {
-        rx = func_80041810(D_800CDD40, b->unk23C, 0x1000);
-        ry = func_80041810((s16)D_800CDD42, b->unk23E, 0x1000);
-        func_80040780(&rx, -0x38E, 0x38E);
-        func_80040780(&ry, -0x38E, 0x38E);
+        s32 pitch, heading;
+
+        pitch = func_80041810(FOLLOW_ANGLES.vx, entity->rotation.vx, 4096);
+        heading = func_80041810(FOLLOW_ANGLES.vy, entity->rotation.vy, 4096);
+        func_80040780(&pitch, -910, 910);
+        func_80040780(&heading, -910, 910);
 #ifdef PLATFORM_PC
-        if (PAD->unk58->unk394 == 4 || PAD->unk90 != 4 || b->unk298 != 0 || !(D_800CDE80 & 3))
+        if (GAME->camera->as.camera.view == VIEW_EYES || GAME->mode != MODE_SWIM || entity->animation != 0 ||
+            !(BOTH_PADS & (PADL2 | PADR2)))
         {
-            pc_mouse_side = b->unk298; /* from one stroke to the next there is a step of 0 */
+            pc_mouse_side = entity->animation; /* from one stroke to the next there is a step of 0 */
         }
-        if (PAD->unk58->unk394 != 4 && PAD->unk90 == 4 && (pc_mouse_side == 0xD || pc_mouse_side == 0xE))
+        if (GAME->camera->as.camera.view != VIEW_EYES && GAME->mode == MODE_SWIM &&
+            (pc_mouse_side == 13 || pc_mouse_side == 14))
         {
             /* the hips roll by 31 degrees to one side in these strokes, and the torso on them */
-            a = rx + 0x12C;
-            ry += pc_mouse_side == 0xE ? 10 - a * 52 / 100 : a * 52 / 100 - 10;
-            rx = a * 85 / 100 - 111 - 0x12C;
+            s32 tipped = pitch + 300;
+
+            heading += pc_mouse_side == 14 ? 10 - tipped * 52 / 100 : tipped * 52 / 100 - 10;
+            pitch = tipped * 85 / 100 - 111 - 300;
         }
 #endif
-        b->unk308 += func_80041810((rx + 0x12C) & 0xFFF, b->unk308, 0x1000) / 4;
-        b->unk30A += func_80041810(-ry & 0xFFF, b->unk30A, 0x1000) / 2;
-        b->unk30C += func_80041810(0, b->unk30C, 0x1000) / 4;
-        b->unk2F2 += func_80041810((b->unk23E - b->unk30A - (s16)D_800CDD42) & 0xFFF, b->unk2F2, 0x1000) / 5;
+        entity->body_turn.vx += func_80041810((pitch + 300) & 4095, entity->body_turn.vx, 4096) / 4;
+        entity->body_turn.vy += func_80041810(-heading & 4095, entity->body_turn.vy, 4096) / 2;
+        entity->body_turn.vz += func_80041810(0, entity->body_turn.vz, 4096) / 4;
+        entity->aim_turn_y += func_80041810((entity->rotation.vy - entity->body_turn.vy - FOLLOW_ANGLES.vy) & 4095,
+                                            entity->aim_turn_y, 4096) /
+                              5;
     }
     else
     {
-        b->unk308 += func_80041810(0, b->unk308, 0x1000) / 4;
-        b->unk30A += func_80041810((b->unk23E - D_800CCD38) & 0xFFF, b->unk30A, 0x1000) / 2;
-        q = func_80041810(0, b->unk30C, 0x1000);
-        a = (b->unk23E - b->unk30A - D_800CCD34) & 0xFFF;
-        b->unk30C += q / 4;
-        b->unk2F2 += func_80041810(a, b->unk2F2, 0x1000) / 5;
+        entity->body_turn.vx += func_80041810(0, entity->body_turn.vx, 4096) / 4;
+        entity->body_turn.vy +=
+            func_80041810((entity->rotation.vy - D_800CCD38) & 4095, entity->body_turn.vy, 4096) / 2;
+        entity->body_turn.vz += func_80041810(0, entity->body_turn.vz, 4096) / 4;
+        entity->aim_turn_y +=
+            func_80041810((entity->rotation.vy - entity->body_turn.vy - D_800CCD34) & 4095, entity->aim_turn_y, 4096) /
+            5;
     }
-    b->unk308 &= 0xFFF;
-    b->unk30A &= 0xFFF;
-    b->unk30C &= 0xFFF;
-    b->unk2F2 &= 0xFFF;
+    entity->body_turn.vx &= 4095;
+    entity->body_turn.vy &= 4095;
+    entity->body_turn.vz &= 4095;
+    entity->aim_turn_y &= 4095;
     return 0;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_80046828);
-#endif
 
 /* The actor fields used by the special-state update. */
 typedef struct ActState
@@ -5205,7 +5222,7 @@ extern void func_80091A7C(Pl *b);
 void func_8004AB10(u8 *arg)
 {
     Pl *b = (Pl *)arg;
-    VECTOR zero = D_80034B6C; // unused, but the original copies it
+    VECTOR zero = {0, 0, 0, 0}; // unused, but the original copies it
     BodySave save;
     VECTOR from;
     VECTOR dir;
@@ -5463,7 +5480,7 @@ void func_8004AB10(u8 *arg)
         b->unk208 = func_80041D04(b->unk208, D_800C1CE8[b->unk2C8].reach, 0x3E8);
     }
     func_80042EF0(b);
-    func_80046828(b);
+    func_80046828((PlayerEntity *)b);
     if (D_800CCD0C != 0)
     {
         b->unk1F4 = b->unk1E4;
@@ -5494,7 +5511,7 @@ void func_8004B5A4(u8 *p)
     func_8005B710(p, 5, 0);
     if (*(s32 *)(p + 0x11C) != 0)
     {
-        func_80092290(p);
+        func_80092290((struct PlayerEntity *)p);
         func_8003FBF8(p, 0);
     }
     c = *(u16 *)(p + 0x394);
@@ -5750,616 +5767,514 @@ void func_8004BE14(u8 *p)
 void func_8004BE64(u8 *p)
 {
     *(void **)(p + 0xA0) = func_8004BE8C;
-    func_8004BE8C(p);
+    func_8004BE8C((struct PlayerEntity *)p);
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation, how the body-table addresses are formed and branch
- * layout. */
-typedef struct Mob
-{
-    /* 0x000 */ u8 pad0[0x14];
-    /* 0x014 */ s32 unk14;
-    /* 0x018 */ u8 pad18[0x1E - 0x18];
-    /* 0x01E */ u8 unk1E;
-    /* 0x01F */ u8 pad1F[0x24 - 0x1F];
-    /* 0x024 */ s32 unk24;
-    /* 0x028 */ u8 pad28[0x48 - 0x28];
-    /* 0x048 */ struct Mob *unk48;
-    /* 0x04C */ u8 pad4C[0x50 - 0x4C];
-    /* 0x050 */ struct Mob *unk50;
-    /* 0x054 */ u8 pad54[0x58 - 0x54];
-    /* 0x058 */ s32 unk58;
-    /* 0x05C */ u8 pad5C[0x64 - 0x5C];
-    /* 0x064 */ struct Mob *unk64;
-    /* 0x068 */ u8 pad68[0xA0 - 0x68];
-    /* 0x0A0 */ s32 unkA0;
-    /* 0x0A4 */ u8 padA4[0xD0 - 0xA4];
-    /* 0x0D0 */ s32 unkD0;
-    /* 0x0D4 */ u8 padD4[0xD8 - 0xD4];
-    /* 0x0D8 */ s32 unkD8;
-    /* 0x0DC */ u8 padDC[0x100 - 0xDC];
-    /* 0x100 */ VECTOR unk100;
-    /* 0x110 */ u8 pad110[0x114 - 0x110];
-    /* 0x114 */ s32 unk114;
-    /* 0x118 */ s32 unk118;
-    /* 0x11C */ s32 unk11C;
-    /* 0x120 */ s32 unk120;
-    /* 0x124 */ u8 pad124[0x198 - 0x124];
-    /* 0x198 */ s32 unk198;
-    /* 0x19C */ u8 pad19C[0x1A8 - 0x19C];
-    /* 0x1A8 */ s32 unk1A8;
-    /* 0x1AC */ s32 unk1AC;
-    /* 0x1B0 */ s32 unk1B0;
-    /* 0x1B4 */ s32 unk1B4;
-    /* 0x1B8 */ s32 unk1B8;
-    /* 0x1BC */ s32 unk1BC;
-    /* 0x1C0 */ s32 unk1C0;
-    /* 0x1C4 */ u8 pad1C4[0x1CC - 0x1C4];
-    /* 0x1CC */ s32 unk1CC;
-    /* 0x1D0 */ s32 unk1D0;
-    /* 0x1D4 */ s32 unk1D4;
-    /* 0x1D8 */ u8 pad1D8[0x1E0 - 0x1D8];
-    /* 0x1E0 */ s32 unk1E0;
-    /* 0x1E4 */ s32 unk1E4;
-    /* 0x1E8 */ s32 unk1E8;
-    /* 0x1EC */ s32 unk1EC;
-    /* 0x1F0 */ u8 pad1F0[0x1F4 - 0x1F0];
-    /* 0x1F4 */ s32 unk1F4;
-    /* 0x1F8 */ s32 unk1F8;
-    /* 0x1FC */ s32 unk1FC;
-    /* 0x200 */ u8 pad200[0x20A - 0x200];
-    /* 0x20A */ s16 unk20A;
-    /* 0x20C */ u8 pad20C[0x20E - 0x20C];
-    /* 0x20E */ s16 unk20E;
-    /* 0x210 */ u8 pad210[0x224 - 0x210];
-    /* 0x224 */ s32 unk224;
-    /* 0x228 */ s32 unk228;
-    /* 0x22C */ u8 pad22C[0x23C - 0x22C];
-    /* 0x23C */ s16 unk23C;
-    /* 0x23E */ s16 unk23E;
-    /* 0x240 */ s16 unk240;
-    /* 0x242 */ u8 pad242[0x26C - 0x242];
-    /* 0x26C */ s32 unk26C;
-    /* 0x270 */ s32 unk270;
-    /* 0x274 */ s32 unk274;
-    /* 0x278 */ u8 pad278[0x27C - 0x278];
-    /* 0x27C */ s32 unk27C;
-    /* 0x280 */ u8 pad280[0x292 - 0x280];
-    /* 0x292 */ s16 unk292;
-    /* 0x294 */ u8 pad294[0x298 - 0x294];
-    /* 0x298 */ s32 unk298;
-    /* 0x29C */ u8 pad29C[0x2A4 - 0x29C];
-    /* 0x2A4 */ s32 unk2A4;
-    /* 0x2A8 */ u8 pad2A8[0x2C8 - 0x2A8];
-    /* 0x2C8 */ s32 unk2C8;
-    /* 0x2CC */ u8 pad2CC[0x2F0 - 0x2CC];
-    /* 0x2F0 */ s16 unk2F0;
-    /* 0x2F2 */ s16 unk2F2;
-    /* 0x2F4 */ u8 pad2F4[0x2F6 - 0x2F4];
-    /* 0x2F6 */ s16 unk2F6;
-    /* 0x2F8 */ s16 unk2F8;
-    /* 0x2FA */ s16 unk2FA;
-    /* 0x2FC */ u8 pad2FC[0x308 - 0x2FC];
-    /* 0x308 */ s16 unk308;
-    /* 0x30A */ s16 unk30A;
-    /* 0x30C */ u8 pad30C[0x378 - 0x30C];
-    /* 0x378 */ s32 unk378;
-    /* 0x37C */ s32 unk37C;
-    /* 0x380 */ s32 unk380;
-    /* 0x384 */ s16 unk384;
-    /* 0x386 */ u8 pad386[0x39C - 0x386];
-    /* 0x39C */ s32 unk39C;
-    /* 0x3A0 */ u8 pad3A0[0x3E6 - 0x3A0];
-    /* 0x3E6 */ s16 unk3E6;
-    /* 0x3E8 */ u8 pad3E8[0x488 - 0x3E8];
-    /* 0x488 */ s16 unk488;
-} Mob;
-
-typedef struct Body
-{
-    /* 0x00 */ s16 snd[8];
-    /* 0x10 */ s16 width;
-    /* 0x12 */ s16 height;
-    /* 0x14 */ s16 reach;
-    /* 0x16 */ u8 pad16[0x2A - 0x16];
-    /* 0x2A */ s16 sight;
-    /* 0x2C */ s16 hear;
-    /* 0x2E */ s16 touch;
-    /* 0x30 */ u32 nsnd;
-    /* 0x34 */ s16 arc;
-    /* 0x36 */ u8 pad36[0x38 - 0x36];
-    /* 0x38 */ u32 sndbase;
-    /* 0x3C */ u8 pad3C[0x64 - 0x3C];
-} Body;
-
-typedef struct SndRef
-{
-    /* 0x0 */ s16 id;
-    /* 0x2 */ s16 flags;
-} SndRef;
-
-extern s16 D_800C1CD8[];
-extern s32 D_800CDC88;
-s32 D_800CCD14;
+extern s32 D_800CCD14;
 s32 D_800CCDBC;
 s32 D_800CCDC0;
 s32 D_800CCDC4;
 s32 D_800CCDC8;
-extern s32 func_80057D9C();
-extern s32 func_8008E160(Mob *a, s32 b, s32 c, SVECTOR *pos);
-extern s32 rand(void);
 
-#define BODY(b) (&((Body *)D_800C1CD8)[(b)->unk2C8])
-#define SNDREF(b, i)                                                                                                   \
-    ((i) < (s32)(BODY(b)->nsnd >> 27) ? &((SndRef *)D_801F28E0)[(BODY(b)->sndbase & 0x7FF) + (i)]                      \
-                                      : (SndRef *)&D_800CDC88)
+extern EntityClass D_800C1CB0[];
+extern AnimationMarker D_800CDC88;
 
-void func_8004BE8C(u8 *arg)
+#define class_marker(entity, i)                                                                                        \
+    ((i) < D_800C1CB0[(entity)->class_index].marker_count                                                              \
+         ? &((AnimationRecord *)D_801F28E0)[D_800C1CB0[(entity)->class_index].markers_start + (i)].marker              \
+         : &D_800CDC88)
+
+/* What an entity does by itself every frame (its think function until a script gives it another), as far as the bits of `behaviour`
+   ask for it.  One that is too far from the player or from home goes away; then its animation with what its class's markers start,
+   its senses, the ledge and the water's edge it stops at, and its turns towards its targets.  Whatever changes tells the entity's
+   scripts: func_800407BC, with the contacts of the frame before. */
+void func_8004BE8C(PlayerEntity *entity)
 {
-    Mob *b = (Mob *)arg;
-    s32 saved[4];
+    s32 before[4];
     s32 range;
-    SVECTOR pos;
-    s32 pitch;
-    s32 yaw;
-    s32 flags;
-    s32 dist;
-    s32 near;
-    s32 mounted;
-    s32 i;
-    s32 s;
-    s32 *fx;
-    s32 h;
-    s32 x;
-    s32 r;
-    s32 arc;
-    s32 ang;
-    s32 dx;
-    s32 dy;
-    s32 dz;
-    s32 hit;
-    s32 blocked;
-    s32 div;
-    s32 d;
-    s32 step;
-    s32 step2;
-    Mob *t;
+    s32 old_contacts, player_distance, home_distance, stays, index;
+    s32 value; /* a marker's frame, a pitch, a heading, a turn */
+    s32 turn, difference, speed, angle, pull, old_frame;
+    ClassSocket *socket;
 
-    flags = b->unk380;
-    saved[0] = b->unk114;
-    saved[1] = b->unk118;
-    saved[2] = b->unk11C;
-    saved[3] = b->unk120;
-    b->unk380 = 0;
-    dist = b->unk198;
-    near = func_80041AA4((s32 *)&b->unk100, &PAD->unk54->unk1F4);
-    if (b->unk64 != NULL && b->unk64->unk58 != 0 && b->unk50 != NULL && b->unk50->unk1E != 0)
+    old_contacts = entity->contacts;
+    before[TOUCHED_FLAGS] = entity->contact_flags;
+    before[TOUCHED_FLOOR] = entity->floor_face;
+    before[TOUCHED_WALL] = entity->wall_face;
+    before[TOUCHED_RIDDEN] = entity->ridden_face;
+    entity->contacts = 0;
+    player_distance = entity->player_distance_squared;
+    home_distance = func_80041AA4((s32 *)&entity->home_position, (s32 *)&GAME->player->position);
+    /* how far the player may be: a piece of the scenery (`stays`) as far as its level is drawn, others what their class says */
+    if (entity->model && entity->model->solid && entity->spawn_entry && entity->spawn_entry->unlimited)
     {
-        mounted = 1;
-        range = b->unk48->unkA0 + b->unk20A + 0xB00;
+        stays = 1;
+        range = entity->level->draw_distance + 2816 + entity->radius;
     }
     else
     {
-        mounted = 0;
-        if (b->unk2C8 >= 0)
+        stays = 0;
+        if (entity->class_index >= 0)
         {
-            range = BODY(b)->sight;
+            range = D_800C1CB0[entity->class_index].active_range;
         }
         else
         {
-            range = 0x1B58;
+            range = 7000;
         }
     }
-    if (b->unk50 != NULL && func_80057D9C(b->unk50, 0x1F) != 0)
+    if (entity->spawn_entry && func_80057D9C(entity->spawn_entry, AT_DISTANCE))
     {
-        range = func_80057D9C(b->unk50, 0x1F);
+        range = func_80057D9C(entity->spawn_entry, AT_DISTANCE);
     }
-    func_80040780(&range, -0x7FBC, 0x7FBC);
-    if (b->unk488 == 0 && b->unk24 == 0 && b->unk100.vy != 0x499602D2 && (D_800CCD14 == 0 || mounted == 0))
+    func_80040780(&range, -32700, 32700);
+    if (!entity->in_view_space && !entity->parent && entity->home_position.vy != NO_HOME_YET && (!D_800CCD14 || !stays))
     {
-        if (ABS(b->unk1F8 - b->unk100.vy) > 0x4000)
+        /* it fell or rose too far: it does not come back */
+        if (MAGNITUDE(entity->position.vy - entity->home_position.vy) > 16384)
         {
-            if (!(b->unk37C & 0x20000))
+            if (!(entity->behaviour & ACT_STAY))
             {
-                if (b->unk50 != NULL && b->unk50->unk14 == 0)
+                if (entity->spawn_entry && entity->spawn_entry->spawn_time == 0)
                 {
-                    b->unk50->unk14 = 0x7FFFFFFF;
+                    entity->spawn_entry->spawn_time = NEVER_AGAIN;
                 }
-                if ((s32)b != PAD->unk58->unk2C)
+                if (entity != GAME->camera->watched)
                 {
-                    func_8003FBF8(b, 0);
+                    func_8003FBF8(entity, 0);
                 }
-                func_8006371C(b, 0x1D, 1);
+                func_8006371C(entity, EVENT_TOO_FAR, 1);
                 return;
             }
-            func_8006371C(b, 0x1D, 1);
+            func_8006371C(entity, EVENT_TOO_FAR, 1);
         }
-        if (range * range < dist && range * range < near)
+        /* the player and its home are both too far */
+        if (range * range < player_distance && range * range < home_distance)
         {
-            if (!(b->unk37C & 0x20000) && (s32)b != PAD->unk58->unk2C)
+            if (!(entity->behaviour & ACT_STAY) && entity != GAME->camera->watched)
             {
-                func_8006371C(b, 0x1D, 0);
-                func_8003FBF8(b, 0);
+                func_8006371C(entity, EVENT_TOO_FAR, 0);
+                func_8003FBF8(entity, 0);
                 return;
             }
-            func_8006371C(b, 0x1D, 0);
+            func_8006371C(entity, EVENT_TOO_FAR, 0);
         }
     }
-    if (b->unk384 != 0)
+    if (entity->probe_reach)
     {
-        func_8005B520(b->unk23C, b->unk23E, b->unk240, b->unk384, (s32)&b->unk224);
+        func_8005B520(entity->rotation.vx, entity->rotation.vy, entity->rotation.vz, entity->probe_reach,
+                      (s32)&entity->velocity);
     }
-    if (b->unk37C & 0x10000)
+
+    /* the animation */
+    if (entity->behaviour & ACT_ANIMATE)
     {
-        if (b->unk2C8 < 0)
+        old_frame = entity->frame;
+        if (entity->class_index < 0)
         {
             func_8009B3A0();
         }
-        else if (b->unk292 == 1)
+        else if (entity->animation_rate == 1)
         {
-            if (b->unk298 == 0xE)
+            if (entity->animation == 14)
             {
-                func_8007AC6C((ActState *)b, b->unk298, func_8007B388((ActState *)b, 0xE), 0x100);
+                func_8007AC6C((ActState *)entity, entity->animation, func_8007B388((ActState *)entity, 14), 256);
             }
             else
             {
-                func_8007AC6C((ActState *)b, b->unk298, func_8007B388((ActState *)b, b->unk298),
-                              func_8007B3B8((ActState *)b, b->unk298));
+                func_8007AC6C((ActState *)entity, entity->animation,
+                              func_8007B388((ActState *)entity, entity->animation),
+                              func_8007B3B8((ActState *)entity, entity->animation));
             }
         }
         else
         {
-            if (b->unk298 == 0xE)
+            if (entity->animation == 14)
             {
-                h = func_8007B388((ActState *)b, 0xE);
-                x = 0x100;
+                func_8007AB54((ActState *)entity, entity->animation, func_8007B388((ActState *)entity, 14), 256);
             }
             else
             {
-                h = func_8007B388((ActState *)b, b->unk298);
-                x = func_8007B3B8((ActState *)b, b->unk298);
+                func_8007AB54((ActState *)entity, entity->animation,
+                              func_8007B388((ActState *)entity, entity->animation),
+                              func_8007B3B8((ActState *)entity, entity->animation));
             }
-            func_8007AB54((ActState *)b, b->unk298, h, x);
         }
-        for (i = 0; i < 8; i++)
+        /* begun again, as in func_8004D3C4; the markers below ask only for the frame it is at */
+        if (entity->frame < old_frame)
         {
-            s = BODY(b)->snd[i] << 8;
-            if (s <= 0)
+            old_frame = 0;
+        }
+        for (index = 0; index < 8; index++)
+        {
+            s32 second_socket = -1000 * 256; /* a frame over 1000 is the second socket's */
+
+            value = D_800C1CB0[entity->class_index].markers[index] * 256;
+            if (value <= 0)
             {
                 break;
             }
-            if (b->unk2A4 == s || b->unk2A4 == s - 0x3E800)
+            if (entity->frame == value || entity->frame == value + second_socket)
             {
-                fx = (s32 *)BODY(b) - 8;
-                if (b->unk2A4 != s)
-                {
-                    fx += 4;
-                }
-                pos.vx = fx[0];
-                pos.vy = fx[1];
-                pos.vz = fx[2];
-                func_8008E160(b, fx[3], b->unk378, &pos);
+                SVECTOR offset;
+
+                socket = &D_800C1CB0[entity->class_index].sockets[entity->frame == value ? 0 : 1];
+                offset.vx = socket->x;
+                offset.vy = socket->y;
+                offset.vz = socket->z;
+                (PlayerEntity *)func_8008E160(entity, socket->weapon, entity->shot_joint, &offset);
             }
         }
-        for (i = 0; i < 0x20; i++)
+        for (index = 0; index < 32; index++)
         {
-            s = SNDREF(b, i)->id << 8;
-            if (s == 0)
+            value = class_marker(entity, index)->frame * 256;
+            if (value == 0)
             {
                 break;
             }
-            if (b->unk2A4 == s)
+            if (entity->frame == value)
             {
-                if (SNDREF(b, i)->flags >= 0x100)
+                if (class_marker(entity, index)->parameter > 255)
                 {
-                    h = func_8007798C();
-                    x = func_8004D378((u8 *)b);
-                    func_80078260(b, h, SNDREF(b, i)->flags | x, x);
+                    func_80078260(entity, func_8007798C(),
+                                  class_marker(entity, index)->parameter | func_8004D378((u8 *)entity));
                 }
                 else
                 {
-                    func_80078204((Pl *)b, func_80077904(), SNDREF(b, i)->flags);
+                    func_80078204((Pl *)entity, func_80077904(), class_marker(entity, index)->parameter);
                 }
             }
         }
     }
-    if (b->unk37C & 1)
+
+    /* does it see the player? near enough, and within the angle to both sides, up and down */
+    if (entity->behaviour & ACT_SEE)
     {
-        r = 0;
-        arc = 0x400;
-        if (b->unk2C8 >= 0)
+        s32 sight = 0;
+
+        angle = 1024;
+        if (entity->class_index >= 0)
         {
-            r = BODY(b)->hear;
-            arc = BODY(b)->arc;
-            r = r * r;
+            sight = D_800C1CB0[entity->class_index].sight_range;
+            angle = D_800C1CB0[entity->class_index].sight_angle;
+            sight *= sight;
         }
-        ang = func_80041C48(b->unk1F4 - PAD->unk54->unk1F4, b->unk1FC - PAD->unk54->unk1FC);
-        if (dist < r + b->unk270 && ABS(func_80041810(b->unk23E, ang, 0x1000)) < arc)
+        turn = func_80041C48(entity->position.vx - GAME->player->position.vx,
+                             entity->position.vz - GAME->player->position.vz);
+        if (player_distance < sight + entity->sight_extra &&
+            MAGNITUDE(func_80041810(entity->rotation.vy, turn, 4096)) < angle)
         {
-            dx = b->unk1F4 - PAD->unk54->unk1F4;
-            dz = b->unk1FC - PAD->unk54->unk1FC;
-            dy = b->unk1F8 - PAD->unk54->unk1F8;
-            ang = func_80041C48(dx * dx + dz * dz, dy * dy);
-            if (ABS(func_80041810((b->unk23C + b->unk26C - 0x400) & 0xFFF, ang, 0x1000)) < arc ||
-                ABS(func_80041810((b->unk23C + b->unk26C + 0x400) & 0xFFF, ang, 0x1000)) < arc)
+            value = func_80041C48(
+                (entity->position.vx - GAME->player->position.vx) * (entity->position.vx - GAME->player->position.vx) +
+                    (entity->position.vz - GAME->player->position.vz) *
+                        (entity->position.vz - GAME->player->position.vz),
+                (entity->position.vy - GAME->player->position.vy) * (entity->position.vy - GAME->player->position.vy));
+            if (MAGNITUDE(func_80041810((entity->rotation.vx + entity->sight_pitch - 1024) & 4095, value, 4096)) <
+                    angle ||
+                MAGNITUDE(func_80041810((entity->rotation.vx + entity->sight_pitch + 1024) & 4095, value, 4096)) <
+                    angle)
             {
-                func_800407BC((u8 *)b, flags, 1, 0xB);
+                func_800407BC((u8 *)entity, old_contacts, SENSE_SEES, EVENT_SEES);
             }
         }
-        if (!(b->unk380 & 1))
+        if (!(entity->contacts & SENSE_SEES))
         {
-            func_800407BC((u8 *)b, flags, 0x100, 0x14);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_SEES_NOT, EVENT_SEES_NOT);
         }
     }
-    if (b->unk37C & 0x800002)
+    /* is the player or another entity near? */
+    if (entity->behaviour & (ACT_ANYBODY_NEAR | ACT_NEAR))
     {
-        r = b->unk274;
-        if (b->unk2C8 >= 0)
+        s32 near_distance = entity->near_extra;
+        PlayerEntity *near_one;
+
+        if (entity->class_index >= 0)
         {
-            r += BODY(b)->touch * BODY(b)->touch;
+            near_distance += D_800C1CB0[entity->class_index].near_range * D_800C1CB0[entity->class_index].near_range;
         }
-        if (b->unk37C & 2)
+        if (entity->behaviour & ACT_NEAR)
         {
-            hit = func_8005EFD4((Pl *)b, PAD->unk48, 5, r * 2);
+            near_one = (PlayerEntity *)func_8005EFD4((Pl *)entity, (s32)GAME->active_entities, KIND_PLAYER | KIND_SHOT,
+                                                     near_distance * 2);
         }
-        else if (b->unk37C & 0x800000)
+        else if (entity->behaviour & ACT_ANYBODY_NEAR)
         {
-            hit = func_8005EFD4((Pl *)b, PAD->unk48, 7, r * 2);
+            near_one = (PlayerEntity *)func_8005EFD4((Pl *)entity, (s32)GAME->active_entities,
+                                                     KIND_PLAYER | KIND_ENEMY | KIND_SHOT, near_distance * 2);
         }
         else
         {
-            hit = 0;
+            near_one = 0;
         }
-        if (dist < r || hit != 0)
+        if (player_distance < near_distance || near_one)
         {
-            func_800407BC((u8 *)b, flags, 2, 0xC);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_NEAR, EVENT_NEAR);
         }
         else
         {
-            func_800407BC((u8 *)b, flags, 0x200, 0x15);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_NOT_NEAR, EVENT_NOT_NEAR);
         }
     }
-    if (b->unk37C & 4)
+    /* is the player near? */
+    if (entity->behaviour & ACT_PLAYER_NEAR)
     {
-        r = b->unk274;
-        if (b->unk2C8 >= 0)
+        s32 near_distance = entity->near_extra;
+
+        if (entity->class_index >= 0)
         {
-            r += BODY(b)->touch * BODY(b)->touch;
+            near_distance += D_800C1CB0[entity->class_index].near_range * D_800C1CB0[entity->class_index].near_range;
         }
-        if (dist < r)
+        if (player_distance < near_distance)
         {
-            func_800407BC((u8 *)b, flags, 4, 0xD);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_PLAYER_NEAR, EVENT_PLAYER_NEAR);
         }
         else
         {
-            func_800407BC((u8 *)b, flags, 0x400, 0x16);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_PLAYER_NOT_NEAR, EVENT_PLAYER_NOT_NEAR);
         }
     }
-    if (b->unk37C & 8)
+    /* back from ledges, slopes and the kinds of ground it must not enter */
+    if (entity->behaviour & ACT_LEDGES)
     {
-        blocked = b->unkD8;
-        if (blocked != 0)
+        s32 bad = entity->other_floor_face;
+
+        if (bad)
         {
-            blocked = (NULLSAFE(Tri *, func_800589CC((Pl *)b, 4))->flags & 0xF) == 0xA ||
-                      (NULLSAFE(Tri *, func_800589CC((Pl *)b, 4))->flags & 0xF) == 7 ||
-                      NULLSAFE(Tri *, func_800589CC((Pl *)b, 4))->unk2 < 0xC4E;
+            bad = (NULLSAFE(LevelFace *, (LevelFace *)func_800589CC(entity, TOUCHED_OTHER_FLOOR))->ground & GROUND_KIND) == GROUND_EDGE;
+            if (!bad)
+            {
+                bad =
+                    (NULLSAFE(LevelFace *, (LevelFace *)func_800589CC(entity, TOUCHED_OTHER_FLOOR))->ground & GROUND_KIND) == GROUND_DEADLY;
+            }
+            if (!bad)
+            {
+                bad = NULLSAFE(LevelFace *, (LevelFace *)func_800589CC(entity, TOUCHED_OTHER_FLOOR))->normal_y < 3150;
+            }
         }
-        if (ABS(b->unk1F8 - b->unk1E8) <= 0xC8 && blocked == 0 && (ABS(b->unk1F8 - b->unkD0) <= 0xC8 || b->unk20E != 0))
+
+        if (MAGNITUDE(entity->position.vy - entity->safe_position.vy) > 200 || bad ||
+            (MAGNITUDE(entity->position.vy - entity->bound_y) > 200 && entity->middle.vy == 0))
         {
-            func_800407BC((u8 *)b, flags, 0x800, 0x17);
+            func_8004BB00((Actor *)entity, before);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_LEDGE, EVENT_LEDGE);
         }
         else
         {
-            func_8004BB00((Actor *)b, saved);
-            func_800407BC((u8 *)b, flags, 8, 0xE);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_NO_LEDGE, EVENT_NO_LEDGE);
         }
     }
-    if (b->unk37C & 0x80)
+    /* a swimmer: back when it left the water */
+    if (entity->behaviour & ACT_SWIM)
     {
-        h = func_8006F2F4(b->unk1F4, b->unk1FC);
-        if (h < 0xFFFFF)
+        s32 height = func_8006F2F4(entity->position.vx, entity->position.vz);
+
+        if (height < 1048575)
         {
-            b->unk27C = h;
+            entity->surface_height = height;
         }
-        if (b->unk27C >= b->unk1F8)
+        if (entity->position.vy <= entity->surface_height)
         {
-            func_8004BB00((Actor *)b, saved);
-            func_800407BC((u8 *)b, flags, 0x8000, 0x1B);
+            func_8004BB00((Actor *)entity, before);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_OUT_OF_WATER, EVENT_OUT_OF_WATER);
         }
         else
         {
-            func_800407BC((u8 *)b, flags, 0x80, 0x12);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_IN_WATER, EVENT_IN_WATER);
         }
     }
-    if (b->unk37C & 0x10)
+
+    /* the body turns to its target: by a part of the way each frame, then by a third of the rest */
+    if (entity->behaviour & ACT_TURN)
     {
-        switch (b->unk1A8)
+        switch ((s32)entity->track.entity)
         {
             case 0:
-                ang = func_80041C48(b->unk1F4 - b->unk1AC, b->unk1FC - b->unk1B4);
+                value = func_80041C48(entity->position.vx - entity->track.x, entity->position.vz - entity->track.z);
                 break;
             case 1:
-                ang = (s16)b->unk1B0;
+                value = entity->track.y;
                 break;
             default:
-                t = (Mob *)b->unk1A8;
-                ang = func_80041C48(b->unk1F4 - t->unk1F4, b->unk1FC - t->unk1FC);
-                if (PAD->unk4DE != 0 && b->unk3E6 != 0)
+                value = func_80041C48(entity->position.vx - entity->track.entity->position.vx,
+                                      entity->position.vz - entity->track.entity->position.vz);
+                if (GAME->contact_damage_on != 0 && entity->contact_damage != 0)
                 {
-                    if (!(PAD->unk60 & 0x1F))
+                    if ((GAME->frames & 31) == 0)
                     {
-                        D_800CCDBC = rand() % 1024 - 0x200;
+                        D_800CCDBC = rand() % 1024 - 512;
                     }
-                    ang = (ang + D_800CCDBC) & 0xFFF;
+                    value = (value + D_800CCDBC) & 4095;
                 }
                 break;
         }
-        div = b->unk1B8;
-        if (div == 0)
+        speed = entity->track.speed;
+        if (speed == 0)
         {
-            div = 8;
+            speed = 8;
         }
-        d = func_80041810(ang, b->unk23E, 0x1000);
-        step = d / div;
-        if (step != 0)
+        difference = func_80041810(value, entity->rotation.vy, 4096);
+        turn = difference / speed;
+        if (turn != 0)
         {
-            b->unk23E = (b->unk23E + step) & 0xFFF;
-            func_800407BC((u8 *)b, flags, 0x1000, 0x18);
+            entity->rotation.vy = (entity->rotation.vy + turn) & 4095;
+            func_800407BC((u8 *)entity, old_contacts, SENSE_TURNS, EVENT_TURNS);
         }
         else
         {
-            step = d / 3;
-            if (step != 0)
+            turn = difference / 3;
+            if (turn != 0)
             {
-                b->unk23E = (b->unk23E + step) & 0xFFF;
+                entity->rotation.vy = (entity->rotation.vy + turn) & 4095;
             }
             else
             {
-                b->unk23E = ang;
+                entity->rotation.vy = value;
             }
-            func_800407BC((u8 *)b, flags, 0x10, 0xF);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_TURNED, EVENT_TURNED);
         }
-        func_8004BE14((u8 *)b);
+        func_8004BE14((u8 *)entity);
     }
-    if (b->unk37C & 0x400000)
+    /* the same, up and down as well */
+    if (entity->behaviour & ACT_TURN_ALL)
     {
-        func_8004BBC8((u8 *)b, (u8 *)b->unk1A8, &b->unk1AC, &pitch, &yaw, &D_800CCDC0);
-        div = b->unk1B8;
-        if (div == 0)
+        s32 pitch, heading;
+
+        func_8004BBC8((u8 *)entity, (u8 *)entity->track.entity, (s32 *)(VECTOR *)&entity->track.x, &pitch, &heading,
+                      &D_800CCDC0);
+        speed = entity->track.speed;
+        if (speed == 0)
         {
-            div = 8;
+            speed = 8;
         }
-        d = func_80041810((s16)yaw, b->unk23E, 0x1000);
-        step = d / div;
-        if (step != 0)
+        difference = func_80041810(heading, entity->rotation.vy, 4096);
+        turn = difference / speed;
+        if (turn != 0)
         {
-            step2 = func_80041810(-pitch & 0xFFF, b->unk23C, 0x1000) / div;
-            b->unk23E = (b->unk23E + step) & 0xFFF;
-            b->unk23C = (b->unk23C + step2) & 0xFFF;
-            func_800407BC((u8 *)b, flags, 0x1000, 0x18);
+            value = func_80041810(-pitch & 4095, entity->rotation.vx, 4096) / speed;
+            entity->rotation.vy = (entity->rotation.vy + turn) & 4095;
+            entity->rotation.vx = (entity->rotation.vx + value) & 4095;
+            func_800407BC((u8 *)entity, old_contacts, SENSE_TURNS, EVENT_TURNS);
         }
         else
         {
-            step = d / 3;
-            if (step != 0)
+            turn = difference / 3;
+            if (turn != 0)
             {
-                b->unk23E = (b->unk23E + step) & 0xFFF;
+                entity->rotation.vy = (entity->rotation.vy + turn) & 4095;
             }
             else
             {
-                b->unk23E = yaw & 0xFFF;
+                entity->rotation.vy = heading & 4095;
             }
-            if (b->unk23C != -pitch)
+            if (entity->rotation.vx != -pitch)
             {
-                d = func_80041810(-pitch & 0xFFF, b->unk23C, 0x1000);
-                step = d / div;
-                if (step != 0)
+                difference = func_80041810(-pitch & 4095, entity->rotation.vx, 4096);
+                value = difference / speed;
+                if (value != 0)
                 {
-                    b->unk23C = (b->unk23C + step) & 0xFFF;
+                    entity->rotation.vx = (entity->rotation.vx + value) & 4095;
                 }
                 else
                 {
-                    step = d / 3;
-                    if (step != 0)
+                    value = difference / 3;
+                    if (value != 0)
                     {
-                        b->unk23C = (b->unk23C + step) & 0xFFF;
+                        entity->rotation.vx = (entity->rotation.vx + value) & 4095;
                     }
                     else
                     {
-                        b->unk23C = -pitch & 0xFFF;
+                        entity->rotation.vx = -pitch & 4095;
                     }
                 }
             }
-            func_800407BC((u8 *)b, flags, 0x10, 0xF);
+            func_800407BC((u8 *)entity, old_contacts, SENSE_TURNED, EVENT_TURNED);
         }
-        func_8004BE14((u8 *)b);
+        func_8004BE14((u8 *)entity);
     }
-    if (b->unk37C & 0x20)
+    /* the joint it aims with */
+    if (entity->behaviour & ACT_AIM)
     {
-        b->unk1F8 += b->unk2F6;
-        func_8004BBC8((u8 *)b, (u8 *)b->unk1BC, &b->unk1C0, &pitch, &yaw, &D_800CCDC4);
-        div = b->unk1CC;
-        b->unk1F8 -= b->unk2F6;
-        if (div == 0)
+        s32 pitch, heading;
+
+        entity->position.vy += entity->eye_height;
+        func_8004BBC8((u8 *)entity, (u8 *)entity->aim.entity, (s32 *)(VECTOR *)&entity->aim.x, &pitch, &heading,
+                      &D_800CCDC4);
+        entity->position.vy -= entity->eye_height;
+        speed = entity->aim.speed;
+        if (speed == 0)
         {
-            div = 8;
+            speed = 8;
         }
-        if (PAD->unk4DE != 0 && b->unk3E6 != 0)
+        if (GAME->contact_damage_on != 0 && entity->contact_damage != 0)
         {
-            if (!(PAD->unk60 & 0x1F))
+            if ((GAME->frames & 31) == 0)
             {
-                D_800CCDC4 = rand() % 1024 - 0x200;
+                D_800CCDC4 = rand() % 1024 - 512;
             }
-            yaw = (yaw + D_800CCDC4) & 0xFFF;
+            heading = (heading + D_800CCDC4) & 4095;
         }
-        step = func_80041810(-yaw & 0xFFF, (b->unk2F2 - b->unk23E) & 0xFFF, 0x1000) / div;
-        if (step != 0)
+        turn = func_80041810(-heading & 4095, (entity->aim_turn_y - entity->rotation.vy) & 4095, 4096) / speed;
+        if (turn != 0)
         {
-            step2 = func_80041810(-pitch & 0xFFF, (b->unk2F0 - b->unk23C) & 0xFFF, 0x1000) / div;
-            b->unk2F2 = (b->unk2F2 + step) & 0xFFF;
-            b->unk2F0 = (b->unk2F0 + step2) & 0xFFF;
-            func_800407BC((u8 *)b, flags, 0x2000, 0x19);
+            value = func_80041810(-pitch & 4095, (entity->aim_turn_x - entity->rotation.vx) & 4095, 4096) / speed;
+            entity->aim_turn_y = (entity->aim_turn_y + turn) & 4095;
+            entity->aim_turn_x = (entity->aim_turn_x + value) & 4095;
+            func_800407BC((u8 *)entity, old_contacts, SENSE_AIMS, EVENT_AIMS);
         }
         else
         {
-            b->unk2F2 = (b->unk23E - yaw) & 0xFFF;
-            b->unk2F0 = (b->unk23C - pitch) & 0xFFF;
-            func_800407BC((u8 *)b, flags, 0x20, 0x10);
+            entity->aim_turn_y = (entity->rotation.vy - heading) & 4095;
+            entity->aim_turn_x = (entity->rotation.vx - pitch) & 4095;
+            func_800407BC((u8 *)entity, old_contacts, SENSE_AIMED, EVENT_AIMED);
         }
-        func_8004BE14((u8 *)b);
+        func_8004BE14((u8 *)entity);
     }
-    if (b->unk37C & 0x40)
+    /* the head; it starts from the body's turn, not from its own */
+    if (entity->behaviour & ACT_LOOK)
     {
-        b->unk1F8 += b->unk2F6;
-        func_8004BBC8((u8 *)b, (u8 *)b->unk1D0, &b->unk1D4, &pitch, &yaw, &D_800CCDC8);
-        div = b->unk1E0;
-        b->unk1F8 -= b->unk2F6;
-        if (div == 0)
+        s32 pitch, heading;
+
+        entity->position.vy += entity->eye_height;
+        func_8004BBC8((u8 *)entity, (u8 *)entity->look.entity, (s32 *)(VECTOR *)&entity->look.x, &pitch, &heading,
+                      &D_800CCDC8);
+        entity->position.vy -= entity->eye_height;
+        speed = entity->look.speed;
+        if (speed == 0)
         {
-            div = 8;
+            speed = 8;
         }
-        step = func_80041810(-yaw & 0xFFF, (b->unk2FA - b->unk23E) & 0xFFF, 0x1000) / div;
-        if (step != 0)
+        turn = func_80041810(-heading & 4095, (entity->look_turn.vy - entity->rotation.vy) & 4095, 4096) / speed;
+        if (turn != 0)
         {
-            step2 = func_80041810(-pitch & 0xFFF, (b->unk2F8 - b->unk23C) & 0xFFF, 0x1000) / div;
-            b->unk2FA = (b->unk30A + step) & 0xFFF;
-            b->unk2F8 = (b->unk308 + step2) & 0xFFF;
-            func_800407BC((u8 *)b, flags, 0x4000, 0x1A);
+            value = func_80041810(-pitch & 4095, (entity->look_turn.vx - entity->rotation.vx) & 4095, 4096) / speed;
+            entity->look_turn.vy = (entity->body_turn.vy + turn) & 4095;
+            entity->look_turn.vx = (entity->body_turn.vx + value) & 4095;
+            func_800407BC((u8 *)entity, old_contacts, SENSE_LOOKS, EVENT_LOOKS);
         }
         else
         {
-            b->unk2FA = (b->unk23E - yaw) & 0xFFF;
-            b->unk2F8 = (b->unk23C - pitch) & 0xFFF;
-            func_800407BC((u8 *)b, flags, 0x40, 0x11);
+            entity->look_turn.vy = (entity->rotation.vy - heading) & 4095;
+            entity->look_turn.vx = (entity->rotation.vx - pitch) & 4095;
+            func_800407BC((u8 *)entity, old_contacts, SENSE_LOOKED, EVENT_LOOKED);
         }
-        func_8004BE14((u8 *)b);
+        func_8004BE14((u8 *)entity);
     }
-    if (b->unk37C & 0x100000)
+    /* it hovers at a height */
+    if (entity->behaviour & ACT_HOVER)
     {
-        d = (b->unk1F8 - b->unk39C) * 0x9C4 / 4096;
-        if (ABS(d) > 0x32)
+        pull = (entity->position.vy - entity->as.hovering.height) * 2500 / 4096;
+        if (MAGNITUDE(pull) > 50)
         {
-            b->unk228 -= d;
-            func_80040780(&b->unk228, -0x3C, 0x3C);
+            entity->velocity.vy -= pull;
+            func_80040780((s32 *)&entity->velocity.vy, -60, 60);
         }
         else
         {
-            if (d >= 0)
-            {
-                b->unk228--;
-            }
-            else
-            {
-                b->unk228++;
-            }
-            func_80040780(&b->unk228, -0xA, 0xA);
+            entity->velocity.vy -= pull >= 0 ? 1 : -1;
+            func_80040780((s32 *)&entity->velocity.vy, -10, 10);
         }
     }
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/actor", func_8004BE8C);
-#endif
 
 s32 func_8004D378(u8 *p)
 {

@@ -5,6 +5,7 @@
 #include "include_asm.h"
 #include "asmpath.h"
 #include "effects.h"
+#include "world.h"
 #include "spadstack.h"
 #include <inline_c.h>
 #include <gtemac.h>
@@ -1296,11 +1297,11 @@ void func_80085AE4(u8 *o)
                 D_800CDC34 = fy - *(s32 *)(o + 0x1F8);
                 if (*(s32 *)(a + 0x28) != 0)
                 {
-                    func_8006DEA8(&lc, 0);
+                    func_8006DEA8((struct LevelCell *)&lc, 0);
                 }
                 if (*(s32 *)(a + 0x20) != 0)
                 {
-                    func_8006CC20(&lc, 0);
+                    func_8006CC20((struct LevelCell *)&lc, 0);
                 }
             }
             else
@@ -3889,7 +3890,7 @@ void func_8008AEC0(void)
     {
         D_800CD400 = 0x23;
     }
-    if (func_8008A908(a, 0xCE, 0, p) != 0)
+    if (func_8008A908(a, 0xCE, 0, (s32)p) != 0)
     {
         D_800CD400 = 0;
     }
@@ -3942,7 +3943,7 @@ void func_8008B0C4(s32 a, s32 b)
         col[1] = 0;
         col[0] = (u32)(r * t * 5) >> 9;
         col[2] = (u32)(r * u * 5) >> 9;
-        if (func_8008A908(q, 0x18, 1, col) != 0)
+        if (func_8008A908(q, 0x18, 1, (s32)col) != 0)
         {
             D_800CD41C = 0;
         }
@@ -3974,7 +3975,7 @@ void func_8008B2AC(s32 a)
     {
         n = 0x14;
     }
-    func_8008A908(n, 0xCA, 1, D_800CD420);
+    func_8008A908(n, 0xCA, 1, (s32)D_800CD420);
 }
 
 s32 D_800CD42C;
@@ -3998,7 +3999,7 @@ void func_8008B324(s32 a)
         {
             n = 0x14;
         }
-        func_8008A908(n, 0xCA, 1, D_800CD428);
+        func_8008A908(n, 0xCA, 1, (s32)D_800CD428);
     }
 }
 
@@ -4235,9 +4236,9 @@ void func_8008B988(s32 a, s32 b)
     }
 }
 
-extern char D_800357AC[];
-extern char D_800357B8[];
-extern char D_800357C4[];
+extern const char D_800357AC[];
+extern const char D_800357B8[];
+extern const char D_800357C4[];
 
 s32 func_8008BA34(void)
 {
@@ -4475,7 +4476,7 @@ void func_8008C050(s32 a)
     }
     *(s32 *)(o + 0x2B0) = 0x4800;
     *(s32 *)(o + 0x2AC) = 0x4800;
-    func_8008E160(o, a, 0, 0);
+    func_8008E160((struct PlayerEntity *)o, a, 0, 0);
     *(s32 *)(o + 0x2A4) = w0;
     *(s32 *)(o + 0x2A8) = w1;
     *(s32 *)(o + 0x2AC) = w2;
@@ -5453,667 +5454,601 @@ void func_8008E118(u8 *o)
     }
 }
 
-#ifdef NON_MATCHING
-/* Same logic; differs in register allocation, stack layout and branch layout (shared case tails are
- * not merged). */
-/* Effect definition table entry (0x28 bytes), indexed by effect type. */
-typedef struct FxType
-{
-    s16 unk0;
-    s16 len;
-    u8 pad4[2];
-    u8 snd2;
-    u8 up;
-    s32 bank;
-    u16 sflags;
-    u8 padE[6];
-    s16 life;
-    u8 pad16[2];
-    s32 kind;
-    void *script;
-    s32 flags;
-    u8 pad24[4];
-} FxType;
-
-/* Per-model body record (0x64 bytes) with its sound reference range. */
-typedef struct FxBody
-{
-    u8 pad0[0x30];
-    u32 nsnd;
-    u8 pad34[4];
-    u32 sndbase;
-    u8 pad3C[0x64 - 0x3C];
-} FxBody;
-
-typedef struct FxSnd
-{
-    s16 id;
-    s16 flags;
-} FxSnd;
-
-extern u8 D_800C42AC[];
-extern u8 D_800C1CD8[];
-extern s32 D_800CDC88;
+extern s16 D_800CD51C;
+extern s16 D_800CD51E;
+s16 D_800CD524;
 s32 D_800CD5C0;
 s32 D_800CD5C4;
-extern s32 D_800CD5C8[];
-s16 D_800CD524;
-extern void func_8004FD0C(u8 *o, MATRIX *m, s32 a);
-extern s32 func_8007BE5C(u8 *o);
-extern s32 func_8007C678(u8 *o);
-extern s32 func_80059A3C(s32 *a, s32 *b, s32 c, s32 d);
-extern s32 func_8005B46C(s32 *a, s32 *b, s32 c, s32 d);
-extern void func_80059824(u8 *o, s32 a);
-extern s32 func_80077904(void);
-extern void func_8009A178(void);
-extern u8 *func_8003EDE4(s32 a, s32 b);
-extern u8 *func_8003CB50(u8 *a, s32 b, s32 c, s32 d);
-extern u8 *func_8008DC60(s32 *a, VECTOR *out, s32 id, s32 off);
+extern char D_800CD5C8[];
 
-#define FX(i)     (&((FxType *)D_800C42AC)[i])
-#define FXBODY(o) (&((FxBody *)D_800C1CD8)[*(s32 *)((o) + 0x2C8)])
-#define FXSND(o)                                                                                                       \
-    ((s32)(FXBODY(o)->nsnd >> 27) > 0 ? &((FxSnd *)D_801F28E0)[FXBODY(o)->sndbase & 0x7FF] : (FxSnd *)&D_800CDC88)
-#define PLAYER                   (*(u8 **)(D_800CDC9C + 0x54))
-#define FRAME                    (*(s32 *)(D_800CDC9C + 0x60))
-#define OS16(o, x)               (*(s16 *)((o) + (x)))
-#define OS32(o, x)               (*(s32 *)((o) + (x)))
-#define LIGHT(who, tbl, r, g, b) func_80062E50(func_80062D60((s32)(who), tbl, D_800CD554, 0), 3, r, g, b)
+#define NEAR_ENTITIES ((PlayerEntity **)D_801F4858) /* the entities near the one that is moved */
 
-/* Spawn an effect object of the type in the low byte of w, attached to src or at pos. */
-s32 func_8008E160(u8 *src, s32 w, s32 c, void *pos)
+#define packed_byte(word, number) ((word) >> (number) * 8 & 0xFF)
+#define random_turn(range)        (rand() % ((range) >> 12) - ((range) >> 13))
+extern EntityClass D_800C1CB0[];
+extern AnimationMarker D_800CDC88;
+
+#define class_marker(entity)                                                                                           \
+    (D_800C1CB0[(entity)->class_index].marker_count > 0                                                                \
+         ? &((AnimationRecord *)D_801F28E0)[D_800C1CB0[(entity)->class_index].markers_start].marker                    \
+         : &D_800CDC88)
+
+/* Fires a shot of a weapon (the higher bytes: for the lasers the colour and its variant, for others red, green and blue in the
+   highest) from this place at the shooter's joint, or, without a shooter, with this velocity.  It leaves along the joint's y axis
+   (or z), turned to its target when the weapon seeks one; the shots of the enemies go astray, the first three while the shooter
+   is not seen widely.  A shot whose way is blocked at once is marked.  Then come the weapon's effects at the muzzle, the shot's
+   script and its sound.  Returns the shot. */
+PlayerEntity *func_8008E160(PlayerEntity *shooter, s32 weapon, s32 joint, SVECTOR *offset)
 {
-    SVECTOR off;
-    SVECTOR rot;
-    MATRIX m;
-    long flag;
-    s16 ang[2];
-    s32 from[3];
-    s32 dir[3];
-    s32 col[3];
-    s32 type;
-    s32 lo;
-    s32 hi;
-    s32 shift;
-    s32 under;
-    s32 range;
-    s32 snd;
-    s32 bank;
-    s32 e;
-    s32 add;
-    u8 *who;
-    u8 *o;
-    u8 *t;
-    FxType *d;
+    SVECTOR muzzle;
+    SVECTOR direction;
+    MATRIX matrix;
+    VECTOR unused; // FAKE: unused, but the original frame has it
+    long value;
+    s16 pitch, heading;
+    s32 red, green, blue;
+    s32 kind = weapon & 0xFF, colour = weapon >> 8 & 0xFF, variant = weapon >> 16 & 0xFF;
+    s32 small = 0;
+    s32 reach = 0;
+    s32 misfires, frames, effect, wide_shots, flags, range;
+    GpThread *light;
+    u8 *rgb;
+    Weapon *gun;
+    PlayerEntity *shot;
 
-    add = 0;
-    type = w & 0xFF;
-    lo = (w >> 8) & 0xFF;
-    hi = (w >> 16) & 0xFF;
-    shift = 0;
-    if ((u32)(type - 1) >= 31)
+    if (kind < 1 || kind > 31)
     {
         return 0;
     }
-    d = FX(type);
-    o = func_8003F728(0, (void *)d->kind);
-    if (o == NULL)
+    gun = &((Weapon *)D_800C42AC)[kind];
+    shot = (PlayerEntity *)func_8003F728(0, gun->model);
+    if (shot == 0)
     {
         return 0;
     }
-    OS32(o, 0xC8) |= 0x1000;
-    if (src == NULL)
+    shot->flags |= ENTITY_NOT_PUT_BACK;
+    if (shooter == 0)
     {
-        OS32(o, 0x224) = ((s16 *)pos)[0];
-        OS32(o, 0x228) = ((s16 *)pos)[1];
-        OS32(o, 0x22C) = ((s16 *)pos)[2];
+        shot->velocity.vx = offset->vx;
+        shot->velocity.vy = offset->vy;
+        shot->velocity.vz = offset->vz;
     }
     else
     {
-        func_8004FD0C(src, &m, (d->flags & 0x20) ? c : OS32(src, 0x358));
+        func_8004FD0C(shooter, &matrix, gun->shot_flags & SHOT_ENEMYS ? joint : shooter->gun_joint);
         PushMatrix();
-        SetTransMatrix(&m);
-        SetRotMatrix(&m);
-        if (pos != NULL)
+        SetTransMatrix(&matrix);
+        SetRotMatrix(&matrix);
+        if (offset != 0)
         {
-            RotTrans((SVECTOR *)pos, (VECTOR *)(o + 0x1F4), &flag);
+            RotTrans(offset, &shot->position, &value);
         }
         else
         {
-            off.vz = 0;
-            off.vx = 0;
-            off.vy = d->up;
-            RotTrans(&off, (VECTOR *)(o + 0x1F4), &flag);
+            muzzle.vy = gun->muzzle_distance;
+            muzzle.vx = muzzle.vz = 0;
+            RotTrans(&muzzle, &shot->position, &value);
         }
-        if (d->flags & 0x80)
+        if (gun->shot_flags & SHOT_ALONG_Z)
         {
-            rot.vx = 0;
-            rot.vy = 0;
-            rot.vz = d->len;
+            direction.vz = gun->speed;
+            direction.vy = direction.vx = 0;
         }
         else
         {
-            rot.vx = 0;
-            rot.vz = 0;
-            rot.vy = d->len;
+            direction.vy = gun->speed;
+            direction.vz = direction.vx = 0;
         }
-        RotTrans(&rot, (VECTOR *)(o + 0x224), &flag);
-        OS32(o, 0x224) -= m.t[0];
-        OS32(o, 0x228) -= m.t[1];
-        OS32(o, 0x22C) -= m.t[2];
-        if ((d->flags & 1) && (src != PLAYER || !(D_800CDE80 & 4)))
+        RotTrans(&direction, &shot->velocity, &value);
+        shot->velocity.vx -= matrix.t[0];
+        shot->velocity.vy -= matrix.t[1];
+        shot->velocity.vz -= matrix.t[2];
+        if (gun->shot_flags & SHOT_SEEKS && (shooter != GAME->player || !(((PadWord *)&D_800CDE80)[0].buttons & PADL1)))
         {
-            if (lo != 0 && type == 1)
+            if (colour != 0 && kind == WEAPON_LASER)
             {
-                add = 15000;
+                reach = 15000;
             }
-            *(u8 **)(o + 0x54) = func_8008DC60((s32 *)(o + 0x1F4), (VECTOR *)(o + 0x224), w, add);
+            shot->other = (PlayerEntity *)func_8008DC60((s32 *)&shot->position, &shot->velocity, weapon, reach);
         }
-        else if (d->flags & 0x40)
+        else if (gun->shot_flags & SHOT_TAKES_TARGET)
         {
-            *(u8 **)(o + 0x54) =
-                func_8008DED0((s32 *)(o + 0x1F4), (s32 *)(o + 0x224), d->len, (d->flags & 0x20) ? 1 : 0x4802, 0);
+            shot->other = (PlayerEntity *)func_8008DED0((s32 *)&shot->position, (s32 *)&shot->velocity, gun->speed,
+                                                        gun->shot_flags & SHOT_ENEMYS ? KIND_PLAYER : KIND_LIVING, 0);
         }
-        if (d->flags & 0x20)
+        if (gun->shot_flags & SHOT_ENEMYS)
         {
-            if ((src != NULL && (OS32(src, 0xC8) & 0x40)) || (OS32(PLAYER, 0xC8) & 0x8000))
+            if ((shooter != 0 && shooter->flags & ENTITY_NO_LEVEL) || GAME->player->flags & ENTITY_SHOTS_MISFIRE)
             {
-                func_80062E50(func_80062D60((s32)o, D_800CD5C8, D_800CD554, 0), 1, 0);
+                func_80062E50((GpThread *)func_80062D60((s32)shot, D_800CD5C8, D_800CD554, 0), 1, 0);
                 PopMatrix();
-                return (s32)o;
+                return shot;
             }
-            range = func_8007BE5C(src);
-            if (range == 0)
+            frames = func_8007BE5C(shooter);
+            if (frames == 0)
             {
-                range = 100;
+                frames = 100;
             }
-            if (src != NULL)
+            flags = shooter->flags;
+            if (shooter != 0)
             {
-                if (OS16(src, 0x47E) == 0)
+                if (shooter->on_screen == 0)
                 {
-                    e = (OS32(src, 0xC8) & 0xC) / 4;
-                    if (e < 3)
+                    wide_shots = (flags & ENTITY_WIDE_SHOTS) / 4;
+                    if (wide_shots < 3)
                     {
-                        OS32(src, 0xC8) = (OS32(src, 0xC8) & ~0xC) | ((e + 1) * 4);
-                        rot.vx = rand() % ((range * 0x1180) >> 12) - ((range * 0x1180) >> 13);
-                        rot.vy = rand() % ((range * 0x5DC0) >> 12) - ((range * 0x5DC0) >> 13);
+                        wide_shots++;
+                        shooter->flags = flags & ~ENTITY_WIDE_SHOTS | wide_shots * 4;
+                        direction.vx = random_turn(frames * 4480);
+                        direction.vy = random_turn(frames * 24000);
+                        direction.vz = 0;
                     }
                     else
                     {
-                        rot.vx = rand() % ((range * 0x1180) >> 12) - ((range * 0x1180) >> 13);
-                        rot.vy = rand() % ((range * 0x3480) >> 12) - ((range * 0x3480) >> 13);
+                        direction.vx = random_turn(frames * 4480);
+                        direction.vy = random_turn(frames * 13440);
+                        direction.vz = 0;
                     }
-                    rot.vz = 0;
                 }
                 else
                 {
-                    OS32(src, 0xC8) &= ~0xC;
-                    rot.vx = rand() % ((range * 0x1180) >> 12) - ((range * 0x1180) >> 13);
-                    rot.vy = rand() % ((range * 0x1180) >> 12) - ((range * 0x1180) >> 13);
-                    rot.vz = 0;
+                    range = frames * 4480;
+                    shooter->flags = flags & ~ENTITY_WIDE_SHOTS;
+                    direction.vx = random_turn(range);
+                    direction.vy = random_turn(range);
+                    direction.vz = 0;
                 }
             }
-            RotMatrix(&rot, &m);
-            rot.vx = OS32(o, 0x224);
-            rot.vy = OS32(o, 0x228);
-            m.t[2] = 0;
-            m.t[1] = 0;
-            m.t[0] = 0;
-            rot.vz = OS32(o, 0x22C);
-            SetRotMatrix(&m);
-            SetTransMatrix(&m);
-            RotTrans(&rot, (VECTOR *)(o + 0x224), &flag);
+            RotMatrix(&direction, &matrix);
+            direction.vx = shot->velocity.vx;
+            direction.vy = shot->velocity.vy;
+            direction.vz = shot->velocity.vz;
+            matrix.t[0] = matrix.t[1] = matrix.t[2] = 0;
+            SetRotMatrix(&matrix);
+            SetTransMatrix(&matrix);
+            RotTrans(&direction, &shot->velocity, &value);
         }
         PopMatrix();
-        if (d->kind != 0 || (d->flags & 0x100))
+        if (gun->model != 0 || gun->shot_flags & SHOT_TURNED)
         {
-            func_8008684C((s32 *)(o + 0x224), &ang[0], &ang[1]);
-            OS16(o, 0x23C) = ang[0];
-            if (OS32(o, 0x228) > 0)
+            func_8008684C((s32 *)&shot->velocity, &pitch, &heading);
+            shot->rotation.vx = pitch;
+            if (shot->velocity.vy > 0)
             {
-                OS16(o, 0x23C) = -ang[0];
+                shot->rotation.vx = pitch * -1;
             }
-            OS16(o, 0x240) = 0;
-            OS16(o, 0x23E) = ang[1];
+            shot->rotation.vy = heading;
+            shot->rotation.vz = 0;
         }
     }
-    OS16(o, 0x208) = 0x50;
-    OS16(o, 0x204) = 0x50;
-    OS16(o, 0x206) = 0x50;
-    OS32(o, 0x110) = (d->flags & 0x20) ? 8 : 4;
-    OS16(o, 0x3E4) = 0;
-    if (!(d->flags & 0x20) || src == NULL || (e = func_8007C678(src)) == 0)
+    shot->height = shot->width = shot->ray_radius = 80;
+    shot->contact_kind = gun->shot_flags & SHOT_ENEMYS ? KIND_ENEMY_SHOT : KIND_SHOT;
+    shot->health = 0;
+    if (gun->shot_flags & SHOT_ENEMYS && shooter != 0 && (value = func_8007C678(shooter)) != 0)
     {
-        e = d->life;
-    }
-    OS16(o, 0x3E6) = e;
-    if (src != NULL)
-    {
-        if (src == PLAYER)
-        {
-            from[0] = OS32(src, 0x1F4);
-            from[1] = OS32(o, 0x1F8);
-            from[2] = OS32(src, 0x1FC);
-            dir[0] = OS32(o, 0x1F4) - from[0];
-            dir[1] = OS32(o, 0x1F8) - from[1];
-            dir[2] = OS32(o, 0x1FC) - from[2];
-        }
-        else
-        {
-            from[0] = OS32(o, 0x1F4) - (OS32(o, 0x224) >> 3);
-            from[1] = OS32(o, 0x1F8) - (OS32(o, 0x228) >> 3);
-            from[2] = OS32(o, 0x1FC) - (OS32(o, 0x22C) >> 3);
-            dir[0] = OS32(PLAYER, 0x1F4) - OS32(o, 0x1F4);
-            if (OS16(PLAYER, 0x20E) == 0)
-            {
-                dir[1] =
-                    OS32(PLAYER, 0x1F8) - ((OS16(PLAYER, 0x206) >> 1) + (OS16(PLAYER, 0x206) >> 2)) - OS32(o, 0x1F8);
-            }
-            else
-            {
-                dir[1] = OS32(PLAYER, 0x1F8) - OS32(o, 0x1F8);
-            }
-            dir[2] = OS32(PLAYER, 0x1FC) - OS32(o, 0x1FC);
-        }
-        if (func_80059A3C(from, dir, 1, 1) != 0)
-        {
-            OS32(o, 0x39C) = 1;
-        }
-        else
-        {
-            func_80059824(o, *(s32 *)(D_800CDC9C + 0x48));
-            if (func_8005B46C(from, dir, 1, 1) != 0)
-            {
-                OS32(o, 0x39C) = 1;
-            }
-        }
-    }
-    under = 0;
-    if (d->flags & 0x400)
-    {
-        under = OS32(PLAYER, 0x27C) < OS32(o, 0x1F8);
-    }
-    if (under)
-    {
-        D_800CD51C = -3;
-        D_800CD51E = -3;
-    }
-    switch (type)
-    {
-        case 2:
-            if ((D_800CD5C4++ & 7) == 0)
-            {
-                func_80083C44(1, (s32 *)(o + 0x1F4), 0x10, 0);
-                func_80083C44(9, (s32 *)(o + 0x1F4), 8, 0);
-            }
-            t = D_800C429C + (lo + hi) * 4;
-            LIGHT(PLAYER, D_800CD5D0, t[0], t[1], t[2]);
-        case 1:
-            if (type == 1)
-            {
-                func_80087C40(func_8008B8EC(5, (s32 *)(o + 0x1F4), 0, 0x1E, lo, hi), &col[0], &col[1], &col[2]);
-                LIGHT(PLAYER, D_800CD5D0, col[0], col[1], col[2]);
-            }
-            if ((lo != 0 || hi != 0) && type == 1)
-            {
-                OS16(o, 0x39A) = 1;
-            }
-            OS32(o, 0x3A0) = (type == 2) ? 15 : 20;
-            OS16(o, 0x3E6) += d->life * (lo + hi);
-            func_8007514C(0x31306C62, hi + 0x1C, (s16)(func_800752C4(0x31306C62, hi + 0x1C, -1) - lo * 3), 0, 2);
-            func_80073464(0x31306C62, hi + 0x1C,
-                          ((s16)func_80074638(0x31306C62, hi + 0x1C, -1) * (lo * 10 + 0x5A) * 0x280) >> 16, -2);
-            func_8008E118(o);
-            func_8009A178();
-            break;
-        case 7:
-            if (under)
-            {
-                OS16(o, 0x484) = 1;
-                func_800844E4(func_80083C44(8, (s32 *)(o + 0x1F4), 0xC, 0), 0xAA, 0xAA, 0xAA);
-            }
-            else
-            {
-                func_8008E060(o, lo * 0x62, 4, 0xF);
-                func_80087CB0(OS32(o, 0x3F0), 0x8C, 0x64, 0);
-                OS32(o, 0x228) -= 0xC8;
-                LIGHT(PLAYER, D_800CD5D0, 0x8C, 0x64, 0);
-            }
-            break;
-        case 5:
-            if (!under)
-            {
-                func_8008E060(o, lo * 0x222, 0, 0);
-            }
-            break;
-        case 30:
-            if (!under)
-            {
-                func_8008E060(o, lo * 0x52, 2, 0x12);
-                OS32(o, 0x228) -= 0xFA;
-                LIGHT(PLAYER, D_800CD5D0, 0xB4, 0xB4, 0);
-            }
-            break;
-        case 31:
-            if (!under)
-            {
-                func_8008E060(o, lo * 0x52, 7, 0x12);
-                func_80087CB0(OS32(o, 0x3F0), 0x96, 0x96, 0xFA);
-                OS32(o, 0x228) -= 0xFA;
-                LIGHT(PLAYER, D_800CD5D0, 0, 0, 0xB4);
-            }
-            break;
-        case 22:
-            OS32(o, 0x3A4) = 1;
-            break;
-        case 25:
-            func_8008E060(o, (rand() & 3) | 0x148, 2, 0x12);
-            OS32(o, 0x228) = OS32(o, 0x228) - 0x46 - (rand() & 0x7F);
-            break;
-        case 26:
-            func_8008E060(o, (rand() & 3) | 0x148, 7, 0x12);
-            func_80087CB0(OS32(o, 0x3F0), 0x64, 0x64, 0xFF);
-            OS32(o, 0x228) = OS32(o, 0x228) - 0x46 - (rand() & 0x7F);
-            break;
-        case 24:
-            OS32(o, 0x228) -= 0xFA;
-            break;
-        case 3:
-            if (!under)
-            {
-                e = func_8008810C(0xB, (s32 *)(o + 0x1F4), 0);
-                OS32(o, 0x3F0) = e;
-                func_80087A90(e, 0x14);
-                if (D_800CD5C0 >= FRAME - 4 && ++D_800CD5C4 < 6)
-                {
-                    OS16(o, 0x398) = 1;
-                }
-                else
-                {
-                    func_80083C44(0xE, (s32 *)(o + 0x1F4), 2, 0);
-                    D_800CD5C4 = 0;
-                }
-                LIGHT(PLAYER, D_800CD5D8, 0x96, 0x64, 0);
-            }
-            D_800CD5C0 = FRAME;
-            break;
-        case 6:
-        case 28:
-            func_80083C44(0x10, (s32 *)(o + 0x1F4), 4, 0);
-            LIGHT(src, D_800CD5D8, 0x32, 0x32, 0xE6);
-            break;
-        case 8:
-            e = func_8008810C(4, (s32 *)(o + 0x1F4), 0);
-            OS32(o, 0x3F0) = e;
-            func_80087A90(e, 0x1E);
-            break;
-        case 4:
-            LIGHT(PLAYER, D_800CD5D0, 0x96, 0x50, 0);
-            *(s32 *)(o + 0x54) = D_801F4858[0];
-            *(s32 *)(o + 0x58) = D_801F4858[1];
-            if (D_801F4858[1] == 0 || (*(s32 *)(o + 0x5C) = D_801F4858[2]) == 0)
-            {
-                OS32(PLAYER, 0xC8) |= 0x200;
-            }
-            func_8008B460();
-            break;
-        case 29:
-            OS32(PLAYER, 0xC8) |= 0x200;
-            break;
-        case 27:
-            if (OS16(src, 0x3E6) == 0x2A0)
-            {
-                func_8006371C((u8 *)PLAYER, 0x24, 0);
-            }
-            *(u8 **)(o + 0x54) = PLAYER;
-            LIGHT(src, D_800CD5D0, 0x96, 0x50, 0);
-            break;
-        case 14:
-            shift = 1;
-        case 13:
-        case 16:
-        case 17:
-            e = func_8008810C(2, (s32 *)(o + 0x1F4), 0) << 8;
-            e |= func_8008810C(0x16, (s32 *)(o + 0x1F4), 0);
-            OS32(o, 0x3F0) = e;
-            func_80087A90((u32)(e << 16) >> 24, 10 >> shift);
-            func_80087A90(o[0x3F0], 20 >> shift);
-            func_80087584(o[0x3F0], 0);
-            if (!(w & ~0xFF))
-            {
-                w |= 0x965A0000;
-            }
-            break;
-        case 9:
-            OS16(o, 0x258) = 0x2000;
-            OS16(o, 0x256) = 0x2000;
-            OS16(o, 0x254) = 0x2000;
-            t = *(u8 **)(D_800CDC9C + 0x58);
-            if (OS32(t, 0x1F8) >= OS32(t, 0x27C))
-            {
-                func_80062D60((s32)PLAYER, D_800CD574, D_800CD554, 0);
-                func_80083C44(0, (s32 *)(o + 0x1F4), 8, 0);
-            }
-            OS32(o, 0x3A0) = 0x3C;
-            break;
-        case 10:
-            if (!(w & ~0xFF))
-            {
-                w |= 0x829600;
-            }
-            e = func_8008810C(7, (s32 *)(o + 0x1F4), 0);
-            OS32(o, 0x3F0) = e;
-            if (e != 0)
-            {
-                func_80087A90(e, 0x23);
-                func_80087CB0(OS32(o, 0x3F0), 0, 0, (w >> 8) & 0xFF);
-            }
-            OS32(o, 0x3F0) |= func_8008810C(6, (s32 *)(o + 0x1F4), 0) << 8;
-            if ((OS32(o, 0x3F0) >> 8) & 0xFF)
-            {
-                func_80087A90((OS32(o, 0x3F0) >> 8) & 0xFF, 0x1E);
-                func_80087CB0(o[0x3F1], 0x64, (w >> 16) & 0xFF, 0);
-            }
-            break;
-        case 15:
-            if (OS32(o, 0x39C) == 0)
-            {
-                OS32(o, 0x3A0) = 0x23;
-                OS32(o, 0x3A4) = func_80083C44(1, (s32 *)(o + 0x1F4), 0x1E, 0);
-                e = func_8008810C(0xB, (s32 *)(o + 0x1F4), 0) << 8;
-                e |= func_8008810C(0x16, (s32 *)(o + 0x1F4), 0);
-                OS32(o, 0x3F0) = e;
-                func_80087A90((u32)(e << 16) >> 24, 10);
-                func_80087A90(o[0x3F0], 20);
-                col[0] = (u32)w >> 24;
-                col[1] = (w >> 16) & 0xFF;
-                col[2] = (w >> 8) & 0xFF;
-                func_80087CB0(o[0x3F0], col[0], col[1], col[2]);
-                func_80087CB0(o[0x3F1], col[0] >> 1, col[1] >> 1, col[2] >> 1);
-                func_800844E4((s16)OS32(o, 0x3A4), col[2] + (col[2] >> 1), col[1] + (col[1] >> 1),
-                              col[0] + (col[0] >> 1));
-                func_80087584(o[0x3F0], 0);
-            }
-            break;
-        case 20:
-            if (OS32(o, 0x39C) == 0)
-            {
-                OS32(o, 0x3A0) = 0x32;
-                func_80083C44(0xB, (s32 *)(o + 0x1F4), 0x10, 0);
-                col[0] = (u32)w >> 24;
-                col[1] = (w >> 16) & 0xFF;
-                col[2] = (w >> 8) & 0xFF;
-                e = func_8008810C(7, (s32 *)(o + 0x1F4), 0);
-                OS32(o, 0x3F0) = e;
-                if (e != 0)
-                {
-                    func_80087A90(e, 0x12);
-                    func_80087CB0(OS32(o, 0x3F0), col[0], col[1], col[2]);
-                }
-                OS32(o, 0x3F0) |= func_8008810C(6, (s32 *)(o + 0x1F4), 0) << 8;
-                if ((OS32(o, 0x3F0) >> 8) & 0xFF)
-                {
-                    func_80087A90((OS32(o, 0x3F0) >> 8) & 0xFF, 0xF);
-                    func_80087CB0(o[0x3F1], col[2], col[1], col[0]);
-                }
-                if (src != NULL)
-                {
-                    LIGHT(src, D_800CD5D0, col[0], col[1], col[2]);
-                }
-            }
-            break;
-        case 21:
-            func_80083C44(0xB, (s32 *)(o + 0x1F4), 0x10, 0);
-        case 11:
-            if (OS32(o, 0x39C) == 0)
-            {
-                OS32(o, 0x3A0) = 0x14;
-                OS16(o, 0x39A) = 1;
-                e = func_8008810C(5, (s32 *)(o + 0x1F4), 0);
-                func_80087A90(e, 0xF);
-                if (!(w & ~0xFF))
-                {
-                    w |= 0xC86400;
-                }
-                col[0] = (u32)w >> 24;
-                col[1] = (w >> 16) & 0xFF;
-                col[2] = (w >> 8) & 0xFF;
-                func_80087CB0(e & 0xFF, col[0], col[1], col[2]);
-                if (src != NULL)
-                {
-                    LIGHT(src, D_800CD5D0, col[0], col[1], col[2]);
-                }
-            }
-            break;
-        case 18:
-            if (OS32(o, 0x39C) == 0)
-            {
-                e = func_8008810C(0x1E, (s32 *)(o + 0x1F4), 0) << 8;
-                e |= func_8008810C(0x1F, (s32 *)(o + 0x1F4), 0);
-                OS32(o, 0x3F0) = e;
-                func_80087A90((u32)(e << 16) >> 24, 0x23);
-                func_80087A90(o[0x3F0], 0x28);
-                func_80087CB0(o[0x3F1], 0x64, 0x96, 0x96);
-                func_80087CB0(o[0x3F0], 0x96, 0x64, 0x96);
-                func_80087584(o[0x3F0], 0);
-            }
-            else
-            {
-                break;
-            }
-        case 19:
-            OS32(o, 0x3A0) = (type == 18) ? 0x28 : 0x14;
-            if (OS32(o, 0x39C) == 0)
-            {
-                OS16(o, 0x39A) = 1;
-                e = func_8008810C(5, (s32 *)(o + 0x1F4), 0);
-                func_80087A90(e, 0xF);
-                if (!(w & ~0xFF))
-                {
-                    w |= 0x965A0000;
-                }
-                col[0] = (u32)w >> 24;
-                col[1] = (w >> 16) & 0xFF;
-                col[2] = (w >> 8) & 0xFF;
-                func_80087CB0(e, col[0], col[1], col[2]);
-                if (src != NULL)
-                {
-                    LIGHT(src, D_800CD5D0, col[0], col[1], col[2]);
-                }
-                if (OS32(o, 0x3F0) == 0)
-                {
-                    e = func_8008810C(0xB, (s32 *)(o + 0x1F4), 0) << 8;
-                    e |= func_8008810C(0x16, (s32 *)(o + 0x1F4), 0);
-                    OS32(o, 0x3F0) = e;
-                    func_80087A90((u32)(e << 16) >> 24, 10);
-                    func_80087A90(o[0x3F0], 20);
-                    func_80087CB0(o[0x3F1], col[0] >> 1, col[1] >> 1, col[2] >> 1);
-                    func_80087CB0(o[0x3F0], col[0], col[1], col[2]);
-                    func_80087584(o[0x3F0], 0);
-                }
-            }
-            break;
-        case 12:
-            e = func_8008810C(0xB, (s32 *)(o + 0x1F4), 0);
-            OS32(o, 0x3F0) = e;
-            func_80087A90(e, 0x14);
-            if (FRAME & 3)
-            {
-                OS16(o, 0x398) = 1;
-            }
-            break;
-    }
-    OS32(o, 0x3AC) = w;
-    OS32(o, 0x3A8) = d->len;
-    func_8008BAC8((s32)o, type);
-    if (under)
-    {
-        func_80062E50(func_80062D60((s32)o, D_800CD5C8, D_800CD554, 0), 1, 1);
+        shot->contact_damage = value;
     }
     else
     {
-        func_80062D60((s32)o, d->script, D_800CD554, 0);
+        shot->contact_damage = gun->damage;
     }
-    if (!under && D_800CD524 == 0 && D_800CCD08 == 0 && src != NULL && (!(d->flags & 0x20) || OS32(o, 0x39C) == 0))
+    if (shooter != 0)
     {
-        who = (src != PLAYER) ? src : NULL;
-        bank = 0;
-        if (d->sflags & 0x200)
+        VECTOR start, ray;
+        s32 to, from;
+
+        if (shooter == GAME->player)
         {
-            if (OS32(src, 0x2C8) >= 0)
+            start.vx = shooter->position.vx;
+            start.vy = shot->position.vy;
+            start.vz = shooter->position.vz;
+            ray.vx = shot->position.vx - start.vx;
+            ray.vy = shot->position.vy - start.vy;
+            ray.vz = shot->position.vz - start.vz;
+        }
+        else
+        {
+            start.vx = shot->position.vx - (shot->velocity.vx >> 3);
+            start.vy = shot->position.vy - (shot->velocity.vy >> 3);
+            start.vz = shot->position.vz - (shot->velocity.vz >> 3);
+            ray.vx = GAME->player->position.vx - shot->position.vx;
+            to = GAME->player->position.vy;
+            from = shot->position.vy;
+            ray.vy = GAME->player->middle.vy == 0
+                         ? to - ((GAME->player->height >> 1) + (GAME->player->height >> 2)) - from
+                         : to - from;
+            ray.vz = GAME->player->position.vz - shot->position.vz;
+        }
+        if (func_80059A3C(&start, &ray, RAY_SHOT, 1) != 0)
+        {
+            shot->as.shot.blocked = 1;
+        }
+        else
+        {
+            func_80059824(shot, GAME->active_entities);
+            if (func_8005B46C(&start, &ray, RAY_SHOT, 1) != 0)
             {
-                snd = FXSND(src)->flags;
-                if (FXSND(src)->id != -1)
+                shot->as.shot.blocked = 1;
+            }
+        }
+    }
+    misfires = 0;
+    if (gun->shot_flags & SHOT_NOT_UNDER_WATER)
+    {
+        misfires = GAME->player->surface_height < shot->position.vy;
+    }
+    if (misfires)
+    {
+        D_800CD51E = D_800CD51C = -3;
+    }
+    switch (kind)
+    {
+        case WEAPON_RAPID:
+            if ((D_800CD5C4++ & 7) == 0)
+            {
+                func_80083C44(1, (s32 *)&shot->position, 16, 0);
+                func_80083C44(9, (s32 *)&shot->position, 8, 0);
+            }
+            light = (GpThread *)func_80062D60((s32)GAME->player, D_800CD5D0, D_800CD554, 0);
+            rgb = ((u8(*)[4])D_800C429C)[colour + variant];
+            func_80062E50(light, 3, rgb[0], rgb[1], rgb[2]);
+        case WEAPON_LASER:
+            if (kind == WEAPON_LASER)
+            {
+                effect = func_8008B8EC(5, (s32 *)&shot->position, 0, 30, colour, variant);
+                func_80087C40(effect, &red, &green, &blue);
+                func_80062E50((GpThread *)func_80062D60((s32)GAME->player, D_800CD5D0, D_800CD554, 0), 3, red, green,
+                              blue);
+            }
+            if ((colour != 0 || variant != 0) && kind == WEAPON_LASER)
+            {
+                shot->as.shot.trail_flags = TRAIL_PIECES;
+            }
+            shot->as.shot.flight_time = kind == WEAPON_RAPID ? 15 : 20;
+            shot->contact_damage += gun->damage * (colour + variant);
+            func_8007514C(BL01, variant + 28, (s16)(func_800752C4(BL01, variant + 28, -1) - colour * 3), 0, 2);
+            func_80073464(BL01, variant + 28,
+                          (s16)(func_80074638(BL01, variant + 28, -1) * (colour * 10 + 90) * 5 >> 9), -2);
+            func_8008E118((u8 *)shot);
+            func_8009A178();
+            break;
+        case WEAPON_NUKE:
+            if (misfires)
+            {
+                shot->hidden = 1;
+                func_800844E4(func_80083C44(8, (s32 *)&shot->position, 12, 0), 170, 170, 170);
+                break;
+            }
+            func_8008E060((u8 *)shot, colour * 98, 4, 15);
+            func_80087CB0(shot->effects, 140, 100, 0);
+            shot->velocity.vy -= 200;
+            func_80062E50((GpThread *)func_80062D60((s32)GAME->player, D_800CD5D0, D_800CD554, 0), 3, 140, 100, 0);
+            break;
+        case WEAPON_INSTA:
+            if (misfires)
+            {
+                break;
+            }
+            func_8008E060((u8 *)shot, colour * 546, 0, 0);
+            break;
+        case WEAPON_FIRE_BOMB:
+            if (misfires)
+            {
+                break;
+            }
+            func_8008E060((u8 *)shot, colour * 82, 2, 18);
+            shot->velocity.vy -= 250;
+            func_80062E50((GpThread *)func_80062D60((s32)GAME->player, D_800CD5D0, D_800CD554, 0), 3, 180, 180, 0);
+            break;
+        case WEAPON_ICE_BOMB:
+            if (misfires)
+            {
+                break;
+            }
+            func_8008E060((u8 *)shot, colour * 82, 7, 18);
+            func_80087CB0(shot->effects, 150, 150, 250);
+            shot->velocity.vy -= 250;
+            func_80062E50((GpThread *)func_80062D60((s32)GAME->player, D_800CD5D0, D_800CD554, 0), 3, 0, 0, 180);
+            break;
+        case WEAPON_EGG:
+            shot->as.egg.hostile = 1;
+            break;
+        case WEAPON_ENEMY_FIRE_BOMB:
+            func_8008E060((u8 *)shot, rand() & 3 | 328, 2, 18);
+            shot->velocity.vy -= (rand() & 127) + 70;
+            break;
+        case WEAPON_ENEMY_ICE_BOMB:
+            func_8008E060((u8 *)shot, rand() & 3 | 328, 7, 18);
+            func_80087CB0(shot->effects, 100, 100, 255);
+            shot->velocity.vy -= (rand() & 127) + 70;
+            break;
+        case WEAPON_JELLO:
+            shot->velocity.vy -= 250;
+            break;
+        case WEAPON_FLAME:
+            if (!misfires)
+            {
+                shot->effects = func_8008810C(11, (s32 *)&shot->position, 0);
+                func_80087A90(shot->effects, 20);
+                if (D_800CD5C0 >= GAME->frames - 4 && ++D_800CD5C4 < 6)
                 {
-                    snd = -1;
+                    shot->as.flame.only_seen = 1;
+                }
+                else
+                {
+                    func_80083C44(14, (s32 *)&shot->position, 2, 0);
+                    D_800CD5C4 = 0;
+                }
+                func_80062E50((GpThread *)func_80062D60((s32)GAME->player, D_800CD5D8, D_800CD554, 0), 3, 150, 100, 0);
+            }
+            D_800CD5C0 = GAME->frames;
+            break;
+        case WEAPON_FREEZE:
+        case WEAPON_ENEMY_FREEZE:
+            func_80083C44(16, (s32 *)&shot->position, 4, 0);
+            func_80062E50((GpThread *)func_80062D60((s32)shooter, D_800CD5D8, D_800CD554, 0), 3, 50, 50, 230);
+            break;
+        case WEAPON_MEGA:
+            shot->effects = func_8008810C(4, (s32 *)&shot->position, 0);
+            func_80087A90(shot->effects, 30);
+            break;
+        case WEAPON_HEAT:
+            func_80062E50((GpThread *)func_80062D60((s32)GAME->player, D_800CD5D0, D_800CD554, 0), 3, 150, 80, 0);
+            shot->other = NEAR_ENTITIES[0];
+            if ((shot->second_target = NEAR_ENTITIES[1]) == 0 || (shot->third_target = NEAR_ENTITIES[2]) == 0)
+            {
+                GAME->player->flags |= 0x200; /* ENTITY_SPEAKS in others; in the player nothing asks for it */
+            }
+            func_8008B460();
+            break;
+        case WEAPON_HEAT_ONE:
+            GAME->player->flags |= 0x200; /* as above */
+            break;
+        case WEAPON_ENEMY_HEAT:
+            if (shooter->contact_damage == 672)
+            {
+                func_8006371C((u8 *)GAME->player, EVENT_STRONG_SHOT, 0);
+            }
+            shot->other = GAME->player;
+            func_80062E50((GpThread *)func_80062D60((s32)shooter, D_800CD5D0, D_800CD554, 0), 3, 150, 80, 0);
+            break;
+        case WEAPON_SMALL_SEEKER:
+            small = 1;
+        case WEAPON_MEAT_SEEKER:
+        case WEAPON_FIREBALL:
+        case WEAPON_QUIET_FIREBALL:
+            shot->effects =
+                (s16)(func_8008810C(2, (s32 *)&shot->position, 0) << 8 | func_8008810C(22, (s32 *)&shot->position, 0));
+            func_80087A90(packed_byte(shot->effects, 1), 10 >> small);
+            func_80087A90(packed_byte(shot->effects, 0), 20 >> small);
+            func_80087584(packed_byte(shot->effects, 0), 0);
+            if ((weapon & ~0xFF) == 0)
+            {
+                weapon |= 150 << 24 | 90 << 16;
+            }
+            break;
+        case WEAPON_SPEAR:
+            shot->scale.vx = shot->scale.vy = shot->scale.vz = 8192;
+            if (GAME->camera->surface_height <= GAME->camera->position.vy)
+            {
+                (GpThread *)func_80062D60((s32)GAME->player, D_800CD574, D_800CD554, 0);
+                func_80083C44(0, (s32 *)&shot->position, 8, 0);
+            }
+            shot->as.shot.flight_time = 60;
+            break;
+        case WEAPON_PHLEGM:
+            if ((weapon & ~0xFF) == 0)
+            {
+                weapon |= 130 << 16 | 150 << 8;
+            }
+            if ((shot->effects = func_8008810C(7, (s32 *)&shot->position, 0)) != 0)
+            {
+                func_80087A90(shot->effects, 35);
+                func_80087CB0(shot->effects, 0, 0, weapon >> 8 & 0xFF);
+            }
+            shot->effects |= func_8008810C(6, (s32 *)&shot->position, 0) << 8;
+            if ((shot->effects >> 8 & 0xFF) != 0)
+            {
+                func_80087A90(shot->effects >> 8 & 0xFF, 30);
+                func_80087CB0(packed_byte(shot->effects, 1), 100, weapon >> 16 & 0xFF, 0);
+            }
+            break;
+        case WEAPON_GLOW:
+            if (shot->as.shot.blocked != 0)
+            {
+                break;
+            }
+            shot->as.shot.flight_time = 35;
+            shot->as.shot.emitter = func_80083C44(1, (s32 *)&shot->position, 30, 0);
+            shot->effects =
+                (s16)(func_8008810C(11, (s32 *)&shot->position, 0) << 8 | func_8008810C(22, (s32 *)&shot->position, 0));
+            func_80087A90(packed_byte(shot->effects, 1), 10);
+            func_80087A90(packed_byte(shot->effects, 0), 20);
+            func_80087CB0(packed_byte(shot->effects, 0), red = packed_byte((u32)weapon, 3),
+                          green = packed_byte(weapon, 2), blue = packed_byte(weapon, 1));
+            func_80087CB0(packed_byte(shot->effects, 1), red >> 1, green >> 1, blue >> 1);
+            func_800844E4(shot->as.shot.emitter, blue + (blue >> 1), green + (green >> 1), red + (red >> 1));
+            func_80087584(packed_byte(shot->effects, 0), 0);
+            break;
+        case WEAPON_PLASMA:
+            if (shot->as.shot.blocked != 0)
+            {
+                break;
+            }
+            shot->as.shot.flight_time = 50;
+            func_80083C44(11, (s32 *)&shot->position, 16, 0);
+            red = (u32)weapon >> 24;
+            green = weapon >> 16 & 0xFF;
+            blue = weapon >> 8 & 0xFF;
+            if ((shot->effects = func_8008810C(7, (s32 *)&shot->position, 0)) != 0)
+            {
+                func_80087A90(shot->effects, 18);
+                func_80087CB0(shot->effects, red, green, blue);
+            }
+            shot->effects |= func_8008810C(6, (s32 *)&shot->position, 0) << 8;
+            if ((shot->effects >> 8 & 0xFF) != 0)
+            {
+                func_80087A90(shot->effects >> 8 & 0xFF, 15);
+                func_80087CB0(packed_byte(shot->effects, 1), blue, green, red);
+            }
+            if (shooter != 0)
+            {
+                func_80062E50((GpThread *)func_80062D60((s32)shooter, D_800CD5D0, D_800CD554, 0), 3, red, green, blue);
+            }
+            break;
+        case WEAPON_PUFF_PISTOL:
+            func_80083C44(11, (s32 *)&shot->position, 16, 0);
+        case WEAPON_PISTOL:
+            if (shot->as.shot.blocked != 0)
+            {
+                break;
+            }
+            shot->as.shot.flight_time = 20;
+            shot->as.shot.trail_flags = TRAIL_PIECES;
+            effect = func_8008810C(5, (s32 *)&shot->position, 0);
+            func_80087A90(effect, 15);
+            if ((weapon & ~0xFF) == 0)
+            {
+                weapon |= 200 << 16 | 100 << 8;
+            }
+            red = (u32)weapon >> 24;
+            green = weapon >> 16 & 0xFF;
+            blue = weapon >> 8 & 0xFF;
+            func_80087CB0(effect, red, green, blue);
+            if (shooter != 0)
+            {
+                func_80062E50((GpThread *)func_80062D60((s32)shooter, D_800CD5D0, D_800CD554, 0), 3, red, green, blue);
+            }
+            break;
+        case WEAPON_LIGHTNING:
+            if (shot->as.shot.blocked != 0)
+            {
+                break;
+            }
+            shot->effects =
+                (s16)(func_8008810C(30, (s32 *)&shot->position, 0) << 8 | func_8008810C(31, (s32 *)&shot->position, 0));
+            func_80087A90(packed_byte(shot->effects, 1), 35);
+            func_80087A90(packed_byte(shot->effects, 0), 40);
+            func_80087CB0(packed_byte(shot->effects, 1), 100, 150, 150);
+            func_80087CB0(packed_byte(shot->effects, 0), 150, 100, 150);
+            func_80087584(packed_byte(shot->effects, 0), 0);
+        case WEAPON_BOLT:
+            shot->as.shot.flight_time = kind == WEAPON_LIGHTNING ? 40 : 20;
+            if (shot->as.shot.blocked != 0)
+            {
+                break;
+            }
+            shot->as.shot.trail_flags = TRAIL_PIECES;
+            effect = func_8008810C(5, (s32 *)&shot->position, 0);
+            func_80087A90(effect, 15);
+            if ((weapon & ~0xFF) == 0)
+            {
+                weapon |= 150 << 24 | 90 << 16;
+            }
+            red = (u32)weapon >> 24;
+            green = weapon >> 16 & 0xFF;
+            blue = weapon >> 8 & 0xFF;
+            func_80087CB0(effect, red, green, blue);
+            if (shooter != 0)
+            {
+                func_80062E50((GpThread *)func_80062D60((s32)shooter, D_800CD5D0, D_800CD554, 0), 3, red, green, blue);
+            }
+            if (shot->effects == 0)
+            {
+                shot->effects = (s16)(func_8008810C(11, (s32 *)&shot->position, 0) << 8 |
+                                      func_8008810C(22, (s32 *)&shot->position, 0));
+                func_80087A90(packed_byte(shot->effects, 1), 10);
+                func_80087A90(packed_byte(shot->effects, 0), 20);
+                func_80087CB0(packed_byte(shot->effects, 1), red >> 1, green >> 1, blue >> 1);
+                func_80087CB0(packed_byte(shot->effects, 0), red, green, blue);
+                func_80087584(packed_byte(shot->effects, 0), 0);
+            }
+            break;
+        case WEAPON_ENEMY_FLAME:
+            shot->effects = func_8008810C(11, (s32 *)&shot->position, 0);
+            func_80087A90(shot->effects, 20);
+            if (GAME->frames & 3)
+            {
+                shot->as.flame.only_seen = 1;
+            }
+            break;
+    }
+    shot->weapon = weapon;
+    shot->as.shot.speed = gun->speed;
+    func_8008BAC8((s32)shot, kind);
+    if (misfires)
+    {
+        func_80062E50((GpThread *)func_80062D60((s32)shot, D_800CD5C8, D_800CD554, 0), 1, 1);
+    }
+    else
+    {
+        (GpThread *)func_80062D60((s32)shot, gun->script, D_800CD554, 0);
+    }
+    if (!misfires && D_800CD524 == 0 && D_800CCD08 == 0 && shooter != 0 &&
+        ((gun->shot_flags & SHOT_ENEMYS) == 0 || shot->as.shot.blocked == 0))
+    {
+        PlayerEntity *source = shooter == GAME->player ? 0 : shooter;
+        s32 bank = 0;
+        s16 sound;
+        EntitySound *playing;
+
+        if (gun->shot_sound & CLASS_SOUND)
+        {
+            if (shooter->class_index >= 0)
+            {
+                sound = class_marker(shooter)->parameter;
+                if (class_marker(shooter)->frame != -1)
+                {
+                    sound = -1;
                 }
             }
             else
             {
-                snd = -1;
+                sound = -1;
             }
-            if ((s16)snd != -1 || (d->sflags & 0x100))
+            if (sound != -1 || gun->shot_sound & NO_SOUND)
             {
                 bank = func_80077904();
             }
             else
             {
-                snd = d->sflags & 0xFF;
-                bank = d->bank;
+                sound = gun->shot_sound & 0xFF;
+                bank = gun->sound_bank;
             }
+        }
+        else if (gun->shot_sound & NO_SOUND)
+        {
+            sound = -1;
         }
         else
         {
-            snd = -1;
-            if (!(d->sflags & 0x100))
-            {
-                snd = d->sflags & 0xFF;
-                bank = d->bank;
-            }
+            sound = gun->shot_sound & 0xFF;
+            bank = gun->sound_bank;
         }
-        if ((s16)snd != -1)
+        if (sound != -1)
         {
-            func_8008E118(o);
-            if (d->flags & 0x200)
+            func_8008E118((u8 *)shot);
+            if (gun->shot_flags & SHOT_LONG_SOUND)
             {
-                t = func_8003EDE4(OS32(src, 0x460), 0x29A);
-                if (t != NULL || (t = func_8003CB50(src + 0x460, bank, (s16)snd, 0x29A)) != NULL)
+                playing = (EntitySound *)func_8003EDE4(shooter->sounds, SOUND_DOPPLER);
+                if (playing == 0)
                 {
-                    OS32(t, 0x24) = d->snd2 + 5;
+                    playing = (EntitySound *)func_8003CB50(&shooter->sounds, bank, sound, SOUND_DOPPLER);
+                }
+                if (playing != 0)
+                {
+                    playing->timer = gun->pause + 5;
                 }
             }
             else
             {
-                func_80078204(who, bank, (s16)snd);
+                func_80078204((u8 *)source, bank, sound);
             }
         }
     }
-    OS16(o, 0x482) = 0;
-    return (s32)o;
+    shot->culled = 0;
+    return shot;
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008E160);
-#endif
 
 void func_8008FAAC(void)
 {
@@ -6139,201 +6074,165 @@ void func_8008FAAC(void)
     }
 }
 
-#ifdef NON_MATCHING
-/* Close: the same instructions, but the original keeps 16 more bytes of stack and swaps $s1/$s2
- * (the object and the half width). */
-void func_8008FB78(u8 *o)
-{
-    SVECTOR v[5];
-    s32 sz[3];
-    s16 wideZ;
-    s32 r;
-    s32 g;
-    s32 b;
-    s32 len;
-    s32 w;
-    s32 z;
-    s32 i;
-    s32 k;
-    s32 cr;
-    s32 cg;
-    s32 cb;
-    s32 c;
-    s32 e;
-    s32 f;
-    u8 *pal;
-    s32 dx;
-    s32 dz;
-    POLY_G3 *g3;
-    POLY_F3 *f3;
-    POLY_G4 *g4;
+#define FRAME_OT                  ((u_long *)D_800CDCC4) /* the ordering table of this frame */
+#define packed_byte(word, number) ((word) >> (number) * 8 & 0xFF)
 
-    c = *(s32 *)(o + 0x3AC);
-    f = o[0x3AE];
-    e = o[0x3AD];
-    len = *(s16 *)(o + 0x396);
-    if ((u32)((c & 0xFF) - 1) < 2)
+/* Draws a shot as a bright point with a tail: two triangles, one in the other, from where it is to trail_length steps behind it, and
+ * with TRAIL_PIECES, up to ten pieces of tail behind them that fade out.  Its colour is in the upper bytes of the
+ * weapon, or for WEAPON_LASER and WEAPON_RAPID in D_800C429C. */
+void func_8008FB78(PlayerEntity *shot)
+{
+    SVECTOR corners[5]; /* the point, then the two or four corners behind it */
+    s32 depths[3];
+    u32 weapon = shot->weapon;
+    s16 sideways;
+    s32 red, green, blue, width, depth, number, count, next_red, next_green, next_blue;
+    POLY_G3 *point;
+    POLY_F3 *inner;
+    POLY_G4 *piece;
+    u8 *rgb;
+    s32 variant = packed_byte(weapon, 2);
+    s32 colour = packed_byte(weapon, 1);
+    s32 length = shot->as.shot.trail_length;
+
+    if (packed_byte(weapon, 0) == WEAPON_LASER || packed_byte(weapon, 0) == WEAPON_RAPID)
     {
-        pal = &D_800C429C[(e + f) * 4];
-        r = pal[0];
-        g = pal[1];
-        b = pal[2];
+        rgb = ((u8(*)[4])D_800C429C)[colour + variant];
+        red = rgb[0];
+        green = rgb[1];
+        blue = rgb[2];
     }
     else
     {
-        r = (u32)c >> 24;
-        g = f;
-        b = e;
+        red = packed_byte(weapon, 3);
+        green = packed_byte(weapon, 2);
+        blue = packed_byte(weapon, 1);
     }
     PushMatrix();
-    v[0].vx = *(s32 *)(o + 0x1F4) - *(s32 *)(D_800CDC9C + 0x14);
-    v[0].vy = *(s32 *)(o + 0x1F8) - *(s32 *)(D_800CDC9C + 0x18);
-    v[0].vz = *(s32 *)(o + 0x1FC) - *(s32 *)(D_800CDC9C + 0x1C);
-    v[1] = v[0];
-    v[1].vx -= len * *(s32 *)(o + 0x25C);
-    v[1].vy -= len * *(s32 *)(o + 0x260);
-    v[1].vz -= len * *(s32 *)(o + 0x264);
-    v[2] = v[1];
-    dx = *(s32 *)(o + 0x25C);
-    dz = *(s32 *)(o + 0x264);
-    if (dx < 0)
+    corners[0].vx = shot->position.vx - GAME->view_position.vx;
+    corners[0].vy = shot->position.vy - GAME->view_position.vy;
+    corners[0].vz = shot->position.vz - GAME->view_position.vz;
+    corners[1] = corners[0];
+    corners[1].vx -= length * shot->trail_position.vx;
+    corners[1].vy -= length * shot->trail_position.vy;
+    corners[1].vz -= length * shot->trail_position.vz;
+    corners[2] = corners[1];
+    sideways = abs(shot->trail_position.vx) > abs(shot->trail_position.vz);
+    if (sideways)
     {
-        dx = -dx;
-    }
-    if (dz < 0)
-    {
-        dz = -dz;
-    }
-    wideZ = dz < dx;
-    if (wideZ)
-    {
-        w = len * 13;
-        v[1].vz += w;
-        v[2].vz -= w;
+        width = length * 13;
+        corners[1].vz += width;
+        corners[2].vz -= width;
     }
     else
     {
-        w = len * 13;
-        v[1].vx += w;
-        v[2].vx -= w;
+        width = length * 13;
+        corners[1].vx += width;
+        corners[2].vx -= width;
     }
-    gte_ldv3c(v);
+    gte_ldv3c(corners);
     gte_rtpt();
-    gte_stsz3c(sz);
-    z = sz[0];
-    if (sz[1] < z)
+    gte_stsz3c(depths);
+    depth = depths[0];
+    if (depth > depths[1])
     {
-        z = sz[1];
+        depth = depths[1];
     }
-    if (z >= 0xB)
+    if (depth > 10)
     {
-        g3 = (POLY_G3 *)D_800CDD98;
-        setlen(g3, 6);
-        ((POLY_G3 *)D_800CDD98)->code = 0x30;
+        point = (POLY_G3 *)D_800CDD98;
+        setPolyG3((POLY_G3 *)D_800CDD98);
         D_800CDD98 += sizeof(POLY_G3);
-        gte_stsxy3_g3(g3);
-        setRGB1(g3, 0, 0, 0);
-        setRGB2(g3, 0, 0, 0);
-        g3->r0 = r >> 1;
-        g3->g0 = g >> 1;
-        g3->b0 = b >> 1;
-        SetSemiTrans(g3, 1);
-        addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, g3);
-        if (wideZ)
+        gte_stsxy3_g3(point);
+        setRGB1(point, 0, 0, 0);
+        setRGB2(point, 0, 0, 0);
+        setRGB0(point, red >> 1, green >> 1, blue >> 1);
+        SetSemiTrans(point, 1);
+        addPrim(&FRAME_OT[(depth >> 3) & 2047], point);
+        if (sideways)
         {
-            v[1].vz += 0xF - w;
-            v[2].vz += -0xF + w;
+            corners[1].vz += 15 - width;
+            corners[2].vz -= 15 - width;
         }
         else
         {
-            v[1].vx += 0xF - w;
-            v[2].vx += -0xF + w;
+            corners[1].vx += 15 - width;
+            corners[2].vx -= 15 - width;
         }
-        gte_ldv3c(v);
+        gte_ldv3c(corners);
         gte_rtpt();
-        f3 = (POLY_F3 *)D_800CDD98;
-        setlen(f3, 4);
-        ((POLY_F3 *)D_800CDD98)->code = 0x20;
+        inner = (POLY_F3 *)D_800CDD98;
+        setPolyF3((POLY_F3 *)D_800CDD98);
         D_800CDD98 += sizeof(POLY_F3);
-        gte_stsxy3_f3(f3);
-        f3->r0 = r;
-        f3->g0 = g;
-        f3->b0 = b;
-        SetSemiTrans(f3, 1);
-        addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, f3);
+        gte_stsxy3_f3(inner);
+        setRGB0(inner, red, green, blue);
+        SetSemiTrans(inner, 1);
+        addPrim(&FRAME_OT[(depth >> 3) & 2047], inner);
     }
-    if (*(u16 *)(o + 0x39A) & 1)
+    if (shot->as.shot.trail_flags & TRAIL_PIECES)
     {
-        v[0].vx -= len * *(s32 *)(o + 0x25C);
-        v[0].vy -= len * *(s32 *)(o + 0x260);
-        v[0].vz -= len * *(s32 *)(o + 0x264);
-        if (*(s16 *)(o + 0x398) > 10)
+        corners[0].vx -= length * shot->trail_position.vx;
+        corners[0].vy -= length * shot->trail_position.vy;
+        corners[0].vz -= length * shot->trail_position.vz;
+        if (shot->as.shot.trail_pieces > 10)
         {
-            *(s16 *)(o + 0x398) = 10;
+            shot->as.shot.trail_pieces = 10;
         }
-        k = *(s16 *)(o + 0x398);
-        cr = (r * k * 0x199) >> 12;
-        cg = (g * k * 0x199) >> 12;
-        cb = (b * k * 0x199) >> 12;
-        for (i = k - 1; i >= 0; i--)
+        count = shot->as.shot.trail_pieces;
+        next_red = red * count * 409 >> 12;
+        next_green = green * count * 409 >> 12;
+        next_blue = blue * count * 409 >> 12;
+        for (number = count - 1; number >= 0; number--)
         {
-            g4 = (POLY_G4 *)D_800CDD98;
-            setlen(g4, 8);
-            ((POLY_G4 *)D_800CDD98)->code = 0x38;
-            v[1] = v[2] = v[0];
+            piece = (POLY_G4 *)D_800CDD98;
+            setPolyG4((POLY_G4 *)D_800CDD98);
             D_800CDD98 += sizeof(POLY_G4);
-            if (wideZ)
+            corners[1] = corners[2] = corners[0];
+            if (sideways)
             {
-                v[1].vz += 0x1E;
-                v[2].vz -= 0x1E;
+                corners[1].vz += 30;
+                corners[2].vz -= 30;
             }
             else
             {
-                v[1].vx += 0x1E;
-                v[2].vx -= 0x1E;
+                corners[1].vx += 30;
+                corners[2].vx -= 30;
             }
-            v[3] = v[0];
-            v[3].vx -= *(s32 *)(o + 0x25C);
-            v[3].vy -= *(s32 *)(o + 0x260);
-            v[3].vz -= *(s32 *)(o + 0x264);
-            v[4] = v[3];
-            if (wideZ)
+            corners[3] = corners[0];
+            corners[3].vx -= shot->trail_position.vx;
+            corners[3].vy -= shot->trail_position.vy;
+            corners[3].vz -= shot->trail_position.vz;
+            corners[4] = corners[3];
+            if (sideways)
             {
-                v[3].vz += 0x1E;
-                v[4].vz -= 0x1E;
+                corners[3].vz += 30;
+                corners[4].vz -= 30;
             }
             else
             {
-                v[3].vx += 0x1E;
-                v[4].vx -= 0x1E;
+                corners[3].vx += 30;
+                corners[4].vx -= 30;
             }
-            z = func_80086D5C(g4, &v[1], 1) - 0x78;
-            if (z >= 0xB)
+            depth = func_80086D5C(piece, &corners[1], 1) - 120;
+            if (depth > 10)
             {
-                SetSemiTrans(g4, 1);
-                g4->g0 = cg;
-                g4->g1 = cg;
-                g4->b0 = cb;
-                g4->b1 = cb;
-                g4->r0 = cr;
-                g4->r1 = cr;
-                cr = (i * r * 0x199) >> 12;
-                cg = (i * g * 0x199) >> 12;
-                cb = (i * b * 0x199) >> 12;
-                setRGB2(g4, cr, cg, cb);
-                setRGB3(g4, cr, cg, cb);
-                addPrim(((z >> 1) & 0x1FFC) + (s32)D_800CDCC4, g4);
+                SetSemiTrans(piece, 1);
+                setRGB0(piece, next_red, next_green, next_blue);
+                setRGB1(piece, next_red, next_green, next_blue);
+                next_red = red * number * 409 >> 12;
+                next_green = green * number * 409 >> 12;
+                next_blue = blue * number * 409 >> 12;
+                setRGB2(piece, next_red, next_green, next_blue);
+                setRGB3(piece, next_red, next_green, next_blue);
+                addPrim(&FRAME_OT[(depth >> 3) & 2047], piece);
             }
-            v[0].vx -= *(s32 *)(o + 0x25C);
-            v[0].vy -= *(s32 *)(o + 0x260);
-            v[0].vz -= *(s32 *)(o + 0x264);
+            corners[0].vx -= shot->trail_position.vx;
+            corners[0].vy -= shot->trail_position.vy;
+            corners[0].vz -= shot->trail_position.vz;
         }
     }
     PopMatrix();
 }
-#else
-INCLUDE_ASM(BLASTO_ASM "/effects", func_8008FB78);
-#endif
 
 void func_80090448(s32 arg)
 {
