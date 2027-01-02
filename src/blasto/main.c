@@ -10,6 +10,7 @@
 void pc_player_log(void); /* blasto_pc.c */
 #include "aim.h"
 s32 pc_start_episode(void); /* blasto_pc.c: episode=N in blasto.ini, once */
+void pc_start_with(void); /* start_with.c: blasto.exe -jetpack and -kfc */
 #endif
 
 typedef struct FadeTab
@@ -759,6 +760,7 @@ s32 func_80038E14(s32 argc, char **argv)
             }
 #ifdef PLATFORM_PC
             pc_invincibility();
+            pc_start_with();
 #endif
             func_8003B9D4(0);
             func_800516DC(0);
