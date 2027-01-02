@@ -163,6 +163,32 @@ void func_8004DE64(Shape *n)
 
 s16 D_800CDDB8;
 
+#ifdef PLATFORM_PC
+/* The turkey's model on the disc has two broken frames, 85 and 86: there the four joints of its comb are thousands of
+ * units away, and the comb is drawn across the whole screen. Its other frames all have them in the same place. */
+static void pc_mend_turkey(u8 *model, char *name)
+{
+    static const u8 comb[] = {9, 10, 12, 13};
+    s32 size = *(s32 *)(model + 0x10); /* of a frame */
+    u8 *frames = model + *(s32 *)(model + 0x98);
+    u8 *joints = model + *(s32 *)(model + 0x9C);
+    s32 i;
+
+    if (strcmp(name, "KFC") != 0 || *(s32 *)(model + 4) != 24 || *(s32 *)(model + 8) != 300 || size != 116)
+    {
+        return;
+    }
+    for (i = 0; i < 4; i++)
+    {
+        /* four bytes for the turn, and four for the place */
+        u8 *place = frames + 84 * size + *(u16 *)(joints + comb[i] * 0x1C) + 4;
+
+        memcpy(place + size, place, 4);
+        memcpy(place + 2 * size, place, 4);
+    }
+}
+#endif
+
 Shape *func_8004DF88(u8 *data, char *name)
 {
     char buf[0x68];
@@ -199,6 +225,9 @@ Shape *func_8004DF88(u8 *data, char *name)
     }
     func_8009BC28((s32)n->mem54, (s32)h, *(s32 *)(h + 0x14) - *(s32 *)(h + 0x70));
     h = n->mem54;
+#ifdef PLATFORM_PC
+    pc_mend_turkey(h, name);
+#endif
     n->f40 = *(s32 *)(h + 4);
     n->prev = (Shape *)D_800CCC74;
     if (D_800CCC74 != NULL)
