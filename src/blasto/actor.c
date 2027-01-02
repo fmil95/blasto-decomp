@@ -1467,7 +1467,7 @@ typedef struct Buttons
 
 #ifdef PLATFORM_PC
 /* The swimming animations with the head out of the water. */
-static s32 pc_afloat(s32 anim)
+s32 pc_afloat(s32 anim)
 {
     return anim == 0 || anim == 9 || anim == 0xD || anim == 0xE;
 }
