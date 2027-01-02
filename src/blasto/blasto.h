@@ -46,6 +46,9 @@ void pc_draw_offset(s32 i, s32 *x, s32 *y);
  * are in a table of their own (blasto_pc.c). */
 u32 pc_ot_slot(s32 at);
 void pc_far_begin(void);
+/* draw_distance in blasto.ini, with stable 3D: how much further away than on the PS1 the level fades; -1: it ends as on
+ * the PS1. */
+extern s32 pc_far;
 #define OT_SLOT(at) pc_ot_slot(at)
 #define PRIM_SIZE      ((s32)pc_prim_size)
 /* A width in the view, as it would be if the view were 0x200 wide. */

@@ -1858,17 +1858,25 @@ extern VECTOR D_801FCA00;
 
 #ifdef PLATFORM_PC
 /*
- * Stable 3D: all of the level.
+ * Stable 3D: all of the level, unless it is to end as on the PS1 (pc_far).
  *
  * The PS1 fades the level out at the fog's distance (0xA4) and leaves out the
- * cells 7000 further on. Here the fog is the same, and from where it is
- * complete to where the PS1 has no more cells, the level goes over into the
- * sky: as much is seen as there, but nothing is cut off or appears at once.
+ * cells a few thousand further on. Here the fog starts pc_far later, and from
+ * where it is complete to 7000 after its start the level goes over into the
+ * sky: nothing is cut off or appears at once.
  * For that all that is loaded is drawn, and the rest of the level's cells are
  * from the PC's own copy (scenery.c). What the game loads, and when, stays as
  * it was: a cell's objects start with it.
  */
-#define PC_FAR_MAX 44000 /* to the middle of a cell */
+#define PC_FAR_MAX 64000 /* to the middle of a cell; the depths go to 65535 */
+
+/* Where nothing is left of the level. */
+static s32 pc_level_end(void)
+{
+    s32 end = GAME->cell_distance + (pc_far > 0 ? pc_far : 0);
+
+    return end > PC_FAR_MAX ? PC_FAR_MAX : end;
+}
 
 /* The cell's place in the view, to a fraction of a unit: rounded, there were
  * cracks between the cells of one 0x4000 square and the next. */
@@ -1893,8 +1901,8 @@ static void pc_place_cell(MATRIX *m, s32 x, s32 y, s32 z)
  * that height, and with the camera looking down leaves out cells whose floor is in full view. */
 static void pc_cell_reach(const MATRIX *m, VECTOR *reach)
 {
-    reach->vx = BLF_ABS(m->m[0][1]) * GAME->cell_distance >> 12;
-    reach->vz = BLF_ABS(m->m[2][1]) * GAME->cell_distance >> 12;
+    reach->vx = BLF_ABS(m->m[0][1]) * (pc_level_end() >> 3) >> 9;
+    reach->vz = BLF_ABS(m->m[2][1]) * (pc_level_end() >> 3) >> 9;
 }
 
 /* The cells the game has not loaded; m is the view's rotation, loaded. */
@@ -1949,7 +1957,7 @@ static void pc_draw_far(Grid *g, MATRIX *m)
             RotTrans(&mid, &at, &flag);
             lim = GAME->view_slope * (at.vz + reach.vz + dims[8]) + 0x19000 + (reach.vx << 8);
             at.vx = VIEW_X(at.vx) << 8;
-            if (at.vx >= lim || -lim >= at.vx || at.vz - reach.vz - dims[8] > GAME->cell_distance ||
+            if (at.vx >= lim || -lim >= at.vx || at.vz - reach.vz - dims[8] > pc_level_end() ||
                 (o = pc_scenery(g, x, y)) == NULL ||
                 D_800CDD98 >= PRIM_BUFFER(D_800CDC18) + PRIM_SIZE - 50000)
             {
@@ -2111,7 +2119,11 @@ void func_8006B7A0(MATRIX *view, u_long *ordering_table, s32 buffer, s32 y)
         limited = y + 183;
         D_800CDD8C = GAME->draw_distance;
 #ifdef PLATFORM_PC
-        psx_exact_fade(GAME->draw_distance + 1024, GAME->cell_distance);
+        if (pc_far > 0)
+        {
+            D_800CDD8C += pc_far;
+        }
+        psx_exact_fade(D_800CDD8C + 1024, pc_level_end());
 #endif
         if (limited > 0)
         {
@@ -2131,7 +2143,7 @@ void func_8006B7A0(MATRIX *view, u_long *ordering_table, s32 buffer, s32 y)
                 func_80052A40();
             }
 #ifdef PLATFORM_PC
-            psx_exact_scale(PSX_EXACT_WORLD | PSX_EXACT_FADES);
+            psx_exact_scale(pc_far >= 0 ? PSX_EXACT_WORLD | PSX_EXACT_FADES : PSX_EXACT_WORLD);
 #endif
             z = first_z;
             world_z = level->header->origin_z + level->header->cell_size_z * z;
@@ -2143,7 +2155,7 @@ void func_8006B7A0(MATRIX *view, u_long *ordering_table, s32 buffer, s32 y)
                 }
                 away_z = world_z - (GAME->view_position.vz + level->offset.vz) + level->header->cell_size_z / 2;
 #ifdef PLATFORM_PC
-                if (!psx_exact_enabled()) /* the far cells are drawn too */
+                if (pc_far < 0) /* otherwise the far cells are drawn too */
 #endif
                 if (GAME->every_cell_drawn == 0)
                 {
@@ -2171,6 +2183,13 @@ void func_8006B7A0(MATRIX *view, u_long *ordering_table, s32 buffer, s32 y)
                     {
                         continue;
                     }
+#ifdef PLATFORM_PC
+                    if (GAME->every_cell_drawn == 0 && (away_z <= -GAME->cell_distance || away_z >= GAME->cell_distance) &&
+                        (cell->x != x || cell->z != z))
+                    {
+                        continue; /* the PS1 does not come here: nothing is given back for it */
+                    }
+#endif
                     if (cell->x != -1 && cell->z != -1 && (cell->x != x || cell->z != z) &&
                         func_80069F2C((BlfItem *)cell, 22, (Grid *)level, 0) == 0)
                     {
@@ -2191,7 +2210,7 @@ void func_8006B7A0(MATRIX *view, u_long *ordering_table, s32 buffer, s32 y)
                            away_x * away_x + away_z * away_z > GAME->cell_distance * GAME->cell_distance ||
                            MAGNITUDE(away_x) >= draw_distance + 1024 + level->header->cell_size_x ||
                            MAGNITUDE(away_z) >= level->header->cell_size_z + draw_distance + 2024);
-                    if (far && psx_exact_enabled())
+                    if (far && pc_far >= 0)
                     {
                         if ((u8)state->parts.step != CELL_READY)
                         {
@@ -2327,7 +2346,7 @@ void func_8006B7A0(MATRIX *view, u_long *ordering_table, s32 buffer, s32 y)
                 }
             }
 #ifdef PLATFORM_PC
-            if (psx_exact_enabled())
+            if (pc_far >= 0)
             {
                 pc_draw_far((Grid *)level, &matrix);
             }
